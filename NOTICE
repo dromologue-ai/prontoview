@@ -1,0 +1,16 @@
+ProntoView
+Copyright 2026 dromologue.ai
+
+ProntoView is licensed under the Apache License, Version 2.0 (see LICENSE).
+Under section 4(d) of that licence, any redistribution of ProntoView or of a
+work derived from it must carry a readable copy of the attribution notices in
+this NOTICE file. The required attribution is:
+
+    Built on ProntoView by dromologue.ai (https://dromologue.ai).
+
+Use of the names "ProntoView", "Pronto" and "dromologue.ai" to endorse or
+promote a derived product is not granted by the licence (section 6).
+
+ProntoView reads the Pronto ontology framework through its published viewer
+contract. Pronto is a separate work under its own licence. Third-party
+dependencies retain their own licences.
