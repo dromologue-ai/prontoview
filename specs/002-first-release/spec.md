@@ -20,6 +20,16 @@ Status: in progress, 6 December 2026. This specification states what the first r
 - S-08: The detail panel shows every statement about the term, the shapes that target its types (the contract's and the source's own) and its provenance.
 - S-09: Edits are accepted only for a Pronto source with an authoring service configured. Each names an operation from the contract's operation table and only the fields its input schema lists, and is sent to the authoring interface's operations path; Pronto's answer, refusal included, is passed back unchanged, and an accepted edit reopens the source at the new revision.
 
+## The page
+
+- P-01: Search is a combobox: typing lists matches, the arrow keys move through them and Enter opens one, and the list's state is exposed to assistive technology.
+- P-02: The hierarchy is a tree that loads a page of children at a time and is navigated with the arrow keys, Enter and Space.
+- P-03: The focus view is drawn with WebGL, or a 2D canvas where WebGL is unavailable. Every node is a button laid over the drawing.
+- P-04: The text twin lists exactly the nodes of the picture, by side, and either can be shown; the two are built from one list.
+- P-05: The detail panel shows the term's statements, shapes and provenance, and every named value opens that term.
+- P-06: For a Pronto record in an editable source, the panel offers a form for each operation of the record's kind, filled from the record as it stands, names any field it could not fill, and shows Pronto's answer in Pronto's words.
+- P-07: A high-contrast setting is offered.
+
 ## Conformance
 
 - K-01: For every fixture of the kit, the facts read back from ProntoView's own views (triples, class counts, the practice hierarchy, the first practice's relations, shapes and provenance, the ontology's version and imports) equal the kit's.
@@ -32,6 +42,8 @@ Status: in progress, 6 December 2026. This specification states what the first r
 
 | Requirement | Evidence |
 |---|---|
+| P-01 to P-05 | `tests/test_page.py` |
+| P-06 | Checked by hand against Pronto's local authoring service (change 003); the server side is `tests/test_server.py` and K-03 |
 | C-01, C-02, C-03 | `tests/test_contract.py` |
 | S-01, S-02, S-03, S-09 | `tests/test_server.py` |
 | S-04 to S-08 | `tests/test_views.py` |

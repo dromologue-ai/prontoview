@@ -73,6 +73,16 @@ def test_a_group_larger_than_ten_opens_into_at_most_ten_ranges_and_never_more_th
     assert 'members' in deepest and len(deepest['members']) == views.PAGE and deepest['more'] == 2500 - views.PAGE
 
 
+def test_members_are_in_natural_order(tmp_path):
+    lines = [f'<http://x.example/hub> <http://x.example/has> <http://x.example/t{n}> .\n'
+             f'<http://x.example/t{n}> <http://www.w3.org/2000/01/rdf-schema#label> "Test {n}" .' for n in (10, 2, 1)]
+    path = tmp_path / 'order.nt'
+    path.write_text('\n'.join(lines) + '\n')
+    opened = index.open_source(path, tmp_path / 'cache')
+    group = views.focus(opened, 'http://x.example/hub')['out'][0]
+    assert [m['label'] for m in group['members']] == ['Test 1', 'Test 2', 'Test 10']
+
+
 def test_an_unchanged_source_reuses_its_index_and_a_changed_one_is_rebuilt(tmp_path):
     path = tmp_path / 'one.ttl'
     path.write_text('<http://x.example/a> <http://www.w3.org/2000/01/rdf-schema#label> "A" .\n')

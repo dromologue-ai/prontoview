@@ -1,0 +1,57 @@
+// The server's answers, as the client reads them. Every string here is source text: it is only ever put on the page
+// with textContent or as an attribute value, never as markup.
+
+export interface Brief { iri: string; label: string; kind?: string | null; children?: number; namespace?: string; deprecated?: boolean }
+export interface Member { iri: string; label: string }
+export interface Range { label: string; start: number; end: number; count: number; open?: boolean }
+export interface Group { predicate: string; label: string; count: number; hierarchy: boolean; members?: Member[]; groups?: Range[] }
+export interface Literal { predicate: string; label: string; value: string; language?: string | null; datatype?: string | null }
+export interface Focus {
+  focus: Brief & { parents: number; out_degree: number; in_degree: number; definition?: string | null };
+  parents: Brief[]; children: { total: number; items: Brief[] }; out: Group[]; in: Group[]; literals: Literal[];
+}
+export interface Statement { predicate: string; predicate_label: string; value?: string; language?: string | null; iri?: string; label?: string; blank?: string }
+export interface Detail extends Brief { definition?: string | null; statements: Statement[]; types: string[]; shapes: string[]; provenance: Statement[] }
+export interface Operation { name: string; kind: string; permission: string; refusals: string[];
+  input: { properties: Record<string, { type: string }> } }
+export interface SourceInfo { name: string; pronto: boolean; editable: boolean; triples: number; terms: number }
+export interface SessionInfo { contract: { version: string; vocabulary: { version: string } }; sources: SourceInfo[]; read_only: boolean }
+
+let source = '';
+export function useSource(name: string) { source = name; }
+
+async function get<T>(path: string, params: Record<string, string | number> = {}): Promise<T> {
+  const query = new URLSearchParams();
+  if (source) query.set('source', source);
+  for (const [key, value] of Object.entries(params)) query.set(key, String(value));
+  const response = await fetch(`/api/${path}?${query}`, { credentials: 'same-origin' });
+  const body = await response.json();
+  if (!response.ok) throw new Error(body.error || `The server answered ${response.status}`);
+  return body as T;
+}
+
+export const api = {
+  session: () => get<SessionInfo>('session'),
+  overview: () => get<{ triples: number; terms: number; kinds: { iri: string; label: string; count: number }[];
+    roots: { total: number; items: Brief[] } }>('overview'),
+  search: (q: string) => get<{ results: Brief[] }>('search', { q, limit: 12 }),
+  roots: (offset = 0) => get<{ total: number; items: Brief[] }>('roots', { offset }),
+  children: (iri: string, offset = 0) => get<{ total: number; items: (Brief & { other_parents: number })[] }>('children', { iri, offset }),
+  focus: (iri: string) => get<Focus>('focus', { iri }),
+  groups: (iri: string, predicate: string, direction: 'in' | 'out', start: number, end: number, depth: number) =>
+    get<{ groups?: Range[]; members?: Member[]; count: number; more?: number }>('groups', { iri, predicate, direction, start, end, depth }),
+  term: (iri: string) => get<Detail>('term', { iri }),
+  operations: () => get<{ operations: Operation[]; editable: boolean }>('operations'),
+  record: () => get<{ revision: string; catalogue: Record<string, unknown> }>('record'),
+};
+
+export async function edit(token: string, body: Record<string, unknown>): Promise<{ accepted: boolean; refusal?: string; revision?: string }> {
+  const response = await fetch('/api/edit', {
+    method: 'POST', credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json', 'X-ProntoView-Token': token },
+    body: JSON.stringify({ ...body, source }),
+  });
+  const answer = await response.json();
+  if (answer.accepted === undefined) return { accepted: false, refusal: answer.error || 'The edit was refused' };
+  return answer;
+}
