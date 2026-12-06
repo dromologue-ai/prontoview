@@ -3,6 +3,7 @@
 import { api, edit, useSource, Brief, Detail, Focus, Group, Member, Operation, Range, SessionInfo } from './api';
 import { el, clear, short, plural, announce } from './dom';
 import { RingNode, RingView, spread } from './ring';
+import { MapView, Tile } from './map';
 
 interface Drill { side: 'left' | 'right'; group: Group; direction: 'in' | 'out'; start: number; end: number; depth: number;
                   label: string; parent?: Drill }
@@ -23,19 +24,58 @@ const twin = el('div', { id: 'twin', class: 'twin', role: 'region', 'aria-label'
 const detail = el('aside', { id: 'detail', class: 'detail', 'aria-label': 'Detail', tabindex: '-1' });
 const viewToggle = el('button', { type: 'button', class: 'toggle', 'aria-pressed': 'false' }, 'Show as text');
 const contrastToggle = el('button', { type: 'button', class: 'toggle', 'aria-pressed': 'false' }, 'High contrast');
+const mapToggle = el('button', { type: 'button', class: 'toggle', 'aria-pressed': 'false' }, 'Map');
+const mapPane = el('div', { id: 'map', class: 'map' });
+const mapTwin = el('div', { id: 'map-twin', class: 'twin', role: 'region', 'aria-label': 'Map as text' });
+const mapCrumbs = el('nav', { class: 'crumbs map-crumbs', 'aria-label': 'Map levels' });
 
 main.append(
   el('header', { class: 'bar' },
     el('h1', {}, 'ProntoView'), sourcePicker,
     el('div', { class: 'search' }, el('label', { for: 'search', class: 'visually-hidden' }, 'Search'), searchBox, results),
-    viewToggle, contrastToggle, status),
+    mapToggle, viewToggle, contrastToggle, status),
   el('div', { class: 'layout' },
     el('nav', { class: 'tree-pane', 'aria-label': 'Hierarchy' }, el('h2', {}, 'Hierarchy'), tree),
-    el('main', { class: 'focus-pane' }, crumbs, picture, twin),
+    el('main', { class: 'focus-pane' }, crumbs, picture, twin, mapCrumbs, mapPane, mapTwin),
     detail),
   el('div', { id: 'announce', class: 'visually-hidden', 'aria-live': 'polite' }));
 
 const ring = new RingView(picture);
+const mapPath: Tile[] = [];
+const map = new MapView(mapPane, mapTwin, tile => { mapPath.push(tile); void showMap(); },
+                        tile => { setMap(false); void focusOn(tile.iri); });
+(window as unknown as { prontoviewMap: MapView }).prontoviewMap = map;
+
+function setMap(on: boolean) {
+  mapToggle.setAttribute('aria-pressed', String(on));
+  document.body.classList.toggle('map-view', on);
+  if (on) void showMap(); else ring.draw();
+}
+mapToggle.addEventListener('click', () => setMap(mapToggle.getAttribute('aria-pressed') !== 'true'));
+
+async function showMap() {
+  const level = mapPath[mapPath.length - 1];
+  const shown = await api.map(level?.iri);
+  map.show(shown.items);
+  clear(mapCrumbs);
+  const top = el('button', { type: 'button', class: 'crumb' }, 'Whole source');
+  top.addEventListener('click', () => { mapPath.length = 0; void showMap(); });
+  mapCrumbs.append(top);
+  mapPath.forEach((tile, index) => {
+    const crumb = el('button', { type: 'button', class: 'crumb' }, tile.label);
+    crumb.addEventListener('click', () => { mapPath.length = index + 1; void showMap(); });
+    mapCrumbs.append(crumb);
+  });
+  if (level) {
+    const focus = el('button', { type: 'button', class: 'crumb focus-here' }, `Focus on ${level.label}`);
+    focus.addEventListener('click', () => { setMap(false); void focusOn(level.iri); });
+    mapCrumbs.append(focus);
+  }
+  const hidden = shown.total - shown.shown;
+  const outside = shown.outside.reduce((sum, o) => sum + o.count, 0);
+  announce(`Map: ${plural(shown.shown, 'cluster')}${hidden > 0 ? `, ${hidden.toLocaleString('en-GB')} smaller ones not drawn` : ''}` +
+           `${outside ? `, ${outside.toLocaleString('en-GB')} terms outside any hierarchy` : ''}`);
+}
 
 viewToggle.addEventListener('click', () => {
   const text = viewToggle.getAttribute('aria-pressed') !== 'true';
@@ -369,7 +409,8 @@ async function openSource(name: string) {
   status.textContent = `Contract ${state.session!.contract.version} · ${plural(source.terms, 'term')}`;
   const [overview, operations] = await Promise.all([api.overview(), api.operations(), loadTree()]);
   state.operations = operations.operations; state.editable = operations.editable;
-  state.history = [];
+  state.history = []; mapPath.length = 0;
+  if (document.body.classList.contains('map-view')) void showMap();
   const first = overview.roots.items[0]?.iri;
   if (first) await focusOn(first);
 }

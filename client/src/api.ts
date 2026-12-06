@@ -40,6 +40,8 @@ export const api = {
   focus: (iri: string) => get<Focus>('focus', { iri }),
   groups: (iri: string, predicate: string, direction: 'in' | 'out', start: number, end: number, depth: number) =>
     get<{ groups?: Range[]; members?: Member[]; count: number; more?: number }>('groups', { iri, predicate, direction, start, end, depth }),
+  map: (iri?: string, limit = 2000) => get<{ centre: Brief | null; total: number; shown: number; outside: { namespace: string; count: number }[];
+    items: { iri: string; label: string; size: number; children: number }[] }>('map', iri ? { iri, limit } : { limit }),
   term: (iri: string) => get<Detail>('term', { iri }),
   operations: () => get<{ operations: Operation[]; editable: boolean }>('operations'),
   record: () => get<{ revision: string; catalogue: Record<string, unknown> }>('record'),

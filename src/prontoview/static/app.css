@@ -59,3 +59,11 @@ body.high-contrast { --ink: #000; --muted: #000; --line: #000; --wash: #fff; --a
 .hint, .note { font-size: 12px; color: var(--muted); } .message { margin: 0; font-size: 13px; }
 @media (max-width: 900px) { .layout { grid-template-columns: 1fr; height: auto; } .picture { min-height: 420px; } }
 .notice { background: #e8f3ec; border: 1px solid var(--term); padding: 6px 8px; border-radius: 6px; }
+.map, .map-crumbs, #map-twin { display: none; }
+.map-view .map { display: block; position: relative; flex: 1; min-height: 360px; overflow: hidden; cursor: grab; touch-action: none; }
+.map-view .map-crumbs { display: flex; } .map-view .picture, .map-view .twin:not(#map-twin), .map-view .crumbs:not(.map-crumbs) { display: none; }
+.map-view.text-view .map { display: none; } .map-view.text-view #map-twin { display: block; flex: 1; }
+.map-canvas { position: absolute; inset: 0; } .map-labels { position: absolute; inset: 0; pointer-events: none; }
+.map-label { position: absolute; pointer-events: auto; border: 0; background: rgba(255,255,255,.9); color: #1d1d1f; font: inherit; font-size: 12px;
+             padding: 1px 5px; border-radius: 4px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.map-twin { columns: 2; } .focus-here { margin-left: auto; }

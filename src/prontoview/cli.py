@@ -27,6 +27,9 @@ def main(argv=None) -> int:
     conform.add_argument('--large', type=Path, help='The large fixture (large.nt.gz) published beside the contract')
     conform.add_argument('--pronto', type=Path, help='A Pronto checkout whose authoring service the kit\'s edits go through')
     conform.add_argument('--cache', type=Path)
+    bench = sub.add_parser('bench', help='Measure the budgets on a source; exits non-zero when one is exceeded')
+    bench.add_argument('source', type=Path)
+    bench.add_argument('--cache', type=Path)
     sub.add_parser('contract', help='Show the pinned contract')
     args = parser.parse_args(argv)
 
@@ -41,6 +44,11 @@ def main(argv=None) -> int:
         opened = index_module.open_source(args.source, args.cache, contract.load().shapes_turtle())
         print(json.dumps(json.loads((opened.folder / 'ready.json').read_text()), indent=2))
         return 0
+    if args.command == 'bench':
+        from .bench import report
+        result = report(args.source, args.cache)
+        print(json.dumps(result, indent=2))
+        return 1 if result['over_budget'] else 0
     if args.command == 'conformance':
         from .conformance import run
         report = run(large=args.large, pronto=args.pronto, cache=args.cache)

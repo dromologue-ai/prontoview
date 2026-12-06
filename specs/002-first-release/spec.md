@@ -30,6 +30,16 @@ Status: in progress, 6 December 2026. This specification states what the first r
 - P-06: For a Pronto record in an editable source, the panel offers a form for each operation of the record's kind, filled from the record as it stands, names any field it could not fill, and shows Pronto's answer in Pronto's words.
 - P-07: A high-contrast setting is offered.
 
+## The map and the budgets
+
+- M-01: The map shows one level of the hierarchy as tiles, each sized by the number of terms under it (a term with several parents counted under each; a cycle cut where it closes), and counts by namespace the terms outside every hierarchy.
+- M-02: Opening a tile shows the level inside it, with a trail back to the whole source and a way to focus on the opened term.
+- M-03: Tiles are drawn with WebGL; panning and zooming change only the view transform. A label is drawn only where it fits; every tile is listed in the map's text twin.
+- M-04: The map draws up to 50,000 tiles at one level.
+- B-01: `prontoview bench SOURCE` measures the first index build, opening an indexed source, the 95th percentile of navigation steps and of searches, and serving memory, and exits non-zero when any exceeds the design's budget.
+- B-02: The budgets are those of the design: open within 2 seconds, navigation within 100 ms and search within 200 ms at the 95th percentile, a first index within 10 minutes, and serving memory within 2 GB, at 10 million statements.
+- B-03: The map's frame rate with 50,000 tiles is measured in a browser on every run of the page tests.
+
 ## Conformance
 
 - K-01: For every fixture of the kit, the facts read back from ProntoView's own views (triples, class counts, the practice hierarchy, the first practice's relations, shapes and provenance, the ontology's version and imports) equal the kit's.
@@ -44,6 +54,9 @@ Status: in progress, 6 December 2026. This specification states what the first r
 |---|---|
 | P-01 to P-05 | `tests/test_page.py` |
 | P-06 | Checked by hand against Pronto's local authoring service (change 003); the server side is `tests/test_server.py` and K-03 |
+| M-01, M-04 | `tests/test_views.py` |
+| M-02, M-03, B-03 | `tests/test_page.py` |
+| B-01, B-02 | `tests/test_bench.py`, with a planted budget caught |
 | C-01, C-02, C-03 | `tests/test_contract.py` |
 | S-01, S-02, S-03, S-09 | `tests/test_server.py` |
 | S-04 to S-08 | `tests/test_views.py` |

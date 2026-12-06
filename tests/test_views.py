@@ -100,3 +100,22 @@ def test_a_source_that_does_not_parse_leaves_no_index(tmp_path):
     with pytest.raises(SyntaxError):
         index.open_source(path, tmp_path / 'cache')
     assert not any((tmp_path / 'cache').glob('*/ready.json'))
+
+
+def test_the_map_sizes_each_cluster_by_what_lies_under_it_and_counts_what_lies_outside(example, wide):
+    top = views.map_view(example)
+    data = next(item for item in top['items'] if item['iri'] == CAT + 'discipline-data')
+    # The discipline, its two practices and each practice's test.
+    assert data['size'] == 5
+    inside = views.map_view(example, CAT + 'discipline-data')
+    assert {item['iri'] for item in inside['items']} == {CAT + 'data-01', CAT + 'data-02'}
+    assert views.map_view(wide)['outside'][0]['count'] >= 1
+
+
+def test_a_hierarchy_cycle_does_not_hang_the_index(tmp_path):
+    sub = 'http://www.w3.org/2000/01/rdf-schema#subClassOf'
+    path = tmp_path / 'cycle.nt'
+    path.write_text(f'<http://x.example/a> <{sub}> <http://x.example/b> .\n<http://x.example/b> <{sub}> <http://x.example/a> .\n'
+                    f'<http://x.example/c> <{sub}> <http://x.example/a> .\n')
+    opened = index.open_source(path, tmp_path / 'cache')
+    assert views.term_brief(opened, 'http://x.example/c')['label'] == 'c'

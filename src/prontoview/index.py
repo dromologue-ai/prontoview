@@ -47,7 +47,7 @@ PROVENANCE = (PROV, DCT + 'source', DCT + 'created', DCT + 'creator', DCT + 'mod
 FORMATS = {'.ttl': ox.RdfFormat.TURTLE, '.nt': ox.RdfFormat.N_TRIPLES, '.nq': ox.RdfFormat.N_QUADS, '.trig': ox.RdfFormat.TRIG,
            '.rdf': ox.RdfFormat.RDF_XML, '.owl': ox.RdfFormat.RDF_XML, '.xml': ox.RdfFormat.RDF_XML,
            '.jsonld': ox.RdfFormat.JSON_LD, '.json': ox.RdfFormat.JSON_LD, '.n3': ox.RdfFormat.N3}
-INDEX_VERSION = 2
+INDEX_VERSION = 3
 
 
 _DIGITS = re.compile(r'(\d+)')
@@ -104,7 +104,7 @@ def _open_input(path: Path):
 SCHEMA = """
 CREATE TABLE terms (id INTEGER PRIMARY KEY, iri TEXT NOT NULL UNIQUE, label TEXT NOT NULL, has_label INTEGER NOT NULL, rank INTEGER,
   kind TEXT, namespace TEXT NOT NULL, out_degree INTEGER NOT NULL, in_degree INTEGER NOT NULL,
-  children INTEGER NOT NULL DEFAULT 0, parents INTEGER NOT NULL DEFAULT 0, definition TEXT, synonyms TEXT, deprecated INTEGER NOT NULL DEFAULT 0);
+  children INTEGER NOT NULL DEFAULT 0, parents INTEGER NOT NULL DEFAULT 0, size INTEGER NOT NULL DEFAULT 1, definition TEXT, synonyms TEXT, deprecated INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE links (s INTEGER NOT NULL, p INTEGER NOT NULL, o INTEGER NOT NULL);
 CREATE TABLE tree (parent INTEGER NOT NULL, child INTEGER NOT NULL, via INTEGER NOT NULL);
 CREATE TABLE shapes (shape INTEGER NOT NULL, target INTEGER NOT NULL);
@@ -267,7 +267,9 @@ def _tables(store, shape_store, path: Path, digest: str, names: list[str]) -> di
                      kinds.get(tid), namespace_of(iri), out_degree.get(tid, 0), in_degree.get(tid, 0),
                      children.get(tid, 0), parents.get(tid, 0), definitions.get(tid, (0, None))[1],
                      '\n'.join(synonyms.get(tid, ())) or None, int(tid in deprecated)))
-    db.executemany('INSERT INTO terms VALUES (?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?)', rows)
+    sizes = _subtree_sizes(db)
+    rows = [r[:10] + (sizes.get(r[0], 1),) + r[10:] for r in rows]
+    db.executemany('INSERT INTO terms VALUES (?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', rows)
     db.executemany('INSERT INTO search (rowid, label, synonyms, local, definition) VALUES (?, ?, ?, ?, ?)',
                    ((r[0], r[2], r[11] or '', local_name(r[1]), r[10] or '') for r in rows if r[6]))
     shape_rows = []
@@ -289,6 +291,28 @@ def _tables(store, shape_store, path: Path, digest: str, names: list[str]) -> di
     db.commit()
     db.close()
     return stats
+
+
+def _subtree_sizes(db) -> dict[int, int]:
+    """How many terms lie under each term in the hierarchy, itself included, for the map. A term with several parents
+    is counted under each; a cycle is cut where it closes."""
+    below: dict[int, list[int]] = defaultdict(list)
+    for parent, child in db.execute('SELECT DISTINCT parent, child FROM tree'):
+        below[parent].append(child)
+    sizes: dict[int, int] = {}
+    for start in list(below):
+        if start in sizes:
+            continue
+        stack, open_ = [(start, iter(below[start]))], {start}
+        while stack:
+            node, pending = stack[-1]
+            child = next(pending, None)
+            if child is None:
+                stack.pop(); open_.discard(node)
+                sizes[node] = 1 + sum(sizes.get(c, 1) for c in below.get(node, ()) if c not in open_)
+            elif child not in sizes and child not in open_ and child in below:
+                open_.add(child); stack.append((child, iter(below[child])))
+    return sizes
 
 
 def ident_or_add(db, ids, iri):
