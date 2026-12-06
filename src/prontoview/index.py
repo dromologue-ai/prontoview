@@ -1,0 +1,279 @@
+"""The index ProntoView keeps for each source it opens.
+
+A source's statements go into an embedded on-disk Oxigraph store, which answers SPARQL and holds every literal. Beside
+it, one SQLite file holds what navigation needs at speed: every named term with its label, kind, namespace and degree;
+every link between two named terms; the hierarchy edges with child and parent counts; the shapes that target each
+class; and a full-text index over labels, synonyms, local names and definitions. The index is built once per source
+digest and reused while the source is unchanged.
+"""
+from __future__ import annotations
+
+from collections import defaultdict
+import gzip
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import sqlite3
+import tempfile
+import time
+
+import pyoxigraph as ox
+
+RDF = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#'
+RDFS = 'http://www.w3.org/2000/01/rdf-schema#'
+OWL = 'http://www.w3.org/2002/07/owl#'
+SKOS = 'http://www.w3.org/2004/02/skos/core#'
+SH = 'http://www.w3.org/ns/shacl#'
+DCT = 'http://purl.org/dc/terms/'
+PROV = 'http://www.w3.org/ns/prov#'
+PRONTO = 'https://dromologue.ai/ns/pronto#'
+TYPE = RDF + 'type'
+
+LABELS = (SKOS + 'prefLabel', RDFS + 'label', 'http://purl.org/dc/elements/1.1/title', DCT + 'title')
+SYNONYMS = (SKOS + 'altLabel', SKOS + 'hiddenLabel', 'http://www.geneontology.org/formats/oboInOwl#hasExactSynonym',
+            'http://www.geneontology.org/formats/oboInOwl#hasRelatedSynonym', SKOS + 'notation')
+DEFINITIONS = (SKOS + 'definition', 'http://purl.obolibrary.org/obo/IAO_0000115', PRONTO + 'definition', RDFS + 'comment',
+               DCT + 'description', PRONTO + 'questionText')
+# Hierarchy edges: (predicate, True when the subject is the child).
+HIERARCHY = ((RDFS + 'subClassOf', True), (RDFS + 'subPropertyOf', True), (SKOS + 'broader', True),
+             (SKOS + 'narrower', False), (PRONTO + 'containsPractice', False), (PRONTO + 'hasTest', False))
+# What the provenance view shows: the PROV vocabulary, the Dublin Core source terms and the record source terms.
+PROVENANCE = (PROV, DCT + 'source', DCT + 'created', DCT + 'creator', DCT + 'modified', OWL + 'versionInfo',
+              PRONTO + 'sourceJson', PRONTO + 'sourceKind', PRONTO + 'source', PRONTO + 'loadedFrom', PRONTO + 'measureLoadedFrom')
+FORMATS = {'.ttl': ox.RdfFormat.TURTLE, '.nt': ox.RdfFormat.N_TRIPLES, '.nq': ox.RdfFormat.N_QUADS, '.trig': ox.RdfFormat.TRIG,
+           '.rdf': ox.RdfFormat.RDF_XML, '.owl': ox.RdfFormat.RDF_XML, '.xml': ox.RdfFormat.RDF_XML,
+           '.jsonld': ox.RdfFormat.JSON_LD, '.json': ox.RdfFormat.JSON_LD, '.n3': ox.RdfFormat.N3}
+INDEX_VERSION = 1
+
+
+def namespace_of(iri: str) -> str:
+    for mark in ('#', '/', ':'):
+        cut = iri.rfind(mark)
+        if cut > 0 and cut < len(iri) - 1:
+            return iri[:cut + 1]
+    return iri
+
+
+def local_name(iri: str) -> str:
+    return iri[len(namespace_of(iri)):] or iri
+
+
+def source_files(source) -> list[Path]:
+    if isinstance(source, (list, tuple)):
+        return [Path(p) for p in source]
+    source = Path(source)
+    if source.is_file():
+        return [source]
+    return sorted(p for p in source.rglob('*') if p.is_file() and _format(p) is not None and '.index' not in p.parts)
+
+
+def _format(path: Path):
+    suffixes = [s.lower() for s in path.suffixes]
+    if suffixes and suffixes[-1] == '.gz':
+        suffixes = suffixes[:-1]
+    return FORMATS.get(suffixes[-1]) if suffixes else None
+
+
+def digest_of(files: list[Path]) -> str:
+    total = hashlib.sha256(f'prontoview-index {INDEX_VERSION}\n'.encode())
+    for path in files:
+        part = hashlib.sha256()
+        with open(path, 'rb') as handle:
+            for block in iter(lambda: handle.read(1 << 20), b''):
+                part.update(block)
+        total.update(f'{path.name} {part.hexdigest()}\n'.encode())
+    return total.hexdigest()
+
+
+def _open_input(path: Path):
+    return gzip.open(path, 'rb') if path.suffix.lower() == '.gz' else open(path, 'rb')
+
+
+SCHEMA = """
+CREATE TABLE terms (id INTEGER PRIMARY KEY, iri TEXT NOT NULL UNIQUE, label TEXT NOT NULL, has_label INTEGER NOT NULL, rank INTEGER,
+  kind TEXT, namespace TEXT NOT NULL, out_degree INTEGER NOT NULL, in_degree INTEGER NOT NULL,
+  children INTEGER NOT NULL DEFAULT 0, parents INTEGER NOT NULL DEFAULT 0, definition TEXT, synonyms TEXT, deprecated INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE links (s INTEGER NOT NULL, p INTEGER NOT NULL, o INTEGER NOT NULL);
+CREATE TABLE tree (parent INTEGER NOT NULL, child INTEGER NOT NULL, via INTEGER NOT NULL);
+CREATE TABLE shapes (shape INTEGER NOT NULL, target INTEGER NOT NULL);
+CREATE TABLE info (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE VIRTUAL TABLE search USING fts5(label, synonyms, local, definition, tokenize='unicode61 remove_diacritics 2');
+"""
+TREE_INDEXES = """
+CREATE INDEX tree_parent ON tree (parent);
+CREATE INDEX tree_child ON tree (child);
+"""
+INDEXES = """
+CREATE TABLE edges AS SELECT l.s AS s, l.p AS p, l.o AS o, ts.rank AS s_rank, tob.rank AS o_rank
+  FROM links l JOIN terms ts ON ts.id = l.s JOIN terms tob ON tob.id = l.o;
+DROP TABLE links;
+CREATE INDEX edges_out ON edges (s, p, o_rank);
+CREATE INDEX edges_in ON edges (o, p, s_rank);
+CREATE INDEX shapes_target ON shapes (target);
+CREATE UNIQUE INDEX terms_rank ON terms (rank);
+"""
+
+
+class Index:
+    """One opened source: its statements in Oxigraph and its navigation tables in SQLite."""
+
+    def __init__(self, folder: Path):
+        self.folder = Path(folder)
+        self.store = ox.Store.read_only(str(self.folder / 'store'))
+        self.db = sqlite3.connect(f'file:{self.folder / "terms.sqlite"}?mode=ro', uri=True, check_same_thread=False)
+        self.db.execute('PRAGMA query_only = 1')
+        self.info = {key: json.loads(value) for key, value in self.db.execute('SELECT key, value FROM info')}
+
+    def close(self):
+        self.db.close()
+
+    # Small helpers used by the views.
+    def term_id(self, iri: str):
+        row = self.db.execute('SELECT id FROM terms WHERE iri = ?', (iri,)).fetchone()
+        return row[0] if row else None
+
+
+def open_source(source, cache: Path | None = None, shapes: list[tuple[str, bytes]] = (), progress=None) -> Index:
+    """Open a source, building its index if there is none for this exact content."""
+    files = source_files(source)
+    if not files:
+        raise ValueError(f'No RDF files found at {source}')
+    digest = digest_of(files)
+    cache = Path(cache) if cache else Path(os.environ.get('PRONTOVIEW_CACHE', Path.home() / '.cache/prontoview'))
+    folder = cache / digest
+    if not (folder / 'ready.json').exists():
+        build(files, folder, digest, shapes, progress)
+    return Index(folder)
+
+
+def build(files: list[Path], folder: Path, digest: str, shapes=(), progress=None) -> dict:
+    started = time.perf_counter()
+    folder.parent.mkdir(parents=True, exist_ok=True)
+    work = Path(tempfile.mkdtemp(prefix='.building-', dir=folder.parent))
+    try:
+        store = ox.Store(str(work / 'store'))
+        for path in files:
+            with _open_input(path) as handle:
+                store.bulk_load(handle, _format(path), base_iri=path.resolve().as_uri())
+        shape_store = ox.Store()
+        for name, data in shapes:
+            shape_store.load(data, ox.RdfFormat.TURTLE)
+        loaded = time.perf_counter()
+        stats = _tables(store, shape_store, work / 'terms.sqlite', digest, [p.name for p in files])
+        store.flush()
+        store.optimize()
+        del store
+        stats.update(load_seconds=round(loaded - started, 2), build_seconds=round(time.perf_counter() - started, 2))
+        (work / 'ready.json').write_text(json.dumps(stats))
+        if folder.exists():
+            shutil.rmtree(folder)
+        os.replace(work, folder)
+        return stats
+    except Exception:
+        shutil.rmtree(work, ignore_errors=True)
+        raise
+
+
+def _tables(store, shape_store, path: Path, digest: str, names: list[str]) -> dict:
+    ids: dict[str, int] = {}
+    out_degree, in_degree = defaultdict(int), defaultdict(int)
+    labels, label_rank, synonyms, definitions, kinds = {}, {}, defaultdict(list), {}, {}
+    deprecated = set()
+    db = sqlite3.connect(path)
+    db.executescript('PRAGMA journal_mode = OFF; PRAGMA synchronous = OFF;' + SCHEMA)
+    hierarchy = dict(HIERARCHY)
+    label_order = {p: i for i, p in enumerate(LABELS)}
+    definition_order = {p: i for i, p in enumerate(DEFINITIONS)}
+    links, tree = [], []
+    triples = 0
+
+    def ident(iri):
+        found = ids.get(iri)
+        if found is None:
+            found = ids[iri] = len(ids) + 1
+        return found
+
+    def flush():
+        db.executemany('INSERT INTO links VALUES (?, ?, ?)', links)
+        db.executemany('INSERT INTO tree VALUES (?, ?, ?)', tree)
+        links.clear(); tree.clear()
+
+    for quad in store.quads_for_pattern(None, None, None, None):
+        triples += 1
+        subject, predicate, obj = quad.subject, quad.predicate.value, quad.object
+        if not isinstance(subject, ox.NamedNode):
+            continue
+        s = subject.value
+        sid = ident(s)
+        out_degree[sid] += 1
+        if isinstance(obj, ox.NamedNode):
+            o = obj.value
+            oid, pid = ident(o), ident(predicate)
+            in_degree[oid] += 1
+            links.append((sid, pid, oid))
+            if predicate == TYPE and sid not in kinds:
+                kinds[sid] = o
+            if predicate in hierarchy:
+                tree.append((oid, sid, pid) if hierarchy[predicate] else (sid, oid, pid))
+            if len(links) >= 200_000:
+                flush()
+        elif isinstance(obj, ox.Literal):
+            if predicate in label_order:
+                rank = label_order[predicate] * 2 + (0 if obj.language in (None, 'en') or (obj.language or '').startswith('en') else 1)
+                if rank < label_rank.get(sid, 99):
+                    labels[sid], label_rank[sid] = obj.value, rank
+                else:
+                    synonyms[sid].append(obj.value)
+            elif predicate in definition_order:
+                current = definitions.get(sid)
+                if current is None or definition_order[predicate] < current[0]:
+                    definitions[sid] = (definition_order[predicate], obj.value)
+            elif predicate in SYNONYMS:
+                synonyms[sid].append(obj.value)
+            elif predicate == OWL + 'deprecated' and obj.value in ('true', '1'):
+                deprecated.add(sid)
+    flush()
+    db.executescript(TREE_INDEXES)
+    children = dict(db.execute('SELECT parent, count(DISTINCT child) FROM tree GROUP BY parent'))
+    parents = dict(db.execute('SELECT child, count(DISTINCT parent) FROM tree GROUP BY child'))
+    rows = []
+    for iri, tid in ids.items():
+        label = labels.get(tid)
+        rows.append((tid, iri, label if label is not None else local_name(iri), int(label is not None),
+                     kinds.get(tid), namespace_of(iri), out_degree.get(tid, 0), in_degree.get(tid, 0),
+                     children.get(tid, 0), parents.get(tid, 0), definitions.get(tid, (0, None))[1],
+                     '\n'.join(synonyms.get(tid, ())) or None, int(tid in deprecated)))
+    db.executemany('INSERT INTO terms VALUES (?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?)', rows)
+    db.executemany('INSERT INTO search (rowid, label, synonyms, local, definition) VALUES (?, ?, ?, ?, ?)',
+                   ((r[0], r[2], r[11] or '', local_name(r[1]), r[10] or '') for r in rows if r[6]))
+    shape_rows = []
+    for shape_graph in (store, shape_store):
+        for quad in shape_graph.quads_for_pattern(None, ox.NamedNode(SH + 'targetClass'), None, None):
+            if isinstance(quad.subject, ox.NamedNode) and isinstance(quad.object, ox.NamedNode):
+                shape_rows.append((ident_or_add(db, ids, quad.subject.value), ident_or_add(db, ids, quad.object.value)))
+    db.executemany('INSERT INTO shapes VALUES (?, ?)', sorted(set(shape_rows)))
+    # One global order by label, so a relation group of any size is read in label order straight from an index.
+    order = db.execute('SELECT id FROM terms ORDER BY label COLLATE NOCASE, iri').fetchall()
+    db.executemany('UPDATE terms SET rank = ? WHERE id = ?', ((position, row[0]) for position, row in enumerate(order)))
+    db.executescript(INDEXES)
+    namespaces = [list(r) for r in db.execute(
+        'SELECT namespace, count(*) FROM terms WHERE out_degree > 0 GROUP BY namespace ORDER BY count(*) DESC LIMIT 50')]
+    stats = {'digest': digest, 'files': names, 'triples': triples, 'terms': len(ids),
+             'subjects': sum(1 for r in rows if r[6]), 'namespaces': namespaces, 'index_version': INDEX_VERSION}
+    db.executemany('INSERT INTO info VALUES (?, ?)', ((k, json.dumps(v)) for k, v in stats.items()))
+    db.execute('ANALYZE')
+    db.commit()
+    db.close()
+    return stats
+
+
+def ident_or_add(db, ids, iri):
+    """The id of a term named only by the shapes, added to the terms with no statements of its own."""
+    found = ids.get(iri)
+    if found is None:
+        found = ids[iri] = len(ids) + 1
+        db.execute('INSERT INTO terms (id, iri, label, has_label, namespace, out_degree, in_degree) VALUES (?, ?, ?, 0, ?, 0, 0)',
+                   (found, iri, local_name(iri), namespace_of(iri)))
+    return found

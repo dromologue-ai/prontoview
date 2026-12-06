@@ -1,0 +1,60 @@
+"""The conformance kit of the pinned contract, run against ProntoView (Pronto spec 023 V2-03; design: first release).
+
+The fixtures' facts run everywhere. The edits need a Pronto checkout to run its authoring service, and the large
+fixture needs the file published beside the contract: those run where they are present, which continuous integration
+arranges, and say so when skipped."""
+import copy
+import json
+import os
+from pathlib import Path
+
+import pytest
+
+from prontoview import conformance
+from prontoview.contract import Contract
+
+from conftest import LARGE, PRONTO, pronto_available
+
+
+def test_the_fixtures_show_what_the_kit_expects(pinned, tmp_path):
+    report = conformance.run(cache=tmp_path, pinned=pinned)
+    assert report['failures'] == []
+    assert set(report['skipped']) == {s for s in report['skipped'] if s.startswith(('large', 'edits'))}
+
+
+def test_a_planted_wrong_expectation_is_caught(pinned, tmp_path):
+    files = dict(pinned.files)
+    kit = json.loads(files['kit/expectations.json'])
+    kit['fixtures']['example']['node']['shapes'] = ['pronto:InventedShape']
+    kit['fixtures']['base']['triples'] += 1
+    files['kit/expectations.json'] = json.dumps(kit).encode()
+    report = conformance.run(cache=tmp_path, pinned=Contract(pinned.version, files))
+    assert {f['check'] for f in report['failures']} == {'fixture example node', 'fixture base triples'}
+
+
+@pytest.mark.pronto
+@pytest.mark.skipif(not pronto_available(), reason='needs a Pronto checkout (PRONTO_CHECKOUT)')
+def test_every_kit_edit_goes_through_the_authoring_interface_with_the_recorded_outcome(pinned, tmp_path):
+    report = conformance.run(pronto=PRONTO, cache=tmp_path, pinned=pinned)
+    assert report['failures'] == []
+    assert len(report['edits']) == len(pinned.expectations['edits'])
+    assert any(not e['outcome']['accepted'] for e in report['edits'])
+
+
+@pytest.mark.pronto
+@pytest.mark.skipif(not pronto_available(), reason='needs a Pronto checkout (PRONTO_CHECKOUT)')
+def test_a_planted_wrong_refusal_is_caught(pinned, tmp_path):
+    files = dict(pinned.files)
+    kit = json.loads(files['kit/expectations.json'])
+    kit['edits'] = [e for e in kit['edits'] if not e['outcome']['accepted']][:1]
+    kit['edits'][0]['outcome']['refusal'] = 'A refusal Pronto never gives'
+    files['kit/expectations.json'] = json.dumps(kit).encode()
+    report = conformance.run(pronto=PRONTO, cache=tmp_path, pinned=Contract(pinned.version, files))
+    assert [f['check'] for f in report['failures']] == ['edit ' + kit['edits'][0]['name']]
+
+
+@pytest.mark.large
+@pytest.mark.skipif(not LARGE, reason='needs the large fixture (PRONTOVIEW_LARGE)')
+def test_the_large_fixture_shows_what_the_kit_expects(pinned, tmp_path):
+    report = conformance.run(large=Path(LARGE), cache=tmp_path, pinned=pinned)
+    assert report['failures'] == []

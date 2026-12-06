@@ -1,0 +1,92 @@
+"""The index and the views: search, the tree, the focus rings with their groups, and the detail panel (design: making
+very large ontologies easy). A small generated ontology with one wide relation shows the grouping rule."""
+from pathlib import Path
+
+import pytest
+
+from prontoview import index, views
+
+CAT = 'https://example.org/pronto-demo/catalogue#'
+PRONTO = 'https://dromologue.ai/ns/pronto#'
+
+
+def test_search_finds_by_label_prefix_and_ranks_the_exact_label_first(example):
+    found = views.search(example, 'deliv')['results']
+    assert found[0]['iri'] == CAT + 'discipline-delivery'
+    assert views.search(example, 'Delivery')['results'][0]['label'] == 'Delivery'
+    assert views.search(example, '')['results'] == []
+    assert views.search(example, '"); DROP TABLE terms; --')['results'] == []
+
+
+def test_the_tree_starts_at_the_disciplines_and_opens_a_page_at_a_time(example):
+    tops = views.roots(example)
+    assert {item['iri'] for item in tops['items']} >= {CAT + 'discipline-data', CAT + 'discipline-delivery', CAT + 'discipline-security'}
+    opened = views.children(example, CAT + 'discipline-data')
+    assert [item['iri'] for item in opened['items']] == [CAT + 'data-01', CAT + 'data-02'] or opened['total'] == 2
+
+
+def test_the_focus_view_groups_relations_and_reads_literals_as_text(example):
+    shown = views.focus(example, CAT + 'data-01')
+    assert shown['focus']['label'] == 'Each data source records its owner and retention period'
+    assert [p['iri'] for p in shown['parents']] == [CAT + 'discipline-data']
+    out = {group['predicate']: group for group in shown['out']}
+    assert out[PRONTO + 'hasTest']['members'][0]['iri'] == CAT + 'data-01-record'
+    assert any(literal['predicate'] == PRONTO + 'sourceJson' for literal in shown['literals'])
+
+
+def test_the_detail_panel_shows_shapes_and_provenance(example):
+    shown = views.detail(example, CAT + 'data-01')
+    assert PRONTO + 'PracticeShape' in shown['shapes']
+    assert [p['predicate'] for p in shown['provenance']] == [PRONTO + 'sourceJson']
+    with pytest.raises(KeyError):
+        views.detail(example, CAT + 'no-such-term')
+
+
+@pytest.fixture(scope='module')
+def wide(tmp_path_factory):
+    """One hub with 2,500 members of one relation, in two namespaces, to show the grouping rule."""
+    folder = tmp_path_factory.mktemp('wide')
+    lines = ['<http://a.example/hub> <http://www.w3.org/2000/01/rdf-schema#label> "Hub" .']
+    for n in range(2500):
+        ns = 'http://a.example/' if n % 5 else 'http://b.example/'
+        lines.append(f'<http://a.example/hub> <http://a.example/has> <{ns}m{n:04d}> .')
+        lines.append(f'<{ns}m{n:04d}> <http://www.w3.org/2000/01/rdf-schema#label> "Member {n:04d}" .')
+    path = folder / 'wide.nt'
+    path.write_text('\n'.join(lines) + '\n')
+    return index.open_source(path, folder / 'cache')
+
+
+def test_a_group_larger_than_ten_opens_into_at_most_ten_ranges_and_never_more_than_three_levels(wide):
+    shown = views.focus(wide, 'http://a.example/hub')
+    group = shown['out'][0]
+    assert group['count'] == 2500 and 'members' not in group
+    assert len(group['groups']) <= views.GROUP_LIMIT
+    assert group['groups'][0]['label'] == 'Member 0000 to Member 0249'
+    assert sum(g['count'] for g in group['groups']) == 2500
+    first = group['groups'][0]
+    level2 = views.groups(wide, 'http://a.example/hub', 'http://a.example/has', 'out', first['start'], first['end'], 1)
+    assert len(level2['groups']) <= views.GROUP_LIMIT and level2['groups'][0]['count'] == 25
+    inner = level2['groups'][0]
+    level3 = views.groups(wide, 'http://a.example/hub', 'http://a.example/has', 'out', inner['start'], inner['end'], 2)
+    assert 'groups' in level3 and all(g['count'] <= 10 for g in level3['groups'])
+    deepest = views.groups(wide, 'http://a.example/hub', 'http://a.example/has', 'out', 0, 2500, views.DEPTH_LIMIT)
+    assert 'members' in deepest and len(deepest['members']) == views.PAGE and deepest['more'] == 2500 - views.PAGE
+
+
+def test_an_unchanged_source_reuses_its_index_and_a_changed_one_is_rebuilt(tmp_path):
+    path = tmp_path / 'one.ttl'
+    path.write_text('<http://x.example/a> <http://www.w3.org/2000/01/rdf-schema#label> "A" .\n')
+    first = index.open_source(path, tmp_path / 'cache')
+    again = index.open_source(path, tmp_path / 'cache')
+    assert first.folder == again.folder
+    path.write_text('<http://x.example/a> <http://www.w3.org/2000/01/rdf-schema#label> "B" .\n')
+    changed = index.open_source(path, tmp_path / 'cache')
+    assert changed.folder != first.folder and views.term_brief(changed, 'http://x.example/a')['label'] == 'B'
+
+
+def test_a_source_that_does_not_parse_leaves_no_index(tmp_path):
+    path = tmp_path / 'bad.ttl'
+    path.write_text('this is not turtle\n')
+    with pytest.raises(SyntaxError):
+        index.open_source(path, tmp_path / 'cache')
+    assert not any((tmp_path / 'cache').glob('*/ready.json'))

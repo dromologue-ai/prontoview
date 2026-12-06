@@ -1,0 +1,92 @@
+"""The local server's controls (design: security): loopback only, a session token, same-origin changes, a strict
+content security policy, and edits only to Pronto sources and only through the authoring interface."""
+import json
+import threading
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
+
+import pytest
+
+from prontoview.server import Authoring, Session, make_server
+
+
+@pytest.fixture
+def running(pinned, tmp_path):
+    path = tmp_path / 'example.ttl'
+    path.write_bytes(pinned.files['kit/fixtures/example.ttl'])
+    session = Session({'example': path}, tmp_path / 'cache', contract=pinned)
+    server = make_server(session)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    yield session, f'http://127.0.0.1:{server.server_port}'
+    server.shutdown(); server.server_close()
+
+
+def call(url, headers=None, data=None, method=None):
+    try:
+        with urlopen(Request(url, headers=headers or {}, data=data, method=method)) as response:
+            return response.status, dict(response.headers), response.read()
+    except HTTPError as exc:
+        return exc.code, dict(exc.headers), exc.read()
+
+
+def test_the_api_needs_the_session_token(running):
+    session, base = running
+    assert call(base + '/api/session')[0] == 403
+    assert call(base + '/api/session', {'X-ProntoView-Token': 'wrong'})[0] == 403
+    status, headers, body = call(base + '/api/session', {'X-ProntoView-Token': session.token})
+    assert status == 200 and json.loads(body)['contract']['version'] == session.contract.version
+    import http.client
+    host, port = base.removeprefix('http://').split(':')
+    connection = http.client.HTTPConnection(host, int(port))
+    connection.request('GET', '/?token=' + session.token)
+    answer = connection.getresponse()
+    assert answer.status == 303 and 'HttpOnly; SameSite=Strict' in answer.getheader('Set-Cookie')
+    cookie = answer.getheader('Set-Cookie').split(';')[0]
+    assert call(base + '/', {'Cookie': cookie})[0] in (200, 404)  # 404 until the client is built into static/
+    assert call(base + '/')[0] == 403
+    assert call(base + '/?token=wrong')[0] == 403
+
+
+def test_every_answer_carries_a_strict_content_security_policy(running):
+    session, base = running
+    _, headers, _ = call(base + '/api/overview', {'X-ProntoView-Token': session.token})
+    policy = headers['Content-Security-Policy']
+    assert "script-src 'self'" in policy and "default-src 'none'" in policy and 'unsafe-inline' not in policy
+    assert headers['X-Content-Type-Options'] == 'nosniff'
+
+
+def test_a_foreign_host_or_origin_is_refused(running):
+    session, base = running
+    assert call(base + '/api/session', {'X-ProntoView-Token': session.token, 'Host': 'attacker.example'})[0] == 403
+    edit = json.dumps({'operation': 'remove-practice', 'values': {'id': 'data-01'}}).encode()
+    for headers in ({'X-ProntoView-Token': session.token, 'Content-Type': 'application/json'},
+                    {'X-ProntoView-Token': session.token, 'Content-Type': 'application/json', 'Origin': 'https://attacker.example'},
+                    {'Content-Type': 'application/json', 'Origin': base}):
+        assert call(base + '/api/edit', headers, edit, 'POST')[0] == 403
+
+
+def test_a_plain_ontology_is_read_only_and_an_unknown_operation_or_field_is_refused(running):
+    session, base = running
+    headers = {'X-ProntoView-Token': session.token, 'Content-Type': 'application/json', 'Origin': base}
+    status, _, body = call(base + '/api/edit', headers, json.dumps({'operation': 'remove-practice', 'values': {'id': 'data-01'}}).encode(), 'POST')
+    assert status == 403 and 'read-only' in json.loads(body)['error']
+    status, _, body = call(base + '/api/edit', headers, json.dumps({'operation': 'drop-everything'}).encode(), 'POST')
+    assert status == 400 and 'operation table' in json.loads(body)['error']
+    session.authoring, session.pronto['example'] = Authoring('http://127.0.0.1:9'), session.paths['example']
+    status, _, body = call(base + '/api/edit', headers, json.dumps({'operation': 'remove-practice', 'values': {'id': 'x', 'path': '/etc'}}).encode(), 'POST')
+    assert status == 400 and 'path' in json.loads(body)['error']
+
+
+def test_static_files_stay_inside_the_static_folder(running):
+    session, base = running
+    assert call(base + '/static/../server.py')[0] == 404
+    assert call(base + '/static/%2e%2e/server.py')[0] == 404
+
+
+def test_an_authoring_service_off_this_machine_must_use_https():
+    with pytest.raises(ValueError):
+        Authoring('http://authoring.example')
+    with pytest.raises(ValueError):
+        Authoring('https://user:secret@authoring.example')
+    Authoring('https://authoring.example')

@@ -1,0 +1,218 @@
+"""What the client asks for, a window at a time: search, the tree, the focus rings and a term's detail.
+
+Every answer is plain JSON data. Source text is returned as text and the client never renders it as markup.
+"""
+from __future__ import annotations
+
+import math
+import re
+
+import pyoxigraph as ox
+
+from .index import Index, PROVENANCE, TYPE, local_name, namespace_of
+
+GROUP_LIMIT = 10      # a group larger than this opens into sub-groups
+DEPTH_LIMIT = 3       # at most this many levels of sub-groups
+PAGE = 200            # the most members one answer lists
+
+
+def _term_rows(index: Index, ids):
+    ids = list(ids)
+    if not ids:
+        return {}
+    found = {}
+    for start in range(0, len(ids), 900):
+        chunk = ids[start:start + 900]
+        marks = ','.join('?' * len(chunk))
+        for row in index.db.execute(f'SELECT id, iri, label, kind, namespace, children, deprecated FROM terms WHERE id IN ({marks})', chunk):
+            found[row[0]] = {'iri': row[1], 'label': row[2], 'kind': row[3], 'namespace': row[4], 'children': row[5],
+                             'deprecated': bool(row[6])}
+    return found
+
+
+def term_brief(index: Index, iri: str) -> dict | None:
+    row = index.db.execute('SELECT id, iri, label, kind, namespace, children, parents, out_degree, in_degree, definition, deprecated '
+                           'FROM terms WHERE iri = ?', (iri,)).fetchone()
+    if row is None:
+        return None
+    return {'iri': row[1], 'label': row[2], 'kind': row[3], 'namespace': row[4], 'children': row[5], 'parents': row[6],
+            'out_degree': row[7], 'in_degree': row[8], 'definition': row[9], 'deprecated': bool(row[10])}
+
+
+def search(index: Index, text: str, limit: int = 20, kind: str | None = None, namespace: str | None = None) -> dict:
+    """Type-ahead over labels, synonyms, local names and definitions, ranked by match quality and then by centrality."""
+    words = re.findall(r'\w+', text or '', re.UNICODE)
+    limit = max(1, min(int(limit), 100))
+    if not words:
+        return {'query': text, 'results': []}
+    query = ' '.join(f'"{w}"*' for w in words)
+    filters, args = '', [query]
+    if kind:
+        filters += ' AND t.kind = ?'; args.append(kind)
+    if namespace:
+        filters += ' AND t.namespace = ?'; args.append(namespace)
+    args.append(limit)
+    # bm25 weights: label 10, synonyms 5, local name 4, definition 1. Centrality breaks ties.
+    rows = index.db.execute(
+        'SELECT t.iri, t.label, t.kind, t.namespace, t.children, t.deprecated, '
+        'bm25(search, 10.0, 5.0, 4.0, 1.0) - (CASE WHEN lower(t.label) = lower(?) THEN 100 WHEN lower(t.label) LIKE lower(?) THEN 20 ELSE 0 END) '
+        '- ln(1 + t.in_degree + t.children) * 0.5 AS score '
+        f'FROM search JOIN terms t ON t.id = search.rowid WHERE search MATCH ?{filters} ORDER BY score LIMIT ?',
+        [text.strip(), text.strip() + '%', *args]).fetchall()
+    return {'query': text, 'results': [{'iri': r[0], 'label': r[1], 'kind': r[2], 'namespace': r[3], 'children': r[4],
+                                        'deprecated': bool(r[5])} for r in rows]}
+
+
+def roots(index: Index, offset: int = 0, limit: int = PAGE) -> dict:
+    """The tops of the hierarchy: terms with children and no parent, the largest first."""
+    total = index.db.execute('SELECT count(*) FROM terms WHERE children > 0 AND parents = 0').fetchone()[0]
+    rows = index.db.execute('SELECT iri, label, kind, children FROM terms WHERE children > 0 AND parents = 0 '
+                            'ORDER BY children DESC, label LIMIT ? OFFSET ?', (min(limit, PAGE), offset)).fetchall()
+    return {'total': total, 'offset': offset, 'items': [{'iri': r[0], 'label': r[1], 'kind': r[2], 'children': r[3]} for r in rows]}
+
+
+def children(index: Index, iri: str, offset: int = 0, limit: int = PAGE) -> dict:
+    """One page of a term's children in label order, each with its own child count and its other parents."""
+    tid = index.term_id(iri)
+    if tid is None:
+        raise KeyError(iri)
+    total = index.db.execute('SELECT count(DISTINCT child) FROM tree WHERE parent = ?', (tid,)).fetchone()[0]
+    rows = index.db.execute('SELECT DISTINCT t.iri, t.label, t.kind, t.children, t.parents FROM tree JOIN terms t ON t.id = tree.child '
+                            'WHERE tree.parent = ? ORDER BY t.label, t.iri LIMIT ? OFFSET ?', (tid, min(limit, PAGE), offset)).fetchall()
+    return {'iri': iri, 'total': total, 'offset': offset,
+            'items': [{'iri': r[0], 'label': r[1], 'kind': r[2], 'children': r[3], 'other_parents': r[4] - 1} for r in rows]}
+
+
+def _member_rows(index: Index, tid: int, pid: int, direction: str, start: int, count: int):
+    """Members of one relation group in label order, read straight from the edge index."""
+    column, other, rank = ('s', 'o', 'o_rank') if direction == 'out' else ('o', 's', 's_rank')
+    return index.db.execute(f'SELECT t.iri, t.label, t.namespace FROM (SELECT DISTINCT {rank} AS r FROM edges WHERE {column} = ? AND p = ? '
+                            f'ORDER BY {rank} LIMIT ? OFFSET ?) e JOIN terms t ON t.rank = e.r ORDER BY e.r', (tid, pid, count, start)).fetchall()
+
+
+def _group_size(index: Index, tid: int, pid: int, direction: str) -> int:
+    column, rank = ('s', 'o_rank') if direction == 'out' else ('o', 's_rank')
+    return index.db.execute(f'SELECT count(DISTINCT {rank}) FROM edges WHERE {column} = ? AND p = ?', (tid, pid)).fetchone()[0]
+
+
+def _ranges(index: Index, tid: int, pid: int, direction: str, start: int, end: int, depth: int) -> list[dict]:
+    """Split a run of members into at most ten groups by label range, each named by its first and last labels."""
+    size = end - start
+    step = max(GROUP_LIMIT, math.ceil(size / GROUP_LIMIT))
+    groups = []
+    for first in range(start, end, step):
+        last = min(first + step, end) - 1
+        first_label = _member_rows(index, tid, pid, direction, first, 1)[0][1]
+        last_label = _member_rows(index, tid, pid, direction, last, 1)[0][1]
+        group = {'label': first_label if first == last else f'{first_label} to {last_label}', 'start': first, 'end': last + 1,
+                 'count': last + 1 - first}
+        if group['count'] > GROUP_LIMIT:
+            group['open'] = True
+        groups.append(group)
+    return groups
+
+
+def focus(index: Index, iri: str) -> dict:
+    """The focus view: the term at the centre, with parents above, children below, outgoing relations to the right and
+    incoming relations to the left. Each relation is one group; a group larger than ten is broken into sub-groups."""
+    tid = index.term_id(iri)
+    if tid is None:
+        raise KeyError(iri)
+    centre = term_brief(index, iri)
+    parents = index.db.execute('SELECT DISTINCT t.iri, t.label, t.kind FROM tree JOIN terms t ON t.id = tree.parent '
+                               'WHERE tree.child = ? ORDER BY t.label LIMIT 50', (tid,)).fetchall()
+    tree_predicates = {r[0] for r in index.db.execute('SELECT DISTINCT via FROM tree WHERE parent = ? OR child = ?', (tid, tid))}
+    rings = {'out': [], 'in': []}
+    for direction, column in (('out', 's'), ('in', 'o')):
+        counts = index.db.execute(f'SELECT p, count(*) FROM edges WHERE {column} = ? GROUP BY p ORDER BY count(*) DESC', (tid,)).fetchall()
+        predicates = _term_rows(index, [p for p, _ in counts])
+        for pid, _ in counts:
+            size = _group_size(index, tid, pid, direction)
+            group = {'predicate': predicates[pid]['iri'], 'label': predicates[pid]['label'], 'count': size,
+                     'hierarchy': pid in tree_predicates}
+            if size <= GROUP_LIMIT:
+                group['members'] = [{'iri': m[0], 'label': m[1]} for m in _member_rows(index, tid, pid, direction, 0, size)]
+            else:
+                group['groups'] = _ranges(index, tid, pid, direction, 0, size, 0)
+            rings[direction].append(group)
+    literals = []
+    for quad in index.store.quads_for_pattern(ox.NamedNode(iri), None, None, None):
+        if isinstance(quad.object, ox.Literal):
+            literals.append({'predicate': quad.predicate.value, 'label': local_name(quad.predicate.value),
+                             'value': quad.object.value, 'language': quad.object.language,
+                             'datatype': quad.object.datatype.value if quad.object.datatype else None})
+            if len(literals) >= 200:
+                break
+    return {'focus': centre, 'parents': [{'iri': p[0], 'label': p[1], 'kind': p[2]} for p in parents],
+            'children': children(index, iri, 0, GROUP_LIMIT) if centre['children'] else {'total': 0, 'items': []},
+            'out': rings['out'], 'in': rings['in'], 'literals': literals}
+
+
+def groups(index: Index, iri: str, predicate: str, direction: str, start: int = 0, end: int | None = None, depth: int = 0) -> dict:
+    """The sub-groups of one relation group's range, or its members when the range is small enough to show.
+    At the third level a range lists its members a page at a time instead of opening further."""
+    tid, pid = index.term_id(iri), index.term_id(predicate)
+    if tid is None or pid is None or direction not in ('in', 'out'):
+        raise KeyError(iri)
+    size = _group_size(index, tid, pid, direction)
+    end = size if end is None else max(0, min(int(end), size))
+    start = max(0, min(int(start), end))
+    if end - start <= GROUP_LIMIT or depth >= DEPTH_LIMIT:
+        rows = _member_rows(index, tid, pid, direction, start, min(end - start, PAGE))
+        return {'members': [{'iri': m[0], 'label': m[1]} for m in rows], 'count': end - start, 'more': max(0, end - start - PAGE)}
+    return {"groups": _ranges(index, tid, pid, direction, start, end, depth), "count": end - start}
+
+
+def detail(index: Index, iri: str, contract=None) -> dict:
+    """The detail panel: labels, definition, every statement about the term, its shapes and its provenance."""
+    brief = term_brief(index, iri)
+    if brief is None:
+        raise KeyError(iri)
+    tid = index.term_id(iri)
+    statements, provenance = [], []
+    labels = {}
+    for quad in index.store.quads_for_pattern(ox.NamedNode(iri), None, None, None):
+        predicate, obj = quad.predicate.value, quad.object
+        entry = {'predicate': predicate, 'predicate_label': local_name(predicate)}
+        if isinstance(obj, ox.Literal):
+            entry.update(value=obj.value, language=obj.language, datatype=obj.datatype.value if obj.datatype else None)
+        elif isinstance(obj, ox.NamedNode):
+            entry.update(iri=obj.value)
+        else:
+            entry.update(blank=str(obj))
+        statements.append(entry)
+        if predicate.startswith(PROVENANCE[0]) or predicate in PROVENANCE:
+            provenance.append(entry)
+    named = _term_rows(index, [index.term_id(s['iri']) for s in statements if 'iri' in s])
+    by_iri = {v['iri']: v['label'] for v in named.values()}
+    for s in statements:
+        if 'iri' in s:
+            s['label'] = by_iri.get(s['iri'], local_name(s['iri']))
+    statements.sort(key=lambda s: (s['predicate'] != TYPE, s['predicate'], s.get('value') or s.get('label') or ''))
+    kinds = [s['iri'] for s in statements if s['predicate'] == TYPE and 'iri' in s]
+    type_ids = [index.term_id(k) for k in kinds]
+    shape_rows = []
+    for type_id in (t for t in type_ids if t is not None):
+        shape_rows += [r[0] for r in index.db.execute('SELECT t.iri FROM shapes JOIN terms t ON t.id = shapes.shape WHERE shapes.target = ?', (type_id,))]
+    result = dict(brief, statements=statements, types=kinds, shapes=sorted(set(shape_rows)), provenance=provenance)
+    if contract is not None and namespace_of(iri) != contract.namespace and any(k.startswith(contract.namespace) for k in kinds):
+        result['pronto_record'] = True
+    return result
+
+
+def type_counts(index: Index, limit: int | None = None) -> list[dict]:
+    """How many terms carry each type, the commonest first."""
+    type_id = index.term_id(TYPE)
+    if type_id is None:
+        return []
+    rows = index.db.execute('SELECT k.iri, k.label, count(DISTINCT e.s) FROM edges e JOIN terms k ON k.id = e.o WHERE e.p = ? '
+                            'GROUP BY e.o ORDER BY count(DISTINCT e.s) DESC, k.iri' + (' LIMIT ?' if limit else ''),
+                            (type_id, limit) if limit else (type_id,)).fetchall()
+    return [{'iri': r[0], 'label': r[1], 'count': r[2]} for r in rows]
+
+
+def overview(index: Index) -> dict:
+    info = index.info
+    kinds = type_counts(index, 30)
+    return {'triples': info['triples'], 'terms': info['terms'], 'subjects': info['subjects'], 'files': info['files'],
+            'namespaces': info['namespaces'], 'kinds': kinds, 'roots': roots(index, 0, 20)}
