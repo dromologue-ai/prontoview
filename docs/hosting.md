@@ -30,3 +30,7 @@ The host decides who may see what before it exports the content. ProntoView hold
 ## Taking each release automatically
 
 When a release is published, its workflow sends a `viewer-released` event to the host's repository with the version, the address of the web build, its digest and the contract version. The host's own workflow then fetches the build, checks the digest, runs the conformance kit against it, and deploys only if the kit passes. That way the host always runs the latest release that passes. The host keeps the release address only in its deployment configuration, so its own files need not name the viewer.
+
+## The site as ProntoView's acceptance test
+
+The Pronto site's viewer, at https://dromologue.ai/pronto/viewer/, is checked by `.github/workflows/site.yml` every day, by hand and after each release, with `tests/site/site.cjs`: the page answers, scripts come only from the site, every source is read-only and no edit path or form exists, the Calderbank demo is offered, a search opens a term whose picture and text twin agree, no source text becomes markup, and the console shows no errors. While the site has a preview password, the `PRONTO_PREVIEW_PASSWORD` secret is sent as the `X-Pronto-Preview` header. Any host can run the same script against its own address.

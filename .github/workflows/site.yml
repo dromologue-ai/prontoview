@@ -1,0 +1,39 @@
+# The acceptance test on the Pronto site's hosted viewer (spec 002 R-06): daily, by hand, and after each release.
+# A release reaches the site at Pronto's next deploy, so the run reports the version the site serves; it checks the
+# page as served, whatever its version. The preview password, while the site has one, is the PRONTO_PREVIEW_PASSWORD
+# secret, sent as the X-Pronto-Preview header.
+name: site
+on:
+  schedule:
+    - cron: "41 7 * * *"
+  workflow_dispatch:
+  workflow_run:
+    workflows: [release]
+    types: [completed]
+permissions:
+  contents: read
+jobs:
+  site:
+    runs-on: ubuntu-24.04
+    env:
+      SITE: https://dromologue.ai/pronto/viewer/
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install Playwright's browser
+        run: |
+          npm install -g playwright@1.55.0
+          npx -y playwright@1.55.0 install --with-deps chromium
+      - name: Check the hosted viewer
+        env:
+          PRONTO_PREVIEW_PASSWORD: ${{ secrets.PRONTO_PREVIEW_PASSWORD }}
+        run: NODE_PATH="$(npm root -g)" node tests/site/site.cjs "$SITE" site.png | tee site.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: site
+          path: |
+            site.json
+            site.png
