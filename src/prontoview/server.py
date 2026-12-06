@@ -19,7 +19,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, urlsplit, quote
 from urllib.request import Request, build_opener, HTTPRedirectHandler
 
-from . import contract as contract_module, index as index_module, views
+from . import contract as contract_module, editing, index as index_module, views
 
 STATIC = Path(__file__).resolve().parent / 'static'
 MAX_BODY = 256 * 1024
@@ -96,11 +96,15 @@ class Session:
     """What one running server holds: the contract, the open sources and the authoring link."""
 
     def __init__(self, sources: dict[str, Path], cache: Path | None = None, authoring: Authoring | None = None,
-                 pronto: dict[str, Path] | None = None, read_only: bool = False, contract=None):
+                 pronto: dict[str, Path] | None = None, read_only: bool = False, contract=None, edit: bool = False):
         self.contract = contract or contract_module.load()
         self.cache, self.authoring, self.read_only = cache, authoring, read_only
         self.pronto = dict(pronto or {})
         self.paths = dict(sources)
+        # Files of the person's own opened for editing: only with --edit, only Turtle or N-Triples files, never read-only.
+        history = Path(cache or index_module.default_cache()) / 'edits'
+        self.files = {name: editing.EditableFile(path, history) for name, path in self.paths.items()
+                      if edit and not read_only and editing.editable_file(path)}
         self.indexes: dict[str, index_module.Index] = {}
         self.lock = threading.Lock()
         self.token = secrets.token_urlsafe(32)
@@ -124,6 +128,7 @@ class Session:
     def describe(self) -> dict:
         return {'contract': {'version': self.contract.version, 'vocabulary': self.contract.manifest['vocabulary']},
                 'sources': [{'name': name, 'pronto': name in self.pronto, 'editable': self.editable(name),
+                             'file_editable': name in self.files,
                              'triples': ix.info['triples'], 'terms': ix.info['terms']} for name, ix in self.indexes.items()],
                 'read_only': self.read_only}
 
@@ -157,6 +162,69 @@ class Session:
 
     def editable(self, name: str) -> bool:
         return not self.read_only and self.authoring is not None and name in self.pronto
+
+    def source_name(self, name: str | None) -> str:
+        name = name or next(iter(self.indexes))
+        if name not in self.indexes:
+            raise KeyError(name)
+        return name
+
+    # Edits to a file of the person's own. The page and the MCP server both call these, so neither is the only way.
+    def file(self, name: str | None) -> 'editing.EditableFile':
+        name = self.source_name(name)
+        if name not in self.files:
+            raise editing.EditError('This source is not open for editing; start ProntoView with --edit and a .ttl or .nt file')
+        return self.files[name]
+
+    def changes(self, name: str | None) -> dict:
+        source = self.file(name)
+        return {'source': self.source_name(name), 'revision': source.revision(), 'changes': source.changes()}
+
+    def change(self, name: str | None, base_revision: str, add: list, remove: list, note: str = '') -> dict:
+        result = self.file(name).apply(base_revision, add, remove, note)
+        self.reload(self.source_name(name))
+        return result
+
+    def undo(self, name: str | None, base_revision: str) -> dict:
+        result = self.file(name).undo(base_revision)
+        self.reload(self.source_name(name))
+        return result
+
+    def operate(self, name: str | None, operation: str, values: dict, repeated: dict, new: bool, base_revision: str) -> tuple[int, dict]:
+        """One operation of Pronto's operation table on a Pronto source, through Pronto's authoring interface.
+        Returns (status, answer): accepted with the new revision, or refused in Pronto's words."""
+        source = self.source_name(name)
+        operations = {op['name']: op for op in self.contract.operations}
+        if operation not in operations:
+            raise ValueError('Choose an operation from the contract\'s operation table')
+        if not self.editable(source):
+            raise PermissionError('This source is read-only here')
+        if not isinstance(values, dict) or not isinstance(repeated, dict):
+            raise ValueError('values is an object of text and repeated an object of lists of text')
+        allowed = set(operations[operation]['input']['properties'])
+        if set(values) - allowed or set(repeated) - allowed:
+            raise ValueError('The edit names a field the operation does not take: ' + ', '.join(sorted((set(values) | set(repeated)) - allowed)))
+        body = {'base_revision': str(base_revision or ''), 'values': values, 'repeated': repeated, 'new': bool(new)}
+        status, answer = self.authoring.call('/v1/operations/' + operation, body, 'POST')
+        if status == 200:
+            self.reload(source)
+            return 200, {'accepted': True, 'revision': answer.get('revision'), 'operation': answer.get('operation')}
+        refusal = answer.get('refusal') or answer.get('error') or 'The authoring service refused the edit'
+        return (status if status in (400, 403, 404, 409) else 502), {'accepted': False, 'refusal': refusal, 'status': status}
+
+    def record(self, name: str | None, iri: str) -> dict:
+        """The record behind an IRI in a Pronto source, with the inputs Pronto says keep it as it is."""
+        source = self.source_name(name)
+        if not self.editable(source):
+            raise ValueError('This source is read-only here')
+        if not iri:
+            raise ValueError('Name the record by its IRI')
+        status, body = self.authoring.record(iri)
+        if status == 404:
+            return {'found': False}
+        if status != 200:
+            raise ValueError(body.get('error', 'The authoring service refused the read'))
+        return dict(body, found=True)
 
 
 def make_server(session: Session, host: str = '127.0.0.1', port: int = 0) -> ThreadingHTTPServer:
@@ -236,23 +304,12 @@ def make_server(session: Session, host: str = '127.0.0.1', port: int = 0) -> Thr
         def api(self, name: str, q: dict):
             if name == 'record':
                 return self.record(q)
+            if name == 'changes':
+                return session.changes(q.get('source'))
             return session.answer(name, q)
 
         def record(self, q: dict):
-            """The record behind an IRI and the inputs Pronto says keep it as it is, for the edit forms. ProntoView
-            holds no copy of Pronto's field rules: a form shows what Pronto gives and sends back what the person leaves."""
-            source = q.get('source') or next(iter(session.indexes))
-            if not session.editable(source):
-                raise ValueError('This source is read-only here')
-            iri = q.get('iri', '')
-            if not iri:
-                raise ValueError('Name the record by its IRI')
-            status, body = session.authoring.record(iri)
-            if status == 404:
-                return {'found': False}
-            if status != 200:
-                raise ValueError(body.get('error', 'The authoring service refused the read'))
-            return dict(body, found=True)
+            return session.record(q.get('source'), q.get('iri', ''))
 
         def static(self, name: str):
             path = (STATIC / name).resolve()
@@ -269,33 +326,32 @@ def make_server(session: Session, host: str = '127.0.0.1', port: int = 0) -> Thr
                 return self.json(403, {'error': 'Changes must come from ProntoView\'s own page'})
             if not secrets.compare_digest(self.headers.get('X-ProntoView-Token', '').encode(), session.token.encode()):
                 return self.json(403, {'error': 'The session token is missing or wrong'})
-            if url.path != '/api/edit':
+            if url.path not in ('/api/edit', '/api/change', '/api/undo'):
                 return self.json(404, {'error': 'Not found'})
             length = int(self.headers.get('Content-Length', '0') or 0)
             if length <= 0 or length > MAX_BODY or self.headers.get('Content-Type', '').split(';')[0] != 'application/json':
                 return self.json(400, {'error': 'Send one JSON edit of at most 256 KiB'})
             try:
                 edit = json.loads(self.rfile.read(length))
-                source = edit.get('source') or next(iter(session.indexes))
-                operations = {op['name']: op for op in session.contract.operations}
-                if not isinstance(edit, dict) or edit.get('operation') not in operations:
-                    raise ValueError('Choose an operation from the contract\'s operation table')
-                if not session.editable(source):
-                    raise PermissionError('This source is read-only here')
-                allowed = set(operations[edit['operation']]['input']['properties'])
-                values, repeated = edit.get('values', {}), edit.get('repeated', {})
-                if set(values) - allowed or set(repeated) - allowed:
-                    raise ValueError('The edit names a field the operation does not take: ' + ', '.join(sorted((set(values) | set(repeated)) - allowed)))
-                body = {'base_revision': str(edit.get('base_revision', '')), 'values': values, 'repeated': repeated, 'new': bool(edit.get('new'))}
+                if not isinstance(edit, dict):
+                    raise ValueError('Send one JSON object')
+                if url.path == '/api/change':
+                    return self.json(200, dict(session.change(edit.get('source'), str(edit.get('base_revision', '')),
+                                                              edit.get('add', []), edit.get('remove', []), str(edit.get('note', ''))), accepted=True))
+                if url.path == '/api/undo':
+                    return self.json(200, dict(session.undo(edit.get('source'), str(edit.get('base_revision', ''))), accepted=True))
+                status, answer = session.operate(edit.get('source'), edit.get('operation'), edit.get('values', {}),
+                                                 edit.get('repeated', {}), edit.get('new'), edit.get('base_revision', ''))
+                return self.json(status, answer)
+            except editing.StaleError as exc:
+                return self.json(409, {'accepted': False, 'refusal': str(exc)})
+            except editing.EditError as exc:
+                return self.json(400, {'accepted': False, 'refusal': str(exc)})
             except PermissionError as exc:
                 return self.json(403, {'error': str(exc)})
+            except KeyError:
+                return self.json(404, {'error': 'There is no such source'})
             except (ValueError, AttributeError, TypeError) as exc:
                 return self.json(400, {'error': str(exc)})
-            status, answer = session.authoring.call('/v1/operations/' + edit['operation'], body, 'POST')
-            if status == 200:
-                session.reload(source)
-                return self.json(200, {'accepted': True, 'revision': answer.get('revision'), 'operation': answer.get('operation')})
-            refusal = answer.get('refusal') or answer.get('error') or 'The authoring service refused the edit'
-            return self.json(status if status in (400, 403, 404, 409) else 502, {'accepted': False, 'refusal': refusal, 'status': status})
 
     return ThreadingHTTPServer((host, port), Handler)

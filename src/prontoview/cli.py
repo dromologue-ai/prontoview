@@ -17,6 +17,8 @@ def main(argv=None) -> int:
                        help='A Pronto framework folder; its records are shown with Pronto\'s views and edited through --authoring')
     serve.add_argument('--authoring', help='Pronto\'s authoring service, such as http://127.0.0.1:8092; the token is read from PRONTO_AUTHOR_TOKEN')
     serve.add_argument('--read-only', action='store_true')
+    serve.add_argument('--edit', action='store_true',
+                       help='Let the page and the MCP server change the .ttl and .nt files given as sources; each change is kept and can be undone')
     serve.add_argument('--port', type=int, default=8765)
     serve.add_argument('--cache', type=Path, help='Where indexes are kept (default ~/.cache/prontoview)')
     serve.add_argument('--no-browser', action='store_true')
@@ -59,7 +61,7 @@ def main(argv=None) -> int:
         parser.error('give at least one source or --pronto folder')
     sources = {path.name or str(path): path for path in args.sources}
     pronto = {'pronto:' + (path.resolve().name): path for path in args.pronto}
-    session = Session(sources, args.cache, Authoring(args.authoring) if args.authoring else None, pronto, args.read_only)
+    session = Session(sources, args.cache, Authoring(args.authoring) if args.authoring else None, pronto, args.read_only, edit=args.edit)
     server = make_server(session, port=args.port)
     address = f'http://127.0.0.1:{server.server_port}/?token={session.token}'
     print(f'ProntoView is serving {", ".join(session.indexes)} at {address}', flush=True)

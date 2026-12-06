@@ -157,13 +157,18 @@ class Index:
         return row[0] if row else None
 
 
+def default_cache() -> Path:
+    """Where indexes and edit histories are kept: PRONTOVIEW_CACHE, or ~/.cache/prontoview."""
+    return Path(os.environ.get('PRONTOVIEW_CACHE', Path.home() / '.cache/prontoview'))
+
+
 def open_source(source, cache: Path | None = None, shapes: list[tuple[str, bytes]] = (), progress=None) -> Index:
     """Open a source, building its index if there is none for this exact content."""
     files = source_files(source)
     if not files:
         raise ValueError(f'No RDF files found at {source}')
     digest = digest_of(files)
-    cache = Path(cache) if cache else Path(os.environ.get('PRONTOVIEW_CACHE', Path.home() / '.cache/prontoview'))
+    cache = Path(cache) if cache else default_cache()
     folder = cache / digest
     if not (folder / 'ready.json').exists():
         build(files, folder, digest, shapes, progress)
