@@ -14,9 +14,11 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import sqlite3
 import tempfile
+import threading
 import time
 
 import pyoxigraph as ox
@@ -45,7 +47,15 @@ PROVENANCE = (PROV, DCT + 'source', DCT + 'created', DCT + 'creator', DCT + 'mod
 FORMATS = {'.ttl': ox.RdfFormat.TURTLE, '.nt': ox.RdfFormat.N_TRIPLES, '.nq': ox.RdfFormat.N_QUADS, '.trig': ox.RdfFormat.TRIG,
            '.rdf': ox.RdfFormat.RDF_XML, '.owl': ox.RdfFormat.RDF_XML, '.xml': ox.RdfFormat.RDF_XML,
            '.jsonld': ox.RdfFormat.JSON_LD, '.json': ox.RdfFormat.JSON_LD, '.n3': ox.RdfFormat.N3}
-INDEX_VERSION = 1
+INDEX_VERSION = 2
+
+
+_DIGITS = re.compile(r'(\d+)')
+
+
+def natural_key(label: str) -> str:
+    """A sort key that puts Test 2 before Test 10: case folded, with each run of digits padded to a fixed width."""
+    return _DIGITS.sub(lambda m: m.group(1).zfill(12), label.casefold())
 
 
 def namespace_of(iri: str) -> str:
@@ -122,12 +132,24 @@ class Index:
     def __init__(self, folder: Path):
         self.folder = Path(folder)
         self.store = ox.Store.read_only(str(self.folder / 'store'))
-        self.db = sqlite3.connect(f'file:{self.folder / "terms.sqlite"}?mode=ro', uri=True, check_same_thread=False)
-        self.db.execute('PRAGMA query_only = 1')
+        self._local = threading.local()
         self.info = {key: json.loads(value) for key, value in self.db.execute('SELECT key, value FROM info')}
 
+    @property
+    def db(self) -> sqlite3.Connection:
+        """One read-only connection for each thread, since the server answers requests on several threads at once."""
+        connection = getattr(self._local, 'db', None)
+        if connection is None:
+            connection = sqlite3.connect(f'file:{self.folder / "terms.sqlite"}?mode=ro', uri=True)
+            connection.execute('PRAGMA query_only = 1')
+            self._local.db = connection
+        return connection
+
     def close(self):
-        self.db.close()
+        connection = getattr(self._local, 'db', None)
+        if connection is not None:
+            connection.close()
+            self._local.db = None
 
     # Small helpers used by the views.
     def term_id(self, iri: str):
@@ -255,7 +277,7 @@ def _tables(store, shape_store, path: Path, digest: str, names: list[str]) -> di
                 shape_rows.append((ident_or_add(db, ids, quad.subject.value), ident_or_add(db, ids, quad.object.value)))
     db.executemany('INSERT INTO shapes VALUES (?, ?)', sorted(set(shape_rows)))
     # One global order by label, so a relation group of any size is read in label order straight from an index.
-    order = db.execute('SELECT id FROM terms ORDER BY label COLLATE NOCASE, iri').fetchall()
+    order = sorted(db.execute('SELECT id, label, iri FROM terms'), key=lambda row: (natural_key(row[1]), row[2]))
     db.executemany('UPDATE terms SET rank = ? WHERE id = ?', ((position, row[0]) for position, row in enumerate(order)))
     db.executescript(INDEXES)
     namespaces = [list(r) for r in db.execute(

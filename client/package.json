@@ -1,0 +1,13 @@
+{
+  "name": "prontoview-client",
+  "private": true,
+  "license": "Apache-2.0",
+  "scripts": {
+    "check": "tsc --noEmit",
+    "build": "tsc --noEmit && esbuild src/main.ts --bundle --format=esm --target=es2020 --minify --sourcemap --outfile=../src/prontoview/static/app.js"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.10",
+    "typescript": "5.9.3"
+  }
+}

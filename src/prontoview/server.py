@@ -101,11 +101,9 @@ class Session:
     def reload(self, name: str):
         path = pronto_source(self.pronto[name]) if name in self.pronto else self.paths[name]
         opened = index_module.open_source(path, self.cache, self.contract.shapes_turtle())
+        # Requests still reading the old index finish against it; it is released when the last one lets go.
         with self.lock:
-            old = self.indexes.get(name)
             self.indexes[name] = opened
-        if old is not None:
-            old.close()
 
     def index(self, name: str | None) -> index_module.Index:
         if not name:
@@ -181,7 +179,8 @@ def make_server(session: Session, host: str = '127.0.0.1', port: int = 0) -> Thr
                                      f'prontoview={session.token}; HttpOnly; SameSite=Strict; Path=/'})
                 if not self.authorised():
                     return self.send(403, b'Open ProntoView with the address it printed when it started.', 'text/plain; charset=utf-8')
-                return self.static('index.html')
+                page = (STATIC / 'index.html').read_text().replace('{{token}}', session.token)
+                return self.send(200, page.encode(), 'text/html; charset=utf-8')
             if url.path.startswith('/static/'):
                 return self.static(url.path.removeprefix('/static/'))
             if not url.path.startswith('/api/'):
