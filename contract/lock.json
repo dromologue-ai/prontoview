@@ -4,6 +4,6 @@
   "archive": "pronto-viewer-contract-1.2.0.tar.gz",
   "sha256": "6bd353ee1b9e67c5b2fda5ccaec710bb5438966fe4ce06c5696df93663396f3f",
   "digest": "6926bc6e40838f996a86c696c8b90207bd7d4acc571a551518ea6cb07fb9e088",
-  "source": "Pronto main at 6a37729 (changes 063 and 064), written by `pronto viewer-contract --out`; Pronto has published no contract release yet",
+  "source": "Pronto release viewer-contract-v1.2.0 (the same bytes as the local build from Pronto main at 6a37729)",
   "pinned": "2026-12-06"
 }
