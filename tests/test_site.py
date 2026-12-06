@@ -68,7 +68,7 @@ def run_site(url, password):
 @pytest.fixture
 def viewer(tmp_path):
     demo = tmp_path / 'demo.ttl'
-    demo.write_text(TEXT.replace('"Vessel"@en', '"Vessel practice"@en'))
+    demo.write_text(TEXT.replace('"Vessel"@en', '"Vessel practice"@en').replace('"Tanker"@en', '"Tanker practice"@en'))
     return ReadOnlyViewer({'calderbank': demo}, tmp_path / 'cache')
 
 
@@ -81,6 +81,7 @@ def test_the_site_check_passes_on_a_good_host_and_catches_planted_defects(viewer
         code, seen = run_site(f'http://127.0.0.1:{good.server_port}/pronto/viewer/', 'secret')
         assert code == 0, seen
         assert seen['sources'] == ['calderbank'] and seen['edit'] == 404 and seen['picture'] == seen['twin']
+        assert seen['focus'].strip() == seen['chosen'] and seen['overlaps'] == []
         code, seen = run_site(f'http://127.0.0.1:{good.server_port}/pronto/viewer/', 'wrong')
         assert code == 1 and 'the page answers 200' in seen['failures']
         code, seen = run_site(f'http://127.0.0.1:{loose.server_port}/pronto/viewer/', 'secret')

@@ -24,7 +24,7 @@ Status: in progress, 6 December 2026. This specification states what the first r
 
 - P-01: Search is a combobox: typing lists matches, the arrow keys move through them and Enter opens one, and the list's state is exposed to assistive technology.
 - P-02: The hierarchy is a tree that loads a page of children at a time and is navigated with the arrow keys, Enter and Space.
-- P-03: The focus view is drawn with WebGL, or a 2D canvas where WebGL is unavailable. Every node is a button laid over the drawing.
+- P-03: The focus view is drawn with WebGL, or a 2D canvas where WebGL is unavailable. Every node is a button laid over the drawing. No two labels overlap: above and below the focus, more than four terms are dealt into staggered rows, and each label is cut to the room beside it, with its full text in the twin (added by change 011).
 - P-04: The text twin lists exactly the nodes of the picture, by side, and either can be shown; the two are built from one list.
 - P-05: The detail panel shows the term's statements, shapes and provenance, and every named value opens that term.
 - P-06: For a Pronto record in an editable source, the panel offers a form for each operation whose classes, as the contract names them, include one of the record's types. Each form is filled with the inputs Pronto gives for the record (contract 1.2.0, `GET /v1/records`), so sending it unchanged leaves the record as it was; ProntoView holds no copy of Pronto's field rules. Where Pronto says a form cannot keep the record, the form says why. Pronto's answer is shown in Pronto's words (changed by change 007).
@@ -47,7 +47,7 @@ Status: in progress, 6 December 2026. This specification states what the first r
 - R-03: A version tag publishes the wheel, the read-only web build, the kit's report and `SHA256SUMS`, after the whole suite and the kit pass.
 - R-04: The web build is reproducible, carries no token and lists only read-only API paths. A host answers them with `prontoview.hosted.ReadOnlyViewer`, which offers no edit.
 - R-05: After publishing, the release sends Pronto a `viewer-released` repository dispatch event with the version, the web build's address and digest, and the contract version.
-- R-06 (added by change 010): The hosted viewer on the Pronto site is ProntoView's acceptance test. Daily, by hand and after each release, a browser opens it and checks that the page answers, that scripts come only from the site, that every source is read-only and no edit path or form exists, that the Calderbank demo is offered, that a search opens a term whose picture and text twin agree, that no source text becomes markup, and that the console shows no errors.
+- R-06 (added by change 010): The hosted viewer on the Pronto site is ProntoView's acceptance test. Daily, by hand and after each release, a browser opens it and checks that the page answers, that scripts come only from the site, that every source is read-only and no edit path or form exists, that the Calderbank demo is offered, that a search moves the focus to a term other than the one it started on, whose picture and text twin agree and whose labels do not overlap (strengthened by change 011), that no source text becomes markup, and that the console shows no errors.
 
 ## Editing a file of your own
 
@@ -70,7 +70,7 @@ Added by change 008, at the owner's request of 6 December 2026: users load and e
 
 | Requirement | Evidence |
 |---|---|
-| P-01 to P-05 | `tests/test_page.py` |
+| P-01 to P-05 | `tests/test_page.py`; for P-03, `test_labels_never_overlap_around_a_crowded_focus` (ten parents and eleven children with long labels), which fails on the build before change 011 |
 | P-06 | `tests/test_page.py::test_a_pronto_record_is_edited_from_the_inputs_pronto_gives` (a real browser against Pronto's local service: the form holds the record's values, saving it unchanged is accepted and leaves the record as it was) and `tests/test_server.py::test_a_form_is_filled_from_prontos_inputs_and_saving_them_changes_nothing`, with an IRI naming no record answered as not found |
 | M-01, M-04 | `tests/test_views.py` |
 | M-02, M-03, B-03 | `tests/test_page.py` |

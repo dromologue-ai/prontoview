@@ -134,3 +134,33 @@ def test_a_file_of_ones_own_is_edited_in_the_page_and_undone(pinned, tmp_path):
     assert (barge, '<http://www.w3.org/2000/01/rdf-schema#subClassOf>', vessel) in graph
     assert [c['note'] for c in session.files['onto.ttl'].changes()][:3] == ['Add a statement', 'Add Barge', 'Remove label']
     assert seen['errors'] == []
+
+
+@pytest.mark.skipif(node_playwright() is None, reason='needs Node with Playwright')
+def test_labels_never_overlap_around_a_crowded_focus(pinned, tmp_path):
+    # Ten parents and eleven children with long labels: more than one row holds on either side.
+    sub = '<http://www.w3.org/2000/01/rdf-schema#subClassOf>'
+    label = '<http://www.w3.org/2000/01/rdf-schema#label>'
+    lines = [f'<https://example.org/c#hub> {label} "crowded hub" .']
+    for i in range(10):
+        lines += [f'<https://example.org/c#hub> {sub} <https://example.org/c#p{i}> .',
+                  f'<https://example.org/c#p{i}> {label} "parent with a long descriptive label {i}" .']
+    for i in range(11):
+        lines += [f'<https://example.org/c#k{i}> {sub} <https://example.org/c#hub> .',
+                  f'<https://example.org/c#k{i}> {label} "child with a long descriptive label {i}" .']
+    path = tmp_path / 'crowd.nt'
+    path.write_text('\n'.join(lines) + '\n')
+    session = Session({'crowd': path}, tmp_path / 'cache', contract=pinned)
+    server = make_server(session)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        url = f'http://127.0.0.1:{server.server_port}/?token={session.token}'
+        run = subprocess.run(['node', str(HERE / 'browser/crowd.cjs'), url, 'crowded', os.environ.get('PRONTOVIEW_CROWD_SHOT', '')],
+                             capture_output=True, text=True, timeout=120, env=dict(os.environ, NODE_PATH=node_playwright()))
+        assert run.returncode == 0, run.stderr
+        seen = json.loads(run.stdout.strip().splitlines()[-1])
+    finally:
+        server.shutdown(); server.server_close()
+    assert seen['labels'] >= 22
+    assert seen['overlaps'] == []
+    assert seen['errors'] == []
