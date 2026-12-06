@@ -1,6 +1,6 @@
 // ProntoView's page: search, the tree, the focus view with its text twin, and the detail panel with Pronto's edit forms.
 
-import { api, edit, useSource, Brief, Detail, Focus, Group, Member, Operation, Range, SessionInfo } from './api';
+import { api, edit, useSource, Brief, Detail, Focus, Group, Member, Inputs, Operation, Range, SessionInfo } from './api';
 import { el, clear, short, plural, announce } from './dom';
 import { RingNode, RingView, spread } from './ring';
 import { MapView, Tile } from './map';
@@ -293,13 +293,6 @@ function revealInTree(iri: string) {
   else announce('Open this term from the hierarchy or search to list all its children.');
 }
 
-// Which vocabulary classes each operation kind edits. The operation table names the kind but not the class yet, so
-// this one mapping is kept here until the contract carries it (open work in tasks/todo.md).
-const KIND_CLASSES: Record<string, string[]> = {
-  practice: ['Practice'], test: ['TestDefinition'], measure: ['Proof'], discipline: ['Discipline'], type: ['AnswerType'],
-  grant: ['Grant'], element: ['OperatingModelElement', 'Platform', 'Product', 'Process', 'People', 'Policy', 'Standard'],
-};
-
 // The detail panel, with the edit form for a Pronto record when the source can be edited.
 function showDetail(term: Detail) {
   clear(detail);
@@ -323,56 +316,52 @@ function showDetail(term: Detail) {
   if (term.shapes.length) detail.append(el('h3', {}, 'Shapes'), el('ul', {}, ...term.shapes.map(s => el('li', { title: s }, short(s)))));
   if (term.provenance.length) detail.append(el('h3', {}, 'Provenance'),
     el('ul', {}, ...term.provenance.map(p => el('li', {}, `${p.predicate_label}: ${p.value ?? p.label ?? p.iri ?? ''}`))));
-  const classes = new Set(term.types.map(short));
-  const forms = state.operations.filter(op => op.kind !== 'framework' && (KIND_CLASSES[op.kind] || []).some(c => classes.has(c)));
+  // Which operations edit this record comes from the contract: each operation names the classes it edits.
+  const types = new Set(term.types);
+  const forms = state.operations.filter(op => op.kind !== 'framework' && (op.classes || []).some(c => types.has(c)));
   if (forms.length) {
     detail.append(el('h3', {}, 'Change this record'));
     if (!state.editable) detail.append(el('p', { class: 'note' }, 'This source is read-only here. Start ProntoView with --pronto and --authoring to edit it through Pronto.'));
-    else void api.record().then(record => {
-      const entry = findEntry(record.catalogue, short(term.iri));
-      for (const op of forms.filter(o => !o.name.startsWith('remove')))
-        detail.append(operationForm(op, short(term.iri), entry, record.revision));
-      for (const op of forms.filter(o => o.name.startsWith('remove')))
-        detail.append(el('details', {}, el('summary', {}, op.name.replace(/-/g, ' ')), operationForm(op, short(term.iri), entry, record.revision)));
-    });
+    else void api.record(term.iri).then(record => {
+      if (!record.found || !record.operations || !record.revision) {
+        detail.append(el('p', { class: 'note' }, 'Pronto has no record an operation edits at this address.'));
+        return;
+      }
+      const revision = record.revision;
+      const offered = forms.filter(op => record.operations![op.name]);
+      for (const op of offered.filter(o => !o.name.startsWith('remove')))
+        detail.append(operationForm(op, record.operations![op.name], revision));
+      for (const op of offered.filter(o => o.name.startsWith('remove')))
+        detail.append(el('details', {}, el('summary', {}, op.name.replace(/-/g, ' ')), operationForm(op, record.operations![op.name], revision)));
+    }).catch(error => detail.append(el('p', { class: 'warning' }, String(error.message || error))));
   }
   if (state.notice) { detail.prepend(el('p', { class: 'notice', role: 'status' }, state.notice)); state.notice = ''; }
 }
 
-// The catalogue entry with this identifier, wherever the catalogue keeps it.
-function findEntry(catalogue: Record<string, unknown>, id: string): Record<string, unknown> | undefined {
-  for (const value of Object.values(catalogue)) {
-    if (!Array.isArray(value)) continue;
-    const found = value.find(item => item && typeof item === 'object' && (item as Record<string, unknown>).id === id);
-    if (found) return found as Record<string, unknown>;
-  }
-  return undefined;
-}
-
-function operationForm(op: Operation, id: string, entry: Record<string, unknown> | undefined, revision: string): HTMLElement {
+// One operation's form, filled from the inputs Pronto gives for the record, so saving changes only what the person
+// changes. ProntoView keeps no copy of Pronto's field rules; where Pronto says the form cannot keep the record as it
+// stands, it says why.
+function operationForm(op: Operation, inputs: Inputs, revision: string): HTMLElement {
   const form = el('form', { class: 'operation', 'aria-label': op.name });
   const fields = Object.entries(op.input.properties);
-  const unknown: string[] = [];
-  const removing = op.name.startsWith('remove');
+  // Inputs Pronto gives no value for, such as a new practice's first test, are kept apart so the record's own come first.
+  const others = el('details', { class: 'other-inputs' }, el('summary', {}, 'Other inputs, empty for this record'));
   for (const [name, schema] of fields) {
-    // Fill each field from the record as it stands, so saving changes only what the person changes.
-    const current = entry ? (entry[name] ?? entry[name + 's']) : undefined;
+    const given = name in inputs.values || name in inputs.repeated;
+    const holder = given ? form : others;
     let input: HTMLInputElement | HTMLTextAreaElement;
     if (schema.type === 'array') {
       input = el('textarea', { name, rows: 2, 'aria-describedby': `${op.name}-${name}-hint` });
-      if (Array.isArray(current)) input.value = current.map(String).join('\n');
-      else if (!removing) unknown.push(name);
+      input.value = (inputs.repeated[name] || []).join('\n');
     } else {
       input = el('input', { name, type: 'text' });
-      if (name === 'id') input.value = id;
-      else if (typeof current === 'string' || typeof current === 'number') input.value = String(current);
-      else if (!removing && current === undefined) unknown.push(name);
+      input.value = inputs.values[name] ?? '';
     }
-    form.append(el('label', {}, name.replace(/_/g, ' '), input));
-    if (schema.type === 'array') form.append(el('span', { class: 'hint', id: `${op.name}-${name}-hint` }, 'One per line'));
+    holder.append(el('label', {}, name.replace(/_/g, ' '), input));
+    if (schema.type === 'array') holder.append(el('span', { class: 'hint', id: `${op.name}-${name}-hint` }, 'One per line'));
   }
-  if (unknown.length && !removing)
-    form.prepend(el('p', { class: 'note' }, `Not filled from the record: ${unknown.join(', ')}. Pronto saves the whole record, so check these before saving.`));
+  if (others.children.length > 1) form.append(others);
+  if (inputs.refusal) form.prepend(el('p', { class: 'note' }, `Pronto cannot save this record as it stands: ${inputs.refusal}`));
   const message = el('p', { class: 'message', role: 'status' });
   form.append(el('button', { type: 'submit' }, op.name.replace(/-/g, ' ')), message);
   form.addEventListener('submit', async event => {
@@ -385,7 +374,7 @@ function operationForm(op: Operation, id: string, entry: Record<string, unknown>
       else if (raw.trim()) values[name] = raw.trim();
     }
     message.textContent = 'Sending to Pronto…';
-    const answer = await edit(state.token, { operation: op.name, values, repeated, new: false, base_revision: revision });
+    const answer = await edit(state.token, { operation: op.name, values, repeated, new: inputs.new, base_revision: revision });
     message.textContent = answer.accepted ? `Pronto accepted ${op.name.replace(/-/g, ' ')} as revision ${answer.revision?.slice(0, 12)}.`
                                           : `Pronto refused it: ${answer.refusal}`;
     announce(message.textContent);

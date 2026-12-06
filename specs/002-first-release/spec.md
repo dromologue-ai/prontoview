@@ -27,7 +27,7 @@ Status: in progress, 6 December 2026. This specification states what the first r
 - P-03: The focus view is drawn with WebGL, or a 2D canvas where WebGL is unavailable. Every node is a button laid over the drawing.
 - P-04: The text twin lists exactly the nodes of the picture, by side, and either can be shown; the two are built from one list.
 - P-05: The detail panel shows the term's statements, shapes and provenance, and every named value opens that term.
-- P-06: For a Pronto record in an editable source, the panel offers a form for each operation of the record's kind, filled from the record as it stands, names any field it could not fill, and shows Pronto's answer in Pronto's words.
+- P-06: For a Pronto record in an editable source, the panel offers a form for each operation whose classes, as the contract names them, include one of the record's types. Each form is filled with the inputs Pronto gives for the record (contract 1.2.0, `GET /v1/records`), so sending it unchanged leaves the record as it was; ProntoView holds no copy of Pronto's field rules. Where Pronto says a form cannot keep the record, the form says why. Pronto's answer is shown in Pronto's words (changed by change 007).
 - P-07: A high-contrast setting is offered.
 
 ## The map and the budgets
@@ -53,7 +53,7 @@ Status: in progress, 6 December 2026. This specification states what the first r
 - K-01: For every fixture of the kit, the facts read back from ProntoView's own views (triples, class counts, the practice hierarchy, the first practice's relations, shapes and provenance, the ontology's version and imports) equal the kit's.
 - K-02: For the large fixture, its N-Triples match the kit's digest, and the triples, class counts, the practices in `d017` and the relations of `d017-p042` equal the kit's.
 - K-03: Every edit of the kit, sent through ProntoView's server to Pronto's authoring service holding its fixture, gives the kit's outcome, refusals word for word; a refused edit leaves the revision unchanged and an accepted one is shown at the new revision.
-- K-04: The green library packs are shown with the kit's identity, kind and size. Whether a red pack loads is Pronto's decision, reported as pending until the contract offers a way to ask for it.
+- K-04: Whether a library pack loads, and why not, is Pronto's decision. With a Pronto checkout, every kit pack is checked through Pronto's authoring interface (contract 1.2.0, `POST /v1/packs/check`) and must give the kit's expectation, refusals word for word. Without one, green packs are shown from their manifests and red ones are reported as pending (changed by change 007).
 - K-05: `prontoview conformance` runs the kit and exits non-zero on any failure or skipped part.
 
 ## Acceptance
@@ -61,7 +61,7 @@ Status: in progress, 6 December 2026. This specification states what the first r
 | Requirement | Evidence |
 |---|---|
 | P-01 to P-05 | `tests/test_page.py` |
-| P-06 | Checked by hand against Pronto's local authoring service (change 003); the server side is `tests/test_server.py` and K-03 |
+| P-06 | `tests/test_page.py::test_a_pronto_record_is_edited_from_the_inputs_pronto_gives` (a real browser against Pronto's local service: the form holds the record's values, saving it unchanged is accepted and leaves the record as it was) and `tests/test_server.py::test_a_form_is_filled_from_prontos_inputs_and_saving_them_changes_nothing`, with an IRI naming no record answered as not found |
 | M-01, M-04 | `tests/test_views.py` |
 | M-02, M-03, B-03 | `tests/test_page.py` |
 | B-01, B-02 | `tests/test_bench.py`, with a planted budget caught |
@@ -70,6 +70,6 @@ Status: in progress, 6 December 2026. This specification states what the first r
 | C-01, C-02, C-03 | `tests/test_contract.py` |
 | S-01, S-02, S-03, S-09 | `tests/test_server.py` |
 | S-04 to S-08 | `tests/test_views.py` |
-| K-01, K-04 | `tests/test_conformance.py`, with a planted wrong expectation caught |
+| K-01, K-04 | `tests/test_conformance.py`, with a planted wrong expectation and a planted wrong pack refusal caught; with Pronto, no pack is pending |
 | K-02 | `tests/test_conformance.py`, where the large fixture is given |
 | K-03 | `tests/test_conformance.py`, where a Pronto checkout is given, with a planted wrong refusal caught |

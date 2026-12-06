@@ -16,7 +16,7 @@ import secrets
 import threading
 import time
 from urllib.error import HTTPError, URLError
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, urlsplit, quote
 from urllib.request import Request, build_opener, HTTPRedirectHandler
 
 from . import contract as contract_module, index as index_module, views
@@ -81,6 +81,15 @@ class Authoring:
                 return exc.code, {'error': 'The authoring service gave an unreadable answer'}
         except (URLError, OSError) as exc:
             return 503, {'error': f'The authoring service cannot be reached: {exc}'}
+
+
+    def record(self, iri: str):
+        """The record an IRI names, with the inputs that keep it as it is (Pronto contract 1.2.0, V2-10)."""
+        return self.call('/v1/records?iri=' + quote(iri, safe=''))
+
+    def check_pack(self, manifest: str, content: str | None):
+        """Whether a pack loads, and if not why, in Pronto's words (Pronto contract 1.2.0, V2-11)."""
+        return self.call('/v1/packs/check', {'manifest': manifest, 'content': content}, 'POST')
 
 
 class Session:
@@ -230,14 +239,20 @@ def make_server(session: Session, host: str = '127.0.0.1', port: int = 0) -> Thr
             return session.answer(name, q)
 
         def record(self, q: dict):
-            """The catalogue entry behind a Pronto record, read through the authoring interface, for the edit forms."""
+            """The record behind an IRI and the inputs Pronto says keep it as it is, for the edit forms. ProntoView
+            holds no copy of Pronto's field rules: a form shows what Pronto gives and sends back what the person leaves."""
             source = q.get('source') or next(iter(session.indexes))
             if not session.editable(source):
                 raise ValueError('This source is read-only here')
-            status, body = session.authoring.call('/v1/resources/catalogue')
+            iri = q.get('iri', '')
+            if not iri:
+                raise ValueError('Name the record by its IRI')
+            status, body = session.authoring.record(iri)
+            if status == 404:
+                return {'found': False}
             if status != 200:
                 raise ValueError(body.get('error', 'The authoring service refused the read'))
-            return {'revision': body['revision'], 'catalogue': body['document']}
+            return dict(body, found=True)
 
         def static(self, name: str):
             path = (STATIC / name).resolve()
