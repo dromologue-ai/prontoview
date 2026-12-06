@@ -96,7 +96,7 @@ def test_an_authoring_service_off_this_machine_must_use_https():
 def test_many_requests_at_once_are_answered(running):
     from concurrent.futures import ThreadPoolExecutor
     session, base = running
-    url = base + '/api/focus?iri=https%3A%2F%2Fexample.org%2Fpronto-demo%2Fcatalogue%23data-01'
+    url = base + '/api/focus?iri=https%3A%2F%2Fdromologue.ai%2Fns%2Fexamples%2Fcatalogue%23data-01'
     with ThreadPoolExecutor(16) as pool:
         statuses = list(pool.map(lambda _: call(url, {'X-ProntoView-Token': session.token})[0], range(200)))
     assert statuses == [200] * 200

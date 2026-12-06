@@ -6,7 +6,7 @@ import pytest
 
 from prontoview import index, views
 
-CAT = 'https://example.org/pronto-demo/catalogue#'
+CAT = 'https://dromologue.ai/ns/examples/catalogue#'
 PRONTO = 'https://dromologue.ai/ns/pronto#'
 
 
