@@ -1,9 +1,9 @@
 {
   "contract": "pronto-viewer-contract",
-  "version": "1.2.0",
-  "archive": "pronto-viewer-contract-1.2.0.tar.gz",
-  "sha256": "6bd353ee1b9e67c5b2fda5ccaec710bb5438966fe4ce06c5696df93663396f3f",
-  "digest": "6926bc6e40838f996a86c696c8b90207bd7d4acc571a551518ea6cb07fb9e088",
-  "source": "Pronto release viewer-contract-v1.2.0 (the same bytes as the local build from Pronto main at 6a37729)",
+  "version": "1.2.1",
+  "archive": "pronto-viewer-contract-1.2.1.tar.gz",
+  "sha256": "8a8e84b2728bb7ccd6efe26f315d6ffe6c71d6bfa0d1b444af5473c99c0424d8",
+  "digest": "2611e801ecf570f580535a8f2050e9daa749dbe9bd4b61dd0d9692e14bbfee5b",
+  "source": "Pronto release viewer-contract-v1.2.1",
   "pinned": "2026-12-06"
 }

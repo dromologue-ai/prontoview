@@ -12,7 +12,6 @@ from pathlib import Path
 import re
 import subprocess
 import sys
-import tempfile
 from datetime import date
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -52,13 +51,13 @@ def find(repository: str) -> None:
 
 
 def pin(repository: str, tag: str) -> None:
-    found = [a['name'] for r in releases(repository) if r['tag_name'] == tag for a in r.get('assets', []) if ASSET.fullmatch(a['name'])]
+    found = [a for r in releases(repository) if r['tag_name'] == tag for a in r.get('assets', []) if ASSET.fullmatch(a['name'])]
     if not found:
         raise SystemExit(f'Release {tag} publishes no viewer contract')
-    name = found[0]
-    with tempfile.TemporaryDirectory() as work:
-        subprocess.run(['gh', 'release', 'download', tag, '--repo', repository, '--pattern', name, '--dir', work], check=True)
-        raw = (Path(work) / name).read_bytes()
+    name = found[0]['name']
+    # The asset is read through the REST API, which every gh token can reach.
+    raw = subprocess.run(['gh', 'api', '-H', 'Accept: application/octet-stream', f'repos/{repository}/releases/assets/{found[0]["id"]}'],
+                         capture_output=True, check=True).stdout
     version = ASSET.fullmatch(name).group(1)
     folder = ROOT / 'contract'
     for old in folder.glob('pronto-viewer-contract-*.tar.gz'):
