@@ -19,4 +19,4 @@ This file holds open work only. The order follows the design's first release (sp
 - [ ] Pronto passes `about` and `home_label` for its sources, so the site calls Calderbank fictional, shows its vocabulary as a table and says Back to Pronto (asked 6 December 2026).
 - [ ] Ship the site's fonts with the web build once hosts allow `font-src 'self'`.
 - [ ] Remember a dragged layout between visits.
-- [ ] Make the repository public with the first release, with a trademark policy for the names.
+- [ ] Make the repository public only when the owner says he is happy with it (6 December 2026), with a trademark policy for the names.
