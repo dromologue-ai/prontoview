@@ -2,7 +2,7 @@
 
 This file holds open work only. The order follows the design's first release (specs/001-design/spec.md).
 
-- [x] Pin Pronto's viewer contract (change 001; 1.2.0 from Pronto main since change 007, as Pronto has published no contract release yet; re-pin from the first release with the daily job).
+- [x] Pin Pronto's viewer contract (change 001; 1.2.0 from Pronto's release viewer-contract-v1.2.0 since change 007; the daily job proposes later releases).
 - [x] Add the daily job that proposes an update when Pronto releases a new contract (change 005; it finds nothing until Pronto's releases carry the contract archive).
 - [x] Pronto names each operation's classes, gives a record's inputs and checks packs (Pronto changes 063 and 064); the client's mapping and its own field guessing are gone and every kit pack is judged (change 007).
 - [x] Stage 1: the server and index over files, search, the tree, the focus view and the detail panel, reading the contract (changes 002 and 003).
