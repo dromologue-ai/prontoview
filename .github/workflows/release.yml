@@ -1,14 +1,23 @@
-# On a version tag: run the whole suite and the kit, publish the wheel and the read-only web build with their digests,
-# then tell Pronto, which takes each new release for its hosted view after running the kit itself.
+# On a version tag, or run by hand with a version: run the whole suite and the kit, publish the wheel and the
+# read-only web build with their digests, then tell Pronto, which takes each new release for its hosted view after
+# running the kit itself. Run by hand, the release and its tag are made through GitHub's API at the commit run on,
+# so no tag needs pushing.
 name: release
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "The version to release, such as 0.1.0; it must be the package's version"
+        required: true
 permissions:
   contents: write
 jobs:
   release:
     runs-on: ubuntu-24.04
+    env:
+      TAG: ${{ github.event_name == 'workflow_dispatch' && format('v{0}', inputs.version) || github.ref_name }}
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
@@ -18,7 +27,7 @@ jobs:
         with:
           node-version: "22"
       - name: Check the tag names this version
-        run: test "v$(uv run --frozen python -c 'import prontoview;print(prontoview.__version__)')" = "$GITHUB_REF_NAME"
+        run: test "v$(uv run --frozen python -c 'import prontoview;print(prontoview.__version__)')" = "$TAG"
       - name: Build the client, the wheel and the web build
         run: |
           (cd client && npm ci && npm run build && git diff --exit-code -- ../src/prontoview/static)
@@ -41,15 +50,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           (cd dist && sha256sum *.whl *.tar.gz conformance.json > SHA256SUMS)
-          gh release create "$GITHUB_REF_NAME" dist/*.whl dist/*.tar.gz dist/conformance.json dist/SHA256SUMS \
-            --title "ProntoView $GITHUB_REF_NAME" --notes-file <(uv run --frozen python tools/web_build.py --notes)
+          gh release create "$TAG" dist/*.whl dist/*.tar.gz dist/conformance.json dist/SHA256SUMS --target "$GITHUB_SHA" \
+            --title "ProntoView $TAG" --notes-file <(uv run --frozen python tools/web_build.py --notes)
       - name: Tell Pronto
         env:
           GH_TOKEN: ${{ secrets.PRONTO_DISPATCH_TOKEN }}
         run: |
           web=$(ls dist/prontoview-web-*.tar.gz)
           gh api repos/dromologue/dromologue-pronto/dispatches -f event_type=viewer-released \
-            -F "client_payload[version]=${GITHUB_REF_NAME#v}" \
-            -F "client_payload[web]=https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/$(basename "$web")" \
+            -F "client_payload[version]=${TAG#v}" \
+            -F "client_payload[web]=https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/$(basename "$web")" \
             -F "client_payload[sha256]=$(sha256sum "$web" | cut -d' ' -f1)" \
             -F "client_payload[contract]=$(python3 -c 'import json;print(json.load(open("contract/lock.json"))["version"])')"
