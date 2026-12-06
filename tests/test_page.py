@@ -48,3 +48,26 @@ def test_search_picture_twin_and_tree_work_in_a_browser(pinned, tmp_path):
     assert 'PracticeShape' in seen['shapes'] or seen['focus'].startswith('<img')
     assert seen['treeFocus'] == 'treeitem'
     assert seen['errors'] == []
+
+
+@pytest.mark.skipif(node_playwright() is None, reason='needs Node with Playwright')
+def test_the_map_opens_clusters_and_reports_its_frame_rate(pinned, tmp_path):
+    path = tmp_path / 'example.ttl'
+    path.write_bytes(pinned.files['kit/fixtures/example.ttl'])
+    session = Session({'example': path}, tmp_path / 'cache', contract=pinned)
+    server = make_server(session)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        url = f'http://127.0.0.1:{server.server_port}/?token={session.token}'
+        run = subprocess.run(['node', str(HERE / 'browser/map.cjs'), url, os.environ.get('PRONTOVIEW_MAP_SHOT', '')],
+                             capture_output=True, text=True, timeout=180, env=dict(os.environ, NODE_PATH=node_playwright()))
+        assert run.returncode == 0, run.stderr
+        seen = json.loads(run.stdout.strip().splitlines()[-1])
+    finally:
+        server.shutdown(); server.server_close()
+    assert seen['labels'] >= 1 and seen['twin'] >= seen['labels']
+    assert seen['opened']
+    assert seen['errors'] == []
+    print('map frame rate with 50,000 tiles:', seen['fps'])
+    # The 60-frame budget is held on a machine with a GPU; a software renderer only has to keep the map usable.
+    assert seen['fps'] >= int(os.environ.get('PRONTOVIEW_MIN_FPS', '10'))

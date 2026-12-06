@@ -216,6 +216,8 @@ def make_server(session: Session, host: str = '127.0.0.1', port: int = 0) -> Thr
             if name == 'term':
                 result = views.detail(ix, q['iri'], session.contract)
                 return result
+            if name == 'map':
+                return views.map_view(ix, q.get('iri') or None, int(q.get('limit', 2000)))
             if name == 'operations':
                 return {'operations': session.contract.operations, 'editable': session.editable(q.get('source') or next(iter(session.indexes)))}
             if name == 'record':

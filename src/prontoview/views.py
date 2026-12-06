@@ -216,3 +216,31 @@ def overview(index: Index) -> dict:
     kinds = type_counts(index, 30)
     return {'triples': info['triples'], 'terms': info['terms'], 'subjects': info['subjects'], 'files': info['files'],
             'namespaces': info['namespaces'], 'kinds': kinds, 'roots': roots(index, 0, 20)}
+
+
+MAP_LIMIT = 50_000
+
+
+def map_view(index: Index, iri: str | None = None, limit: int = 2_000) -> dict:
+    """One level of the map: the clusters inside a term (or the tops of the hierarchy), each sized by how many terms
+    lie under it. Terms outside any hierarchy are counted by namespace, so nothing is left out."""
+    limit = max(1, min(int(limit), MAP_LIMIT))
+    if iri:
+        tid = index.term_id(iri)
+        if tid is None:
+            raise KeyError(iri)
+        rows = index.db.execute('SELECT DISTINCT t.iri, t.label, t.size, t.children, t.kind FROM tree JOIN terms t ON t.id = tree.child '
+                                'WHERE tree.parent = ? ORDER BY t.size DESC, t.rank LIMIT ?', (tid, limit)).fetchall()
+        total = index.db.execute('SELECT count(DISTINCT child) FROM tree WHERE parent = ?', (tid,)).fetchone()[0]
+        outside = []
+        centre = term_brief(index, iri)
+    else:
+        rows = index.db.execute('SELECT iri, label, size, children, kind FROM terms WHERE children > 0 AND parents = 0 '
+                                'ORDER BY size DESC, rank LIMIT ?', (limit,)).fetchall()
+        total = index.db.execute('SELECT count(*) FROM terms WHERE children > 0 AND parents = 0').fetchone()[0]
+        outside = [{'namespace': r[0], 'count': r[1]} for r in index.db.execute(
+            'SELECT namespace, count(*) FROM terms WHERE children = 0 AND parents = 0 AND out_degree > 0 GROUP BY namespace '
+            'ORDER BY count(*) DESC LIMIT 20')]
+        centre = None
+    return {'centre': centre, 'total': total, 'shown': len(rows), 'outside': outside,
+            'items': [{'iri': r[0], 'label': r[1], 'size': r[2], 'children': r[3], 'kind': r[4]} for r in rows]}

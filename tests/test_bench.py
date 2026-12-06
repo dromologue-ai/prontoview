@@ -1,0 +1,32 @@
+"""The budgets, measured (design: budgets). Every run measures the worked example; the large fixture is measured
+where it is given, which continuous integration arranges. A planted budget shows the check can fail."""
+from pathlib import Path
+
+import pytest
+
+from prontoview import bench
+
+from conftest import LARGE
+
+
+def test_the_example_is_within_every_budget(pinned, tmp_path):
+    path = tmp_path / 'example.ttl'
+    path.write_bytes(pinned.files['kit/fixtures/example.ttl'])
+    result = bench.report(path, tmp_path / 'cache')
+    assert result['over_budget'] == {}
+    assert result['steps'] > 0 and result['searches'] > 0
+
+
+def test_a_budget_that_cannot_be_met_is_reported(pinned, tmp_path, monkeypatch):
+    path = tmp_path / 'example.ttl'
+    path.write_bytes(pinned.files['kit/fixtures/example.ttl'])
+    monkeypatch.setitem(bench.BUDGETS, 'navigation_p95_ms', 0.0)
+    assert 'navigation_p95_ms' in bench.report(path, tmp_path / 'cache')['over_budget']
+
+
+@pytest.mark.large
+@pytest.mark.skipif(not LARGE, reason='needs the large fixture (PRONTOVIEW_LARGE)')
+def test_the_large_fixture_is_within_every_budget(tmp_path):
+    result = bench.report(Path(LARGE), tmp_path / 'cache')
+    print(result)
+    assert result['over_budget'] == {}
