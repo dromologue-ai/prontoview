@@ -126,19 +126,46 @@ def _large_digest(path: Path) -> str:
     return digest.hexdigest()
 
 
-def _packs(pinned) -> dict:
-    """Green packs are shown with their identity and size from their manifests. Whether a red pack loads, and why not,
-    is Pronto's decision; the contract gives the viewer no way to ask for it yet, so those are reported, not judged."""
+def _pack_files(pinned, name: str) -> tuple[str, str | None]:
+    """The text of one kit pack's manifest and content file, as a viewer would read them from a folder."""
+    prefix = f'kit/fixtures/library/{name}/'
+    manifest = pinned.files[prefix + 'manifest.json'].decode('utf-8')
+    try:
+        content_name = json.loads(manifest).get('content')
+    except (ValueError, AttributeError):
+        content_name = None
+    content = pinned.files.get(prefix + content_name) if isinstance(content_name, str) and content_name else None
+    return manifest, None if content is None else content.decode('utf-8')
+
+
+def _packs(pinned, checkout: Path | None = None) -> dict:
+    """Every kit pack, as ProntoView shows it. Whether a pack loads, and why not, is Pronto's decision, so with a
+    Pronto checkout each pack is checked through Pronto's authoring interface (contract 1.2.0, V2-11). Without one,
+    green packs are shown from their manifests and red ones are reported as pending, not judged."""
+    expected = pinned.expectations.get('packs', {})
+    if checkout is not None:
+        from .server import Authoring
+        work = Path(tempfile.mkdtemp(prefix='prontoview-kit-'))
+        service = _ProntoService(checkout, pinned.files['kit/fixtures/example.json'], work)
+        try:
+            os.environ['PRONTOVIEW_KIT_TOKEN'] = service.token
+            authoring = Authoring(service.url, 'PRONTOVIEW_KIT_TOKEN')
+            shown = {}
+            for name in expected:
+                status, answer = authoring.check_pack(*_pack_files(pinned, name))
+                shown[name] = answer if status == 200 else {'error': answer.get('error'), 'status': status}
+            return {'shown': shown, 'pending': []}
+        finally:
+            service.stop()
+            shutil.rmtree(work, ignore_errors=True)
     shown, pending = {}, []
-    for name, expected in pinned.expectations.get('packs', {}).items():
-        prefix = f'kit/fixtures/library/{name}/'
-        manifest_name = prefix + 'manifest.json'
-        if not expected.get('loads'):
+    for name, wanted in expected.items():
+        if not wanted.get('loads'):
             pending.append(name)
             continue
-        manifest = json.loads(pinned.files[manifest_name])
+        manifest = json.loads(_pack_files(pinned, name)[0])
         kind = manifest.get('kind', 'practices')
-        items = json.loads(pinned.files[prefix + ('measures.json' if kind == 'measures' else 'practices.json')])
+        items = json.loads(pinned.files[f'kit/fixtures/library/{name}/' + manifest['content']])
         key = 'measures' if kind == 'measures' else 'practices'
         count = len(items.get(key, items) if isinstance(items, dict) else items)
         shown[name] = {'loads': True, 'kind': kind, 'id': manifest['id'], 'version': manifest['version'], 'items': count}
@@ -232,7 +259,7 @@ def run(large: Path | None = None, pronto: Path | None = None, cache: Path | Non
         for key in sorted(set(expected['fixtures'][fixture]) | set(shown)):
             _compare(f'fixture {fixture} {key}', expected['fixtures'][fixture].get(key), shown.get(key), failures)
         ix.close()
-    packs = _packs(pinned)
+    packs = _packs(pinned, Path(pronto) if pronto is not None else None)
     for name, shown in packs['shown'].items():
         _compare(f'pack {name}', expected['packs'][name], shown, failures)
     if large is not None:

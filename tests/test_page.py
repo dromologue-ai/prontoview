@@ -71,3 +71,38 @@ def test_the_map_opens_clusters_and_reports_its_frame_rate(pinned, tmp_path):
     print('map frame rate with 50,000 tiles:', seen['fps'])
     # The 60-frame budget is held on a machine with a GPU; a software renderer only has to keep the map usable.
     assert seen['fps'] >= int(os.environ.get('PRONTOVIEW_MIN_FPS', '10'))
+
+
+@pytest.mark.pronto
+@pytest.mark.skipif(node_playwright() is None, reason='needs Node with Playwright')
+def test_a_pronto_record_is_edited_from_the_inputs_pronto_gives(pinned, tmp_path):
+    from conftest import PRONTO, pronto_available
+    from prontoview.conformance import _ProntoService
+    from prontoview.server import Authoring
+    if not pronto_available():
+        pytest.skip('needs a Pronto checkout (PRONTO_CHECKOUT)')
+    service = _ProntoService(PRONTO, pinned.files['kit/fixtures/example.json'], tmp_path)
+    # The page shows the fixture's graph, so its records are the ones the catalogue holds.
+    (service.root / 'framework/ontology/catalogue.ttl').write_bytes(pinned.files['kit/fixtures/example.ttl'])
+    os.environ['PRONTOVIEW_TEST_TOKEN'] = service.token
+    session = Session({}, tmp_path / 'cache', Authoring(service.url, 'PRONTOVIEW_TEST_TOKEN'), {'pronto:fixture': service.root}, contract=pinned)
+    server = make_server(session)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        before = service.catalogue()['document']
+        url = f'http://127.0.0.1:{server.server_port}/?token={session.token}'
+        run = subprocess.run(['node', str(HERE / 'browser/edit.cjs'), url, os.environ.get('PRONTOVIEW_EDIT_SHOT', '')],
+                             capture_output=True, text=True, timeout=120, env=dict(os.environ, NODE_PATH=node_playwright()))
+        assert run.returncode == 0, run.stderr
+        seen = json.loads(run.stdout.strip().splitlines()[-1])
+        after = service.catalogue()['document']
+    finally:
+        server.shutdown(); server.server_close()
+        service.stop()
+    practice = next(p for p in before['practices'] if p['id'] == seen['values']['id'])
+    assert seen['values']['statement'] == practice['statement'] and seen['values']['discipline'] == practice['discipline']
+    assert seen['values']['measure'].split('\n') == practice['proof']
+    assert 'save-practice' in seen['forms'] and seen['notes'] == []
+    assert seen['message'].startswith('Pronto accepted'), seen['message']
+    assert next(p for p in after['practices'] if p['id'] == practice['id']) == practice
+    assert seen['errors'] == []

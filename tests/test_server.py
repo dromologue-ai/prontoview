@@ -3,6 +3,7 @@ content security policy, and edits only to Pronto sources and only through the a
 import json
 import threading
 from urllib.error import HTTPError
+from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 import pytest
@@ -111,3 +112,45 @@ def test_a_host_answers_the_web_build_read_only(pinned, tmp_path):
     assert viewer.answer('api/operations', {})[1]['editable'] is False
     assert viewer.answer('api/edit', {})[0] == 404 and viewer.answer('api/record', {})[0] == 404
     assert viewer.answer('api/focus', {'iri': 'https://nowhere.example/x'})[0] == 404
+
+
+@pytest.mark.pronto
+def test_a_form_is_filled_from_prontos_inputs_and_saving_them_changes_nothing(pinned, tmp_path):
+    """The edit forms hold no Pronto field rules: they show the inputs Pronto gives for a record (contract 1.2.0,
+    V2-10), and sending those back unchanged leaves the record as it was."""
+    from conftest import PRONTO, pronto_available
+    from prontoview.conformance import _ProntoService
+    import os
+    if not pronto_available():
+        pytest.skip('needs a Pronto checkout (PRONTO_CHECKOUT)')
+    service = _ProntoService(PRONTO, pinned.files['kit/fixtures/example.json'], tmp_path)
+    server = None
+    try:
+        os.environ['PRONTOVIEW_TEST_TOKEN'] = service.token
+        session = Session({}, tmp_path / 'cache', Authoring(service.url, 'PRONTOVIEW_TEST_TOKEN'), {'pronto:fixture': service.root}, contract=pinned)
+        server = make_server(session)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        base = f'http://127.0.0.1:{server.server_port}'
+        headers = {'Cookie': 'prontoview=' + session.token, 'X-ProntoView-Token': session.token}
+        before = service.catalogue()
+        practice = before['document']['practices'][0]
+        iri = before['document']['base_iri'] + practice['id']
+        status, _, body = call(base + '/api/record?' + urlencode({'source': 'pronto:fixture', 'iri': iri}), headers)
+        record = json.loads(body)
+        assert status == 200 and record['found'] and record['kind'] == 'practice' and record['revision'] == before['revision']
+        operations = {op['name']: op for op in pinned.operations}
+        assert set(record['classes']) == set(operations['save-practice']['classes'])
+        save = record['operations']['save-practice']
+        assert save['values']['statement'] == practice['statement']
+        edit = json.dumps({'source': 'pronto:fixture', 'operation': 'save-practice', 'values': save['values'],
+                           'repeated': save['repeated'], 'new': save['new'], 'base_revision': record['revision']}).encode()
+        status, _, body = call(base + '/api/edit', dict(headers, Origin=base, **{'Content-Type': 'application/json'}), edit, 'POST')
+        assert status == 200 and json.loads(body)['accepted'], body
+        after = service.catalogue()['document']
+        assert next(p for p in after['practices'] if p['id'] == practice['id']) == practice
+        status, _, body = call(base + '/api/record?' + urlencode({'source': 'pronto:fixture', 'iri': iri + '-planted'}), headers)
+        assert status == 200 and json.loads(body) == {'found': False}
+    finally:
+        if server is not None:
+            server.shutdown(); server.server_close()
+        service.stop()

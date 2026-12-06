@@ -12,8 +12,11 @@ export interface Focus {
 }
 export interface Statement { predicate: string; predicate_label: string; value?: string; language?: string | null; iri?: string; label?: string; blank?: string }
 export interface Detail extends Brief { definition?: string | null; statements: Statement[]; types: string[]; shapes: string[]; provenance: Statement[] }
-export interface Operation { name: string; kind: string; permission: string; refusals: string[];
+export interface Operation { name: string; kind: string; classes: string[]; permission: string; refusals: string[];
   input: { properties: Record<string, { type: string }> } }
+export interface Inputs { values: Record<string, string>; repeated: Record<string, string[]>; new: boolean; refusal?: string }
+export interface ProntoRecord { found: boolean; revision?: string; kind?: string; id?: string; classes?: string[];
+  operations?: Record<string, Inputs> }
 export interface SourceInfo { name: string; pronto: boolean; editable: boolean; triples: number; terms: number }
 export interface SessionInfo { contract: { version: string; vocabulary: { version: string } }; sources: SourceInfo[]; read_only: boolean }
 
@@ -44,7 +47,7 @@ export const api = {
     items: { iri: string; label: string; size: number; children: number }[] }>('map', iri ? { iri, limit } : { limit }),
   term: (iri: string) => get<Detail>('term', { iri }),
   operations: () => get<{ operations: Operation[]; editable: boolean }>('operations'),
-  record: () => get<{ revision: string; catalogue: Record<string, unknown> }>('record'),
+  record: (iri: string) => get<ProntoRecord>('record', { iri }),
 };
 
 export async function edit(token: string, body: Record<string, unknown>): Promise<{ accepted: boolean; refusal?: string; revision?: string }> {
