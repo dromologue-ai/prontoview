@@ -118,6 +118,34 @@ class Session:
                              'triples': ix.info['triples'], 'terms': ix.info['terms']} for name, ix in self.indexes.items()],
                 'read_only': self.read_only}
 
+    def answer(self, name: str, q: dict):
+        """One read-only API answer, as plain data. The local server and any host of the web build call this alike.
+        Raises KeyError for an unknown path, term or source and ValueError for a malformed request."""
+        if name == 'session':
+            return self.describe()
+        ix = self.index(q.get('source'))
+        number = lambda key, default: int(q.get(key, default))
+        if name == 'overview':
+            return views.overview(ix)
+        if name == 'search':
+            return views.search(ix, q.get('q', ''), number('limit', 20), q.get('kind') or None, q.get('namespace') or None)
+        if name == 'roots':
+            return views.roots(ix, number('offset', 0))
+        if name == 'children':
+            return views.children(ix, q['iri'], number('offset', 0))
+        if name == 'focus':
+            return views.focus(ix, q['iri'])
+        if name == 'groups':
+            return views.groups(ix, q['iri'], q['predicate'], q['direction'], number('start', 0),
+                                int(q['end']) if 'end' in q else None, number('depth', 1))
+        if name == 'term':
+            return views.detail(ix, q['iri'], self.contract)
+        if name == 'map':
+            return views.map_view(ix, q.get('iri') or None, number('limit', 2000))
+        if name == 'operations':
+            return {'operations': self.contract.operations, 'editable': self.editable(q.get('source') or next(iter(self.indexes)))}
+        raise KeyError(name)
+
     def editable(self, name: str) -> bool:
         return not self.read_only and self.authoring is not None and name in self.pronto
 
@@ -197,32 +225,9 @@ def make_server(session: Session, host: str = '127.0.0.1', port: int = 0) -> Thr
             self.json(200, result, {'Server-Timing': f'app;dur={(time.perf_counter() - started) * 1000:.1f}'})
 
         def api(self, name: str, q: dict):
-            if name == 'session':
-                return session.describe()
-            ix = session.index(q.get('source'))
-            if name == 'overview':
-                return views.overview(ix)
-            if name == 'search':
-                return views.search(ix, q.get('q', ''), int(q.get('limit', 20)), q.get('kind') or None, q.get('namespace') or None)
-            if name == 'roots':
-                return views.roots(ix, int(q.get('offset', 0)))
-            if name == 'children':
-                return views.children(ix, q['iri'], int(q.get('offset', 0)))
-            if name == 'focus':
-                return views.focus(ix, q['iri'])
-            if name == 'groups':
-                return views.groups(ix, q['iri'], q['predicate'], q['direction'], int(q.get('start', 0)),
-                                    int(q['end']) if 'end' in q else None, int(q.get('depth', 1)))
-            if name == 'term':
-                result = views.detail(ix, q['iri'], session.contract)
-                return result
-            if name == 'map':
-                return views.map_view(ix, q.get('iri') or None, int(q.get('limit', 2000)))
-            if name == 'operations':
-                return {'operations': session.contract.operations, 'editable': session.editable(q.get('source') or next(iter(session.indexes)))}
             if name == 'record':
                 return self.record(q)
-            raise KeyError(name)
+            return session.answer(name, q)
 
         def record(self, q: dict):
             """The catalogue entry behind a Pronto record, read through the authoring interface, for the edit forms."""

@@ -24,7 +24,7 @@ async function get<T>(path: string, params: Record<string, string | number> = {}
   const query = new URLSearchParams();
   if (source) query.set('source', source);
   for (const [key, value] of Object.entries(params)) query.set(key, String(value));
-  const response = await fetch(`/api/${path}?${query}`, { credentials: 'same-origin' });
+  const response = await fetch(`api/${path}?${query}`, { credentials: 'same-origin' });
   const body = await response.json();
   if (!response.ok) throw new Error(body.error || `The server answered ${response.status}`);
   return body as T;
@@ -48,7 +48,7 @@ export const api = {
 };
 
 export async function edit(token: string, body: Record<string, unknown>): Promise<{ accepted: boolean; refusal?: string; revision?: string }> {
-  const response = await fetch('/api/edit', {
+  const response = await fetch('api/edit', {
     method: 'POST', credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json', 'X-ProntoView-Token': token },
     body: JSON.stringify({ ...body, source }),

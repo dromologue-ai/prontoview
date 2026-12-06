@@ -1,11 +1,53 @@
 # ProntoView
 
-ProntoView is an open-source viewer and editor for ontologies, taxonomies, and the rules and provenance within them. It shows Pronto's standard ontology and the practice and measurement libraries, and lets a user build and edit their own ontology graphically. It is designed to keep very large ontologies, millions of terms, easy to read and navigate.
+ProntoView lets you read and edit ontologies on your own machine. An ontology is a structured vocabulary: its terms, how they relate, and the rules and provenance behind them. ProntoView shows Pronto's standard ontology and its practice and measurement libraries, and it opens any other ontology in the common RDF formats. It is built to stay easy to read at any size. The kit's test ontology of 1.2 million statements opens in under a second once it has been indexed.
 
-It runs on the user's own machine: a small local server indexes the sources it opens, and a browser client shows them a window at a time. Edits to Pronto records go through Pronto's authoring interface, so Pronto's checks decide; edits to any other ontology are validated changes recorded with their provenance. ProntoView stays in step with Pronto by pinning Pronto's published viewer contract and passing its conformance kit.
+It never draws the whole graph. Every view starts from one term, the focus, and shows the terms around it in groups of no more than ten. Anything it does not show is counted and is one step away. Every picture has a text version that works with a keyboard and a screen reader.
 
-Nothing is built yet. The design is [specs/001-design/spec.md](specs/001-design/spec.md), and the open work is [tasks/todo.md](tasks/todo.md).
+![Pronto's Practice class in the focus view](docs/images/pronto-practice-focus.png)
+
+## Install and run
+
+ProntoView needs Python 3.11 or later and runs entirely on your machine. Nothing you open leaves it.
+
+```sh
+uv tool install prontoview          # or: pip install prontoview
+prontoview serve my-ontology.ttl
+```
+
+The command prints an address with a session token and opens it in your browser. The first time you open a source, ProntoView indexes it. Later visits reuse the index until the file changes.
+
+## A worked example: the Pronto site's ontology view
+
+The Pronto site at dromologue.ai/pronto shows Pronto's standard ontology, meaning the classes, practices, tests and measures that Pronto's libraries are written in. The site's ontology view is becoming ProntoView's read-only web build, served by the site from its own content and updated with each ProntoView release. You can already open the same ontology on your own machine and edit it there:
+
+1. Get a Pronto framework folder. This can be your own framework, a delivered `pronto/` bundle, or a Pronto checkout.
+2. Run `prontoview serve --pronto path/to/framework`.
+3. Type `Practice` in the search box and press Enter. The focus view puts the Practice class at the centre. The detail panel beside it shows the class's definition, the shapes that constrain it and where it came from.
+4. Press **Map** to see the whole ontology as tiles, each sized by the number of terms under it. Open a tile to see the level inside it.
+5. Press **Show as text** at any point. The same view becomes lists of buttons that a keyboard and a screen reader can use.
+
+To edit, start Pronto's local authoring service and tell ProntoView where it is. Your token stays in your environment.
+
+```sh
+export PRONTO_AUTHOR_TOKEN=...      # from your own secret store
+pronto authoring serve --mode local
+prontoview serve --pronto path/to/framework --authoring http://127.0.0.1:8092
+```
+
+Every change goes to Pronto as an operation from Pronto's published operation table, and Pronto checks it. If Pronto refuses a change, ProntoView shows the reason in Pronto's own words and nothing is saved. [docs/worked-example.md](docs/worked-example.md) walks through one accepted edit and one refused edit.
+
+## How it stays in step with Pronto
+
+ProntoView reads everything it knows about Pronto's records from Pronto's viewer contract. It pins one version of the contract by its digest in [contract/lock.json](contract/lock.json). It passes the contract's conformance kit, which lists the facts a viewer must show and the edits it must make or refuse. A daily job proposes a new pin when Pronto releases a new contract, and each ProntoView release tells Pronto that it is available.
+
+## More
+
+- [docs/using.md](docs/using.md): sources, the views, keyboard use and the commands.
+- [docs/hosting.md](docs/hosting.md): serving the read-only web build on a site, as the Pronto site does.
+- [specs/002-first-release/spec.md](specs/002-first-release/spec.md): what this release does, requirement by requirement, with its evidence.
+- [changes/](changes/): how each change was built and tested.
 
 ## Licence
 
-Apache License 2.0; see [LICENSE](LICENSE) and [NOTICE](NOTICE). Contributions are accepted under the Developer Certificate of Origin: sign off each commit (`git commit -s`).
+Apache License 2.0; see [LICENSE](LICENSE) and [NOTICE](NOTICE). Pronto's viewer contract, which ships in `contract/`, is also licensed under Apache 2.0. Contributions are accepted under the Developer Certificate of Origin, so sign off each commit with `git commit -s`.
