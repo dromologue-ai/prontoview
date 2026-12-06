@@ -96,14 +96,26 @@ class Session:
     """What one running server holds: the contract, the open sources and the authoring link."""
 
     def __init__(self, sources: dict[str, Path], cache: Path | None = None, authoring: Authoring | None = None,
-                 pronto: dict[str, Path] | None = None, read_only: bool = False, contract=None, edit: bool = False):
+                 pronto: dict[str, Path] | None = None, read_only: bool = False, contract=None, edit: bool = False,
+                 about: dict[str, dict] | None = None, workspace: Path | None = None, home: dict | None = None):
         self.contract = contract or contract_module.load()
         self.cache, self.authoring, self.read_only = cache, authoring, read_only
         self.pronto = dict(pronto or {})
         self.paths = dict(sources)
+        # What the host or the command line says about a source: title, description and kind (ontology or vocabulary).
+        self.about = {name: {k: v for k, v in dict(given).items() if k in ('title', 'description', 'kind') and v}
+                      for name, given in (about or {}).items()}
+        # A link back to the site that hosts the page, such as {'href': '../', 'label': 'Back to Pronto'}.
+        self.home = {'href': str(home['href']), 'label': str(home.get('label') or 'Back to the site')} if home and home.get('href') else None
+        # A folder where the page and the MCP server may make new ontology and vocabulary files: only when editing.
+        self.workspace = Path(workspace).resolve() if workspace and edit and not read_only else None
+        if self.workspace:
+            self.workspace.mkdir(parents=True, exist_ok=True)
+            for path in sorted(self.workspace.glob('*.ttl')):
+                self.paths.setdefault(path.stem, path)
         # Files of the person's own opened for editing: only with --edit, only Turtle or N-Triples files, never read-only.
-        history = Path(cache or index_module.default_cache()) / 'edits'
-        self.files = {name: editing.EditableFile(path, history) for name, path in self.paths.items()
+        self.history = Path(cache or index_module.default_cache()) / 'edits'
+        self.files = {name: editing.EditableFile(path, self.history) for name, path in self.paths.items()
                       if edit and not read_only and editing.editable_file(path)}
         self.indexes: dict[str, index_module.Index] = {}
         self.lock = threading.Lock()
@@ -120,17 +132,33 @@ class Session:
 
     def index(self, name: str | None) -> index_module.Index:
         if not name:
-            name = next(iter(self.indexes))
+            name = next(iter(self.indexes), None)
         if name not in self.indexes:
             raise KeyError(name)
         return self.indexes[name]
 
     def describe(self) -> dict:
+        sources = []
+        for name, ix in list(self.indexes.items()):
+            read = views.about(ix)
+            given = self.about.get(name, {})
+            sources.append({'name': name, 'pronto': name in self.pronto, 'editable': self.editable(name),
+                            'file_editable': name in self.files, 'triples': ix.info['triples'], 'terms': ix.info['terms'],
+                            'title': given.get('title') or read['title'] or name,
+                            'description': given.get('description') or read['description'], 'header': read['header'],
+                            'kind': given.get('kind') if given.get('kind') in ('ontology', 'vocabulary') else read['kind']})
         return {'contract': {'version': self.contract.version, 'vocabulary': self.contract.manifest['vocabulary']},
-                'sources': [{'name': name, 'pronto': name in self.pronto, 'editable': self.editable(name),
-                             'file_editable': name in self.files,
-                             'triples': ix.info['triples'], 'terms': ix.info['terms']} for name, ix in self.indexes.items()],
-                'read_only': self.read_only}
+                'sources': sources, 'read_only': self.read_only, 'home': self.home, 'workspace': self.workspace is not None}
+
+    def create(self, name: str, kind: str, title: str, namespace: str, description: str = '') -> dict:
+        """A new, empty ontology or vocabulary file in the workspace, opened for editing at once."""
+        if self.workspace is None:
+            raise editing.EditError('New files can be made only when ProntoView is started with --workspace')
+        path = editing.new_file(self.workspace, name, kind, title, namespace, description)
+        self.paths[path.stem] = path
+        self.files[path.stem] = editing.EditableFile(path, self.history)
+        self.reload(path.stem)
+        return {'source': path.stem, 'path': str(path), 'revision': editing.revision(path)}
 
     def answer(self, name: str, q: dict):
         """One read-only API answer, as plain data. The local server and any host of the web build call this alike.
@@ -141,6 +169,8 @@ class Session:
         number = lambda key, default: int(q.get(key, default))
         if name == 'overview':
             return views.overview(ix)
+        if name == 'search' and q.get('table'):
+            return views.table(ix, q.get('q', ''), number('offset', 0), number('limit', 50))
         if name == 'search':
             return views.search(ix, q.get('q', ''), number('limit', 20), q.get('kind') or None, q.get('namespace') or None)
         if name == 'roots':
@@ -157,14 +187,14 @@ class Session:
         if name == 'map':
             return views.map_view(ix, q.get('iri') or None, number('limit', 2000))
         if name == 'operations':
-            return {'operations': self.contract.operations, 'editable': self.editable(q.get('source') or next(iter(self.indexes)))}
+            return {'operations': self.contract.operations, 'editable': self.editable(q.get('source') or next(iter(self.indexes), ''))}
         raise KeyError(name)
 
     def editable(self, name: str) -> bool:
         return not self.read_only and self.authoring is not None and name in self.pronto
 
     def source_name(self, name: str | None) -> str:
-        name = name or next(iter(self.indexes))
+        name = name or next(iter(self.indexes), None)
         if name not in self.indexes:
             raise KeyError(name)
         return name
@@ -326,7 +356,7 @@ def make_server(session: Session, host: str = '127.0.0.1', port: int = 0) -> Thr
                 return self.json(403, {'error': 'Changes must come from ProntoView\'s own page'})
             if not secrets.compare_digest(self.headers.get('X-ProntoView-Token', '').encode(), session.token.encode()):
                 return self.json(403, {'error': 'The session token is missing or wrong'})
-            if url.path not in ('/api/edit', '/api/change', '/api/undo'):
+            if url.path not in ('/api/edit', '/api/change', '/api/undo', '/api/new'):
                 return self.json(404, {'error': 'Not found'})
             length = int(self.headers.get('Content-Length', '0') or 0)
             if length <= 0 or length > MAX_BODY or self.headers.get('Content-Type', '').split(';')[0] != 'application/json':
@@ -338,6 +368,9 @@ def make_server(session: Session, host: str = '127.0.0.1', port: int = 0) -> Thr
                 if url.path == '/api/change':
                     return self.json(200, dict(session.change(edit.get('source'), str(edit.get('base_revision', '')),
                                                               edit.get('add', []), edit.get('remove', []), str(edit.get('note', ''))), accepted=True))
+                if url.path == '/api/new':
+                    return self.json(200, dict(session.create(str(edit.get('name', '')), str(edit.get('kind', '')), str(edit.get('title', '')),
+                                                              str(edit.get('namespace', '')), str(edit.get('description', ''))), accepted=True))
                 if url.path == '/api/undo':
                     return self.json(200, dict(session.undo(edit.get('source'), str(edit.get('base_revision', ''))), accepted=True))
                 status, answer = session.operate(edit.get('source'), edit.get('operation'), edit.get('values', {}),

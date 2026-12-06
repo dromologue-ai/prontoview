@@ -2,6 +2,14 @@
 // Calderbank demo ontology. Prints one JSON line of what it saw and exits non-zero when a check fails.
 // Usage: node site.cjs URL [screenshot]; the preview password, while the site has one, comes from PRONTO_PREVIEW_PASSWORD.
 const { chromium } = require('playwright');
+const overlaps = page => page.$$eval('.ring-node', nodes => {
+  const boxes = nodes.filter(n => n.offsetParent).map(n => [n.textContent, n.getBoundingClientRect()]), found = [];
+  for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+    const [a, p] = boxes[i], [b, q] = boxes[j];
+    if (p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1 && q.top < p.bottom - 1) found.push([a, b]);
+  }
+  return found;
+});
 (async () => {
   const [url, shot] = process.argv.slice(2);
   const headers = process.env.PRONTO_PREVIEW_PASSWORD ? { 'X-Pronto-Preview': process.env.PRONTO_PREVIEW_PASSWORD } : {};
@@ -29,8 +37,31 @@ const { chromium } = require('playwright');
     // Asked from outside the page, so the refusal is not counted as one of the page's own errors.
     seen.edit = (await context.request.post(new URL('api/edit', url).href, { data: {}, failOnStatusCode: false })).status();
     check(seen.edit === 404 || seen.edit === 403 || seen.edit === 405, 'no edit path');
+    // The Calderbank demo is named for what it is: a fictional example.
+    const demo = session.sources.find(s => s.name === 'calderbank') || {};
+    seen.demo = { title: demo.title, description: demo.description, kind: demo.kind };
+    check(/fictional/i.test(`${demo.title} ${demo.description}`), 'the Calderbank demo is labelled as a fictional example');
+    // A way back to the site that hosts the viewer.
+    seen.home = await page.$eval('.home', a => (a.hidden ? null : { href: a.getAttribute('href'), text: a.textContent })).catch(() => null);
+    check(!!seen.home && !!seen.home.href, 'a link back to the site');
     await page.selectOption('#source', 'calderbank');
     await page.waitForFunction(() => /calderbank/i.test(document.querySelector('#source')?.value || ''));
+    await page.waitForFunction(() => document.querySelector('.banner h2')?.textContent);
+    seen.banner = await page.textContent('.banner h2');
+    await page.waitForTimeout(500);
+    seen.startOverlaps = await overlaps(page);
+    check(seen.startOverlaps.length === 0, 'no two labels overlap on the starting view');
+    // Dragging a term moves it and leaves no overlap.
+    const moved = await page.$('.ring-node:not(.ring-focus)');
+    if (moved) {
+      const box = await moved.boundingBox(), area = await page.$eval('.picture', n => { const r = n.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; });
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down();
+      for (let i = 1; i <= 8; i++) await page.mouse.move(box.x + (area[0] + area[2] * 0.2 - box.x) * i / 8, box.y + (area[1] + area[3] * 0.85 - box.y) * i / 8);
+      await page.mouse.up();
+      seen.dragOverlaps = await overlaps(page);
+      check(seen.dragOverlaps.length === 0, 'a dragged term leaves no overlap');
+      await page.click('text=Reset layout');
+    }
     await page.focus('#search');
     await page.keyboard.type('practice');
     await page.waitForSelector('#results li', { timeout: 30000 });
@@ -47,14 +78,7 @@ const { chromium } = require('playwright');
     await page.waitForFunction(c => document.querySelector('.ring-focus')?.textContent.trim() === c
                                     && document.querySelector('.detail h2')?.textContent.trim() === c, chosen, { timeout: 30000 });
     seen.focus = await page.textContent('.ring-focus');
-    seen.overlaps = await page.$$eval('.ring-node', nodes => {
-      const boxes = nodes.map(n => [n.textContent, n.getBoundingClientRect()]), found = [];
-      for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
-        const [a, p] = boxes[i], [b, q] = boxes[j];
-        if (p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1 && q.top < p.bottom - 1) found.push([a, b]);
-      }
-      return found;
-    });
+    seen.overlaps = await overlaps(page);
     check(seen.overlaps.length === 0, 'no two labels in the picture overlap');
     seen.picture = await page.$$eval('.ring-node', nodes => nodes.map(n => n.dataset.key).sort());
     seen.twin = await page.$$eval('#twin button', nodes => nodes.map(n => n.dataset.key).sort());
@@ -63,6 +87,16 @@ const { chromium } = require('playwright');
     check(seen.forms.length === 0, 'no edit form is offered');
     seen.injected = await page.evaluate(() => document.querySelectorAll('#app script, #app img, #app iframe').length);
     check(seen.injected === 0, 'source text is never markup');
+    // A vocabulary opens as a table of terms with their definitions.
+    seen.vocabularies = {};
+    for (const source of session.sources.filter(s => s.kind === 'vocabulary')) {
+      await page.selectOption('#source', source.name);
+      await page.waitForFunction(() => document.querySelectorAll('.terms tbody tr').length > 0, null, { timeout: 30000 });
+      const shown = { view: await page.getAttribute('.view[aria-pressed="true"]', 'data-view'), rows: await page.locator('.terms tbody tr').count(),
+                      defined: await page.$$eval('.terms tbody td:nth-child(2)', cells => cells.filter(c => c.textContent.trim()).length) };
+      seen.vocabularies[source.name] = shown;
+      check(shown.view === 'table' && shown.rows > 0 && shown.defined > 0, `the ${source.name} vocabulary is a table of terms and definitions`);
+    }
     if (shot) await page.screenshot({ path: shot });
   } catch (error) {
     failures.push(String(error).split('\n')[0]);

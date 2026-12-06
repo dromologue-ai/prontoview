@@ -27,6 +27,17 @@ status, body = viewer.answer('api/focus', {'iri': 'https://dromologue.ai/ns/pron
 
 The host decides who may see what before it exports the content. ProntoView holds no rules about who may see what.
 
+The host may also say what each source is and give the page a way home. `about` takes a title, a description and a kind (`ontology` or `vocabulary`) for any source, and these win over what the source says about itself; a vocabulary opens as a table of its terms. `home` is the link back to the host's site, shown in the page's masthead, by default `../`, one level above the viewer:
+
+```python
+viewer = ReadOnlyViewer({'demo': demo_path, 'terms': vocabulary_path},
+                        about={'demo': {'title': 'Calderbank, a fictional example', 'kind': 'ontology'},
+                               'terms': {'title': 'Our vocabulary', 'kind': 'vocabulary'}},
+                        home='../', home_label='Back to our site')
+```
+
+The table is answered on the same read-only `api/search` path, with `table=1`, so every path the page asks for is in the web build's manifest.
+
 ## Taking each release automatically
 
 When a release is published, its workflow sends a `viewer-released` event to the host's repository with the version, the address of the web build, its digest and the contract version. The host's own workflow then fetches the build, checks the digest, runs the conformance kit against it, and deploys only if the kit passes. That way the host always runs the latest release that passes. The host keeps the release address only in its deployment configuration, so its own files need not name the viewer.

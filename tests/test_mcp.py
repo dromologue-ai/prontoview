@@ -15,8 +15,8 @@ from prontoview.server import Session
 
 from test_editing import EX, TEXT, label
 
-PAGE_EDITS = {'change_file', 'undo_file_change', 'apply_pronto_operation'}
-READINGS = {'list_sources', 'search', 'describe_term', 'neighbours', 'children', 'file_history', 'list_operations', 'pronto_record'}
+PAGE_EDITS = {'change_file', 'undo_file_change', 'apply_pronto_operation', 'create_file'}
+READINGS = {'list_sources', 'search', 'vocabulary_table', 'describe_term', 'neighbours', 'children', 'file_history', 'list_operations', 'pronto_record'}
 
 
 def params(*args, env=None):
@@ -126,3 +126,32 @@ def test_protocol_errors_and_version_negotiation(pinned, tmp_path):
     assert mcp_server.handle(tools, {'jsonrpc': '2.0', 'id': 2, 'method': 'nothing'})['error']['code'] == -32601
     assert mcp_server.handle(tools, {'jsonrpc': '2.0', 'id': 3, 'method': 'tools/call', 'params': {'name': 'drop_all'}})['error']['code'] == -32602
     assert mcp_server.handle(tools, {'jsonrpc': '2.0', 'method': 'notifications/initialized'}) is None
+
+
+def test_a_harness_makes_a_vocabulary_adds_a_term_and_reads_it_as_a_table(tmp_path):
+    work = tmp_path / 'work'
+    SKOS = 'http://www.w3.org/2004/02/skos/core#'
+    term = 'https://example.org/kit#retention'
+
+    async def steps(client):
+        made = data(await client.call_tool('create_file', {'name': 'kit', 'kind': 'vocabulary', 'title': 'Kit terms',
+                                                            'namespace': 'https://example.org/kit#'}))
+        again = await client.call_tool('create_file', {'name': 'kit', 'kind': 'vocabulary', 'title': 'Again', 'namespace': 'https://example.org/kit#'})
+        bad = await client.call_tool('create_file', {'name': '../escape', 'kind': 'vocabulary', 'title': 'X', 'namespace': 'https://example.org/x#'})
+        state = lambda p, o: {'subject': {'iri': term}, 'predicate': {'iri': SKOS + p}, 'object': o}
+        data(await client.call_tool('change_file', {'source': 'kit', 'base_revision': made['revision'], 'add': [
+            {'subject': {'iri': term}, 'predicate': {'iri': 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type'}, 'object': {'iri': SKOS + 'Concept'}},
+            state('prefLabel', {'value': 'Retention', 'language': 'en'}), state('definition', {'value': 'How long records are kept.', 'language': 'en'}),
+            state('altLabel', {'value': 'Keeping period', 'language': 'en'})]}))
+        sources = data(await client.call_tool('list_sources', {}))
+        table = data(await client.call_tool('vocabulary_table', {'source': 'kit'}))
+        return again, bad, sources, table
+
+    again, bad, sources, table = anyio.run(harness, params('--workspace', str(work), '--cache', str(tmp_path / 'cache')), steps)
+    assert again.is_error and 'already exists' in again.content[0].text
+    assert bad.is_error and 'letters, digits' in bad.content[0].text
+    assert not (tmp_path / 'escape.ttl').exists()
+    kit = next(s for s in sources['sources'] if s['name'] == 'kit')
+    assert kit['kind'] == 'vocabulary' and kit['title'] == 'Kit terms' and kit['file_editable'] and sources['workspace']
+    assert table['rows'] == [{'iri': term, 'label': 'Retention', 'kind': SKOS + 'Concept', 'definition': 'How long records are kept.',
+                              'synonyms': ['Keeping period'], 'deprecated': False}]

@@ -1,8 +1,8 @@
 # ProntoView
 
-ProntoView lets you read and edit ontologies on your own machine. An ontology is a structured vocabulary: its terms, how they relate, and the rules and provenance behind them. ProntoView shows Pronto's standard ontology and its practice and measurement libraries, and it opens any other ontology in the common RDF formats. It is built to stay easy to read at any size. The kit's test ontology of 1.2 million statements opens in under a second once it has been indexed.
+ProntoView lets you read, make and edit ontologies and vocabularies on your own machine. An ontology names classes of things and how they relate, with the rules and provenance behind them; a vocabulary is a list of terms with their definitions and synonyms. ProntoView shows Pronto's standard ontology and its practice and measurement libraries, and it opens any other ontology in the common RDF formats. It is built to stay easy to read at any size. The kit's test ontology of 1.2 million statements opens in under a second once it has been indexed.
 
-It never draws the whole graph. Every view starts from one term, the focus, and shows the terms around it in groups of no more than ten. Anything it does not show is counted and is one step away. Every picture has a text version that works with a keyboard and a screen reader.
+It never draws the whole graph. The picture starts from one term, the focus, and shows the terms around it on a circle, in groups of no more than ten, with labels that never overlap and that you can drag where you like. Anything it does not show is counted and is one step away. A vocabulary opens as a table of terms, definitions and synonyms. Every picture has a text version that works with a keyboard and a screen reader.
 
 ![Pronto's Practice class in the focus view](docs/images/pronto-practice-focus.png)
 
@@ -17,17 +17,17 @@ prontoview serve my-ontology.ttl
 
 The command prints an address with a session token and opens it in your browser. The first time you open a source, ProntoView indexes it. Later visits reuse the index until the file changes.
 
-Add `--edit` to change your own Turtle or N-Triples file from the page, with a history and undo. `prontoview mcp my-ontology.ttl --edit` gives a model harness the same readings and edits over MCP. See [Using ProntoView](docs/using.md).
+Add `--edit` to change your own Turtle or N-Triples file from the page, with a history and undo. To start from nothing, run `prontoview serve --workspace ~/ontologies` and press **New ontology or vocabulary**. `prontoview mcp --workspace ~/ontologies` gives a model harness the same readings, new files and edits over MCP. See [Using ProntoView](docs/using.md).
 
 ## A worked example: the Pronto site's ontology view
 
-The Pronto site at dromologue.ai/pronto shows Pronto's standard ontology, meaning the classes, practices, tests and measures that Pronto's libraries are written in. The site's ontology view is becoming ProntoView's read-only web build, served by the site from its own content and updated with each ProntoView release. You can already open the same ontology on your own machine and edit it there:
+The Pronto site serves ProntoView's read-only web build at [dromologue.ai/pronto/viewer/](https://dromologue.ai/pronto/viewer/), updated with each ProntoView release. It shows Calderbank, a fictional firm's working ontology used as a worked example, with no instance data; the practice and measure libraries as a visitor may see them; and Pronto's vocabulary as a table. A daily check of that page is ProntoView's acceptance test. You can open Pronto's own ontology on your own machine and edit it there:
 
 1. Get a Pronto framework folder. This can be your own framework, a delivered `pronto/` bundle, or a Pronto checkout.
 2. Run `prontoview serve --pronto path/to/framework`.
-3. Type `Practice` in the search box and press Enter. The focus view puts the Practice class at the centre. The detail panel beside it shows the class's definition, the shapes that constrain it and where it came from.
+3. Type `Practice` in the search box and press Enter. The picture puts the Practice class at the centre. Drag any term round it to make room. The detail panel beside it shows the class's definition, the shapes that constrain it and where it came from.
 4. Press **Map** to see the whole ontology as tiles, each sized by the number of terms under it. Open a tile to see the level inside it.
-5. Press **Show as text** at any point. The same view becomes lists of buttons that a keyboard and a screen reader can use.
+5. Press **Table** for every term with its definition and synonyms, or **Text** at any point: the picture becomes lists of buttons that a keyboard and a screen reader can use.
 
 To edit, start Pronto's local authoring service and tell ProntoView where it is. Your token stays in your environment.
 

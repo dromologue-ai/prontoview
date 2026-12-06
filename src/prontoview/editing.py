@@ -47,6 +47,45 @@ def editable_file(path: Path) -> bool:
     return path.is_file() and path.suffix.lower() in FORMATS
 
 
+NAME = re.compile(r'^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$')
+HEADERS = {
+    'ontology': ('<{ns}> a owl:Ontology ;\n    dcterms:title {title}@en{description} .\n'),
+    'vocabulary': ('<{ns}> a skos:ConceptScheme ;\n    dcterms:title {title}@en{description} .\n'),
+}
+
+
+def new_file(folder: Path, name: str, kind: str, title: str, namespace: str, description: str = '') -> Path:
+    """Write a new, empty ontology or vocabulary: the prefixes it needs and a header naming it. Never overwrites."""
+    if not NAME.match(name or ''):
+        raise EditError('Name the file with letters, digits, hyphens and underscores only, such as my-ontology')
+    if kind not in HEADERS:
+        raise EditError('Choose ontology or vocabulary')
+    title = ' '.join(str(title or '').split())
+    if not title:
+        raise EditError('Give the new file a title')
+    namespace = str(namespace or '').strip()
+    try:
+        ox.NamedNode(namespace)
+    except ValueError:
+        raise EditError('Give the namespace as a full IRI, such as https://example.org/my-ontology#') from None
+    if not re.match(r'^[a-z][a-z0-9+.-]*:', namespace) or not namespace.endswith(('#', '/')):
+        raise EditError('Give the namespace as a full IRI ending in # or /, such as https://example.org/my-ontology#')
+    path = Path(folder) / f'{name}.ttl'
+    if path.exists():
+        raise EditError(f'{path.name} already exists; choose another name')
+    text = lambda value: json.dumps(value, ensure_ascii=False)
+    words = ' '.join(str(description or '').split())
+    header = HEADERS[kind].format(ns=namespace.rstrip('#/'), title=text(title),
+                                  description=f' ;\n    dcterms:description {text(words)}@en' if words else '')
+    body = (f'@prefix : <{namespace}> .\n@prefix owl: <http://www.w3.org/2002/07/owl#> .\n'
+            '@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .\n@prefix skos: <http://www.w3.org/2004/02/skos/core#> .\n'
+            '@prefix dcterms: <http://purl.org/dc/terms/> .\n\n' + header)
+    ox.parse(body.encode(), format=ox.RdfFormat.TURTLE)  # refuse anything that would not read back
+    with open(path, 'x', encoding='utf-8') as handle:
+        handle.write(body)
+    return path
+
+
 def _term(value, role: str):
     """A statement part from its JSON form: {"iri": ...} or {"value": ..., "language"?: ..., "datatype"?: ...}."""
     if not isinstance(value, dict):

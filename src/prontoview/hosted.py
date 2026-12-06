@@ -13,8 +13,15 @@ READ_ONLY = frozenset({'session', 'overview', 'search', 'roots', 'children', 'fo
 
 
 class ReadOnlyViewer:
-    def __init__(self, sources: dict[str, Path], cache: Path | None = None):
-        self.session = Session(sources, cache, read_only=True)
+    """`about` may give each source a title, a description and its kind ('ontology' or 'vocabulary'), as the host
+    describes it; otherwise they are read from the source. `home` is the link back to the host's own site, shown at the
+    top of the page: by default the page one level above the viewer, which is where a host that serves the viewer at
+    /site/viewer/ keeps its site."""
+
+    def __init__(self, sources: dict[str, Path], cache: Path | None = None, about: dict[str, dict] | None = None,
+                 home: str | None = '../', home_label: str = 'Back to the site'):
+        self.session = Session(sources, cache, read_only=True, about=about,
+                               home={'href': home, 'label': home_label} if home else None)
 
     def answer(self, path: str, query: dict[str, str]) -> tuple[int, dict]:
         """(status, JSON body) for one GET of the web build, such as answer('api/focus', {'iri': ...})."""

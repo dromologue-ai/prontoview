@@ -16,6 +16,7 @@ from prontoview.hosted import ReadOnlyViewer
 
 from test_page import HERE, node_playwright
 from test_editing import TEXT
+from test_sources import VOCABULARY
 
 ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / 'tools'))
@@ -69,7 +70,10 @@ def run_site(url, password):
 def viewer(tmp_path):
     demo = tmp_path / 'demo.ttl'
     demo.write_text(TEXT.replace('"Vessel"@en', '"Vessel practice"@en').replace('"Tanker"@en', '"Tanker practice"@en'))
-    return ReadOnlyViewer({'calderbank': demo}, tmp_path / 'cache')
+    terms = tmp_path / 'terms.ttl'
+    terms.write_text(VOCABULARY)
+    return ReadOnlyViewer({'calderbank': demo, 'terms': terms}, tmp_path / 'cache',
+                          about={'calderbank': {'title': 'Calderbank, a fictional example'}}, home_label='Back to Pronto')
 
 
 @pytest.mark.skipif(node_playwright() is None, reason='needs Node with Playwright')
@@ -77,10 +81,14 @@ def test_the_site_check_passes_on_a_good_host_and_catches_planted_defects(viewer
     good = host(viewer, 'secret')
     loose = host(viewer, 'secret', csp="default-src 'self'; script-src 'self' 'unsafe-inline'")
     formed = host(viewer, 'secret', plant_form=True)
+    bare = host(ReadOnlyViewer({'calderbank': viewer.session.paths['calderbank']}, viewer.session.cache, home=None), 'secret')
     try:
         code, seen = run_site(f'http://127.0.0.1:{good.server_port}/pronto/viewer/', 'secret')
         assert code == 0, seen
-        assert seen['sources'] == ['calderbank'] and seen['edit'] == 404 and seen['picture'] == seen['twin']
+        assert seen['sources'] == ['calderbank', 'terms'] and seen['edit'] == 404 and seen['picture'] == seen['twin']
+        assert seen['home'] == {'href': '../', 'text': 'Back to Pronto'} and seen['banner'] == 'Calderbank, a fictional example'
+        assert seen['startOverlaps'] == [] and seen['dragOverlaps'] == []
+        assert seen['vocabularies'] == {'terms': {'view': 'table', 'rows': 2, 'defined': 1}}
         assert seen['focus'].strip() == seen['chosen'] and seen['overlaps'] == []
         code, seen = run_site(f'http://127.0.0.1:{good.server_port}/pronto/viewer/', 'wrong')
         assert code == 1 and 'the page answers 200' in seen['failures']
@@ -88,6 +96,9 @@ def test_the_site_check_passes_on_a_good_host_and_catches_planted_defects(viewer
         assert code == 1 and 'scripts only from the site itself' in seen['failures']
         code, seen = run_site(f'http://127.0.0.1:{formed.server_port}/pronto/viewer/', 'secret')
         assert code == 1 and 'no edit form is offered' in seen['failures']
+        # A host that says nothing about its demo and gives no way home.
+        code, seen = run_site(f'http://127.0.0.1:{bare.server_port}/pronto/viewer/', 'secret')
+        assert code == 1 and {'the Calderbank demo is labelled as a fictional example', 'a link back to the site'} <= set(seen['failures'])
     finally:
-        for server in (good, loose, formed):
+        for server in (good, loose, formed, bare):
             server.shutdown(); server.server_close()

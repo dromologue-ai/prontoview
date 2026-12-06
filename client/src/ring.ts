@@ -1,30 +1,45 @@
-// The focus view as a picture: the focus at the centre, parents above, children below, outgoing relations on the
-// right and incoming on the left. Lines and discs are drawn on the GPU with WebGL (with a 2D canvas when WebGL is
-// unavailable); labels are ordinary buttons laid over the canvas, so every node can be reached by keyboard and is
-// read as text. The text twin in twin.ts is built from the same layout, so the two never disagree.
+// The focus view as a picture: the focus at the centre and the terms round it on a circle, parents from the top,
+// outgoing relations to the right, children below and incoming relations to the left. Labels that would touch push
+// each other apart, so no two overlap, and a person can drag any term to a new place while the others make room.
+// Lines are drawn on the GPU with WebGL (with a 2D canvas when WebGL is unavailable); labels are ordinary buttons laid
+// over the canvas, so every term can be reached by keyboard and is read as text. The text twin in main.ts is built
+// from the same list of nodes, so the two never disagree.
 
 import { el, clear } from './dom';
 
 export interface RingNode {
-  key: string; label: string; detail: string; x: number; y: number; side: 'centre' | 'up' | 'down' | 'left' | 'right';
+  key: string; label: string; detail: string; side: 'centre' | 'up' | 'down' | 'left' | 'right';
   kind: 'focus' | 'term' | 'group' | 'more'; activate: () => void;
 }
 
 const COLOURS: Record<RingNode['kind'], [number, number, number]> = {
-  focus: [0.11, 0.32, 0.62], term: [0.25, 0.47, 0.35], group: [0.55, 0.36, 0.13], more: [0.45, 0.45, 0.45],
+  focus: [0.063, 0.122, 0.231], term: [0.227, 0.29, 0.4], group: [0.722, 0.573, 0.239], more: [0.392, 0.42, 0.478],
 };
+
+// Where each side's terms start around the circle: parents above, outgoing relations to the right, children below and
+// incoming relations to the left, so the reading order of the text twin goes round the picture clockwise.
+const ORDER: RingNode['side'][] = ['up', 'right', 'down', 'left'];
+const GAP = 8;            // the least space kept between two labels, in pixels
+const EDGE = 10;          // the least space kept between a label and the edge of the picture
+const STEP = 16;          // how far Alt and an arrow key move a label
+
+interface Body { node: RingNode; label: HTMLElement; w: number; h: number; x: number; y: number; tx: number; ty: number; pinned: boolean }
 
 export class RingView {
   private canvas: HTMLCanvasElement;
   private labels: HTMLElement;
   private gl: WebGLRenderingContext | null;
   private program: WebGLProgram | null = null;
-  private nodes: RingNode[] = [];
+  private bodies: Body[] = [];
+  private size = { width: 0, height: 0 };
+  private dragged = false;
 
   constructor(private host: HTMLElement) {
     this.canvas = el('canvas', { class: 'ring-canvas', 'aria-hidden': 'true' });
-    this.labels = el('div', { class: 'ring-labels', role: 'group', 'aria-label': 'Focus view' });
-    host.append(this.canvas, this.labels);
+    this.labels = el('div', { class: 'ring-labels', role: 'group', 'aria-label': 'Focus view', 'aria-describedby': 'ring-hint' });
+    const hint = el('p', { id: 'ring-hint', class: 'visually-hidden' },
+                    'Each term is a button. Drag a term, or press Alt with an arrow key, to move it; the others make room.');
+    host.append(this.canvas, this.labels, hint);
     this.gl = this.canvas.getContext('webgl', { antialias: true, preserveDrawingBuffer: true });
     if (this.gl) this.program = this.compile(this.gl);
     host.dataset.renderer = this.gl ? 'webgl' : '2d';
@@ -32,60 +47,206 @@ export class RingView {
   }
 
   show(nodes: RingNode[]) {
-    this.nodes = nodes;
     clear(this.labels);
-    for (const node of nodes) {
-      const button = el('button', { class: `ring-node ring-${node.kind} ring-${node.side}`, type: 'button', title: node.detail,
-                                    'data-key': node.key }, node.label);
-      if (node.kind === 'focus') button.setAttribute('aria-current', 'true');
-      button.addEventListener('click', node.activate);
-      this.labels.append(button);
-    }
+    this.bodies = nodes.map(node => {
+      const label = el('button', { class: `ring-node ring-${node.kind} ring-${node.side}`, type: 'button', title: node.detail,
+                                   'data-key': node.key }, node.label);
+      if (node.kind === 'focus') label.setAttribute('aria-current', 'true');
+      this.labels.append(label);
+      const body: Body = { node, label, w: 0, h: 0, x: 0, y: 0, tx: 0, ty: 0, pinned: false };
+      this.wire(body);
+      return body;
+    });
+    this.size = { width: 0, height: 0 };
     this.draw();
   }
 
-  // Left and right labels hang outwards from their discs, so those sides keep room for them; rows above and below
-  // use nearly the full width.
-  private place(width: number, height: number, node: RingNode): [number, number] {
-    const reach = node.side === 'up' || node.side === 'down' ? width / 2 - 70 : width / 2 - 220;
-    return [width / 2 + node.x * Math.max(60, reach), height / 2 + node.y * (height / 2 - 40)];
+  /** Put every term back where the layout first placed it. */
+  reset() {
+    for (const body of this.bodies) body.pinned = false;
+    this.size = { width: 0, height: 0 };
+    this.draw();
   }
 
-  // The width a label may take: the gap to its nearest neighbour in the same row, so that no two labels overlap.
-  private room(width: number, height: number, node: RingNode): number {
-    if (node.side !== 'up' && node.side !== 'down') return 190;
-    const [x] = this.place(width, height, node);
-    let gap = Infinity;
-    for (const other of this.nodes) {
-      if (other === node || other.side !== node.side || other.y !== node.y) continue;
-      gap = Math.min(gap, Math.abs(this.place(width, height, other)[0] - x));
-    }
-    return Math.max(48, Math.min(190, gap - 8));
+  // Dragging with a pointer, or Alt and an arrow key: the moved term stays where it is put and the others make room.
+  private wire(body: Body) {
+    const label = body.label;
+    let start: { x: number; y: number; bx: number; by: number } | null = null;
+    label.addEventListener('pointerdown', event => {
+      if (event.button !== 0) return;
+      start = { x: event.clientX, y: event.clientY, bx: body.x, by: body.y };
+      this.dragged = false;
+      label.setPointerCapture(event.pointerId);
+    });
+    label.addEventListener('pointermove', event => {
+      if (!start) return;
+      const dx = event.clientX - start.x, dy = event.clientY - start.y;
+      if (!this.dragged && Math.hypot(dx, dy) < 5) return;
+      this.dragged = true;
+      label.classList.add('dragging');
+      this.moveTo(body, start.bx + dx, start.by + dy);
+    });
+    const end = () => { start = null; label.classList.remove('dragging'); };
+    label.addEventListener('pointerup', end);
+    label.addEventListener('pointercancel', end);
+    label.addEventListener('click', event => {
+      if (this.dragged) { event.preventDefault(); event.stopImmediatePropagation(); this.dragged = false; return; }
+      body.node.activate();
+    });
+    label.addEventListener('keydown', event => {
+      const moves: Record<string, [number, number]> = { ArrowLeft: [-STEP, 0], ArrowRight: [STEP, 0], ArrowUp: [0, -STEP], ArrowDown: [0, STEP] };
+      const move = moves[event.key];
+      if (!event.altKey || !move) return;
+      event.preventDefault();
+      this.moveTo(body, body.x + move[0], body.y + move[1]);
+    });
+  }
+
+  private moveTo(body: Body, x: number, y: number) {
+    const { width, height } = this.size;
+    body.x = clamp(x, body.w / 2 + EDGE, width - body.w / 2 - EDGE);
+    body.y = clamp(y, body.h / 2 + EDGE, height - body.h / 2 - EDGE);
+    body.pinned = true;
+    this.settle(400);
+    this.paint();
   }
 
   draw() {
     const width = this.host.clientWidth, height = this.host.clientHeight;
     if (!width || !height) return;
+    if (width !== this.size.width || height !== this.size.height) this.layout(width, height);
+    this.paint();
+  }
+
+  // The radial layout: the focus at the centre and every other term on a circle round it, in one ring or, when the
+  // labels need more room than one ring has, two rings taken in turn; then labels that still touch push each other apart.
+  private layout(width: number, height: number) {
+    const old = this.size;
+    this.size = { width, height };
+    for (const body of this.bodies) {
+      body.label.style.maxWidth = `${Math.min(220, Math.max(90, width / 4))}px`;
+      body.w = body.label.offsetWidth; body.h = body.label.offsetHeight;
+    }
+    const cx = width / 2, cy = height / 2;
+    const around = ORDER.flatMap(side => this.bodies.filter(b => b.node.side === side));
+    const centre = this.bodies.find(b => b.node.side === 'centre');
+    if (centre) { centre.x = centre.tx = cx; centre.y = centre.ty = cy; centre.pinned = true; }
+    const count = around.length;
+    const step = (Math.PI * 2) / Math.max(1, count);
+    // Evenly round the circle in reading order, turned so that each side's terms sit as near as they can to their own
+    // direction: the turn is the mean, weighted by how many terms each side has, of how far each side is from its own.
+    const ideal: Record<string, number> = { up: -Math.PI / 2, right: 0, down: Math.PI / 2, left: Math.PI };
+    let sx = 0, sy = 0, at = 0;
+    for (const side of ORDER) {
+      const own = around.filter(b => b.node.side === side).length;
+      if (!own) continue;
+      const middle = (at + (own - 1) / 2) * step;
+      sx += own * Math.cos(ideal[side] - middle); sy += own * Math.sin(ideal[side] - middle);
+      at += own;
+    }
+    const turn = count ? Math.atan2(sy, sx) : 0;
+    const angles = around.map((_, i) => turn + i * step);
+    // The room each label needs along the circle, at its own angle: its width where the circle runs across, its height where it runs down.
+    const need = around.reduce((sum, b, i) => sum + Math.abs(Math.sin(angles[i])) * (b.w + GAP) + Math.abs(Math.cos(angles[i])) * (b.h + GAP), 0);
+    const widest = Math.max(0, ...around.map(b => b.w)), tallest = Math.max(0, ...around.map(b => b.h));
+    const rx = Math.max(60, width / 2 - widest / 2 - EDGE), ry = Math.max(60, height / 2 - tallest / 2 - EDGE);
+    const fits = need / (Math.PI * 2) <= Math.min(rx, ry) * 0.92;
+    around.forEach((body, i) => {
+      const scale = fits || i % 2 === 0 ? 1 : 0.6;
+      const reach = fits ? Math.max(0.55, Math.min(0.92, need / (Math.PI * 2) / Math.min(rx, ry))) : 1;
+      body.tx = cx + Math.cos(angles[i]) * rx * reach * scale;
+      body.ty = cy + Math.sin(angles[i]) * ry * reach * scale;
+      if (body.pinned && old.width) {
+        body.x = clamp(cx + (body.x - old.width / 2), body.w / 2 + EDGE, width - body.w / 2 - EDGE);
+        body.y = clamp(cy + (body.y - old.height / 2), body.h / 2 + EDGE, height - body.h / 2 - EDGE);
+      } else { body.x = body.tx; body.y = body.ty; body.pinned = false; }
+    });
+    this.settle(400);
+  }
+
+  // Relax, and where the picture is too small for the labels to stand apart, narrow them a step at a time and relax
+  // again, so that labels are cut shorter (their full text stays in the title and the text twin) rather than overlap.
+  private settle(rounds: number) {
+    this.relax(rounds);
+    for (let tries = 0; tries < 8; tries++) {
+      const touching = this.touching();
+      if (!touching.size) break;
+      for (const body of touching) {
+        if (body.node.kind === 'focus') continue;
+        body.label.style.maxWidth = `${Math.max(56, Math.floor(body.w * 0.88))}px`;
+        body.w = body.label.offsetWidth; body.h = body.label.offsetHeight;
+      }
+      this.relax(rounds);
+    }
+  }
+
+  // The labels that still overlap another.
+  private touching(): Set<Body> {
+    const all = this.bodies, found = new Set<Body>();
+    for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
+      const a = all[i], b = all[j];
+      if ((a.w + b.w) / 2 - Math.abs(a.x - b.x) > 1 && (a.h + b.h) / 2 - Math.abs(a.y - b.y) > 1) { found.add(a); found.add(b); }
+    }
+    return found;
+  }
+
+  // Push apart every pair of labels that overlap, along the axis where they overlap least, and draw each free label
+  // gently back towards its place on the circle; pinned labels do not move.
+  private relax(rounds: number) {
+    const all = this.bodies;
+    for (let round = 0; round < rounds; round++) {
+      let moved = false;
+      for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
+        const a = all[i], b = all[j];
+        const ox = (a.w + b.w) / 2 + GAP - Math.abs(a.x - b.x), oy = (a.h + b.h) / 2 + GAP - Math.abs(a.y - b.y);
+        if (ox <= 0 || oy <= 0 || (a.pinned && b.pinned)) continue;
+        moved = true;
+        const share = a.pinned ? [0, 1] : b.pinned ? [1, 0] : [0.5, 0.5];
+        const axis = ox < oy ? 'x' : 'y', size = axis === 'x' ? 'w' : 'h', overlap = Math.min(ox, oy);
+        const d = (a[axis] < b[axis] || (a[axis] === b[axis] && i < j) ? -1 : 1) * overlap;
+        a[axis] += d * share[0]; b[axis] -= d * share[1];
+        this.keepInside(a); this.keepInside(b);
+        // When the edge of the picture stops one of the two, the other takes the whole step.
+        const left = (a[size] + b[size]) / 2 + GAP - Math.abs(a[axis] - b[axis]);
+        if (left > 0.5) {
+          const mover = !b.pinned ? b : a, sign = mover === b ? (b[axis] >= a[axis] ? 1 : -1) : (a[axis] >= b[axis] ? 1 : -1);
+          mover[axis] += sign * left; this.keepInside(mover);
+          // Still stopped by the edge: step aside the other way instead.
+          const other = axis === 'x' ? 'y' : 'x', otherSize = axis === 'x' ? 'h' : 'w';
+          const across = (a[otherSize] + b[otherSize]) / 2 + GAP - Math.abs(a[other] - b[other]);
+          const still = (a[size] + b[size]) / 2 + GAP - Math.abs(a[axis] - b[axis]);
+          if (still > 0.5 && across > 0) {
+            const away = mover === b ? (b[other] >= a[other] ? 1 : -1) : (a[other] >= b[other] ? 1 : -1);
+            mover[other] += away * across; this.keepInside(mover);
+          }
+        }
+      }
+      for (const body of all) {
+        if (!body.pinned && round < rounds / 2) { body.x += (body.tx - body.x) * 0.02; body.y += (body.ty - body.y) * 0.02; }
+        this.keepInside(body);
+      }
+      if (!moved && round >= rounds / 2) break;
+    }
+  }
+
+  private keepInside(body: Body) {
+    const { width, height } = this.size;
+    body.x = clamp(body.x, body.w / 2 + EDGE, width - body.w / 2 - EDGE);
+    body.y = clamp(body.y, body.h / 2 + EDGE, height - body.h / 2 - EDGE);
+  }
+
+  private paint() {
+    const { width, height } = this.size;
     const ratio = window.devicePixelRatio || 1;
     this.canvas.width = Math.round(width * ratio); this.canvas.height = Math.round(height * ratio);
     this.canvas.style.width = `${width}px`; this.canvas.style.height = `${height}px`;
-    const centre = this.nodes.find(n => n.kind === 'focus');
+    const centre = this.bodies.find(b => b.node.kind === 'focus');
     const points: number[] = [], lines: number[] = [];
-    for (const node of this.nodes) {
-      const [x, y] = this.place(width, height, node);
-      const colour = COLOURS[node.kind];
-      points.push(x * ratio, y * ratio, ...colour, node.kind === 'focus' ? 18 * ratio : 10 * ratio);
-      if (centre && node !== centre) {
-        const [cx, cy] = this.place(width, height, centre);
-        lines.push(cx * ratio, cy * ratio, 0.7, 0.7, 0.7, 1, x * ratio, y * ratio, 0.7, 0.7, 0.7, 1);
-      }
-    }
-    for (const [index, node] of this.nodes.entries()) {
-      const label = this.labels.children[index] as HTMLElement | undefined;
-      if (!label) continue;
-      const [x, y] = this.place(width, height, node);
-      label.style.left = `${x}px`; label.style.top = `${y}px`;
-      label.style.maxWidth = `${this.room(width, height, node)}px`;
+    for (const body of this.bodies) {
+      body.label.style.left = `${body.x - body.w / 2}px`; body.label.style.top = `${body.y - body.h / 2}px`;
+      points.push(body.x * ratio, body.y * ratio, ...COLOURS[body.node.kind], body.node.kind === 'focus' ? 16 * ratio : 8 * ratio);
+      if (centre && body !== centre)
+        lines.push(centre.x * ratio, centre.y * ratio, 0.85, 0.82, 0.76, 1, body.x * ratio, body.y * ratio, 0.85, 0.82, 0.76, 1);
     }
     if (this.gl && this.program) this.drawGL(this.gl, this.program, points, lines);
     else this.draw2d(points, lines);
@@ -143,21 +304,6 @@ export class RingView {
   }
 }
 
-// The most labels one row above or below the focus holds before the row is staggered into more rows.
-export const ROW_LIMIT = 4;
-
-// Spread n items along one side of the picture. Above and below, more than ROW_LIMIT items are dealt in turn into
-// staggered rows, so neighbours in reading order never share a row and their labels never overlap.
-export function spread(count: number, index: number, side: RingNode['side']): [number, number] {
-  const t = count <= 1 ? 0.5 : index / (count - 1);
-  const across = -0.85 + 1.7 * t;
-  const rows = Math.max(1, Math.ceil(count / ROW_LIMIT));
-  const lift = (rows - 1 - (index % rows)) * 0.15;
-  switch (side) {
-    case 'up': return [across, -0.82 + lift];
-    case 'down': return [across, 0.82 - lift];
-    case 'left': return [-1, -0.8 + 1.6 * t];
-    case 'right': return [1, -0.8 + 1.6 * t];
-    default: return [0, 0];
-  }
+function clamp(value: number, low: number, high: number): number {
+  return high < low ? (low + high) / 2 : Math.max(low, Math.min(high, value));
 }
