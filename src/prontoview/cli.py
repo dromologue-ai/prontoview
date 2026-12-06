@@ -22,6 +22,13 @@ def main(argv=None) -> int:
     serve.add_argument('--port', type=int, default=8765)
     serve.add_argument('--cache', type=Path, help='Where indexes are kept (default ~/.cache/prontoview)')
     serve.add_argument('--no-browser', action='store_true')
+    mcp = sub.add_parser('mcp', help='Serve the same readings and edits to a model harness over MCP, on standard input and output')
+    mcp.add_argument('sources', nargs='*', type=Path, help='RDF files or folders of them')
+    mcp.add_argument('--pronto', action='append', default=[], type=Path, help='A Pronto framework folder, edited through --authoring')
+    mcp.add_argument('--authoring', help='Pronto\'s authoring service; the token is read from PRONTO_AUTHOR_TOKEN')
+    mcp.add_argument('--edit', action='store_true', help='Let the harness change the .ttl and .nt files given as sources')
+    mcp.add_argument('--read-only', action='store_true')
+    mcp.add_argument('--cache', type=Path)
     index = sub.add_parser('index', help='Build or check the index of a source and report its size and timings')
     index.add_argument('source', type=Path)
     index.add_argument('--cache', type=Path)
@@ -62,6 +69,10 @@ def main(argv=None) -> int:
     sources = {path.name or str(path): path for path in args.sources}
     pronto = {'pronto:' + (path.resolve().name): path for path in args.pronto}
     session = Session(sources, args.cache, Authoring(args.authoring) if args.authoring else None, pronto, args.read_only, edit=args.edit)
+    if args.command == 'mcp':
+        from .mcp_server import serve as serve_mcp
+        serve_mcp(session)
+        return 0
     server = make_server(session, port=args.port)
     address = f'http://127.0.0.1:{server.server_port}/?token={session.token}'
     print(f'ProntoView is serving {", ".join(session.indexes)} at {address}', flush=True)

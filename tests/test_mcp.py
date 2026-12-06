@@ -1,0 +1,128 @@
+"""The MCP server (spec 002 M-01 to M-05), driven by the official MCP client over standard input and output, as a
+model harness would: every reading and edit the page offers, with the same refusals."""
+import json
+import os
+import sys
+
+import anyio
+import pytest
+
+from mcp import ClientSession, StdioServerParameters
+from mcp.client.stdio import stdio_client
+
+from prontoview import mcp_server
+from prontoview.server import Session
+
+from test_editing import EX, TEXT, label
+
+PAGE_EDITS = {'change_file', 'undo_file_change', 'apply_pronto_operation'}
+READINGS = {'list_sources', 'search', 'describe_term', 'neighbours', 'children', 'file_history', 'list_operations', 'pronto_record'}
+
+
+def params(*args, env=None):
+    return StdioServerParameters(command=sys.executable,
+                                 args=['-c', 'import sys; from prontoview.cli import main; sys.exit(main())', 'mcp', *args],
+                                 env=dict(os.environ, **(env or {})))
+
+
+async def harness(server, steps):
+    async with stdio_client(server) as (read, write):
+        async with ClientSession(read, write) as client:
+            await client.initialize()
+            return await steps(client)
+
+
+def data(result):
+    assert not result.is_error, result.content[0].text
+    return json.loads(result.content[0].text)
+
+
+def test_a_harness_reads_and_edits_a_file_and_undoes_it(tmp_path):
+    path = tmp_path / 'onto.ttl'
+    path.write_text(TEXT)
+
+    async def steps(client):
+        tools = {tool.name: tool for tool in (await client.list_tools()).tools}
+        assert set(tools) == PAGE_EDITS | READINGS
+        assert all(tools[name].annotations.read_only_hint for name in READINGS)
+        assert not any(tools[name].annotations.read_only_hint for name in PAGE_EDITS)
+        found = data(await client.call_tool('search', {'query': 'Tanker'}))
+        assert found['results'][0]['iri'] == EX + 'Tanker'
+        term = data(await client.call_tool('describe_term', {'iri': EX + 'Tanker'}))
+        assert any(s.get('iri') == EX + 'Vessel' for s in term['statements'])
+        revision = data(await client.call_tool('file_history', {}))['revision']
+        changed = data(await client.call_tool('change_file', {'base_revision': revision, 'add': [label('Vessel', 'Ship')], 'note': 'From a harness'}))
+        stale = await client.call_tool('change_file', {'base_revision': revision, 'add': [label('Vessel', 'Boat')]})
+        missing = await client.call_tool('change_file', {'base_revision': changed['revision'], 'remove': [label('Vessel', 'Not there')]})
+        unknown = await client.call_tool('search', {'query': 'x', 'path': '/etc'})
+        shown = data(await client.call_tool('describe_term', {'iri': EX + 'Vessel'}))
+        undone = data(await client.call_tool('undo_file_change', {'base_revision': changed['revision']}))
+        history = data(await client.call_tool('file_history', {}))
+        return stale, missing, unknown, shown, undone, history
+
+    stale, missing, unknown, shown, undone, history = anyio.run(
+        harness, params(str(path), '--edit', '--cache', str(tmp_path / 'cache')), steps)
+    assert stale.is_error and 'stale' in stale.content[0].text
+    assert missing.is_error and 'Not in the file' in missing.content[0].text
+    assert unknown.is_error and 'Unknown arguments: path' in unknown.content[0].text
+    assert 'Ship' in [s.get('value') for s in shown['statements']]
+    assert undone['undid'] == 1 and [c['note'] for c in history['changes']][0] == 'From a harness'
+    assert path.read_text().count('Ship') == 0
+
+
+def test_without_edit_a_harness_can_read_but_not_change_a_file(tmp_path):
+    path = tmp_path / 'onto.ttl'
+    path.write_text(TEXT)
+    before = path.read_bytes()
+
+    async def steps(client):
+        return await client.call_tool('change_file', {'base_revision': 'x', 'add': [label('Vessel', 'Ship')]})
+    refused = anyio.run(harness, params(str(path), '--cache', str(tmp_path / 'cache')), steps)
+    assert refused.is_error and '--edit' in refused.content[0].text and path.read_bytes() == before
+
+
+@pytest.mark.pronto
+def test_a_harness_edits_a_pronto_record_through_prontos_authoring_service(pinned, tmp_path):
+    """The harness reads a record's inputs from Pronto, changes one, and Pronto applies it; a refusal comes back
+    in Pronto's words."""
+    from conftest import PRONTO, pronto_available
+    from prontoview.conformance import _ProntoService
+    if not pronto_available():
+        pytest.skip('needs a Pronto checkout (PRONTO_CHECKOUT)')
+    service = _ProntoService(PRONTO, pinned.files['kit/fixtures/example.json'], tmp_path)
+    (service.root / 'framework/ontology/catalogue.ttl').write_bytes(pinned.files['kit/fixtures/example.ttl'])
+    try:
+        catalogue = service.catalogue()['document']
+        practice = catalogue['practices'][0]
+        iri = catalogue['base_iri'] + practice['id']
+
+        async def steps(client):
+            sources = data(await client.call_tool('list_sources', {}))
+            record = data(await client.call_tool('pronto_record', {'iri': iri}))
+            save = record['operations']['save-practice']
+            values = dict(save['values'], statement='Restated by a harness.')
+            applied = data(await client.call_tool('apply_pronto_operation', {'operation': 'save-practice', 'values': values,
+                                                                             'repeated': save['repeated'], 'new': False,
+                                                                             'base_revision': record['revision']}))
+            refused = await client.call_tool('apply_pronto_operation', {'operation': 'remove-measure', 'values': {'id': 'invented-measure'},
+                                                                        'base_revision': applied['revision']})
+            return sources, applied, refused
+        sources, applied, refused = anyio.run(harness, params('--pronto', str(service.root), '--authoring', service.url, '--cache', str(tmp_path / 'cache'),
+                                                              env={'PRONTO_AUTHOR_TOKEN': service.token}), steps)
+        after = service.catalogue()['document']
+    finally:
+        service.stop()
+    assert sources['sources'][0]['editable'] is True and applied['accepted']
+    assert next(p for p in after['practices'] if p['id'] == practice['id'])['statement'] == 'Restated by a harness.'
+    assert refused.is_error and 'Unknown measure: invented-measure' in refused.content[0].text
+
+
+def test_protocol_errors_and_version_negotiation(pinned, tmp_path):
+    path = tmp_path / 'onto.ttl'
+    path.write_text(TEXT)
+    tools = mcp_server.Tools(Session({'onto.ttl': path}, tmp_path / 'cache', contract=pinned))
+    hello = mcp_server.handle(tools, {'jsonrpc': '2.0', 'id': 1, 'method': 'initialize', 'params': {'protocolVersion': '1999-01-01'}})
+    assert hello['result']['protocolVersion'] == mcp_server.PROTOCOL_VERSIONS[0]
+    assert mcp_server.handle(tools, {'jsonrpc': '2.0', 'id': 2, 'method': 'nothing'})['error']['code'] == -32601
+    assert mcp_server.handle(tools, {'jsonrpc': '2.0', 'id': 3, 'method': 'tools/call', 'params': {'name': 'drop_all'}})['error']['code'] == -32602
+    assert mcp_server.handle(tools, {'jsonrpc': '2.0', 'method': 'notifications/initialized'}) is None

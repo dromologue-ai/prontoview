@@ -17,6 +17,8 @@ prontoview serve my-ontology.ttl
 
 The command prints an address with a session token and opens it in your browser. The first time you open a source, ProntoView indexes it. Later visits reuse the index until the file changes.
 
+Add `--edit` to change your own Turtle or N-Triples file from the page, with a history and undo. `prontoview mcp my-ontology.ttl --edit` gives a model harness the same readings and edits over MCP. See [Using ProntoView](docs/using.md).
+
 ## A worked example: the Pronto site's ontology view
 
 The Pronto site at dromologue.ai/pronto shows Pronto's standard ontology, meaning the classes, practices, tests and measures that Pronto's libraries are written in. The site's ontology view is becoming ProntoView's read-only web build, served by the site from its own content and updated with each ProntoView release. You can already open the same ontology on your own machine and edit it there:

@@ -81,6 +81,7 @@ Added by change 008, at the owner's request of 6 December 2026: users load and e
 | S-04 to S-08 | `tests/test_views.py` |
 | E-01 to E-04 | `tests/test_editing.py`, with planted bad changes refused and the file unchanged |
 | E-05 | `tests/test_page.py::test_a_file_of_ones_own_is_edited_in_the_page_and_undone` (a real browser: add a label, add a subclass, remove, undo; the file is read back) |
+| M-01 to M-05 | `tests/test_mcp.py`, driven by the official MCP client (Python SDK 2.3.0) over standard input and output: a file read, changed, refused when stale or wrong, and undone; no change without `--edit`; a Pronto record changed through Pronto's service and a refusal in Pronto's words |
 | K-01, K-04 | `tests/test_conformance.py`, with a planted wrong expectation and a planted wrong pack refusal caught; with Pronto, no pack is pending |
 | K-02 | `tests/test_conformance.py`, where the large fixture is given |
 | K-03 | `tests/test_conformance.py`, where a Pronto checkout is given, with a planted wrong refusal caught |
