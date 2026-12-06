@@ -47,6 +47,7 @@ Status: in progress, 6 December 2026. This specification states what the first r
 - R-03: A version tag publishes the wheel, the read-only web build, the kit's report and `SHA256SUMS`, after the whole suite and the kit pass.
 - R-04: The web build is reproducible, carries no token and lists only read-only API paths. A host answers them with `prontoview.hosted.ReadOnlyViewer`, which offers no edit.
 - R-05: After publishing, the release sends Pronto a `viewer-released` repository dispatch event with the version, the web build's address and digest, and the contract version.
+- R-06 (added by change 010): The hosted viewer on the Pronto site is ProntoView's acceptance test. Daily, by hand and after each release, a browser opens it and checks that the page answers, that scripts come only from the site, that every source is read-only and no edit path or form exists, that the Calderbank demo is offered, that a search opens a term whose picture and text twin agree, that no source text becomes markup, and that the console shows no errors.
 
 ## Editing a file of your own
 
@@ -82,6 +83,7 @@ Added by change 008, at the owner's request of 6 December 2026: users load and e
 | E-01 to E-04 | `tests/test_editing.py`, with planted bad changes refused and the file unchanged |
 | E-05 | `tests/test_page.py::test_a_file_of_ones_own_is_edited_in_the_page_and_undone` (a real browser: add a label, add a subclass, remove, undo; the file is read back) |
 | M-01 to M-05 | `tests/test_mcp.py`, driven by the official MCP client (Python SDK 2.3.0) over standard input and output: a file read, changed, refused when stale or wrong, and undone; no change without `--edit`; a Pronto record changed through Pronto's service and a refusal in Pronto's words |
+| R-06 | `tests/test_site.py`: the check passes on a stand-in host and catches a wrong password, a loose script policy and a planted form; `.github/workflows/site.yml` runs it on the live site |
 | K-01, K-04 | `tests/test_conformance.py`, with a planted wrong expectation and a planted wrong pack refusal caught; with Pronto, no pack is pending |
 | K-02 | `tests/test_conformance.py`, where the large fixture is given |
 | K-03 | `tests/test_conformance.py`, where a Pronto checkout is given, with a planted wrong refusal caught |
