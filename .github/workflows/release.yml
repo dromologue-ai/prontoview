@@ -1,0 +1,55 @@
+# On a version tag: run the whole suite and the kit, publish the wheel and the read-only web build with their digests,
+# then tell Pronto, which takes each new release for its hosted view after running the kit itself.
+name: release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.11.32"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check the tag names this version
+        run: test "v$(uv run --frozen python -c 'import prontoview;print(prontoview.__version__)')" = "$GITHUB_REF_NAME"
+      - name: Build the client, the wheel and the web build
+        run: |
+          (cd client && npm ci && npm run build && git diff --exit-code -- ../src/prontoview/static)
+          uv build --wheel --out-dir dist
+          uv run --frozen python tools/web_build.py --out dist
+      - uses: actions/checkout@v4
+        with:
+          repository: dromologue/dromologue-pronto
+          token: ${{ secrets.PRONTO_READ_TOKEN }}
+          path: pronto
+      - name: Tests and the conformance kit
+        run: |
+          npm install -g playwright@1.55.0 && npx -y playwright@1.55.0 install --with-deps chromium
+          (cd pronto && uv sync --frozen && uv run --frozen pronto viewer-contract --large "$RUNNER_TEMP/large")
+          uv sync --frozen --extra dev
+          PRONTO_CHECKOUT=pronto PRONTOVIEW_LARGE="$RUNNER_TEMP/large/large.nt.gz" NODE_PATH="$(npm root -g)" uv run --frozen pytest -q
+          uv run --frozen prontoview conformance --pronto pronto --large "$RUNNER_TEMP/large/large.nt.gz" > dist/conformance.json
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (cd dist && sha256sum *.whl *.tar.gz conformance.json > SHA256SUMS)
+          gh release create "$GITHUB_REF_NAME" dist/*.whl dist/*.tar.gz dist/conformance.json dist/SHA256SUMS \
+            --title "ProntoView $GITHUB_REF_NAME" --notes-file <(uv run --frozen python tools/web_build.py --notes)
+      - name: Tell Pronto
+        env:
+          GH_TOKEN: ${{ secrets.PRONTO_DISPATCH_TOKEN }}
+        run: |
+          web=$(ls dist/prontoview-web-*.tar.gz)
+          gh api repos/dromologue/dromologue-pronto/dispatches -f event_type=viewer-released \
+            -F "client_payload[version]=${GITHUB_REF_NAME#v}" \
+            -F "client_payload[web]=https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/$(basename "$web")" \
+            -F "client_payload[sha256]=$(sha256sum "$web" | cut -d' ' -f1)" \
+            -F "client_payload[contract]=$(python3 -c 'import json;print(json.load(open("contract/lock.json"))["version"])')"

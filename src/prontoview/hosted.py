@@ -1,0 +1,29 @@
+"""ProntoView's views for a host that serves the read-only web build, such as a library site.
+
+The host exports the content it may show as RDF files, opens them here, and answers each `api/...` request of the web
+build by calling `answer`. Nothing here writes or signs anyone in: the host decides who may see what before the content
+is exported, and refuses every write itself. This is the same code the local server runs."""
+from __future__ import annotations
+
+from pathlib import Path
+
+from .server import Session
+
+READ_ONLY = frozenset({'session', 'overview', 'search', 'roots', 'children', 'focus', 'groups', 'term', 'map', 'operations'})
+
+
+class ReadOnlyViewer:
+    def __init__(self, sources: dict[str, Path], cache: Path | None = None):
+        self.session = Session(sources, cache, read_only=True)
+
+    def answer(self, path: str, query: dict[str, str]) -> tuple[int, dict]:
+        """(status, JSON body) for one GET of the web build, such as answer('api/focus', {'iri': ...})."""
+        name = path.removeprefix('api/')
+        if name not in READ_ONLY:
+            return 404, {'error': 'Not found'}
+        try:
+            return 200, self.session.answer(name, query)
+        except KeyError:
+            return 404, {'error': 'There is no such term or source'}
+        except ValueError as exc:
+            return 400, {'error': str(exc)}

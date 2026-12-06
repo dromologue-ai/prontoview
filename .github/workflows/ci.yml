@@ -1,0 +1,55 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    env:
+      PRONTO_CHECKOUT: ${{ github.workspace }}/pronto
+      HAS_PRONTO: ${{ secrets.PRONTO_READ_TOKEN != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.11.32"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Build the client and check the committed build is current
+        working-directory: client
+        run: |
+          npm ci
+          npm run build
+          git diff --exit-code -- ../src/prontoview/static
+      - name: Install Playwright's browser
+        run: |
+          npm install -g playwright@1.55.0
+          npx -y playwright@1.55.0 install --with-deps chromium
+      # Pronto is private, so its checkout needs a read token. Without it the edits and the large fixture are skipped
+      # and the conformance step below fails, because a skipped part is not a pass.
+      - name: Check out Pronto for the conformance kit
+        if: env.HAS_PRONTO == 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: dromologue/dromologue-pronto
+          token: ${{ secrets.PRONTO_READ_TOKEN }}
+          path: pronto
+      - name: Write the large fixture
+        if: ${{ hashFiles('pronto/pyproject.toml') != '' }}
+        run: |
+          cd pronto && uv sync --frozen && uv run --frozen pronto viewer-contract --large "$RUNNER_TEMP/large"
+          echo "PRONTOVIEW_LARGE=$RUNNER_TEMP/large/large.nt.gz" >> "$GITHUB_ENV"
+      - name: Tests
+        run: |
+          uv sync --frozen --extra dev
+          NODE_PATH="$(npm root -g)" uv run --frozen pytest -q -s
+      - name: Conformance kit
+        run: |
+          uv run --frozen prontoview conformance --pronto "$PRONTO_CHECKOUT" --large "$PRONTOVIEW_LARGE"
+      - name: Budgets on the large fixture
+        run: uv run --frozen prontoview bench "$PRONTOVIEW_LARGE"

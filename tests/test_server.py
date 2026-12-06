@@ -99,3 +99,15 @@ def test_many_requests_at_once_are_answered(running):
     with ThreadPoolExecutor(16) as pool:
         statuses = list(pool.map(lambda _: call(url, {'X-ProntoView-Token': session.token})[0], range(200)))
     assert statuses == [200] * 200
+
+
+def test_a_host_answers_the_web_build_read_only(pinned, tmp_path):
+    from prontoview.hosted import ReadOnlyViewer
+    path = tmp_path / 'example.ttl'
+    path.write_bytes(pinned.files['kit/fixtures/example.ttl'])
+    viewer = ReadOnlyViewer({'library': path}, tmp_path / 'cache')
+    status, body = viewer.answer('api/search', {'q': 'delivery'})
+    assert status == 200 and body['results']
+    assert viewer.answer('api/operations', {})[1]['editable'] is False
+    assert viewer.answer('api/edit', {})[0] == 404 and viewer.answer('api/record', {})[0] == 404
+    assert viewer.answer('api/focus', {'iri': 'https://nowhere.example/x'})[0] == 404

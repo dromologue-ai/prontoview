@@ -40,6 +40,14 @@ Status: in progress, 6 December 2026. This specification states what the first r
 - B-02: The budgets are those of the design: open within 2 seconds, navigation within 100 ms and search within 200 ms at the 95th percentile, a first index within 10 minutes, and serving memory within 2 GB, at 10 million statements.
 - B-03: The map's frame rate with 50,000 tiles is measured in a browser on every run of the page tests.
 
+## Releases and hosting
+
+- R-01: Every push runs the tests, the browser tests, the conformance kit and the budgets, and fails if the committed client build differs from a fresh one.
+- R-02: A daily job reads Pronto's published releases and, when one carries a viewer contract newer than the pin, opens a pull request with the new pin and the kit's result. Drafts and pre-releases are ignored.
+- R-03: A version tag publishes the wheel, the read-only web build, the kit's report and `SHA256SUMS`, after the whole suite and the kit pass.
+- R-04: The web build is reproducible, carries no token and lists only read-only API paths. A host answers them with `prontoview.hosted.ReadOnlyViewer`, which offers no edit.
+- R-05: After publishing, the release sends Pronto a `viewer-released` repository dispatch event with the version, the web build's address and digest, and the contract version.
+
 ## Conformance
 
 - K-01: For every fixture of the kit, the facts read back from ProntoView's own views (triples, class counts, the practice hierarchy, the first practice's relations, shapes and provenance, the ontology's version and imports) equal the kit's.
@@ -57,6 +65,8 @@ Status: in progress, 6 December 2026. This specification states what the first r
 | M-01, M-04 | `tests/test_views.py` |
 | M-02, M-03, B-03 | `tests/test_page.py` |
 | B-01, B-02 | `tests/test_bench.py`, with a planted budget caught |
+| R-02, R-04 | `tests/test_tools.py`, `tests/test_server.py` |
+| R-01, R-03, R-05 | The workflows in `.github/workflows/`, exercised by the first push with the secrets and the first tag |
 | C-01, C-02, C-03 | `tests/test_contract.py` |
 | S-01, S-02, S-03, S-09 | `tests/test_server.py` |
 | S-04 to S-08 | `tests/test_views.py` |
