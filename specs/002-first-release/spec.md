@@ -48,7 +48,16 @@ Status: in progress, 6 December 2026. This specification states what the first r
 - R-04: The web build is reproducible, carries no token and lists only read-only API paths. A host answers them with `prontoview.hosted.ReadOnlyViewer`, which offers no edit.
 - R-05: After publishing, the release sends Pronto a `viewer-released` repository dispatch event with the version, the web build's address and digest, and the contract version.
 
-## Conformance
+## Editing a file of your own
+
+Added by change 008, at the owner's request of 6 December 2026: users load and edit their own ontologies in ProntoView, on their own machine.
+
+- E-01: Started with `--edit`, ProntoView lets the page change the Turtle (.ttl) and N-Triples (.nt) files given as sources. Without `--edit`, or with `--read-only`, it changes no file, and the hosted web build never does.
+- E-02: A change adds and removes whole statements whose subject and predicate are IRIs, against the revision it was read at (the SHA-256 of the file). A stale revision, a statement to remove that is not there, a statement to add that is already there, a malformed IRI or value, or an empty change is refused, and the file is left as it was.
+- E-03: The file is written back atomically in one normal form: Turtle with its own prefixes, statements in the order read, new ones after the last statement about the same subject, blank nodes named in order of first use, so saving the same content twice gives the same bytes. The first change keeps a copy of the file as it was.
+- E-04: Every change is kept in a history with its note, and the last change can be undone while the file is as it left it.
+- E-05: The page offers, for a term in an editable file, removal of each statement, a form to add a statement, a form to add a new term (with its label, type, and parent class or broader term), and undo. Changes go through the server's same-origin and session-token checks.
+
 
 - K-01: For every fixture of the kit, the facts read back from ProntoView's own views (triples, class counts, the practice hierarchy, the first practice's relations, shapes and provenance, the ontology's version and imports) equal the kit's.
 - K-02: For the large fixture, its N-Triples match the kit's digest, and the triples, class counts, the practices in `d017` and the relations of `d017-p042` equal the kit's.
@@ -70,6 +79,8 @@ Status: in progress, 6 December 2026. This specification states what the first r
 | C-01, C-02, C-03 | `tests/test_contract.py` |
 | S-01, S-02, S-03, S-09 | `tests/test_server.py` |
 | S-04 to S-08 | `tests/test_views.py` |
+| E-01 to E-04 | `tests/test_editing.py`, with planted bad changes refused and the file unchanged |
+| E-05 | `tests/test_page.py::test_a_file_of_ones_own_is_edited_in_the_page_and_undone` (a real browser: add a label, add a subclass, remove, undo; the file is read back) |
 | K-01, K-04 | `tests/test_conformance.py`, with a planted wrong expectation and a planted wrong pack refusal caught; with Pronto, no pack is pending |
 | K-02 | `tests/test_conformance.py`, where the large fixture is given |
 | K-03 | `tests/test_conformance.py`, where a Pronto checkout is given, with a planted wrong refusal caught |

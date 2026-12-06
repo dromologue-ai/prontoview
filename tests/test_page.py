@@ -106,3 +106,31 @@ def test_a_pronto_record_is_edited_from_the_inputs_pronto_gives(pinned, tmp_path
     assert seen['message'].startswith('Pronto accepted'), seen['message']
     assert next(p for p in after['practices'] if p['id'] == practice['id']) == practice
     assert seen['errors'] == []
+
+
+@pytest.mark.skipif(node_playwright() is None, reason='needs Node with Playwright')
+def test_a_file_of_ones_own_is_edited_in_the_page_and_undone(pinned, tmp_path):
+    from test_editing import TEXT
+    import pyoxigraph as ox
+    path = tmp_path / 'onto.ttl'
+    path.write_text(TEXT)
+    session = Session({'onto.ttl': path}, tmp_path / 'cache', contract=pinned, edit=True)
+    server = make_server(session)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        url = f'http://127.0.0.1:{server.server_port}/?token={session.token}'
+        run = subprocess.run(['node', str(HERE / 'browser/fileedit.cjs'), url, os.environ.get('PRONTOVIEW_FILE_SHOT', '')],
+                             capture_output=True, text=True, timeout=120, env=dict(os.environ, NODE_PATH=node_playwright()))
+        assert run.returncode == 0, run.stderr
+        seen = json.loads(run.stdout.strip().splitlines()[-1])
+    finally:
+        server.shutdown(); server.server_close()
+    assert seen['added'].startswith('Saved') and 'Ship' in seen['labels']
+    assert seen['created'].startswith('Saved') and 'Barge' in seen['focus']
+    assert seen['removed'].startswith('Saved') and seen['undone'].startswith('Saved')
+    graph = {(str(t.subject), str(t.predicate), str(t.object)) for t in ox.parse(path.read_bytes(), format=ox.RdfFormat.TURTLE)}
+    vessel, barge = '<https://example.org/onto#Vessel>', '<https://example.org/onto#Barge>'
+    assert (vessel, '<http://www.w3.org/2000/01/rdf-schema#label>', '"Ship"@en') in graph  # the removal was undone
+    assert (barge, '<http://www.w3.org/2000/01/rdf-schema#subClassOf>', vessel) in graph
+    assert [c['note'] for c in session.files['onto.ttl'].changes()][:3] == ['Add a statement', 'Add Barge', 'Remove label']
+    assert seen['errors'] == []

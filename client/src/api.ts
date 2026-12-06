@@ -10,14 +10,14 @@ export interface Focus {
   focus: Brief & { parents: number; out_degree: number; in_degree: number; definition?: string | null };
   parents: Brief[]; children: { total: number; items: Brief[] }; out: Group[]; in: Group[]; literals: Literal[];
 }
-export interface Statement { predicate: string; predicate_label: string; value?: string; language?: string | null; iri?: string; label?: string; blank?: string }
+export interface Statement { predicate: string; predicate_label: string; value?: string; language?: string | null; datatype?: string | null; iri?: string; label?: string; blank?: string }
 export interface Detail extends Brief { definition?: string | null; statements: Statement[]; types: string[]; shapes: string[]; provenance: Statement[] }
 export interface Operation { name: string; kind: string; classes: string[]; permission: string; refusals: string[];
   input: { properties: Record<string, { type: string }> } }
 export interface Inputs { values: Record<string, string>; repeated: Record<string, string[]>; new: boolean; refusal?: string }
 export interface ProntoRecord { found: boolean; revision?: string; kind?: string; id?: string; classes?: string[];
   operations?: Record<string, Inputs> }
-export interface SourceInfo { name: string; pronto: boolean; editable: boolean; triples: number; terms: number }
+export interface SourceInfo { name: string; pronto: boolean; editable: boolean; file_editable?: boolean; triples: number; terms: number }
 export interface SessionInfo { contract: { version: string; vocabulary: { version: string } }; sources: SourceInfo[]; read_only: boolean }
 
 let source = '';
@@ -48,10 +48,20 @@ export const api = {
   term: (iri: string) => get<Detail>('term', { iri }),
   operations: () => get<{ operations: Operation[]; editable: boolean }>('operations'),
   record: (iri: string) => get<ProntoRecord>('record', { iri }),
+  changes: () => get<{ revision: string; changes: { number: number; at: string; note: string; undone?: boolean; undoes?: number }[] }>('changes'),
 };
 
-export async function edit(token: string, body: Record<string, unknown>): Promise<{ accepted: boolean; refusal?: string; revision?: string }> {
-  const response = await fetch('api/edit', {
+// A part of a statement as a change names it: an IRI, or a value with a language or a datatype.
+export type Part = { iri: string } | { value: string; language?: string; datatype?: string };
+export interface Triple { subject: Part; predicate: Part; object: Part }
+
+export async function change(token: string, path: 'change' | 'undo', body: Record<string, unknown>):
+    Promise<{ accepted: boolean; refusal?: string; revision?: string; number?: number }> {
+  return edit(token, body, path);
+}
+
+export async function edit(token: string, body: Record<string, unknown>, path = 'edit'): Promise<{ accepted: boolean; refusal?: string; revision?: string }> {
+  const response = await fetch(`api/${path}`, {
     method: 'POST', credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json', 'X-ProntoView-Token': token },
     body: JSON.stringify({ ...body, source }),

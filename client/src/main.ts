@@ -1,6 +1,6 @@
 // ProntoView's page: search, the tree, the focus view with its text twin, and the detail panel with Pronto's edit forms.
 
-import { api, edit, useSource, Brief, Detail, Focus, Group, Member, Inputs, Operation, Range, SessionInfo } from './api';
+import { api, change, edit, useSource, Brief, Part, Statement, Triple, Detail, Focus, Group, Member, Inputs, Operation, Range, SessionInfo } from './api';
 import { el, clear, short, plural, announce } from './dom';
 import { RingNode, RingView, spread } from './ring';
 import { MapView, Tile } from './map';
@@ -309,7 +309,13 @@ function showDetail(term: Detail) {
       value = el('button', { type: 'button', class: 'link', title: target }, statement.label || short(target));
       value.addEventListener('click', () => void focusOn(target));
     } else value = el('span', { lang: statement.language || '' }, statement.value ?? statement.blank ?? '');
-    body.append(el('tr', {}, el('th', { scope: 'row', title: statement.predicate }, statement.predicate_label), el('td', {}, value)));
+    const row = el('tr', {}, el('th', { scope: 'row', title: statement.predicate }, statement.predicate_label), el('td', {}, value));
+    if (fileEditable() && !term.iri.startsWith('_:') && !statement.blank) {
+      const remove = el('button', { type: 'button', class: 'remove', 'aria-label': `Remove ${statement.predicate_label}: ${statement.label || statement.value || statement.iri}` }, 'Remove');
+      remove.addEventListener('click', () => void sendChange([], [triple(term.iri, statement)], `Remove ${statement.predicate_label}`));
+      row.append(el('td', {}, remove));
+    }
+    body.append(row);
   }
   table.append(body);
   detail.append(table);
@@ -335,7 +341,88 @@ function showDetail(term: Detail) {
         detail.append(el('details', {}, el('summary', {}, op.name.replace(/-/g, ' ')), operationForm(op, record.operations![op.name], revision)));
     }).catch(error => detail.append(el('p', { class: 'warning' }, String(error.message || error))));
   }
+  if (fileEditable() && !term.iri.startsWith('_:')) detail.append(...fileForms(term));
   if (state.notice) { detail.prepend(el('p', { class: 'notice', role: 'status' }, state.notice)); state.notice = ''; }
+}
+
+// Editing a file of the person's own: whole statements added and removed, each change kept and undoable.
+const XSD_STRING = 'http://www.w3.org/2001/XMLSchema#string', LANG_STRING = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#langString';
+const COMMON = ['http://www.w3.org/2000/01/rdf-schema#label', 'http://www.w3.org/2000/01/rdf-schema#comment',
+  'http://www.w3.org/1999/02/22-rdf-syntax-ns#type', 'http://www.w3.org/2000/01/rdf-schema#subClassOf',
+  'http://www.w3.org/2004/02/skos/core#prefLabel', 'http://www.w3.org/2004/02/skos/core#definition', 'http://www.w3.org/2004/02/skos/core#broader'];
+const CLASS_TYPES = ['http://www.w3.org/2002/07/owl#Class', 'http://www.w3.org/2000/01/rdf-schema#Class'];
+
+function fileEditable(): boolean {
+  const name = sourcePicker.value || state.session?.sources[0]?.name;
+  return !!state.session?.sources.find(s => s.name === name)?.file_editable;
+}
+
+function triple(subject: string, statement: Statement): Triple {
+  let object: Part;
+  if (statement.iri) object = { iri: statement.iri };
+  else if (statement.language) object = { value: statement.value ?? '', language: statement.language };
+  else if (statement.datatype && statement.datatype !== XSD_STRING && statement.datatype !== LANG_STRING) object = { value: statement.value ?? '', datatype: statement.datatype };
+  else object = { value: statement.value ?? '' };
+  return { subject: { iri: subject }, predicate: { iri: statement.predicate }, object };
+}
+
+async function sendChange(add: Triple[], remove: Triple[], note: string, focusAfter?: string) {
+  const { revision } = await api.changes();
+  const answer = await change(state.token, 'change', { base_revision: revision, add, remove, note });
+  await afterChange(answer, note, focusAfter);
+}
+
+async function afterChange(answer: { accepted: boolean; refusal?: string; number?: number }, note: string, focusAfter?: string) {
+  const text = answer.accepted ? `Saved: ${note}. Undo is in the panel.` : `Not saved: ${answer.refusal}`;
+  announce(text);
+  if (!answer.accepted) { detail.prepend(el('p', { class: 'warning', role: 'alert' }, text)); return; }
+  state.notice = text;
+  state.session = await api.session();
+  await loadTree();
+  const target = focusAfter || state.focus?.focus.iri;
+  if (target) await focusOn(target, false);
+}
+
+function fileForms(term: { iri: string; types: string[] }): HTMLElement[] {
+  const predicates = el('datalist', { id: 'known-predicates' }, ...COMMON.map(p => el('option', { value: p })));
+  const add = el('form', { class: 'operation', 'aria-label': 'Add a statement' },
+    el('label', {}, 'Property (IRI)', el('input', { name: 'predicate', type: 'url', list: 'known-predicates', required: true, value: COMMON[0] })),
+    el('label', {}, 'Value is', el('select', { name: 'kind' }, el('option', { value: 'text' }, 'text'), el('option', { value: 'iri' }, 'a link to an IRI'))),
+    el('label', {}, 'Value', el('input', { name: 'value', type: 'text', required: true })),
+    el('label', {}, 'Language of the text (optional)', el('input', { name: 'language', type: 'text', value: 'en', size: 6 })),
+    el('button', { type: 'submit' }, 'Add the statement'));
+  add.addEventListener('submit', event => {
+    event.preventDefault();
+    const data = new FormData(add);
+    const value = String(data.get('value') ?? '').trim(), language = String(data.get('language') ?? '').trim();
+    const object: Part = data.get('kind') === 'iri' ? { iri: value } : language ? { value, language } : { value };
+    void sendChange([{ subject: { iri: term.iri }, predicate: { iri: String(data.get('predicate')).trim() }, object }], [], 'Add a statement');
+  });
+  const isClass = term.types.some(t => CLASS_TYPES.includes(t));
+  const base = term.iri.replace(/[^#/]*$/, '');
+  const create = el('form', { class: 'operation', 'aria-label': 'Add a new term' },
+    el('label', {}, 'New term (IRI)', el('input', { name: 'iri', type: 'url', required: true, value: base })),
+    el('label', {}, 'Label', el('input', { name: 'label', type: 'text', required: true })),
+    el('label', {}, 'Type (IRI)', el('input', { name: 'type', type: 'url', value: term.types[0] && isClass ? term.types[0] : (term.types[0] || CLASS_TYPES[0]) })),
+    el('label', {}, isClass ? 'Subclass of (IRI, optional)' : 'Broader term (IRI, optional)', el('input', { name: 'parent', type: 'url', value: isClass ? term.iri : '' })),
+    el('button', { type: 'submit' }, 'Add the term'));
+  create.addEventListener('submit', event => {
+    event.preventDefault();
+    const data = new FormData(create);
+    const iri = String(data.get('iri')).trim(), type = String(data.get('type') ?? '').trim(), parent = String(data.get('parent') ?? '').trim();
+    const statements: Triple[] = [{ subject: { iri }, predicate: { iri: COMMON[0] }, object: { value: String(data.get('label')).trim(), language: 'en' } }];
+    if (type) statements.push({ subject: { iri }, predicate: { iri: COMMON[2] }, object: { iri: type } });
+    if (parent) statements.push({ subject: { iri }, predicate: { iri: isClass ? COMMON[3] : COMMON[6] }, object: { iri: parent } });
+    void sendChange(statements, [], `Add ${String(data.get('label')).trim()}`, iri);
+  });
+  const undo = el('button', { type: 'button' }, 'Undo the last change');
+  undo.addEventListener('click', async () => {
+    const { revision } = await api.changes();
+    await afterChange(await change(state.token, 'undo', { base_revision: revision }), 'Undo the last change');
+  });
+  return [el('h3', {}, 'Change this file'), el('p', { class: 'note' },
+    'Changes are written to the file at once and kept in a history; the file is saved in a normal form, so comments are not kept.'),
+    predicates, el('details', {}, el('summary', {}, 'Add a statement'), add), el('details', {}, el('summary', {}, 'Add a new term'), create), undo];
 }
 
 // One operation's form, filled from the inputs Pronto gives for the record, so saving changes only what the person
