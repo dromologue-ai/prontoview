@@ -1,0 +1,46 @@
+// Making a vocabulary in the page and filling it: the new-file form, the table it opens in, a term added from the
+// table with its definition and synonyms, and the table filter. Prints one JSON line; the Python test judges it.
+const { chromium } = require('playwright');
+(async () => {
+  const [url, shot] = process.argv.slice(2);
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
+  const errors = [];
+  page.on('pageerror', e => errors.push(String(e)));
+  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  await page.goto(url);
+  await page.waitForSelector('text=New ontology or vocabulary');
+  const seen = {};
+  await page.click('text=New ontology or vocabulary');
+  const form = page.locator('form[aria-label="Make a new ontology or vocabulary"]');
+  await form.locator('select[name="kind"]').selectOption('vocabulary');
+  await form.locator('input[name="title"]').fill('Kit terms');
+  await form.locator('input[name="name"]').fill('kit');
+  await form.locator('input[name="namespace"]').fill('https://example.org/kit#');
+  await form.locator('button[type="submit"]').click();
+  await page.waitForFunction(() => document.querySelector('.banner h2')?.textContent === 'Kit terms');
+  seen.view = await page.getAttribute('.view[aria-pressed="true"]', 'data-view');
+  seen.eyebrow = await page.textContent('.banner .eyebrow');
+  seen.empty = await page.textContent('.table-pane .note');
+  await page.click('.table-pane .add-term summary');
+  const add = page.locator('.table-pane form');
+  await add.locator('input[name="label"]').fill('Retention');
+  await add.locator('textarea[name="definition"]').fill('How long records are kept.');
+  await add.locator('textarea[name="synonyms"]').fill('Keeping period\nHold time');
+  await add.locator('button[type="submit"]').click();
+  await page.waitForFunction(() => document.querySelectorAll('.terms tbody tr').length === 1);
+  seen.row = await page.$$eval('.terms tbody tr > *', cells => cells.map(c => c.textContent));
+  await page.fill('#table-filter', 'nothing like it');
+  await page.waitForFunction(() => document.querySelectorAll('.terms tbody tr').length === 0);
+  await page.fill('#table-filter', 'hold');
+  await page.waitForFunction(() => document.querySelectorAll('.terms tbody tr').length === 1);
+  seen.filtered = await page.textContent('.terms tbody th');
+  await page.click('.terms tbody th button');
+  await page.waitForFunction(() => document.querySelector('.ring-focus')?.textContent === 'Retention');
+  seen.opened = await page.getAttribute('.view[aria-pressed="true"]', 'data-view');
+  seen.options = await page.$$eval('#source optgroup', groups => groups.map(g => [g.label, ...[...g.children].map(o => o.textContent)]));
+  if (shot) await page.screenshot({ path: shot });
+  seen.errors = errors;
+  console.log(JSON.stringify(seen));
+  await browser.close();
+})();

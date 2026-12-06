@@ -47,7 +47,7 @@ PROVENANCE = (PROV, DCT + 'source', DCT + 'created', DCT + 'creator', DCT + 'mod
 FORMATS = {'.ttl': ox.RdfFormat.TURTLE, '.nt': ox.RdfFormat.N_TRIPLES, '.nq': ox.RdfFormat.N_QUADS, '.trig': ox.RdfFormat.TRIG,
            '.rdf': ox.RdfFormat.RDF_XML, '.owl': ox.RdfFormat.RDF_XML, '.xml': ox.RdfFormat.RDF_XML,
            '.jsonld': ox.RdfFormat.JSON_LD, '.json': ox.RdfFormat.JSON_LD, '.n3': ox.RdfFormat.N3}
-INDEX_VERSION = 3
+INDEX_VERSION = 4
 
 
 _DIGITS = re.compile(r'(\d+)')
@@ -276,7 +276,7 @@ def _tables(store, shape_store, path: Path, digest: str, names: list[str]) -> di
     rows = [r[:10] + (sizes.get(r[0], 1),) + r[10:] for r in rows]
     db.executemany('INSERT INTO terms VALUES (?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', rows)
     db.executemany('INSERT INTO search (rowid, label, synonyms, local, definition) VALUES (?, ?, ?, ?, ?)',
-                   ((r[0], r[2], r[11] or '', local_name(r[1]), r[10] or '') for r in rows if r[6]))
+                   ((r[0], r[2], r[12] or '', local_name(r[1]), r[11] or '') for r in rows if r[6]))
     shape_rows = []
     for shape_graph in (store, shape_store):
         for quad in shape_graph.quads_for_pattern(None, ox.NamedNode(SH + 'targetClass'), None, None):

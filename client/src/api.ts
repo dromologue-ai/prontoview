@@ -17,8 +17,11 @@ export interface Operation { name: string; kind: string; classes: string[]; perm
 export interface Inputs { values: Record<string, string>; repeated: Record<string, string[]>; new: boolean; refusal?: string }
 export interface ProntoRecord { found: boolean; revision?: string; kind?: string; id?: string; classes?: string[];
   operations?: Record<string, Inputs> }
-export interface SourceInfo { name: string; pronto: boolean; editable: boolean; file_editable?: boolean; triples: number; terms: number }
-export interface SessionInfo { contract: { version: string; vocabulary: { version: string } }; sources: SourceInfo[]; read_only: boolean }
+export interface SourceInfo { name: string; pronto: boolean; editable: boolean; file_editable?: boolean; triples: number; terms: number;
+  title?: string; description?: string | null; kind?: 'ontology' | 'vocabulary' }
+export interface SessionInfo { contract: { version: string; vocabulary: { version: string } }; sources: SourceInfo[]; read_only: boolean;
+  home?: { href: string; label: string } | null; workspace?: boolean }
+export interface Row { iri: string; label: string; kind?: string | null; definition?: string | null; synonyms: string[]; deprecated: boolean }
 
 let source = '';
 export function useSource(name: string) { source = name; }
@@ -38,6 +41,7 @@ export const api = {
   overview: () => get<{ triples: number; terms: number; kinds: { iri: string; label: string; count: number }[];
     roots: { total: number; items: Brief[] } }>('overview'),
   search: (q: string) => get<{ results: Brief[] }>('search', { q, limit: 12 }),
+  table: (q: string, offset = 0) => get<{ total: number; offset: number; rows: Row[] }>('search', { q, table: 1, offset, limit: 100 }),
   roots: (offset = 0) => get<{ total: number; items: Brief[] }>('roots', { offset }),
   children: (iri: string, offset = 0) => get<{ total: number; items: (Brief & { other_parents: number })[] }>('children', { iri, offset }),
   focus: (iri: string) => get<Focus>('focus', { iri }),
@@ -55,8 +59,8 @@ export const api = {
 export type Part = { iri: string } | { value: string; language?: string; datatype?: string };
 export interface Triple { subject: Part; predicate: Part; object: Part }
 
-export async function change(token: string, path: 'change' | 'undo', body: Record<string, unknown>):
-    Promise<{ accepted: boolean; refusal?: string; revision?: string; number?: number }> {
+export async function change(token: string, path: 'change' | 'undo' | 'new', body: Record<string, unknown>):
+    Promise<{ accepted: boolean; refusal?: string; revision?: string; number?: number; source?: string }> {
   return edit(token, body, path);
 }
 

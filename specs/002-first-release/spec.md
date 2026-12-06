@@ -24,11 +24,26 @@ Status: in progress, 6 December 2026. This specification states what the first r
 
 - P-01: Search is a combobox: typing lists matches, the arrow keys move through them and Enter opens one, and the list's state is exposed to assistive technology.
 - P-02: The hierarchy is a tree that loads a page of children at a time and is navigated with the arrow keys, Enter and Space.
-- P-03: The focus view is drawn with WebGL, or a 2D canvas where WebGL is unavailable. Every node is a button laid over the drawing. No two labels overlap: above and below the focus, more than four terms are dealt into staggered rows, and each label is cut to the room beside it, with its full text in the twin (added by change 011).
+- P-03: The focus view is drawn with WebGL, or a 2D canvas where WebGL is unavailable. Every node is a button laid over the drawing. The layout is radial: the focus at the centre and every other term evenly round it, parents from the top, outgoing relations to the right, children below and incoming relations to the left, in one ring or two. No two labels overlap: labels that would touch push each other apart, and where the picture is too small a crowded label is cut shorter, with its full text in its title and in the twin (changed by changes 011 and 012).
+- P-08 (added by change 012): A person can move any term in the picture by dragging it, or by pressing Alt with an arrow key; the moved term stays where it is put, the others make room so nothing overlaps, a drag never opens the term, and Reset layout puts every term back.
 - P-04: The text twin lists exactly the nodes of the picture, by side, and either can be shown; the two are built from one list.
 - P-05: The detail panel shows the term's statements, shapes and provenance, and every named value opens that term.
 - P-06: For a Pronto record in an editable source, the panel offers a form for each operation whose classes, as the contract names them, include one of the record's types. Each form is filled with the inputs Pronto gives for the record (contract 1.2.0, `GET /v1/records`), so sending it unchanged leaves the record as it was; ProntoView holds no copy of Pronto's field rules. Where Pronto says a form cannot keep the record, the form says why. Pronto's answer is shown in Pronto's words (changed by change 007).
 - P-07: A high-contrast setting is offered.
+- P-09 (added by change 012): The page follows the dromologue.ai look: navy for the form, one bronze action, paper ground, Newsreader, IBM Plex Sans and IBM Plex Mono where installed, and an ink masthead. It loads nothing from elsewhere.
+
+## Sources and their views
+
+Added by change 012, at the owner's request of 6 December 2026.
+
+- V-01: Each source says what it is: its title and description, from the header it declares (an `owl:Ontology` or `skos:ConceptScheme`) or from the host or command line, which win; and its kind. A source that declares SKOS concepts or a concept scheme and no class is a vocabulary; anything else is an ontology. A host or `--about NAME=KIND` may say otherwise.
+- V-02: The page shows the source's kind, title and description above everything else, and the source picker groups ontologies and vocabularies apart.
+- V-03: Four views are offered for every source: the picture, a table, the map and the picture as text. A vocabulary opens as the table, an ontology as the picture.
+- V-04: The table lists every named term in label order, a page at a time, with its definition and its synonyms, and can be filtered; a name opens the term in the picture. Hosts answer it through the read-only `api/search` path with `table=1`, so a host needs no new path.
+- V-05: Started with `--workspace DIR`, ProntoView opens every Turtle file in the folder for editing and lets the page and the MCP server (`create_file`) make a new, empty ontology or vocabulary there, named with letters, digits, hyphens and underscores only and never over an existing file. `prontoview new FILE` does the same from the command line.
+- V-06: In an editable file, the table and an empty source offer a form to add a term with its name, definition, synonyms and broader term or superclass: a SKOS concept in the vocabulary's scheme, or an OWL class.
+- V-07: A host gives the page a link back to its own site (by default the page one level above the viewer); the page shows it in the masthead. Only a relative or http(s) address becomes a link.
+- V-08: Search finds terms by their synonyms and definitions as well as their labels (corrected by change 012: before it, each term's definition was indexed where its synonyms belonged).
 
 ## The map and the budgets
 
@@ -47,7 +62,7 @@ Status: in progress, 6 December 2026. This specification states what the first r
 - R-03: A version tag publishes the wheel, the read-only web build, the kit's report and `SHA256SUMS`, after the whole suite and the kit pass.
 - R-04: The web build is reproducible, carries no token and lists only read-only API paths. A host answers them with `prontoview.hosted.ReadOnlyViewer`, which offers no edit.
 - R-05: After publishing, the release sends Pronto a `viewer-released` repository dispatch event with the version, the web build's address and digest, and the contract version.
-- R-06 (added by change 010): The hosted viewer on the Pronto site is ProntoView's acceptance test. Daily, by hand and after each release, a browser opens it and checks that the page answers, that scripts come only from the site, that every source is read-only and no edit path or form exists, that the Calderbank demo is offered, that a search moves the focus to a term other than the one it started on, whose picture and text twin agree and whose labels do not overlap (strengthened by change 011), that no source text becomes markup, and that the console shows no errors.
+- R-06 (added by change 010): The hosted viewer on the Pronto site is ProntoView's acceptance test. Daily, by hand and after each release, a browser opens it and checks that the page answers, that scripts come only from the site, that every source is read-only and no edit path or form exists, that the Calderbank demo is offered, that a search moves the focus to a term other than the one it started on, whose picture and text twin agree and whose labels do not overlap (strengthened by change 011), that no source text becomes markup, and that the console shows no errors. From change 012 it also checks that the Calderbank demo is labelled as a fictional example, that the page links back to the site, that no two labels overlap on the starting view or after a term is dragged, and that every vocabulary opens as a table of terms and definitions.
 
 ## Editing a file of your own
 
@@ -70,7 +85,11 @@ Added by change 008, at the owner's request of 6 December 2026: users load and e
 
 | Requirement | Evidence |
 |---|---|
-| P-01 to P-05 | `tests/test_page.py`; for P-03, `test_labels_never_overlap_around_a_crowded_focus` (ten parents and eleven children with long labels), which fails on the build before change 011 |
+| P-01 to P-05 | `tests/test_page.py`; for P-03, `test_labels_never_overlap_around_a_crowded_focus` (ten parents and eleven children with long labels), which fails on the build before change 011, and `test_the_starting_view_is_radial_and_terms_can_be_dragged_without_overlap` (a first view as crowded as the Calderbank demo's, at two window sizes), on which the build before change 012 shows three overlaps |
+| P-08 | `tests/test_page.py::test_the_starting_view_is_radial_and_terms_can_be_dragged_without_overlap`: a drag lands where it is dropped and does not open the term, Alt and an arrow move a term 16 pixels, nothing overlaps after either, Reset puts it back and a plain click still opens it |
+| P-09 | Reviewed by eye against the site's own stylesheet; the page tests confirm it loads nothing from elsewhere |
+| V-01, V-04, V-05, V-07, V-08 | `tests/test_sources.py`, with bad names, kinds, titles and namespaces refused and nothing written; `tests/test_mcp.py::test_a_harness_makes_a_vocabulary_adds_a_term_and_reads_it_as_a_table` |
+| V-02, V-03, V-06 | `tests/test_page.py::test_a_vocabulary_is_made_in_the_page_and_filled_from_its_table` (a real browser: make a vocabulary, add a term with a definition and synonyms from its table, filter, open it); `tests/test_site.py` for a host's vocabulary |
 | P-06 | `tests/test_page.py::test_a_pronto_record_is_edited_from_the_inputs_pronto_gives` (a real browser against Pronto's local service: the form holds the record's values, saving it unchanged is accepted and leaves the record as it was) and `tests/test_server.py::test_a_form_is_filled_from_prontos_inputs_and_saving_them_changes_nothing`, with an IRI naming no record answered as not found |
 | M-01, M-04 | `tests/test_views.py` |
 | M-02, M-03, B-03 | `tests/test_page.py` |
@@ -83,7 +102,7 @@ Added by change 008, at the owner's request of 6 December 2026: users load and e
 | E-01 to E-04 | `tests/test_editing.py`, with planted bad changes refused and the file unchanged |
 | E-05 | `tests/test_page.py::test_a_file_of_ones_own_is_edited_in_the_page_and_undone` (a real browser: add a label, add a subclass, remove, undo; the file is read back) |
 | M-01 to M-05 | `tests/test_mcp.py`, driven by the official MCP client (Python SDK 2.3.0) over standard input and output: a file read, changed, refused when stale or wrong, and undone; no change without `--edit`; a Pronto record changed through Pronto's service and a refusal in Pronto's words |
-| R-06 | `tests/test_site.py`: the check passes on a stand-in host and catches a wrong password, a loose script policy and a planted form; `.github/workflows/site.yml` runs it on the live site |
+| R-06 | `tests/test_site.py`: the check passes on a stand-in host and catches a wrong password, a loose script policy, a planted form, and a host that neither labels its demo nor links home; `.github/workflows/site.yml` runs it on the live site |
 | K-01, K-04 | `tests/test_conformance.py`, with a planted wrong expectation and a planted wrong pack refusal caught; with Pronto, no pack is pending |
 | K-02 | `tests/test_conformance.py`, where the large fixture is given |
 | K-03 | `tests/test_conformance.py`, where a Pronto checkout is given, with a planted wrong refusal caught |

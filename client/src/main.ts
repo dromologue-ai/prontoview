@@ -1,8 +1,8 @@
 // ProntoView's page: search, the tree, the focus view with its text twin, and the detail panel with Pronto's edit forms.
 
-import { api, change, edit, useSource, Brief, Part, Statement, Triple, Detail, Focus, Group, Member, Inputs, Operation, Range, SessionInfo } from './api';
+import { api, change, edit, useSource, Brief, Part, Row, Statement, Triple, Detail, Focus, Group, Member, Inputs, Operation, Range, SessionInfo, SourceInfo } from './api';
 import { el, clear, short, plural, announce } from './dom';
-import { RingNode, RingView, spread } from './ring';
+import { RingNode, RingView } from './ring';
 import { MapView, Tile } from './map';
 
 interface Drill { side: 'left' | 'right'; group: Group; direction: 'in' | 'out'; start: number; end: number; depth: number;
@@ -22,21 +22,42 @@ const tree = el('ul', { id: 'tree', role: 'tree', 'aria-label': 'Hierarchy' });
 const picture = el('div', { id: 'picture', class: 'picture' });
 const twin = el('div', { id: 'twin', class: 'twin', role: 'region', 'aria-label': 'Focus view as text' });
 const detail = el('aside', { id: 'detail', class: 'detail', 'aria-label': 'Detail', tabindex: '-1' });
-const viewToggle = el('button', { type: 'button', class: 'toggle', 'aria-pressed': 'false' }, 'Show as text');
+type View = 'picture' | 'table' | 'map' | 'text';
+const VIEWS: [View, string][] = [['picture', 'Picture'], ['table', 'Table'], ['map', 'Map'], ['text', 'Text']];
+const viewButtons = new Map<View, HTMLButtonElement>(VIEWS.map(([view, name]) =>
+  [view, el('button', { type: 'button', class: 'view', 'aria-pressed': 'false', 'data-view': view }, name)]));
+const viewSwitch = el('div', { class: 'views', role: 'group', 'aria-label': 'View' }, ...viewButtons.values());
 const contrastToggle = el('button', { type: 'button', class: 'toggle', 'aria-pressed': 'false' }, 'High contrast');
-const mapToggle = el('button', { type: 'button', class: 'toggle', 'aria-pressed': 'false' }, 'Map');
+const resetButton = el('button', { type: 'button', class: 'toggle reset' }, 'Reset layout');
+const newButton = el('button', { type: 'button', class: 'action', hidden: true }, 'New ontology or vocabulary');
+const home = el('a', { class: 'home', hidden: true }, '');
+const banner = el('section', { class: 'banner', 'aria-label': 'About this source' });
 const mapPane = el('div', { id: 'map', class: 'map' });
 const mapTwin = el('div', { id: 'map-twin', class: 'twin', role: 'region', 'aria-label': 'Map as text' });
 const mapCrumbs = el('nav', { class: 'crumbs map-crumbs', 'aria-label': 'Map levels' });
+const tableFilter = el('input', { id: 'table-filter', type: 'search', placeholder: 'Filter the terms', autocomplete: 'off' });
+const tableBody = el('tbody', {});
+const tableCount = el('p', { class: 'note', role: 'status' });
+const tableMore = el('button', { type: 'button', class: 'toggle', hidden: true }, 'Show more');
+const tableAdd = el('div', { class: 'table-add' });
+const tablePane = el('div', { id: 'table', class: 'table-pane', role: 'region', 'aria-label': 'Terms as a table' },
+  el('label', { for: 'table-filter', class: 'visually-hidden' }, 'Filter the terms'), tableFilter, tableAdd, tableCount,
+  el('table', { class: 'terms' }, el('caption', { class: 'visually-hidden' }, 'Terms, their definitions and synonyms'),
+    el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, 'Term'), el('th', { scope: 'col' }, 'Definition'), el('th', { scope: 'col' }, 'Synonyms'))),
+    tableBody), tableMore);
 
 main.append(
-  el('header', { class: 'bar' },
-    el('h1', {}, 'ProntoView'), sourcePicker,
+  el('header', { class: 'masthead' },
+    el('div', { class: 'brand' }, el('span', { class: 'mark', 'aria-hidden': 'true' }), el('h1', {}, 'ProntoView')),
+    home, el('span', { class: 'spacer' }), newButton),
+  el('div', { class: 'bar' },
+    el('label', { for: 'source', class: 'visually-hidden' }, 'Source'), sourcePicker,
     el('div', { class: 'search' }, el('label', { for: 'search', class: 'visually-hidden' }, 'Search'), searchBox, results),
-    mapToggle, viewToggle, contrastToggle, status),
+    viewSwitch, resetButton, contrastToggle, status),
+  banner,
   el('div', { class: 'layout' },
     el('nav', { class: 'tree-pane', 'aria-label': 'Hierarchy' }, el('h2', {}, 'Hierarchy'), tree),
-    el('main', { class: 'focus-pane' }, crumbs, picture, twin, mapCrumbs, mapPane, mapTwin),
+    el('main', { class: 'focus-pane' }, crumbs, picture, twin, mapCrumbs, mapPane, mapTwin, tablePane),
     detail),
   el('div', { id: 'announce', class: 'visually-hidden', 'aria-live': 'polite' }));
 
@@ -46,12 +67,20 @@ const map = new MapView(mapPane, mapTwin, tile => { mapPath.push(tile); void sho
                         tile => { setMap(false); void focusOn(tile.iri); });
 (window as unknown as { prontoviewMap: MapView }).prontoviewMap = map;
 
-function setMap(on: boolean) {
-  mapToggle.setAttribute('aria-pressed', String(on));
-  document.body.classList.toggle('map-view', on);
-  if (on) void showMap(); else ring.draw();
+// One view at a time: the picture, the table of terms, the map of the whole source, or the picture as text.
+let view: View = 'picture';
+function setView(next: View) {
+  view = next;
+  for (const [name, button] of viewButtons) button.setAttribute('aria-pressed', String(name === next));
+  for (const [name] of VIEWS) document.body.classList.toggle(`${name}-view`, name === next);
+  resetButton.hidden = next !== 'picture';
+  if (next === 'map') void showMap();
+  else if (next === 'table') void showTable(true);
+  else if (next === 'picture') ring.draw();
 }
-mapToggle.addEventListener('click', () => setMap(mapToggle.getAttribute('aria-pressed') !== 'true'));
+for (const [name, button] of viewButtons) button.addEventListener('click', () => setView(name));
+resetButton.addEventListener('click', () => { ring.reset(); announce('Layout reset'); });
+function setMap(on: boolean) { setView(on ? 'map' : 'picture'); }
 
 async function showMap() {
   const level = mapPath[mapPath.length - 1];
@@ -66,24 +95,21 @@ async function showMap() {
     crumb.addEventListener('click', () => { mapPath.length = index + 1; void showMap(); });
     mapCrumbs.append(crumb);
   });
+  const asText = document.body.classList.contains('map-text');
+  const textual = el('button', { type: 'button', class: 'crumb map-as-text', 'aria-pressed': String(asText) }, asText ? 'Show the map as a picture' : 'Show the map as text');
+  textual.addEventListener('click', () => { document.body.classList.toggle('map-text'); void showMap(); });
   if (level) {
     const focus = el('button', { type: 'button', class: 'crumb focus-here' }, `Focus on ${level.label}`);
     focus.addEventListener('click', () => { setMap(false); void focusOn(level.iri); });
     mapCrumbs.append(focus);
   }
+  mapCrumbs.append(textual);
   const hidden = shown.total - shown.shown;
   const outside = shown.outside.reduce((sum, o) => sum + o.count, 0);
   announce(`Map: ${plural(shown.shown, 'cluster')}${hidden > 0 ? `, ${hidden.toLocaleString('en-GB')} smaller ones not drawn` : ''}` +
            `${outside ? `, ${outside.toLocaleString('en-GB')} terms outside any hierarchy` : ''}`);
 }
 
-viewToggle.addEventListener('click', () => {
-  const text = viewToggle.getAttribute('aria-pressed') !== 'true';
-  viewToggle.setAttribute('aria-pressed', String(text));
-  viewToggle.textContent = text ? 'Show as picture' : 'Show as text';
-  document.body.classList.toggle('text-view', text);
-  if (!text) ring.draw();
-});
 contrastToggle.addEventListener('click', () => {
   const on = contrastToggle.getAttribute('aria-pressed') !== 'true';
   contrastToggle.setAttribute('aria-pressed', String(on));
@@ -191,32 +217,29 @@ async function focusOn(iri: string, remember = true) {
 
 function render() {
   const shown = state.focus!;
-  const nodes: RingNode[] = [{ key: 'focus', label: shown.focus.label, detail: shown.focus.iri, x: 0, y: 0, side: 'centre', kind: 'focus',
+  const nodes: RingNode[] = [{ key: 'focus', label: shown.focus.label, detail: shown.focus.iri, side: 'centre', kind: 'focus',
                                activate: () => detail.focus() }];
-  const parents = shown.parents.slice(0, 10);
-  parents.forEach((p, i) => { const [x, y] = spread(parents.length, i, 'up');
-    nodes.push({ key: 'up' + i, label: p.label, detail: p.iri, x, y, side: 'up', kind: 'term', activate: () => void focusOn(p.iri) }); });
+  shown.parents.slice(0, 10).forEach((p, i) =>
+    nodes.push({ key: 'up' + i, label: p.label, detail: p.iri, side: 'up', kind: 'term', activate: () => void focusOn(p.iri) }));
   const kids = shown.children.items;
-  const downCount = kids.length + (shown.children.total > kids.length ? 1 : 0);
-  kids.forEach((c, i) => { const [x, y] = spread(downCount, i, 'down');
-    nodes.push({ key: 'down' + i, label: c.label, detail: c.iri, x, y, side: 'down', kind: 'term', activate: () => void focusOn(c.iri) }); });
-  if (shown.children.total > kids.length) {
-    const [x, y] = spread(downCount, kids.length, 'down');
-    nodes.push({ key: 'down-more', label: `${(shown.children.total - kids.length).toLocaleString('en-GB')} more ${shown.children.total - kids.length === 1 ? 'child' : 'children'}`,
-                 detail: 'Open them in the hierarchy', x, y, side: 'down', kind: 'more', activate: () => revealInTree(shown.focus.iri) });
-  }
+  kids.forEach((c, i) =>
+    nodes.push({ key: 'down' + i, label: c.label, detail: c.iri, side: 'down', kind: 'term', activate: () => void focusOn(c.iri) }));
+  const hidden = shown.children.total - kids.length;
+  if (hidden > 0)
+    nodes.push({ key: 'down-more', label: `${hidden.toLocaleString('en-GB')} more ${hidden === 1 ? 'child' : 'children'}`,
+                 detail: 'Open them in the hierarchy', side: 'down', kind: 'more', activate: () => revealInTree(shown.focus.iri) });
   for (const [side, direction, groups] of [['right', 'out', shown.out], ['left', 'in', shown.in]] as const) {
     const drill = state.drill?.side === side ? state.drill : undefined;
-    // Hierarchy relations are already shown as parents above and children below.
+    // Hierarchy relations are already shown as parents and children.
     const entries = drill ? drillEntries(drill) : groups.filter(g => !g.hierarchy).map(g => groupEntry(g, side, direction));
-    entries.forEach((entry, i) => { const [x, y] = spread(entries.length, i, side); nodes.push({ ...entry, x, y, side }); });
+    entries.forEach(entry => nodes.push({ ...entry, side }));
   }
   ring.show(nodes);
   renderTwin(nodes);
   renderCrumbs();
 }
 
-type Entry = Omit<RingNode, 'x' | 'y' | 'side'>;
+type Entry = Omit<RingNode, 'side'>;
 function groupEntry(group: Group, side: 'left' | 'right', direction: 'in' | 'out'): Entry {
   if (group.members && group.members.length === 1) {
     const only = group.members[0];
@@ -470,25 +493,175 @@ function operationForm(op: Operation, inputs: Inputs, revision: string): HTMLEle
   return form;
 }
 
-// Start: the session, the source picker, the tree and the overview.
+// The table of terms: every named term in label order with its definition and synonyms, a page at a time. It is the
+// first view of a vocabulary, which is a list of terms rather than a web of relations, and is offered for any source.
+let tableShown = 0, tableTimer = 0;
+async function showTable(fresh: boolean) {
+  if (fresh) { clear(tableBody); tableShown = 0; }
+  const query = tableFilter.value.trim();
+  const page = await api.table(query, tableShown);
+  if (tableFilter.value.trim() !== query) return;
+  for (const row of page.rows) tableBody.append(tableRow(row));
+  tableShown += page.rows.length;
+  tableMore.hidden = tableShown >= page.total;
+  tableCount.textContent = page.total ? `${plural(page.total, 'term')}${query ? ' match' : ''}, ${tableShown.toLocaleString('en-GB')} shown`
+                                      : (query ? 'No term matches.' : 'This source has no terms yet.');
+  clear(tableAdd);
+  if (fileEditable()) tableAdd.append(termForm());
+}
+function tableRow(row: Row): HTMLTableRowElement {
+  const open = el('button', { type: 'button', class: 'link', title: row.iri }, row.label);
+  open.addEventListener('click', () => { setView('picture'); void focusOn(row.iri); });
+  return el('tr', {}, el('th', { scope: 'row' }, open, row.deprecated ? el('span', { class: 'warning' }, ' (deprecated)') : null),
+            el('td', {}, row.definition || ''), el('td', {}, row.synonyms.join(', ')));
+}
+tableFilter.addEventListener('input', () => { window.clearTimeout(tableTimer); tableTimer = window.setTimeout(() => void showTable(true), 150); });
+tableMore.addEventListener('click', () => void showTable(false));
+
+// Adding a term to a file of the person's own: a concept to a vocabulary, a class to an ontology.
+const SKOS = 'http://www.w3.org/2004/02/skos/core#', RDFS = 'http://www.w3.org/2000/01/rdf-schema#';
+function termForm(): HTMLElement {
+  const vocabulary = currentSource()?.kind === 'vocabulary';
+  const form = el('form', { class: 'operation', 'aria-label': vocabulary ? 'Add a term to the vocabulary' : 'Add a class to the ontology' },
+    el('label', {}, 'Name', el('input', { name: 'label', type: 'text', required: true })),
+    el('label', {}, 'Definition', el('textarea', { name: 'definition', rows: 2 })),
+    el('label', {}, 'Synonyms, one per line', el('textarea', { name: 'synonyms', rows: 2 })),
+    el('label', {}, vocabulary ? 'Broader term (IRI, optional)' : 'Subclass of (IRI, optional)', el('input', { name: 'parent', type: 'url' })),
+    el('label', {}, 'Identifier (IRI; made from the name when left empty)', el('input', { name: 'iri', type: 'url' })),
+    el('button', { type: 'submit' }, vocabulary ? 'Add the term' : 'Add the class'));
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    const data = new FormData(form);
+    const name = String(data.get('label') ?? '').trim();
+    if (!name) return;
+    const base = await namespace();
+    const iri = String(data.get('iri') ?? '').trim() || base + name.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').toLowerCase();
+    const say = (predicate: string, object: Part): Triple => ({ subject: { iri }, predicate: { iri: predicate }, object });
+    const statements: Triple[] = [
+      say('http://www.w3.org/1999/02/22-rdf-syntax-ns#type', { iri: vocabulary ? SKOS + 'Concept' : 'http://www.w3.org/2002/07/owl#Class' }),
+      say(vocabulary ? SKOS + 'prefLabel' : RDFS + 'label', { value: name, language: 'en' })];
+    const definition = String(data.get('definition') ?? '').trim();
+    if (definition) statements.push(say(vocabulary ? SKOS + 'definition' : RDFS + 'comment', { value: definition, language: 'en' }));
+    for (const synonym of String(data.get('synonyms') ?? '').split('\n').map(t => t.trim()).filter(Boolean))
+      statements.push(say(SKOS + 'altLabel', { value: synonym, language: 'en' }));
+    const parent = String(data.get('parent') ?? '').trim();
+    if (parent) statements.push(say(vocabulary ? SKOS + 'broader' : RDFS + 'subClassOf', { iri: parent }));
+    const scheme = vocabulary ? schemeOf() : '';
+    if (scheme) statements.push(say(SKOS + 'inScheme', { iri: scheme }));
+    await sendChange(statements, [], `Add ${name}`, iri);
+    if (view === 'table') void showTable(true);
+  });
+  return el('details', { class: 'add-term' }, el('summary', {}, vocabulary ? 'Add a term' : 'Add a class'), form);
+}
+// The namespace new terms take: the header's, which every new file has, or the one most terms in the source share.
+let header = '';
+async function namespace(): Promise<string> {
+  if (header) return /[#/]$/.test(header) ? header : header + '#';
+  const overview = await api.overview() as unknown as { namespaces?: [string, number][] };
+  return overview.namespaces?.[0]?.[0] || 'https://example.org/terms#';
+}
+function schemeOf(): string { return currentSource()?.kind === 'vocabulary' ? header : ''; }
+
+// Making a new ontology or vocabulary file, when ProntoView was started with --workspace.
+function newFileForm(): HTMLElement {
+  const form = el('form', { class: 'operation', 'aria-label': 'Make a new ontology or vocabulary' },
+    el('label', {}, 'Kind', el('select', { name: 'kind' }, el('option', { value: 'ontology' }, 'Ontology: classes and how they relate'),
+                                                     el('option', { value: 'vocabulary' }, 'Vocabulary: a list of terms with definitions and synonyms'))),
+    el('label', {}, 'Title', el('input', { name: 'title', type: 'text', required: true })),
+    el('label', {}, 'File name (letters, digits, - and _)', el('input', { name: 'name', type: 'text', required: true, pattern: '[A-Za-z0-9][A-Za-z0-9_\\-]{0,63}' })),
+    el('label', {}, 'Namespace: the IRI every term starts with, ending in # or /',
+       el('input', { name: 'namespace', type: 'url', required: true, value: 'https://example.org/' })),
+    el('label', {}, 'Description (optional)', el('textarea', { name: 'description', rows: 2 })),
+    el('button', { type: 'submit' }, 'Make it'));
+  const message = el('p', { class: 'message', role: 'status' });
+  form.append(message);
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    const data = new FormData(form);
+    const answer = await change(state.token, 'new', Object.fromEntries([...data.entries()].map(([k, v]) => [k, String(v)])));
+    if (!answer.accepted) { message.textContent = `Not made: ${answer.refusal}`; announce(message.textContent); return; }
+    state.session = await api.session();
+    fillPicker();
+    sourcePicker.value = answer.source!;
+    announce(`Made ${answer.source}`);
+    await openSource(answer.source!);
+  });
+  return form;
+}
+newButton.addEventListener('click', () => {
+  clear(detail);
+  detail.append(el('h2', {}, 'New ontology or vocabulary'), el('p', { class: 'note' },
+    'An ontology names classes of things and how they relate; a vocabulary lists terms with their definitions and synonyms. ' +
+    'Either is saved as a Turtle file in your workspace, and every change can be undone.'), newFileForm());
+  detail.focus();
+});
+
+function currentSource(): SourceInfo | undefined {
+  const name = sourcePicker.value || state.session?.sources[0]?.name;
+  return state.session?.sources.find(s => s.name === name);
+}
+
+function fillPicker() {
+  clear(sourcePicker);
+  for (const [kind, title] of [['ontology', 'Ontologies'], ['vocabulary', 'Vocabularies']] as const) {
+    const own = state.session!.sources.filter(s => (s.kind || 'ontology') === kind);
+    if (own.length) sourcePicker.append(el('optgroup', { label: title },
+      ...own.map(s => el('option', { value: s.name }, `${s.title || s.name} (${plural(s.triples, 'statement')})`))));
+  }
+}
+
+function showBanner(source: SourceInfo) {
+  clear(banner);
+  const kind = source.kind === 'vocabulary' ? 'Vocabulary' : 'Ontology';
+  banner.append(el('p', { class: 'eyebrow' }, kind, source.file_editable ? ' · editable file' : '', source.editable ? ' · edited through Pronto' : ''),
+                el('h2', {}, source.title || source.name));
+  if (source.description) banner.append(el('p', { class: 'standfirst' }, source.description));
+}
+
+// Start: the session, the source picker, the tree and the first view.
 async function start() {
   state.token = document.querySelector<HTMLMetaElement>('meta[name="prontoview-token"]')?.content || '';
   state.session = await api.session();
-  for (const source of state.session.sources)
-    sourcePicker.append(el('option', { value: source.name }, `${source.name} (${plural(source.triples, 'statement')})`));
+  const link = state.session.home;
+  // The host names its own site; only a relative address or an http(s) one becomes a link.
+  if (link && (/^https?:\/\//i.test(link.href) || !/^[a-z][a-z0-9+.-]*:/i.test(link.href))) {
+    home.href = link.href; home.textContent = link.label; home.hidden = false;
+  }
+  newButton.hidden = !state.session.workspace;
+  fillPicker();
   sourcePicker.addEventListener('change', () => void openSource(sourcePicker.value));
+  if (!state.session.sources.length) {
+    status.textContent = 'No source is open.';
+    if (state.session.workspace) newButton.click();
+    return;
+  }
   await openSource(state.session.sources[0].name);
 }
 async function openSource(name: string) {
   useSource(name);
   const source = state.session!.sources.find(s => s.name === name)!;
-  status.textContent = `Contract ${state.session!.contract.version} · ${plural(source.terms, 'term')}`;
+  status.textContent = `${plural(source.triples, 'statement')} · contract ${state.session!.contract.version}`;
+  showBanner(source);
   const [overview, operations] = await Promise.all([api.overview(), api.operations(), loadTree()]);
   state.operations = operations.operations; state.editable = operations.editable;
   state.history = []; mapPath.length = 0;
-  if (document.body.classList.contains('map-view')) void showMap();
+  header = (overview as unknown as { header?: string | null }).header || '';
   const first = overview.roots.items[0]?.iri;
-  if (first) await focusOn(first);
+  if (source.kind === 'vocabulary') {
+    setView('table');
+    const top = first || (await api.table('', 0)).rows[0]?.iri;
+    if (top) await focusOn(top); else emptySource();
+    return;
+  }
+  setView(view === 'table' || view === 'map' || view === 'text' ? view : 'picture');
+  const start = first || (await api.table('', 0)).rows[0]?.iri;
+  if (start) await focusOn(start); else emptySource();
+}
+function emptySource() {
+  ring.show([]); clear(twin); clear(crumbs); clear(detail);
+  detail.append(el('h2', {}, 'No terms yet'), el('p', { class: 'note' },
+    fileEditable() ? 'Add the first term here; it is written to the file at once and can be undone.' : 'This source holds no terms.'));
+  if (fileEditable()) detail.append(termForm());
 }
 
 void start().catch(error => { status.textContent = (error as Error).message; });

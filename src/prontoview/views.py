@@ -215,7 +215,7 @@ def overview(index: Index) -> dict:
     info = index.info
     kinds = type_counts(index, 30)
     return {'triples': info['triples'], 'terms': info['terms'], 'subjects': info['subjects'], 'files': info['files'],
-            'namespaces': info['namespaces'], 'kinds': kinds, 'roots': roots(index, 0, 20)}
+            'namespaces': info['namespaces'], 'kinds': kinds, 'roots': roots(index, 0, 20), 'header': about(index)['header']}
 
 
 MAP_LIMIT = 50_000
@@ -244,3 +244,45 @@ def map_view(index: Index, iri: str | None = None, limit: int = 2_000) -> dict:
         centre = None
     return {'centre': centre, 'total': total, 'shown': len(rows), 'outside': outside,
             'items': [{'iri': r[0], 'label': r[1], 'size': r[2], 'children': r[3], 'kind': r[4]} for r in rows]}
+
+
+CONCEPT = 'http://www.w3.org/2004/02/skos/core#Concept'
+SCHEME = 'http://www.w3.org/2004/02/skos/core#ConceptScheme'
+CLASSES = ('http://www.w3.org/2002/07/owl#Class', 'http://www.w3.org/2000/01/rdf-schema#Class')
+ONTOLOGY = 'http://www.w3.org/2002/07/owl#Ontology'
+
+
+def about(index: Index) -> dict:
+    """What a source is, read from the source itself: its title and description from its header (the owl:Ontology or
+    skos:ConceptScheme it declares) and its kind. A source of SKOS concepts or a concept scheme that declares no class is
+    a vocabulary, shown first as a table of terms; anything else is an ontology, shown first as a picture. A host or
+    the command line may say otherwise for a source (Session's `about`)."""
+    counts = dict(index.db.execute('SELECT kind, count(*) FROM terms WHERE kind IN (?, ?, ?, ?, ?) GROUP BY kind',
+                                   (CONCEPT, SCHEME, ONTOLOGY, *CLASSES)).fetchall())
+    classes = sum(counts.get(c, 0) for c in CLASSES)
+    concepts = counts.get(CONCEPT, 0)
+    vocabulary = classes == 0 and (concepts > 0 or counts.get(SCHEME, 0) > 0)
+    header = index.db.execute('SELECT label, has_label, definition, iri FROM terms WHERE kind IN (?, ?) ORDER BY kind = ? DESC, rank LIMIT 1',
+                              (ONTOLOGY, SCHEME, ONTOLOGY)).fetchone()
+    return {'kind': 'vocabulary' if vocabulary else 'ontology',
+            'title': header[0] if header and header[1] else None, 'description': header[2] if header else None,
+            'header': header[3] if header else None}
+
+
+def table(index: Index, text: str = '', offset: int = 0, limit: int = 50) -> dict:
+    """Every named term a page at a time, in label order, with its definition and synonyms: the vocabulary table. With
+    words, only the terms they match, still in label order. Terms that only appear as values are left out."""
+    limit, offset = max(1, min(int(limit), PAGE)), max(0, int(offset))
+    words = re.findall(r'\w+', text or '', re.UNICODE)
+    where, args = 'WHERE t.out_degree > 0 AND t.kind IS NOT ? AND t.kind IS NOT ?', [ONTOLOGY, SCHEME]
+    source = 'terms t'
+    if words:
+        source = 'search JOIN terms t ON t.id = search.rowid'
+        where += ' AND search MATCH ?'
+        args.append(' '.join(f'"{w}"*' for w in words))
+    total = index.db.execute(f'SELECT count(*) FROM {source} {where}', args).fetchone()[0]
+    rows = index.db.execute(f'SELECT t.iri, t.label, t.kind, t.definition, t.synonyms, t.deprecated FROM {source} {where} '
+                            'ORDER BY t.rank LIMIT ? OFFSET ?', [*args, limit, offset]).fetchall()
+    return {'query': text, 'total': total, 'offset': offset,
+            'rows': [{'iri': r[0], 'label': r[1], 'kind': r[2], 'definition': r[3],
+                      'synonyms': [s for s in (r[4] or '').split('\n') if s], 'deprecated': bool(r[5])} for r in rows]}

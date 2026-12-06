@@ -164,3 +164,70 @@ def test_labels_never_overlap_around_a_crowded_focus(pinned, tmp_path):
     assert seen['labels'] >= 22
     assert seen['overlaps'] == []
     assert seen['errors'] == []
+
+
+def crowded_start(path):
+    """A source whose first view is crowded the way a real one is: the largest root has 37 children with long labels and
+    relations in and out, like the Calderbank demo's Dataset."""
+    sub = '<http://www.w3.org/2000/01/rdf-schema#subClassOf>'
+    label = '<http://www.w3.org/2000/01/rdf-schema#label>'
+    ex = 'https://example.org/s#'
+    lines = [f'<{ex}Dataset> {label} "Dataset" .']
+    for i in range(37):
+        lines += [f'<{ex}k{i}> {sub} <{ex}Dataset> .', f'<{ex}k{i}> {label} "register of things number {i} kept by the firm" .']
+    for i in range(6):
+        lines += [f'<{ex}Dataset> <{ex}out{i}> <{ex}o{i}> .', f'<{ex}out{i}> {label} "an outgoing relation {i}" .',
+                  f'<{ex}o{i}> {label} "target {i}" .',
+                  f'<{ex}i{i}> <{ex}in{i}> <{ex}Dataset> .', f'<{ex}in{i}> {label} "an incoming relation {i}" .',
+                  f'<{ex}i{i}> {label} "source {i}" .']
+    path.write_text('\n'.join(lines) + '\n')
+    return path
+
+
+@pytest.mark.skipif(node_playwright() is None, reason='needs Node with Playwright')
+@pytest.mark.parametrize('size', [(1400, 900), (1024, 700)])
+def test_the_starting_view_is_radial_and_terms_can_be_dragged_without_overlap(pinned, tmp_path, size):
+    path = crowded_start(tmp_path / 'start.nt')
+    session = Session({'start': path}, tmp_path / 'cache', contract=pinned)
+    server = make_server(session)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        url = f'http://127.0.0.1:{server.server_port}/?token={session.token}'
+        run = subprocess.run(['node', str(HERE / 'browser/radial.cjs'), url, os.environ.get('PRONTOVIEW_RADIAL_SHOT', ''), *map(str, size)],
+                             capture_output=True, text=True, timeout=120, env=dict(os.environ, NODE_PATH=node_playwright()))
+        assert run.returncode == 0, run.stderr
+        seen = json.loads(run.stdout.strip().splitlines()[-1])
+    finally:
+        server.shutdown(); server.server_close()
+    assert seen['focus'] == 'Dataset' and seen['labels'] >= 20
+    assert seen['start'] == [], seen['start']
+    assert seen['dropped'] <= 40 and seen['focusAfterDrag'] == 'Dataset' and seen['afterDrag'] == []
+    assert seen['keyMove'] == 16 and seen['afterKey'] == []
+    assert seen['reset'] <= 2
+    assert seen['clicked'] == seen['clickedName'] != 'Dataset'
+    assert seen['errors'] == []
+
+
+@pytest.mark.skipif(node_playwright() is None, reason='needs Node with Playwright')
+def test_a_vocabulary_is_made_in_the_page_and_filled_from_its_table(pinned, tmp_path):
+    work = tmp_path / 'work'
+    session = Session({}, tmp_path / 'cache', contract=pinned, edit=True, workspace=work)
+    server = make_server(session)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        url = f'http://127.0.0.1:{server.server_port}/?token={session.token}'
+        run = subprocess.run(['node', str(HERE / 'browser/vocab.cjs'), url, os.environ.get('PRONTOVIEW_VOCAB_SHOT', '')],
+                             capture_output=True, text=True, timeout=120, env=dict(os.environ, NODE_PATH=node_playwright()))
+        assert run.returncode == 0, run.stderr
+        seen = json.loads(run.stdout.strip().splitlines()[-1])
+    finally:
+        server.shutdown(); server.server_close()
+    assert seen['view'] == 'table' and seen['eyebrow'].startswith('Vocabulary')
+    assert 'no terms yet' in seen['empty']
+    assert seen['row'][:2] == ['Retention', 'How long records are kept.']
+    assert sorted(seen['row'][2].split(', ')) == ['Hold time', 'Keeping period']
+    assert seen['filtered'] == 'Retention' and seen['opened'] == 'picture'
+    assert seen['options'][0][0] == 'Vocabularies' and seen['options'][0][1].startswith('Kit terms (')
+    text = (work / 'kit.ttl').read_text()
+    assert 'skos:prefLabel "Retention"@en' in text and 'skos:altLabel' in text and 'skos:inScheme' in text
+    assert seen['errors'] == []

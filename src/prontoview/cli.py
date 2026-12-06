@@ -19,6 +19,10 @@ def main(argv=None) -> int:
     serve.add_argument('--read-only', action='store_true')
     serve.add_argument('--edit', action='store_true',
                        help='Let the page and the MCP server change the .ttl and .nt files given as sources; each change is kept and can be undone')
+    serve.add_argument('--workspace', type=Path,
+                       help='A folder where the page may make new ontology and vocabulary files; its .ttl files are opened for editing. Implies --edit')
+    serve.add_argument('--about', action='append', default=[], metavar='NAME=KIND',
+                       help='Say whether a source is an ontology or a vocabulary, such as terms=vocabulary')
     serve.add_argument('--port', type=int, default=8765)
     serve.add_argument('--cache', type=Path, help='Where indexes are kept (default ~/.cache/prontoview)')
     serve.add_argument('--no-browser', action='store_true')
@@ -27,8 +31,16 @@ def main(argv=None) -> int:
     mcp.add_argument('--pronto', action='append', default=[], type=Path, help='A Pronto framework folder, edited through --authoring')
     mcp.add_argument('--authoring', help='Pronto\'s authoring service; the token is read from PRONTO_AUTHOR_TOKEN')
     mcp.add_argument('--edit', action='store_true', help='Let the harness change the .ttl and .nt files given as sources')
+    mcp.add_argument('--workspace', type=Path, help='A folder where the harness may make new ontology and vocabulary files. Implies --edit')
+    mcp.add_argument('--about', action='append', default=[], metavar='NAME=KIND')
     mcp.add_argument('--read-only', action='store_true')
     mcp.add_argument('--cache', type=Path)
+    new = sub.add_parser('new', help='Make a new, empty ontology or vocabulary file to open with serve --edit')
+    new.add_argument('file', type=Path, help='The file to make, ending in .ttl')
+    new.add_argument('--kind', choices=('ontology', 'vocabulary'), default='ontology')
+    new.add_argument('--title', required=True)
+    new.add_argument('--namespace', required=True, help='The IRI its terms start with, ending in # or /')
+    new.add_argument('--description', default='')
     index = sub.add_parser('index', help='Build or check the index of a source and report its size and timings')
     index.add_argument('source', type=Path)
     index.add_argument('--cache', type=Path)
@@ -63,12 +75,29 @@ def main(argv=None) -> int:
         report = run(large=args.large, pronto=args.pronto, cache=args.cache)
         print(json.dumps(report, indent=2))
         return 0 if report['passed'] else 1
+    if args.command == 'new':
+        from .editing import EditError, new_file
+        if args.file.suffix != '.ttl':
+            parser.error('name the new file with .ttl at the end')
+        try:
+            made = new_file(args.file.parent, args.file.stem, args.kind, args.title, args.namespace, args.description)
+        except EditError as exc:
+            parser.error(str(exc))
+        print(f'Made {made}. Open it with: prontoview serve {made} --edit')
+        return 0
     from .server import Authoring, Session, make_server
-    if not args.sources and not args.pronto:
-        parser.error('give at least one source or --pronto folder')
+    if not args.sources and not args.pronto and not args.workspace:
+        parser.error('give at least one source, --pronto folder or --workspace')
     sources = {path.name or str(path): path for path in args.sources}
     pronto = {'pronto:' + (path.resolve().name): path for path in args.pronto}
-    session = Session(sources, args.cache, Authoring(args.authoring) if args.authoring else None, pronto, args.read_only, edit=args.edit)
+    about = {}
+    for given in args.about:
+        name, _, kind = given.partition('=')
+        if kind not in ('ontology', 'vocabulary'):
+            parser.error('give --about as NAME=ontology or NAME=vocabulary')
+        about[name] = {'kind': kind}
+    session = Session(sources, args.cache, Authoring(args.authoring) if args.authoring else None, pronto, args.read_only,
+                      edit=args.edit or bool(args.workspace), about=about, workspace=args.workspace)
     if args.command == 'mcp':
         from .mcp_server import serve as serve_mcp
         serve_mcp(session)
