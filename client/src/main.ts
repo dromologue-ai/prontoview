@@ -202,7 +202,7 @@ function render() {
     nodes.push({ key: 'down' + i, label: c.label, detail: c.iri, x, y, side: 'down', kind: 'term', activate: () => void focusOn(c.iri) }); });
   if (shown.children.total > kids.length) {
     const [x, y] = spread(downCount, kids.length, 'down');
-    nodes.push({ key: 'down-more', label: `${(shown.children.total - kids.length).toLocaleString('en-GB')} more children`,
+    nodes.push({ key: 'down-more', label: `${(shown.children.total - kids.length).toLocaleString('en-GB')} more ${shown.children.total - kids.length === 1 ? 'child' : 'children'}`,
                  detail: 'Open them in the hierarchy', x, y, side: 'down', kind: 'more', activate: () => revealInTree(shown.focus.iri) });
   }
   for (const [side, direction, groups] of [['right', 'out', shown.out], ['left', 'in', shown.in]] as const) {

@@ -34,10 +34,28 @@ const { chromium } = require('playwright');
     await page.focus('#search');
     await page.keyboard.type('practice');
     await page.waitForSelector('#results li', { timeout: 30000 });
-    await page.keyboard.press('ArrowDown');
+    // Step down the results to the first that is not already the focus, so the search must move the picture.
+    const before = (await page.textContent('.ring-focus')).trim();
+    let chosen = '';
+    for (let step = 0; step < 5 && (!chosen || chosen === before); step++) {
+      await page.keyboard.press('ArrowDown');
+      chosen = (await page.textContent('#results [aria-selected="true"] .result-label') || '').trim();
+    }
+    seen.chosen = chosen;
+    check(chosen && chosen !== before, 'search offers a term other than the starting focus');
     await page.keyboard.press('Enter');
-    await page.waitForFunction(() => document.querySelector('.detail h2')?.textContent, null, { timeout: 30000 });
+    await page.waitForFunction(c => document.querySelector('.ring-focus')?.textContent.trim() === c
+                                    && document.querySelector('.detail h2')?.textContent.trim() === c, chosen, { timeout: 30000 });
     seen.focus = await page.textContent('.ring-focus');
+    seen.overlaps = await page.$$eval('.ring-node', nodes => {
+      const boxes = nodes.map(n => [n.textContent, n.getBoundingClientRect()]), found = [];
+      for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+        const [a, p] = boxes[i], [b, q] = boxes[j];
+        if (p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1 && q.top < p.bottom - 1) found.push([a, b]);
+      }
+      return found;
+    });
+    check(seen.overlaps.length === 0, 'no two labels in the picture overlap');
     seen.picture = await page.$$eval('.ring-node', nodes => nodes.map(n => n.dataset.key).sort());
     seen.twin = await page.$$eval('#twin button', nodes => nodes.map(n => n.dataset.key).sort());
     check(seen.picture.length > 1 && JSON.stringify(seen.picture) === JSON.stringify(seen.twin), 'the picture and its text twin agree');

@@ -44,8 +44,23 @@ export class RingView {
     this.draw();
   }
 
+  // Left and right labels hang outwards from their discs, so those sides keep room for them; rows above and below
+  // use nearly the full width.
   private place(width: number, height: number, node: RingNode): [number, number] {
-    return [width / 2 + node.x * Math.max(60, width / 2 - 220), height / 2 + node.y * (height / 2 - 40)];
+    const reach = node.side === 'up' || node.side === 'down' ? width / 2 - 70 : width / 2 - 220;
+    return [width / 2 + node.x * Math.max(60, reach), height / 2 + node.y * (height / 2 - 40)];
+  }
+
+  // The width a label may take: the gap to its nearest neighbour in the same row, so that no two labels overlap.
+  private room(width: number, height: number, node: RingNode): number {
+    if (node.side !== 'up' && node.side !== 'down') return 190;
+    const [x] = this.place(width, height, node);
+    let gap = Infinity;
+    for (const other of this.nodes) {
+      if (other === node || other.side !== node.side || other.y !== node.y) continue;
+      gap = Math.min(gap, Math.abs(this.place(width, height, other)[0] - x));
+    }
+    return Math.max(48, Math.min(190, gap - 8));
   }
 
   draw() {
@@ -70,6 +85,7 @@ export class RingView {
       if (!label) continue;
       const [x, y] = this.place(width, height, node);
       label.style.left = `${x}px`; label.style.top = `${y}px`;
+      label.style.maxWidth = `${this.room(width, height, node)}px`;
     }
     if (this.gl && this.program) this.drawGL(this.gl, this.program, points, lines);
     else this.draw2d(points, lines);
@@ -127,13 +143,19 @@ export class RingView {
   }
 }
 
-// Spread n items along one side of the picture.
+// The most labels one row above or below the focus holds before the row is staggered into more rows.
+export const ROW_LIMIT = 4;
+
+// Spread n items along one side of the picture. Above and below, more than ROW_LIMIT items are dealt in turn into
+// staggered rows, so neighbours in reading order never share a row and their labels never overlap.
 export function spread(count: number, index: number, side: RingNode['side']): [number, number] {
   const t = count <= 1 ? 0.5 : index / (count - 1);
   const across = -0.85 + 1.7 * t;
+  const rows = Math.max(1, Math.ceil(count / ROW_LIMIT));
+  const lift = (rows - 1 - (index % rows)) * 0.15;
   switch (side) {
-    case 'up': return [across, -0.82];
-    case 'down': return [across, 0.82];
+    case 'up': return [across, -0.82 + lift];
+    case 'down': return [across, 0.82 - lift];
     case 'left': return [-1, -0.8 + 1.6 * t];
     case 'right': return [1, -0.8 + 1.6 * t];
     default: return [0, 0];
