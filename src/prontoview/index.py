@@ -236,6 +236,7 @@ def build(files: list[Path], folder: Path, digest: str, shapes=(), progress=None
 def _tables(store, shape_store, path: Path, digest: str, names: list[str], defined=frozenset(), ontology_names=()) -> dict:
     ids: dict[str, int] = {}
     schema = set()      # ids of terms in the ontology layer
+    predicates = set()  # ids of terms used as a predicate
     out_degree, in_degree = defaultdict(int), defaultdict(int)
     labels, label_rank, synonyms, definitions, kinds = {}, {}, defaultdict(list), {}, {}
     deprecated = set()
@@ -266,6 +267,7 @@ def _tables(store, shape_store, path: Path, digest: str, names: list[str], defin
         s = subject.value
         sid = ident(s)
         out_degree[sid] += 1
+        predicates.add(ident(predicate))
         schema.add(ident(predicate))
         structural = predicate in SCHEMA_PREDICATES or predicate.startswith(SH)
         if structural:
@@ -336,11 +338,41 @@ def _tables(store, shape_store, path: Path, digest: str, names: list[str], defin
              'layers': {'ontology': sum(1 for r in rows if r[6] and r[14] == 'ontology' and r[4] not in (OWL + 'Ontology', SKOS + 'ConceptScheme')),
                         'data': sum(1 for r in rows if r[6] and r[14] == 'data')},
              'ontology_files': list(ontology_names)}
+    stats['untyped'] = sum(1 for r in rows if r[6] and r[14] == 'data' and r[4] is None)
+    stats['data_classes'], stats['data_properties'] = _data_use(db, store, ids, predicates, {r[0] for r in rows if r[14] == 'data'})
     db.executemany('INSERT INTO info VALUES (?, ?)', ((k, json.dumps(v)) for k, v in stats.items()))
     db.execute('ANALYZE')
     db.commit()
     db.close()
     return stats
+
+
+# Vocabularies any ontology may use without defining them.
+COMMON = (RDF, RDFS, OWL, SKOS, SH, DCT, PROV, 'http://purl.org/dc/elements/1.1/', 'http://www.w3.org/2001/XMLSchema#',
+          'http://xmlns.com/foaf/0.1/', 'http://schema.org/', 'https://schema.org/')
+
+
+def _data_use(db, store, ids, predicates, data_ids, scan: int = 20_000) -> tuple[list, list]:
+    """What the data uses, worked out once when the index is built, so the overview reads it at once: each class its
+    items belong to with how many (the first 200), and each property outside the common vocabularies that an item uses.
+    A property is looked for among its first statements only, so one used only deep in a huge source may be missed."""
+    type_id = ids.get(TYPE)
+    classes = [list(r) for r in db.execute(
+        "SELECT e.o, count(DISTINCT e.s) FROM edges e JOIN terms t ON t.id = e.s JOIN terms k ON k.id = e.o "
+        "WHERE e.p = ? AND t.layer = 'data' GROUP BY e.o ORDER BY count(DISTINCT e.s) DESC, min(k.rank) LIMIT 200", (type_id,))] if type_id and data_ids else []
+    used = []
+    if data_ids:
+        names = {v: k for k, v in ids.items() if v in predicates}
+        for pid, iri in sorted(names.items()):
+            if any(iri.startswith(c) for c in COMMON):
+                continue
+            for n, quad in enumerate(store.quads_for_pattern(None, ox.NamedNode(iri), None, None)):
+                if n >= scan:
+                    break
+                if isinstance(quad.subject, ox.NamedNode) and ids.get(quad.subject.value) in data_ids:
+                    used.append(pid)
+                    break
+    return classes, used
 
 
 def _subtree_sizes(db) -> dict[int, int]:
