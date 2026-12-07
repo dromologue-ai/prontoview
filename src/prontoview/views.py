@@ -4,12 +4,13 @@ Every answer is plain JSON data. Source text is returned as text and the client 
 """
 from __future__ import annotations
 
+from collections import defaultdict
 import math
 import re
 
 import pyoxigraph as ox
 
-from .index import Index, PROVENANCE, TYPE, local_name, namespace_of
+from .index import Index, PROVENANCE, SH, TYPE, local_name, namespace_of
 
 GROUP_LIMIT = 10      # a group larger than this opens into sub-groups
 DEPTH_LIMIT = 3       # at most this many levels of sub-groups
@@ -163,7 +164,84 @@ def groups(index: Index, iri: str, predicate: str, direction: str, start: int = 
     return {"groups": _ranges(index, tid, pid, direction, start, end, depth), "count": end - start}
 
 
-def detail(index: Index, iri: str, contract=None) -> dict:
+NODE_SHAPE, PROPERTY_SHAPE = SH + 'NodeShape', SH + 'PropertyShape'
+RULE_LIMIT = 4_000    # the most statements one answer gives about a term's rules
+SHAPE_LIMIT = 500     # the most shapes the overview lists
+
+
+def _part(node) -> dict:
+    if isinstance(node, ox.NamedNode):
+        return {'iri': node.value}
+    if isinstance(node, ox.Literal):
+        return {'value': node.value, 'language': node.language, 'datatype': node.datatype.value if node.datatype else None}
+    return {'blank': str(node)}
+
+
+def rule_statements(stores, shapes: list[str], limit: int = RULE_LIMIT) -> list[dict]:
+    """Every statement about each shape and about the nodes its rules are made of: its blank nodes, its lists and the
+    named property shapes it points to with sh:property. Other shapes it names (sh:node, sh:class) are left as names.
+    The page reads these statements and says each rule in plain words, as it does for a draft of the person's own."""
+    out, seen = [], set()
+    queue = [ox.NamedNode(s) for s in shapes]
+    while queue and len(out) < limit:
+        node = queue.pop(0)
+        if str(node) in seen:
+            continue
+        seen.add(str(node))
+        for store in stores:
+            for quad in store.quads_for_pattern(node, None, None, None):
+                out.append({'s': _part(quad.subject), 'p': quad.predicate.value, 'o': _part(quad.object)})
+                if isinstance(quad.object, ox.BlankNode) or (quad.predicate.value == SH + 'property' and isinstance(quad.object, ox.NamedNode)):
+                    queue.append(quad.object)
+                if len(out) >= limit:
+                    break
+    return out
+
+
+def rules(index: Index, iri: str, types: list[str], shape_store=None) -> dict:
+    """The rules that bear on a term: the term itself when it is a shape; otherwise every shape that targets it (when it
+    is a class) or one of its types. Named terms the rules mention come with their labels."""
+    stores = [index.store] + ([shape_store] if shape_store is not None else [])
+    own = [q for q in index.store.quads_for_pattern(ox.NamedNode(iri), ox.NamedNode(TYPE), None, None)
+           if q.object.value in (NODE_SHAPE, PROPERTY_SHAPE)]
+    if own or any(True for _ in index.store.quads_for_pattern(ox.NamedNode(iri), ox.NamedNode(SH + 'property'), None, None)):
+        shapes = [iri]
+    else:
+        ids = [t for t in (index.term_id(x) for x in [iri, *types]) if t is not None]
+        marks = ','.join('?' * len(ids))
+        shapes = sorted({r[0] for r in index.db.execute(
+            f'SELECT t.iri FROM shapes JOIN terms t ON t.id = shapes.shape WHERE shapes.target IN ({marks})', ids)}) if ids else []
+    statements = rule_statements(stores, shapes)
+    named = {part['iri'] for st in statements for part in (st['s'], st['o']) if 'iri' in part}
+    named |= {st['p'] for st in statements}
+    labels = {}
+    for chunk in [sorted(named)[i:i + 900] for i in range(0, len(named), 900)]:
+        marks = ','.join('?' * len(chunk))
+        labels.update(dict(index.db.execute(f'SELECT iri, label FROM terms WHERE iri IN ({marks}) AND has_label = 1', chunk)))
+    return {'shapes': shapes, 'statements': statements, 'labels': labels, 'complete': len(statements) < RULE_LIMIT}
+
+
+def shape_list(index: Index, limit: int = SHAPE_LIMIT) -> dict:
+    """The shapes a source declares, in label order, each with the classes it targets: the Rules view's index."""
+    type_id, node_id = index.term_id(TYPE), index.term_id(NODE_SHAPE)
+    if type_id is None or node_id is None:
+        return {'total': 0, 'items': []}
+    total = index.db.execute('SELECT count(DISTINCT s) FROM edges WHERE p = ? AND o = ?', (type_id, node_id)).fetchone()[0]
+    rows = index.db.execute('SELECT DISTINCT t.id, t.iri, t.label FROM edges e JOIN terms t ON t.id = e.s WHERE e.p = ? AND e.o = ? '
+                            'ORDER BY t.rank LIMIT ?', (type_id, node_id, limit)).fetchall()
+    targets = defaultdict(list)
+    ids = [r[0] for r in rows]
+    for start in range(0, len(ids), 900):
+        chunk = ids[start:start + 900]
+        marks = ','.join('?' * len(chunk))
+        for shape, target_iri, target_label in index.db.execute(
+                f'SELECT shapes.shape, t.iri, t.label FROM shapes JOIN terms t ON t.id = shapes.target WHERE shapes.shape IN ({marks}) '
+                'ORDER BY t.rank', chunk):
+            targets[shape].append({'iri': target_iri, 'label': target_label})
+    return {'total': total, 'items': [{'iri': r[1], 'label': r[2], 'targets': targets[r[0]]} for r in rows]}
+
+
+def detail(index: Index, iri: str, contract=None, shape_store=None) -> dict:
     """The detail panel: labels, definition, every statement about the term, its shapes and its provenance."""
     brief = term_brief(index, iri)
     if brief is None:
@@ -194,7 +272,8 @@ def detail(index: Index, iri: str, contract=None) -> dict:
     shape_rows = []
     for type_id in (t for t in type_ids if t is not None):
         shape_rows += [r[0] for r in index.db.execute('SELECT t.iri FROM shapes JOIN terms t ON t.id = shapes.shape WHERE shapes.target = ?', (type_id,))]
-    result = dict(brief, statements=statements, types=kinds, shapes=sorted(set(shape_rows)), provenance=provenance)
+    result = dict(brief, statements=statements, types=kinds, shapes=sorted(set(shape_rows)), provenance=provenance,
+                  rules=rules(index, iri, kinds, shape_store))
     if contract is not None and namespace_of(iri) != contract.namespace and any(k.startswith(contract.namespace) for k in kinds):
         result['pronto_record'] = True
     return result
@@ -215,7 +294,8 @@ def overview(index: Index) -> dict:
     info = index.info
     kinds = type_counts(index, 30)
     return {'triples': info['triples'], 'terms': info['terms'], 'subjects': info['subjects'], 'files': info['files'],
-            'namespaces': info['namespaces'], 'kinds': kinds, 'roots': roots(index, 0, 20), 'header': about(index)['header']}
+            'namespaces': info['namespaces'], 'kinds': kinds, 'roots': roots(index, 0, 20), 'header': about(index)['header'],
+            'shapes': shape_list(index)}
 
 
 MAP_LIMIT = 50_000

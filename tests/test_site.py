@@ -31,6 +31,8 @@ FRAME = {'brand': 'Dromologue', 'product': 'Pronto', 'href': '../../',
                  {'href': '../../build', 'label': 'Build'}, {'href': '../../account', 'label': 'Account'},
                  {'href': 'javascript:alert(1)', 'label': 'Planted'}],
          'section': [{'href': '../library', 'label': 'Library'}, {'href': './', 'label': 'Ontology viewer', 'current': True}]}
+RULE = ('@prefix sh: <http://www.w3.org/ns/shacl#> .\n'
+        'ex:VesselShape a sh:NodeShape ; sh:targetClass ex:Vessel ; sh:property [ sh:path rdfs:label ; sh:minCount 1 ] .\n')
 TYPES = {'.css': 'text/css', '.js': 'application/javascript', '.woff2': 'font/woff2'}
 
 
@@ -78,7 +80,7 @@ def run_site(url, password):
 @pytest.fixture
 def viewer(tmp_path):
     demo = tmp_path / 'demo.ttl'
-    demo.write_text(TEXT.replace('"Vessel"@en', '"Vessel practice"@en').replace('"Tanker"@en', '"Tanker practice"@en'))
+    demo.write_text(TEXT.replace('"Vessel"@en', '"Vessel practice"@en').replace('"Tanker"@en', '"Tanker practice"@en') + RULE)
     terms = tmp_path / 'terms.ttl'
     terms.write_text(VOCABULARY)
     return ReadOnlyViewer({'calderbank': demo, 'terms': terms}, tmp_path / 'cache',
@@ -92,7 +94,9 @@ def test_the_site_check_passes_on_a_good_host_and_catches_planted_defects(viewer
     loose = host(viewer, 'secret', csp="default-src 'self'; script-src 'self' 'unsafe-inline'")
     formed = host(viewer, 'secret', plant_form=True)
     fontless = host(viewer, 'secret', csp=NO_FONTS)
-    bare = host(ReadOnlyViewer({'calderbank': viewer.session.paths['calderbank']}, viewer.session.cache, home=None), 'secret')
+    plain = viewer.session.paths['calderbank'].with_name('plain.ttl')  # the demo without its rules
+    plain.write_text(viewer.session.paths['calderbank'].read_text().replace(RULE, ''))
+    bare = host(ReadOnlyViewer({'calderbank': plain}, viewer.session.cache, home=None), 'secret')
     try:
         code, seen = run_site(f'http://127.0.0.1:{good.server_port}/pronto/viewer/', 'secret')
         assert code == 0, seen
@@ -100,6 +104,7 @@ def test_the_site_check_passes_on_a_good_host_and_catches_planted_defects(viewer
         assert seen['home'] == {'href': '../', 'text': 'Back to Pronto'} and seen['banner'] == 'Calderbank, a fictional example'
         assert seen['frame'] == {'brand': 'Dromologue', 'nav': ['Overview', 'Explore', 'Build', 'Account', 'Planted'], 'current': 'Explore'}
         assert seen['links'] == []
+        assert seen['rules'] == {'shapes': 1, 'first': ['label: is required']}
         assert seen['startOverlaps'] == [] and seen['dragOverlaps'] == []
         assert seen['vocabularies'] == {'terms': {'view': 'table', 'rows': 2, 'defined': 1}}
         assert seen['focus'].strip() == seen['chosen'] and seen['overlaps'] == []
@@ -115,7 +120,7 @@ def test_the_site_check_passes_on_a_good_host_and_catches_planted_defects(viewer
         # A host that says nothing about its demo and gives no way home.
         code, seen = run_site(f'http://127.0.0.1:{bare.server_port}/pronto/viewer/', 'secret')
         assert code == 1 and {'the Calderbank demo is labelled as a fictional example', 'a link back to the site',
-                                 "the site's navigation round the viewer"} <= set(seen['failures'])
+                                 "the site's navigation round the viewer", "the demo's rules are shown in words"} <= set(seen['failures'])
     finally:
         for server in (good, loose, formed, bare):
             server.shutdown(); server.server_close()

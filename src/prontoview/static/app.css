@@ -174,3 +174,13 @@ tbody th { font-family: var(--sans); font-size: 14px; letter-spacing: 0; text-tr
   .mast, .section-links, .workbench, .bar { padding-left: 20px; padding-right: 20px; }
   .layout, .table-view .layout, .rules-view .layout { grid-template-columns: 1fr; height: auto; } .picture { min-height: 460px; }
 }
+
+/* The Rules view's list of shapes, each opened in place. */
+.rules-list { margin-top: 12px; }
+.shape-entry { border-bottom: 1px solid var(--line); padding: 8px 0; }
+.shape-entry > summary { cursor: pointer; }
+.shape-entry > summary::marker { color: var(--gold); }
+.shape-entry[open] > summary { margin-bottom: 10px; }
+.rules .rules { border-left: 1px solid var(--line-strong); padding-left: 14px; margin-left: 2px; }
+.query { white-space: pre-wrap; font-family: var(--mono); font-size: 12px; color: var(--muted); background: var(--raised); padding: 10px; border-radius: 2px; overflow-x: auto; }
+.add-rule summary { cursor: pointer; color: var(--gold-ink); margin: 12px 0 6px; }

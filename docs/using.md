@@ -17,7 +17,7 @@ The index of each source is kept in `~/.cache/prontoview`, or in the folder name
 
 **The hierarchy** is the class, property or concept tree. It covers subclasses, subproperties, broader and narrower concepts, and Pronto's disciplines, practices and tests. Children load a page at a time. A term with more than one parent shows how many other parents it has.
 
-Four views are offered for every source, chosen at the top of the page: Picture, Table, Map and Text. An ontology opens as the picture, a vocabulary as the table.
+Five views are offered for every source, chosen at the top of the page: Picture, Table, Map, Text and Rules. An ontology opens as the picture, a vocabulary as the table.
 
 **The picture** puts one term at the centre with the terms around it on a circle: its parents from the top, its outgoing relations to the right, its children below and its incoming relations to the left. Labels never overlap; where the window is small, a crowded label is cut shorter and its full text is in its tooltip and in the text view. Drag any term to move it, or press Alt with an arrow key; the others make room. Reset layout puts everything back. Each relation is one group. A group of more than ten opens into ranges named by their first and last labels, at most three levels deep, and then lists its members a page at a time. Click any term to make it the focus. The trail above the view takes you back.
 
@@ -25,7 +25,9 @@ Four views are offered for every source, chosen at the top of the page: Picture,
 
 **The map** shows one level of the hierarchy as tiles, each sized by the number of terms under it. Drag to pan, scroll to zoom, and open a tile to see the level inside it.
 
-**The detail panel** shows every statement about the focus, the shapes that constrain it, and its provenance, meaning where it came from. For a Pronto record in an editable source, the panel also offers a form for each operation Pronto allows on that kind of record.
+**Rules** lists the SHACL shapes the source declares. A shape is a set of rules a kind of thing must meet, such as "every vessel has exactly one name, and it is text". Open a shape to read its rules in plain words: what is required, how many values are allowed, what each value must be (text, a number, a date, a thing of some class, one of a list), patterns, limits, and rules that combine others ("meets at least one of these", "does not match this"). A rule that runs a query shows the query. Every name in a rule opens that term.
+
+**The detail panel** shows every statement about the focus, its rules (from every shape that targets it, Pronto's own shapes included for a Pronto record), and its provenance, meaning where it came from. For a Pronto record in an editable source, the panel also offers a form for each operation Pronto allows on that kind of record.
 
 **Text** shows the picture as a list of the same entries, as buttons; the map has its own **Show the map as text**. **High contrast** raises the contrast of the whole page.
 
@@ -41,6 +43,10 @@ The detail panel then offers, for any named term, a Remove button beside each st
 
 The file is written back in one normal form: Turtle with the file's own prefixes, statements in their original order, new ones after the last statement about the same term. Comments and layout are not kept, so the first change keeps a copy of the file as it was. Each change is kept in a history in the cache folder, and the last change can be undone.
 
+### Defining a rule
+
+In a file you can edit, a class, or a shape, offers **Add a rule** in the detail panel. Give the property the rule is about, and say whether it is required, whether it may have more than one value, and what each value is: text, a number, a whole number, a date, yes or no, a web address, a link to a thing of a class, or one of a list of values you type. A pattern and a message to show when the rule is broken are optional. The rule is written to the file as a SHACL property shape on the class's shape (made the first time, named after the class, such as `VesselShape`), with every part named, so it can be read, removed with **Remove this rule** and undone like any other change.
+
 ## Making a new ontology or vocabulary
 
 Start ProntoView with a workspace, a folder where your own files live:
@@ -55,7 +61,7 @@ Statements about anonymous (blank) nodes are shown but not edited. Other RDF for
 
 ## From a model harness, over MCP
 
-Every reading and every edit the page offers is also offered to a model harness, such as Claude Code or Claude Desktop, through the Model Context Protocol (MCP). `prontoview mcp` takes the same sources and options as `serve` and talks over its standard input and output, so only the harness that started it can reach it. It opens no network port. For example, in a harness's MCP configuration:
+Every reading and every edit the page offers, rules included (`list_rules`, `rules` and `add_rule`, which makes the same statements as the page's form), is also offered to a model harness, such as Claude Code or Claude Desktop, through the Model Context Protocol (MCP). `prontoview mcp` takes the same sources and options as `serve` and talks over its standard input and output, so only the harness that started it can reach it. It opens no network port. For example, in a harness's MCP configuration:
 
 ```json
 {

@@ -103,6 +103,15 @@ const overlaps = page => page.$$eval('.ring-node', nodes => {
     check(seen.forms.length === 0, 'no edit form is offered');
     seen.injected = await page.evaluate(() => document.querySelectorAll('#app script, #app img, #app iframe').length);
     check(seen.injected === 0, 'source text is never markup');
+    // The demo's rules, its SHACL shapes, are listed and said in words.
+    await page.click('[data-view="rules"]');
+    await page.waitForSelector('.rules-pane .note[role="status"]');
+    const entry = await page.$('.shape-entry > summary');
+    if (entry) { await entry.click(); await page.waitForSelector('.shape-entry .shape li', { timeout: 30000 }).catch(() => null); }
+    seen.rules = { shapes: await page.$$eval('.shape-entry', e => e.length),
+                   first: await page.$$eval('.shape-entry .shape li', items => items.slice(0, 3).map(i => i.textContent)) };
+    check(seen.rules.shapes > 0 && seen.rules.first.length > 0, 'the demo\'s rules are shown in words');
+    await page.click('[data-view="picture"]');
     // A vocabulary opens as a table of terms with their definitions.
     seen.vocabularies = {};
     for (const source of session.sources.filter(s => s.kind === 'vocabulary')) {

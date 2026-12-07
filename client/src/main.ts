@@ -1,9 +1,10 @@
 // ProntoView's page: search, the tree, the focus view with its text twin, and the detail panel with Pronto's edit forms.
 
-import { api, change, edit, useSource, Frame, FrameLink, Brief, Part, Row, Statement, Triple, Detail, Focus, Group, Member, Inputs, Operation, Range, SessionInfo, SourceInfo } from './api';
+import { api, change, edit, useSource, Frame, FrameLink, Brief, Part, Row, Statement, Triple, Detail, Focus, Group, Member, Inputs, Operation, Range, SessionInfo, ShapeBrief, SourceInfo } from './api';
 import { el, clear, short, plural, announce } from './dom';
 import { RingNode, RingView } from './ring';
 import { MapView, Tile } from './map';
+import { RuleReader, RuleStatement, RuleView, ShapeView, Words, SH } from './rules';
 
 interface Drill { side: 'left' | 'right'; group: Group; direction: 'in' | 'out'; start: number; end: number; depth: number;
                   label: string; parent?: Drill }
@@ -22,8 +23,8 @@ const tree = el('ul', { id: 'tree', role: 'tree', 'aria-label': 'Hierarchy' });
 const picture = el('div', { id: 'picture', class: 'picture' });
 const twin = el('div', { id: 'twin', class: 'twin', role: 'region', 'aria-label': 'Focus view as text' });
 const detail = el('aside', { id: 'detail', class: 'detail', 'aria-label': 'Detail', tabindex: '-1' });
-type View = 'picture' | 'table' | 'map' | 'text';
-const VIEWS: [View, string][] = [['picture', 'Picture'], ['table', 'Table'], ['map', 'Map'], ['text', 'Text']];
+type View = 'picture' | 'table' | 'map' | 'text' | 'rules';
+const VIEWS: [View, string][] = [['picture', 'Picture'], ['table', 'Table'], ['map', 'Map'], ['text', 'Text'], ['rules', 'Rules']];
 const viewButtons = new Map<View, HTMLButtonElement>(VIEWS.map(([view, name]) =>
   [view, el('button', { type: 'button', class: 'view', 'aria-pressed': 'false', 'data-view': view }, name)]));
 const viewSwitch = el('div', { class: 'views', role: 'group', 'aria-label': 'View' }, ...viewButtons.values());
@@ -49,6 +50,16 @@ const tablePane = el('div', { id: 'table', class: 'table-pane', role: 'region', 
     el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, 'Term'), el('th', { scope: 'col' }, 'Definition'), el('th', { scope: 'col' }, 'Synonyms'))),
     tableBody), tableMore);
 
+const rulesFilter = el('input', { id: 'rules-filter', type: 'search', placeholder: 'Filter the rules by shape or class', autocomplete: 'off' });
+const rulesList = el('div', { class: 'rules-list' });
+const rulesCount = el('p', { class: 'note', role: 'status' });
+const rulesPane = el('div', { id: 'rules', class: 'rules-pane', role: 'region', 'aria-label': 'Rules' },
+  el('h2', {}, 'Rules'),
+  el('p', { class: 'note' }, 'The SHACL shapes this source declares: what each kind of thing must have, said in plain words. ' +
+    'Open a shape to read its rules. To add a rule, open a class and use Add a rule.'),
+  el('label', { for: 'rules-filter', class: 'visually-hidden' }, 'Filter the rules'), rulesFilter, rulesCount, rulesList);
+let shapes: { total: number; items: ShapeBrief[] } = { total: 0, items: [] };
+
 main.append(
   siteHeader,
   banner,
@@ -58,7 +69,7 @@ main.append(
     viewSwitch, resetButton, contrastToggle, status),
   el('div', { class: 'layout' },
     el('nav', { class: 'tree-pane', 'aria-label': 'Hierarchy' }, el('h2', {}, 'Hierarchy'), tree),
-    el('main', { class: 'focus-pane' }, crumbs, picture, twin, mapCrumbs, mapPane, mapTwin, tablePane),
+    el('main', { class: 'focus-pane' }, crumbs, picture, twin, mapCrumbs, mapPane, mapTwin, tablePane, rulesPane),
     detail),
   el('div', { id: 'announce', class: 'visually-hidden', 'aria-live': 'polite' }));
 
@@ -77,6 +88,7 @@ function setView(next: View) {
   resetButton.hidden = next !== 'picture';
   if (next === 'map') void showMap();
   else if (next === 'table') void showTable(true);
+  else if (next === 'rules') showRules();
   else if (next === 'picture') ring.draw();
 }
 for (const [name, button] of viewButtons) button.addEventListener('click', () => setView(name));
@@ -343,7 +355,15 @@ function showDetail(term: Detail) {
   }
   table.append(body);
   detail.append(table);
-  if (term.shapes.length) detail.append(el('h3', {}, 'Shapes'), el('ul', {}, ...term.shapes.map(s => el('li', { title: s }, short(s)))));
+  const reader = term.rules ? new RuleReader(term.rules) : null;
+  const shown = reader ? reader.shapes() : [];
+  if (shown.length) {
+    detail.append(el('h3', {}, 'Rules'), ...shown.map(view => shapeCard(view, term.rules!.statements)));
+    if (!term.rules!.complete) detail.append(el('p', { class: 'note' }, 'Only the first rules are shown; the shape has more.'));
+  }
+  const isClass = term.types.some(t => CLASS_TYPES.includes(t)), isShape = term.types.includes(SH + 'NodeShape');
+  if (fileEditable() && !term.iri.startsWith('_:') && (isClass || isShape))
+    detail.append(el('details', { class: 'add-rule' }, el('summary', {}, 'Add a rule'), ruleForm(term, isShape)));
   if (term.provenance.length) detail.append(el('h3', {}, 'Provenance'),
     el('ul', {}, ...term.provenance.map(p => el('li', {}, `${p.predicate_label}: ${p.value ?? p.label ?? p.iri ?? ''}`))));
   // Which operations edit this record comes from the contract: each operation names the classes it edits.
@@ -367,6 +387,169 @@ function showDetail(term: Detail) {
   }
   if (fileEditable() && !term.iri.startsWith('_:')) detail.append(...fileForms(term));
   if (state.notice) { detail.prepend(el('p', { class: 'notice', role: 'status' }, state.notice)); state.notice = ''; }
+}
+
+// The rules: each SHACL shape as a card of plain-word rules, with every name a link to its term.
+function words(parts: Words): Node[] {
+  return parts.map(part => {
+    if (typeof part === 'string') return document.createTextNode(part);
+    const open = el('button', { type: 'button', class: 'link', title: part.iri }, part.label);
+    open.addEventListener('click', () => void focusOn(part.iri));
+    return open;
+  });
+}
+function ruleItems(rules: RuleView[], statements: RuleStatement[]): HTMLUListElement {
+  return el('ul', { class: 'rules' }, ...rules.map(rule => {
+    const item = el('li', { 'data-rule': rule.key }, el('span', { class: 'rule-path' }, ...words(rule.path)));
+    if (rule.words.length) {
+      if (rule.path.length) item.append(document.createTextNode(': '));
+      rule.words.forEach((phrase, i) => item.append(...(i ? [document.createTextNode('; ')] : []), el('span', { class: 'rule-words' }, ...words(phrase))));
+    }
+    if (rule.warning) item.append(el('span', { class: 'note' }, ` (${rule.warning})`));
+    if (rule.message) item.append(el('span', { class: 'rule-message' }, rule.message));
+    if (rule.sparql) item.append(el('details', {}, el('summary', {}, 'The query'), el('pre', { class: 'query' }, rule.sparql)));
+    if (rule.nested.length) item.append(ruleItems(rule.nested, statements));
+    if (rule.iri && fileEditable() && statements.some(st => st.p === SH + 'property' && st.o.iri === rule.iri)) {
+      const remove = el('button', { type: 'button', class: 'remove' }, 'Remove this rule');
+      remove.setAttribute('aria-label', `Remove the rule on ${rule.path.map(w => (typeof w === 'string' ? w : w.label)).join('')}`);
+      remove.addEventListener('click', () => void removeRule(rule.iri!, statements));
+      item.append(document.createTextNode(' '), remove);
+    }
+    return item;
+  }));
+}
+function shapeCard(view: ShapeView, statements: RuleStatement[]): HTMLElement {
+  const title = el('button', { type: 'button', class: 'link', title: view.iri }, view.title);
+  title.addEventListener('click', () => void focusOn(view.iri));
+  const card = el('section', { class: 'shape', 'data-shape': view.iri }, el('h3', {}, title));
+  if (view.targets.length) {
+    const line = el('p', { class: 'targets' }, 'Applies to ');
+    view.targets.forEach((target, i) => line.append(...(i ? [document.createTextNode(', ')] : []), ...words(target)));
+    card.append(line);
+  }
+  for (const note of view.notes) card.append(el('p', { class: 'note' }, note));
+  if (view.off) card.append(el('p', { class: 'warning' }, 'This shape is switched off.'));
+  if (view.closed) card.append(el('p', { class: 'note' }, 'Nothing may have a property this shape does not list.'));
+  card.append(view.rules.length ? ruleItems(view.rules, statements) : el('p', { class: 'note' }, 'This shape sets no rules of its own.'));
+  return card;
+}
+
+// The Rules view: every shape the source declares, each opened to read its rules.
+function showRules() {
+  clear(rulesList);
+  const words = rulesFilter.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const match = (s: ShapeBrief) => words.every(w => `${s.label} ${s.iri} ${s.targets.map(t => t.label).join(' ')}`.toLowerCase().includes(w));
+  const found = shapes.items.filter(match);
+  rulesCount.textContent = shapes.total ? `${plural(found.length, 'shape')}${words.length ? ' match' : ''}` +
+    (shapes.total > shapes.items.length ? `, of the first ${shapes.items.length.toLocaleString('en-GB')} of ${shapes.total.toLocaleString('en-GB')}` : '')
+    : 'This source declares no rules yet. Open a class and use Add a rule to make one.';
+  for (const shape of found.slice(0, 200)) {
+    const summary = el('summary', {}, el('span', { class: 'rule-path' }, shape.label),
+      shape.targets.length ? el('span', { class: 'rule-words' }, ` · applies to ${shape.targets.map(t => t.label).join(', ')}`) : null);
+    const entry = el('details', { class: 'shape-entry', 'data-shape': shape.iri }, summary);
+    entry.addEventListener('toggle', async () => {
+      if (!entry.open || entry.dataset.loaded) return;
+      entry.dataset.loaded = 'yes';
+      const term = await api.term(shape.iri);
+      const reader = term.rules ? new RuleReader(term.rules) : null;
+      entry.append(...(reader ? reader.shapes().map(view => shapeCard(view, term.rules!.statements)) : []));
+    });
+    rulesList.append(entry);
+  }
+}
+rulesFilter.addEventListener('input', () => showRules());
+
+// Defining a rule on a class of a file of the person's own: a property shape on the class's shape, made with names
+// rather than blank nodes, so every statement can be seen, changed and undone like any other.
+const XSD = 'http://www.w3.org/2001/XMLSchema#', RDF_TYPE = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type';
+const VALUE_KINDS: [string, string][] = [['any', 'Anything'], ['text', 'Text'], ['number', 'A number'], ['whole', 'A whole number'],
+  ['date', 'A date'], ['boolean', 'Yes or no'], ['web', 'A web address'], ['link', 'A link to a thing of a class'], ['list', 'One of a list of values']];
+const DATATYPE_OF: Record<string, string> = { text: 'string', number: 'decimal', whole: 'integer', date: 'date', boolean: 'boolean', web: 'anyURI' };
+function slug(text: string): string { return text.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'rule'; }
+
+function ruleForm(term: Detail, isShape: boolean): HTMLElement {
+  const form = el('form', { class: 'operation', 'aria-label': `Add a rule to ${term.label}` },
+    el('label', {}, 'Property (IRI): what the rule is about', el('input', { name: 'path', type: 'url', list: 'known-predicates', required: true })),
+    el('label', {}, 'Name (optional), such as Owner', el('input', { name: 'name', type: 'text' })),
+    el('div', { class: 'row' },
+      el('label', { class: 'check' }, el('input', { name: 'required', type: 'checkbox' }), 'Required'),
+      el('label', { class: 'check' }, el('input', { name: 'single', type: 'checkbox' }), 'At most one value')),
+    el('label', {}, 'Each value is', el('select', { name: 'kind' }, ...VALUE_KINDS.map(([value, text]) => el('option', { value }, text)))),
+    el('label', { class: 'when-link' }, 'Of the class (IRI)', el('input', { name: 'class', type: 'url' })),
+    el('label', { class: 'when-list' }, 'The allowed values, one per line', el('textarea', { name: 'values', rows: 3 })),
+    el('label', {}, 'Pattern the text must match (optional, a regular expression)', el('input', { name: 'pattern', type: 'text' })),
+    el('label', {}, 'Message when the rule is broken (optional)', el('input', { name: 'message', type: 'text' })),
+    el('button', { type: 'submit' }, 'Add the rule'));
+  const predicates = el('datalist', { id: 'known-predicates' }, ...COMMON.map(p => el('option', { value: p })));
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    const data = new FormData(form);
+    const get = (name: string) => String(data.get(name) ?? '').trim();
+    const path = get('path');
+    if (!path) return;
+    const base = await namespace();
+    const statements = term.rules?.statements || [];
+    const subjects = new Set(statements.map(st => st.s.iri).filter(Boolean));
+    let shape = isShape ? term.iri : (term.rules?.shapes || []).find(s => s.startsWith(base)) || '';
+    const add: Triple[] = [];
+    const say = (s: string, p: string, o: Part) => add.push({ subject: { iri: s }, predicate: { iri: p }, object: o });
+    if (!shape) {
+      shape = `${base}${slug(term.label || short(term.iri))}Shape`;
+      say(shape, RDF_TYPE, { iri: SH + 'NodeShape' });
+      say(shape, SH + 'targetClass', { iri: term.iri });
+    }
+    let rule = `${shape}-${slug(get('name') || short(path))}`;
+    for (let n = 2; subjects.has(rule); n++) rule = `${shape}-${slug(get('name') || short(path))}-${n}`;
+    say(shape, SH + 'property', { iri: rule });
+    say(rule, RDF_TYPE, { iri: SH + 'PropertyShape' });
+    say(rule, SH + 'path', { iri: path });
+    if (get('name')) say(rule, SH + 'name', { value: get('name'), language: 'en' });
+    if (data.get('required')) say(rule, SH + 'minCount', { value: '1', datatype: XSD + 'integer' });
+    if (data.get('single')) say(rule, SH + 'maxCount', { value: '1', datatype: XSD + 'integer' });
+    const kind = get('kind');
+    if (DATATYPE_OF[kind]) say(rule, SH + 'datatype', { iri: XSD + DATATYPE_OF[kind] });
+    if (kind === 'link') { say(rule, SH + 'nodeKind', { iri: SH + 'IRI' }); if (get('class')) say(rule, SH + 'class', { iri: get('class') }); }
+    if (kind === 'list') {
+      const values = get('values').split('\n').map(v => v.trim()).filter(Boolean);
+      // The list of allowed values, its cells named after the rule so nothing in it is a blank node.
+      values.forEach((value, i) => {
+        const cell = `${rule}-in-${i + 1}`;
+        if (i === 0) say(rule, SH + 'in', { iri: cell });
+        say(cell, 'http://www.w3.org/1999/02/22-rdf-syntax-ns#first', { value });
+        say(cell, 'http://www.w3.org/1999/02/22-rdf-syntax-ns#rest', { iri: i === values.length - 1 ? 'http://www.w3.org/1999/02/22-rdf-syntax-ns#nil' : `${rule}-in-${i + 2}` });
+      });
+    }
+    if (get('pattern')) say(rule, SH + 'pattern', { value: get('pattern') });
+    if (get('message')) say(rule, SH + 'message', { value: get('message'), language: 'en' });
+    await sendChange(add, [], `Add a rule to ${term.label}`, term.iri);
+    void reloadShapes();
+  });
+  const kind = form.querySelector('select')!;
+  const show = () => { form.querySelector<HTMLElement>('.when-link')!.hidden = kind.value !== 'link';
+                       form.querySelector<HTMLElement>('.when-list')!.hidden = kind.value !== 'list'; };
+  kind.addEventListener('change', show); show();
+  return el('div', {}, predicates, form);
+}
+
+function asTriple(st: RuleStatement): Triple | null {
+  if (!st.s.iri) return null;
+  let object: Part;
+  if (st.o.iri) object = { iri: st.o.iri };
+  else if (st.o.value === undefined) return null;
+  else if (st.o.language) object = { value: st.o.value, language: st.o.language };
+  else if (st.o.datatype && st.o.datatype !== XSD_STRING && st.o.datatype !== LANG_STRING) object = { value: st.o.value, datatype: st.o.datatype };
+  else object = { value: st.o.value };
+  return { subject: { iri: st.s.iri }, predicate: { iri: st.p }, object };
+}
+async function removeRule(rule: string, statements: RuleStatement[]) {
+  const mine = statements.filter(st => st.s.iri === rule || st.s.iri?.startsWith(`${rule}-in-`) || (st.p === SH + 'property' && st.o.iri === rule));
+  const remove = mine.map(asTriple).filter((t): t is Triple => !!t);
+  await sendChange([], remove, 'Remove a rule');
+  void reloadShapes();
+}
+async function reloadShapes() {
+  shapes = (await api.overview()).shapes || { total: 0, items: [] };
+  if (view === 'rules') showRules();
 }
 
 // Editing a file of the person's own: whole statements added and removed, each change kept and undoable.
@@ -558,7 +741,7 @@ function termForm(): HTMLElement {
 let header = '';
 async function namespace(): Promise<string> {
   if (header) return /[#/]$/.test(header) ? header : header + '#';
-  const overview = await api.overview() as unknown as { namespaces?: [string, number][] };
+  const overview = await api.overview();
   return overview.namespaces?.[0]?.[0] || 'https://example.org/terms#';
 }
 function schemeOf(): string { return currentSource()?.kind === 'vocabulary' ? header : ''; }
@@ -674,7 +857,8 @@ async function openSource(name: string) {
   const [overview, operations] = await Promise.all([api.overview(), api.operations(), loadTree()]);
   state.operations = operations.operations; state.editable = operations.editable;
   state.history = []; mapPath.length = 0;
-  header = (overview as unknown as { header?: string | null }).header || '';
+  header = overview.header || '';
+  shapes = overview.shapes || { total: 0, items: [] };
   const first = overview.roots.items[0]?.iri;
   if (source.kind === 'vocabulary') {
     setView('table');
@@ -682,7 +866,7 @@ async function openSource(name: string) {
     if (top) await focusOn(top); else emptySource();
     return;
   }
-  setView(view === 'table' || view === 'map' || view === 'text' ? view : 'picture');
+  setView(view === 'table' || view === 'map' || view === 'text' || view === 'rules' ? view : 'picture');
   const start = first || (await api.table('', 0)).rows[0]?.iri;
   if (start) await focusOn(start); else emptySource();
 }
