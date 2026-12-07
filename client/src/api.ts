@@ -1,3 +1,5 @@
+import type { Rules } from './rules';
+
 // The server's answers, as the client reads them. Every string here is source text: it is only ever put on the page
 // with textContent or as an attribute value, never as markup.
 
@@ -11,7 +13,9 @@ export interface Focus {
   parents: Brief[]; children: { total: number; items: Brief[] }; out: Group[]; in: Group[]; literals: Literal[];
 }
 export interface Statement { predicate: string; predicate_label: string; value?: string; language?: string | null; datatype?: string | null; iri?: string; label?: string; blank?: string }
-export interface Detail extends Brief { definition?: string | null; statements: Statement[]; types: string[]; shapes: string[]; provenance: Statement[] }
+export interface Detail extends Brief { definition?: string | null; statements: Statement[]; types: string[]; shapes: string[]; provenance: Statement[];
+  rules?: Rules }
+export interface ShapeBrief { iri: string; label: string; targets: Member[] }
 export interface Operation { name: string; kind: string; classes: string[]; permission: string; refusals: string[];
   input: { properties: Record<string, { type: string }> } }
 export interface Inputs { values: Record<string, string>; repeated: Record<string, string[]>; new: boolean; refusal?: string }
@@ -42,7 +46,8 @@ async function get<T>(path: string, params: Record<string, string | number> = {}
 export const api = {
   session: () => get<SessionInfo>('session'),
   overview: () => get<{ triples: number; terms: number; kinds: { iri: string; label: string; count: number }[];
-    roots: { total: number; items: Brief[] } }>('overview'),
+    roots: { total: number; items: Brief[] }; header?: string | null; namespaces?: [string, number][];
+    shapes?: { total: number; items: ShapeBrief[] } }>('overview'),
   search: (q: string) => get<{ results: Brief[] }>('search', { q, limit: 12 }),
   table: (q: string, offset = 0) => get<{ total: number; offset: number; rows: Row[] }>('search', { q, table: 1, offset, limit: 100 }),
   roots: (offset = 0) => get<{ total: number; items: Brief[] }>('roots', { offset }),

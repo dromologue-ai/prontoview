@@ -19,7 +19,9 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, urlsplit, quote
 from urllib.request import Request, build_opener, HTTPRedirectHandler
 
-from . import contract as contract_module, editing, index as index_module, views
+import pyoxigraph as ox
+
+from . import contract as contract_module, editing, index as index_module, rules, views
 
 STATIC = Path(__file__).resolve().parent / 'static'
 MAX_BODY = 256 * 1024
@@ -208,12 +210,21 @@ class Session:
             return views.groups(ix, q['iri'], q['predicate'], q['direction'], number('start', 0),
                                 int(q['end']) if 'end' in q else None, number('depth', 1))
         if name == 'term':
-            return views.detail(ix, q['iri'], self.contract)
+            return views.detail(ix, q['iri'], self.contract, self.shape_store())
         if name == 'map':
             return views.map_view(ix, q.get('iri') or None, number('limit', 2000))
         if name == 'operations':
             return {'operations': self.contract.operations, 'editable': self.editable(q.get('source') or next(iter(self.indexes), ''))}
         raise KeyError(name)
+
+    def shape_store(self):
+        """The contract's own shapes, read once, so a Pronto record's rules can be shown beside its source's own."""
+        if getattr(self, '_shapes', None) is None:
+            store = ox.Store()
+            for _, data in self.contract.shapes_turtle():
+                store.load(data, ox.RdfFormat.TURTLE)
+            self._shapes = store
+        return self._shapes
 
     def editable(self, name: str) -> bool:
         return not self.read_only and self.authoring is not None and name in self.pronto
@@ -244,6 +255,24 @@ class Session:
         result = self.file(name).undo(base_revision)
         self.reload(self.source_name(name))
         return result
+
+    def rule(self, name: str | None, base_revision: str, iri: str, path: str, label: str = '', required: bool = False,
+             single: bool = False, kind: str = 'any', of_class: str = '', values: list[str] = (), pattern: str = '',
+             message: str = '') -> dict:
+        """Define one rule on a class (or on a shape) of a file of the person's own, as the page's Add a rule form does:
+        a named property shape on the class's shape, made with the same names the page makes, so nothing is a blank node."""
+        ix = self.index(name)
+        term = views.detail(ix, iri)
+        made = rules.rule_statements(term, self.namespace(name), path, label, required, single, kind, of_class, list(values), pattern, message)
+        return self.change(name, base_revision, made, [], f'Add a rule to {term["label"]}')
+
+    def namespace(self, name: str | None) -> str:
+        """The namespace new terms take: the source header's, or the one most of its terms share, as the page chooses it."""
+        overview = views.overview(self.index(name))
+        header = overview.get('header') or ''
+        if header:
+            return header if header[-1] in '#/' else header + '#'
+        return overview['namespaces'][0][0] if overview['namespaces'] else 'https://example.org/terms#'
 
     def operate(self, name: str | None, operation: str, values: dict, repeated: dict, new: bool, base_revision: str) -> tuple[int, dict]:
         """One operation of Pronto's operation table on a Pronto source, through Pronto's authoring interface.

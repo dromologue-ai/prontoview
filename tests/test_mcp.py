@@ -15,8 +15,8 @@ from prontoview.server import Session
 
 from test_editing import EX, TEXT, label
 
-PAGE_EDITS = {'change_file', 'undo_file_change', 'apply_pronto_operation', 'create_file'}
-READINGS = {'list_sources', 'search', 'vocabulary_table', 'describe_term', 'neighbours', 'children', 'file_history', 'list_operations', 'pronto_record'}
+PAGE_EDITS = {'change_file', 'undo_file_change', 'apply_pronto_operation', 'create_file', 'add_rule'}
+READINGS = {'list_sources', 'search', 'vocabulary_table', 'describe_term', 'neighbours', 'children', 'file_history', 'list_operations', 'pronto_record', 'list_rules', 'rules'}
 
 
 def params(*args, env=None):

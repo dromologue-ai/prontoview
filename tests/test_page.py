@@ -45,7 +45,8 @@ def test_search_picture_twin_and_tree_work_in_a_browser(pinned, tmp_path):
     assert 'retention' in seen['focus']
     assert seen['picture'] == seen['twin'] and len(seen['picture']) > 3
     assert seen['injected'] == 0
-    assert 'PracticeShape' in seen['shapes'] or seen['focus'].startswith('<img')
+    # The contract's own shape for a practice, in plain words (change 015).
+    assert 'PracticeShape' in seen['shapes'] and 'provedBy: is required; is a Proof' in seen['rules']
     assert seen['treeFocus'] == 'treeitem'
     assert seen['errors'] == []
 
