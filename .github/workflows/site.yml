@@ -29,7 +29,7 @@ jobs:
       - name: Check the hosted viewer
         env:
           PRONTO_PREVIEW_PASSWORD: ${{ secrets.PRONTO_PREVIEW_PASSWORD }}
-        run: NODE_PATH="$(npm root -g)" node tests/site/site.cjs "$SITE" site.png | tee site.json
+        run: set -o pipefail; NODE_PATH="$(npm root -g)" node tests/site/site.cjs "$SITE" site.png | tee site.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:

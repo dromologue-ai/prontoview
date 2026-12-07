@@ -125,6 +125,7 @@ const overlaps = page => page.$$eval('.ring-node', nodes => {
     // A visitor creates a vocabulary of their own in the page; it stays in their browser and the site receives no write.
     const writes = [];
     page.on('request', r => { if (r.method() !== 'GET') writes.push(r.method()); });
+    await page.evaluate(() => window.scrollTo(0, 0));
     await page.click('.title-row .action');
     await page.click('.card[data-kind="vocabulary"]');
     await page.fill('form[aria-label="Create"] input[name="title"]', 'Site check terms');

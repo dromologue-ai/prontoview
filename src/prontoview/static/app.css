@@ -13,6 +13,8 @@
   --measure: 1200px;
 }
 * { box-sizing: border-box; }
+/* Nothing scrolled or tabbed to hides under the sticky masthead (WCAG 2.2, 2.4.11). */
+html { scroll-padding-top: 140px; }
 [hidden] { display: none !important; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
 body.high-contrast { --line: #8a8a8a; --line-strong: #bdbdbd; --muted: #fff; --faint: #e6e6e6; --ink: #fff; --gold-ink: #ffd27a; --term: #fff; }
