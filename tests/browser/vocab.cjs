@@ -18,7 +18,7 @@ const { chromium } = require('playwright');
   await form.locator('input[name="name"]').fill('kit');
   await form.locator('input[name="namespace"]').fill('https://example.org/kit#');
   await form.locator('button[type="submit"]').click();
-  await page.waitForFunction(() => document.querySelector('.banner h2')?.textContent === 'Kit terms');
+  await page.waitForFunction(() => document.querySelector('.banner h1, .banner h2')?.textContent === 'Kit terms');
   seen.view = await page.getAttribute('.view[aria-pressed="true"]', 'data-view');
   seen.eyebrow = await page.textContent('.banner .eyebrow');
   seen.empty = await page.textContent('.table-pane .note');

@@ -29,7 +29,8 @@ def test_the_web_build_is_reproducible_read_only_and_carries_no_token(tmp_path):
         names = set(archive.getnames())
         manifest = json.loads(archive.extractfile('manifest.json').read())
         page = archive.extractfile('index.html').read()
-    assert names == {'index.html', 'manifest.json', 'static/app.js', 'static/app.css'}
+    fonts = {'static/' + p.name for p in (ROOT / 'src/prontoview/static').glob('*.woff2')}
+    assert len(fonts) == 7 and names == {'index.html', 'manifest.json', 'static/app.js', 'static/app.css', 'static/fonts.css', *fonts}
     assert manifest['read_only'] is True and 'api/edit' not in manifest['api'] and 'api/record' not in manifest['api']
     assert b'{{token}}' not in page and b'src="static/app.js"' in page
 

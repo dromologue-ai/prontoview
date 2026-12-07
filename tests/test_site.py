@@ -22,7 +22,16 @@ ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / 'tools'))
 import web_build  # noqa: E402
 
-CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'"
+# Pronto's viewer policy, with the font-src the viewer's own typefaces need (ProntoView change 014).
+CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; "
+       "frame-ancestors 'none'")
+NO_FONTS = CSP.replace(" font-src 'self';", '')
+FRAME = {'brand': 'Dromologue', 'product': 'Pronto', 'href': '../../',
+         'nav': [{'href': '../../overview', 'label': 'Overview'}, {'href': '../../explore', 'label': 'Explore', 'current': True},
+                 {'href': '../../build', 'label': 'Build'}, {'href': '../../account', 'label': 'Account'},
+                 {'href': 'javascript:alert(1)', 'label': 'Planted'}],
+         'section': [{'href': '../library', 'label': 'Library'}, {'href': './', 'label': 'Ontology viewer', 'current': True}]}
+TYPES = {'.css': 'text/css', '.js': 'application/javascript', '.woff2': 'font/woff2'}
 
 
 def host(viewer, password, csp=CSP, plant_form=False):
@@ -46,7 +55,7 @@ def host(viewer, password, csp=CSP, plant_form=False):
             if path in ('', 'index.html'):
                 return self.send(200, files['index.html'], 'text/html; charset=utf-8')
             if path.startswith('static/') and path[7:] in files:
-                return self.send(200, files[path[7:]], 'text/css' if path.endswith('.css') else 'application/javascript')
+                return self.send(200, files[path[7:]], TYPES[path[path.rfind('.'):]])
             if path.startswith('api/'):
                 status, body = viewer.answer(path, dict(parse_qsl(url.query)))
                 return self.send(status, json.dumps(body).encode(), 'application/json')
@@ -73,7 +82,8 @@ def viewer(tmp_path):
     terms = tmp_path / 'terms.ttl'
     terms.write_text(VOCABULARY)
     return ReadOnlyViewer({'calderbank': demo, 'terms': terms}, tmp_path / 'cache',
-                          about={'calderbank': {'title': 'Calderbank, a fictional example'}}, home_label='Back to Pronto')
+                          about={'calderbank': {'title': 'Calderbank, a fictional example'}}, home_label='Back to Pronto',
+                          frame=FRAME)
 
 
 @pytest.mark.skipif(node_playwright() is None, reason='needs Node with Playwright')
@@ -81,12 +91,15 @@ def test_the_site_check_passes_on_a_good_host_and_catches_planted_defects(viewer
     good = host(viewer, 'secret')
     loose = host(viewer, 'secret', csp="default-src 'self'; script-src 'self' 'unsafe-inline'")
     formed = host(viewer, 'secret', plant_form=True)
+    fontless = host(viewer, 'secret', csp=NO_FONTS)
     bare = host(ReadOnlyViewer({'calderbank': viewer.session.paths['calderbank']}, viewer.session.cache, home=None), 'secret')
     try:
         code, seen = run_site(f'http://127.0.0.1:{good.server_port}/pronto/viewer/', 'secret')
         assert code == 0, seen
         assert seen['sources'] == ['calderbank', 'terms'] and seen['edit'] == 404 and seen['picture'] == seen['twin']
         assert seen['home'] == {'href': '../', 'text': 'Back to Pronto'} and seen['banner'] == 'Calderbank, a fictional example'
+        assert seen['frame'] == {'brand': 'Dromologue', 'nav': ['Overview', 'Explore', 'Build', 'Account', 'Planted'], 'current': 'Explore'}
+        assert seen['links'] == []
         assert seen['startOverlaps'] == [] and seen['dragOverlaps'] == []
         assert seen['vocabularies'] == {'terms': {'view': 'table', 'rows': 2, 'defined': 1}}
         assert seen['focus'].strip() == seen['chosen'] and seen['overlaps'] == []
@@ -96,9 +109,13 @@ def test_the_site_check_passes_on_a_good_host_and_catches_planted_defects(viewer
         assert code == 1 and 'scripts only from the site itself' in seen['failures']
         code, seen = run_site(f'http://127.0.0.1:{formed.server_port}/pronto/viewer/', 'secret')
         assert code == 1 and 'no edit form is offered' in seen['failures']
+        # A host whose policy refuses the viewer's typefaces, as Pronto's did before it took change 014.
+        code, seen = run_site(f'http://127.0.0.1:{fontless.server_port}/pronto/viewer/', 'secret')
+        assert code == 1 and 'the site typefaces load' in seen['failures']
         # A host that says nothing about its demo and gives no way home.
         code, seen = run_site(f'http://127.0.0.1:{bare.server_port}/pronto/viewer/', 'secret')
-        assert code == 1 and {'the Calderbank demo is labelled as a fictional example', 'a link back to the site'} <= set(seen['failures'])
+        assert code == 1 and {'the Calderbank demo is labelled as a fictional example', 'a link back to the site',
+                                 "the site's navigation round the viewer"} <= set(seen['failures'])
     finally:
         for server in (good, loose, formed, bare):
             server.shutdown(); server.server_close()

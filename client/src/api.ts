@@ -18,9 +18,12 @@ export interface Inputs { values: Record<string, string>; repeated: Record<strin
 export interface ProntoRecord { found: boolean; revision?: string; kind?: string; id?: string; classes?: string[];
   operations?: Record<string, Inputs> }
 export interface SourceInfo { name: string; pronto: boolean; editable: boolean; file_editable?: boolean; triples: number; terms: number;
-  title?: string; description?: string | null; kind?: 'ontology' | 'vocabulary' }
+  title?: string; description?: string | null; kind?: 'ontology' | 'vocabulary' | 'taxonomy'; draft?: boolean }
+export interface FrameLink { href: string; label: string; current?: boolean }
+// How the host draws its own site round the viewer: the brand, the product, its sections and the section's pages.
+export interface Frame { brand: string; product?: string; href?: string; nav?: FrameLink[]; section?: FrameLink[] }
 export interface SessionInfo { contract: { version: string; vocabulary: { version: string } }; sources: SourceInfo[]; read_only: boolean;
-  home?: { href: string; label: string } | null; workspace?: boolean }
+  home?: { href: string; label: string } | null; workspace?: boolean; frame?: Frame | null }
 export interface Row { iri: string; label: string; kind?: string | null; definition?: string | null; synonyms: string[]; deprecated: boolean }
 
 let source = '';

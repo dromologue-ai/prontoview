@@ -14,3 +14,8 @@ promote a derived product is not granted by the licence (section 6).
 ProntoView reads the Pronto ontology framework through its published viewer
 contract. Pronto is a separate work under its own licence. Third-party
 dependencies retain their own licences.
+
+The web page ships three typefaces, each under the SIL Open Font Licence 1.1,
+whose notices are kept in src/prontoview/static/fonts.css: Newsreader
+(Production Type), IBM Plex Sans and IBM Plex Mono (IBM Corp.). They were
+taken from the Fontsource packages named in client/package.json.

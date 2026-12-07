@@ -19,7 +19,7 @@ from prontoview import __version__  # noqa: E402
 from prontoview.contract import load  # noqa: E402
 
 STATIC = ROOT / 'src/prontoview/static'
-FILES = ('index.html', 'app.js', 'app.css')
+FILES = ('index.html', 'app.js', 'app.css', 'fonts.css', *sorted(p.name for p in STATIC.glob('*.woff2')))
 # What the page asks of its host: every one a GET answered as JSON, as ProntoView's own server answers it.
 READ_ONLY_API = {
     'api/session': [], 'api/overview': ['source'], 'api/search': ['source', 'q', 'limit', 'kind', 'namespace'],

@@ -92,12 +92,34 @@ class Authoring:
         return self.call('/v1/packs/check', {'manifest': manifest, 'content': content}, 'POST')
 
 
+def clean_frame(frame: dict | None) -> dict | None:
+    """The host's description of its own site, kept to plain text: a brand, a product, the brand's link, the site's
+    sections and the pages of the section the viewer sits in. Each link is a label, an address and whether it is the
+    current one. Anything else is dropped, and the page makes links only of relative or http(s) addresses."""
+    if not frame or not frame.get('brand'):
+        return None
+
+    def links(items) -> list[dict]:
+        kept = []
+        for item in list(items or [])[:12]:
+            if isinstance(item, dict) and item.get('href') and item.get('label'):
+                kept.append({'href': str(item['href'])[:500], 'label': str(item['label'])[:80], 'current': bool(item.get('current'))})
+        return kept
+
+    made = {'brand': str(frame['brand'])[:80], 'nav': links(frame.get('nav')), 'section': links(frame.get('section'))}
+    for key in ('product', 'href'):
+        if frame.get(key):
+            made[key] = str(frame[key])[:500]
+    return made
+
+
 class Session:
     """What one running server holds: the contract, the open sources and the authoring link."""
 
     def __init__(self, sources: dict[str, Path], cache: Path | None = None, authoring: Authoring | None = None,
                  pronto: dict[str, Path] | None = None, read_only: bool = False, contract=None, edit: bool = False,
-                 about: dict[str, dict] | None = None, workspace: Path | None = None, home: dict | None = None):
+                 about: dict[str, dict] | None = None, workspace: Path | None = None, home: dict | None = None,
+                 frame: dict | None = None):
         self.contract = contract or contract_module.load()
         self.cache, self.authoring, self.read_only = cache, authoring, read_only
         self.pronto = dict(pronto or {})
@@ -107,6 +129,8 @@ class Session:
                       for name, given in (about or {}).items()}
         # A link back to the site that hosts the page, such as {'href': '../', 'label': 'Back to Pronto'}.
         self.home = {'href': str(home['href']), 'label': str(home.get('label') or 'Back to the site')} if home and home.get('href') else None
+        # How the host draws its own site round the page: its brand, product, sections and the section's pages.
+        self.frame = clean_frame(frame)
         # A folder where the page and the MCP server may make new ontology and vocabulary files: only when editing.
         self.workspace = Path(workspace).resolve() if workspace and edit and not read_only else None
         if self.workspace:
@@ -148,7 +172,8 @@ class Session:
                             'description': given.get('description') or read['description'], 'header': read['header'],
                             'kind': given.get('kind') if given.get('kind') in ('ontology', 'vocabulary') else read['kind']})
         return {'contract': {'version': self.contract.version, 'vocabulary': self.contract.manifest['vocabulary']},
-                'sources': sources, 'read_only': self.read_only, 'home': self.home, 'workspace': self.workspace is not None}
+                'sources': sources, 'read_only': self.read_only, 'home': self.home, 'workspace': self.workspace is not None,
+                'frame': self.frame}
 
     def create(self, name: str, kind: str, title: str, namespace: str, description: str = '') -> dict:
         """A new, empty ontology or vocabulary file in the workspace, opened for editing at once."""
