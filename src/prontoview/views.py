@@ -327,6 +327,7 @@ def map_view(index: Index, iri: str | None = None, limit: int = 2_000) -> dict:
 
 
 CONCEPT = 'http://www.w3.org/2004/02/skos/core#Concept'
+SKOS_BROADER, SKOS_NARROWER = 'http://www.w3.org/2004/02/skos/core#broader', 'http://www.w3.org/2004/02/skos/core#narrower'
 SCHEME = 'http://www.w3.org/2004/02/skos/core#ConceptScheme'
 CLASSES = ('http://www.w3.org/2002/07/owl#Class', 'http://www.w3.org/2000/01/rdf-schema#Class')
 ONTOLOGY = 'http://www.w3.org/2002/07/owl#Ontology'
@@ -336,15 +337,19 @@ def about(index: Index) -> dict:
     """What a source is, read from the source itself: its title and description from its header (the owl:Ontology or
     skos:ConceptScheme it declares) and its kind. A source of SKOS concepts or a concept scheme that declares no class is
     a vocabulary, shown first as a table of terms; anything else is an ontology, shown first as a picture. A host or
-    the command line may say otherwise for a source (Session's `about`)."""
+    the command line may say otherwise for a source (Session's `about`). A vocabulary with at least two broader or
+    narrower links, covering at least half its concepts, is a taxonomy."""
     counts = dict(index.db.execute('SELECT kind, count(*) FROM terms WHERE kind IN (?, ?, ?, ?, ?) GROUP BY kind',
                                    (CONCEPT, SCHEME, ONTOLOGY, *CLASSES)).fetchall())
     classes = sum(counts.get(c, 0) for c in CLASSES)
     concepts = counts.get(CONCEPT, 0)
     vocabulary = classes == 0 and (concepts > 0 or counts.get(SCHEME, 0) > 0)
+    # A vocabulary whose terms are mostly arranged from broad to narrow is a taxonomy, shown first as the picture of its tree.
+    skos = [t for t in (index.term_id(SKOS_BROADER), index.term_id(SKOS_NARROWER)) if t is not None]
+    links = index.db.execute(f'SELECT count(*) FROM tree WHERE via IN ({",".join("?" * len(skos))})', skos).fetchone()[0] if skos and vocabulary else 0
     header = index.db.execute('SELECT label, has_label, definition, iri FROM terms WHERE kind IN (?, ?) ORDER BY kind = ? DESC, rank LIMIT 1',
                               (ONTOLOGY, SCHEME, ONTOLOGY)).fetchone()
-    return {'kind': 'vocabulary' if vocabulary else 'ontology',
+    return {'kind': ('taxonomy' if links >= 2 and links * 2 >= concepts else 'vocabulary') if vocabulary else 'ontology',
             'title': header[0] if header and header[1] else None, 'description': header[2] if header else None,
             'header': header[3] if header else None}
 

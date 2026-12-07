@@ -229,6 +229,6 @@ def test_a_vocabulary_is_made_in_the_page_and_filled_from_its_table(pinned, tmp_
     assert sorted(seen['row'][2].split(', ')) == ['Hold time', 'Keeping period']
     assert seen['filtered'] == 'Retention' and seen['opened'] == 'picture'
     assert seen['options'][0][0] == 'Vocabularies' and seen['options'][0][1] == 'Kit terms'
-    text = (work / 'kit.ttl').read_text()
+    text = (work / 'kit-terms.ttl').read_text()  # named from its title
     assert 'skos:prefLabel "Retention"@en' in text and 'skos:altLabel' in text and 'skos:inScheme' in text
     assert seen['errors'] == []

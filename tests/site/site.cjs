@@ -122,6 +122,22 @@ const overlaps = page => page.$$eval('.ring-node', nodes => {
       seen.vocabularies[source.name] = shown;
       check(shown.view === 'table' && shown.rows > 0 && shown.defined > 0, `the ${source.name} vocabulary is a table of terms and definitions`);
     }
+    // A visitor creates a vocabulary of their own in the page; it stays in their browser and the site receives no write.
+    const writes = [];
+    page.on('request', r => { if (r.method() !== 'GET') writes.push(r.method()); });
+    await page.click('.title-row .action');
+    await page.click('.card[data-kind="vocabulary"]');
+    await page.fill('form[aria-label="Create"] input[name="title"]', 'Site check terms');
+    await page.click('form[aria-label="Create"] button[type="submit"]');
+    await page.waitForFunction(() => document.querySelector('.banner h1')?.textContent === 'Site check terms', null, { timeout: 30000 });
+    const add = page.locator('.detail form[aria-label="Add a term to the vocabulary"]');
+    await add.locator('input[name="label"]').fill('Retention');
+    await add.locator('textarea[name="definition"]').fill('How long records are kept.');
+    await add.locator('button[type="submit"]').click();
+    await page.waitForFunction(() => document.querySelectorAll('.terms tbody tr').length === 1, null, { timeout: 30000 });
+    seen.draft = { row: await page.$$eval('.terms tbody tr > *', cells => cells.slice(0, 2).map(c => c.textContent)), writes };
+    check(seen.draft.row[0] === 'Retention' && seen.draft.row[1] === 'How long records are kept.', 'a visitor can create a vocabulary and add a term');
+    check(writes.length === 0, 'creating sends nothing to the site');
     if (shot) await page.screenshot({ path: shot });
   } catch (error) {
     failures.push(String(error).split('\n')[0]);

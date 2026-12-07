@@ -19,3 +19,7 @@ The web page ships three typefaces, each under the SIL Open Font Licence 1.1,
 whose notices are kept in src/prontoview/static/fonts.css: Newsreader
 (Production Type), IBM Plex Sans and IBM Plex Mono (IBM Corp.). They were
 taken from the Fontsource packages named in client/package.json.
+
+The page's script includes parts of N3.js (https://github.com/rdfjs/N3.js),
+Copyright Ruben Verborgh and its contributors, under the MIT licence, to read
+and write Turtle in the browser.

@@ -37,7 +37,7 @@ def main(argv=None) -> int:
     mcp.add_argument('--cache', type=Path)
     new = sub.add_parser('new', help='Make a new, empty ontology or vocabulary file to open with serve --edit')
     new.add_argument('file', type=Path, help='The file to make, ending in .ttl')
-    new.add_argument('--kind', choices=('ontology', 'vocabulary'), default='ontology')
+    new.add_argument('--kind', choices=('ontology', 'taxonomy', 'vocabulary'), default='ontology')
     new.add_argument('--title', required=True)
     new.add_argument('--namespace', required=True, help='The IRI its terms start with, ending in # or /')
     new.add_argument('--description', default='')
@@ -87,13 +87,13 @@ def main(argv=None) -> int:
         return 0
     from .server import Authoring, Session, make_server
     if not args.sources and not args.pronto and not args.workspace:
-        parser.error('give at least one source, --pronto folder or --workspace')
+        print('No source given: the page opens empty, ready to create a vocabulary, taxonomy or ontology in the browser.')
     sources = {path.name or str(path): path for path in args.sources}
     pronto = {'pronto:' + (path.resolve().name): path for path in args.pronto}
     about = {}
     for given in args.about:
         name, _, kind = given.partition('=')
-        if kind not in ('ontology', 'vocabulary'):
+        if kind not in ('ontology', 'taxonomy', 'vocabulary'):
             parser.error('give --about as NAME=ontology or NAME=vocabulary')
         about[name] = {'kind': kind}
     session = Session(sources, args.cache, Authoring(args.authoring) if args.authoring else None, pronto, args.read_only,
