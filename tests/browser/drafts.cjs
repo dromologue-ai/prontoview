@@ -87,7 +87,7 @@ const { chromium } = require('playwright');
                   rows: await page.$$eval('.terms tbody th', r => r.map(x => x.textContent)) };
   // Deleting asks twice.
   await page.click('text=Delete this draft');
-  seen.armed = await page.textContent('.title-row .actions button:nth-child(4)');
+  seen.armed = await page.textContent('.title-row [data-action="delete"]');
   await page.click('text=Delete it: press again');
   await page.waitForFunction(() => ![...document.querySelectorAll('#source option')].some(o => o.textContent.startsWith('Kit terms')));
   seen.left = await page.$$eval('#source optgroup[label="Your drafts in this browser"] option', o => o.map(x => x.textContent));

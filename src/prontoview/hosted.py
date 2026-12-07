@@ -13,8 +13,9 @@ READ_ONLY = frozenset({'session', 'overview', 'search', 'roots', 'children', 'fo
 
 
 class ReadOnlyViewer:
-    """`about` may give each source a title, a description and its kind ('ontology' or 'vocabulary'), as the host
-    describes it; otherwise they are read from the source. `home` is the link back to the host's own site, shown at the
+    """`about` may give each source a title, a description and its kind ('ontology', 'taxonomy', 'vocabulary' or
+    'data'), as the host describes it; otherwise they are read from the source. For data, `about` may also name the
+    source it is mapped onto, as {'ontology': 'name'}: its items are then read against that ontology's classes and rules. `home` is the link back to the host's own site, shown at the
     top of the page: by default the page one level above the viewer, which is where a host that serves the viewer at
     /site/viewer/ keeps its site. `frame` draws the host's own masthead round the page, so the viewer wears the site's
     navigation: {'brand': 'Dromologue', 'product': 'Pronto', 'href': '../', 'nav': [{'href': ..., 'label': ...,

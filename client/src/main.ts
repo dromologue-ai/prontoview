@@ -1,6 +1,6 @@
 // ProntoView's page: search, the tree, the focus view with its text twin, and the detail panel with Pronto's edit forms.
 
-import { api, change, edit, useSource, Frame, FrameLink, Brief, Part, Row, Statement, Triple, Detail, Focus, Group, Member, Inputs, Operation, Range, SessionInfo, ShapeBrief, SourceInfo } from './api';
+import { api, change, edit, useSource, useLayer, Frame, FrameLink, Brief, Layer, Mapping, Part, Row, Statement, Triple, Detail, Focus, Group, Member, Inputs, Operation, Range, SessionInfo, ShapeBrief, SourceInfo } from './api';
 import { el, clear, short, plural, announce } from './dom';
 import { RingNode, RingView } from './ring';
 import { MapView, Tile } from './map';
@@ -11,7 +11,8 @@ interface Drill { side: 'left' | 'right'; group: Group; direction: 'in' | 'out';
                   label: string; parent?: Drill }
 
 const state: { session?: SessionInfo; focus?: Focus; drill?: Drill; history: { iri: string; label: string }[]; operations: Operation[]; editable: boolean;
-               token: string; notice: string } = { history: [], operations: [], editable: false, token: '', notice: '' };
+               token: string; notice: string; layer: Layer; mapping: Mapping | null; dataClass: string; layers: Record<Layer, number> } =
+  { history: [], operations: [], editable: false, token: '', notice: '', layer: 'ontology', mapping: null, dataClass: '', layers: { ontology: 0, data: 0 } };
 
 const main = document.getElementById('app')!;
 const searchBox = el('input', { id: 'search', type: 'search', role: 'combobox', 'aria-expanded': 'false', 'aria-controls': 'results',
@@ -31,29 +32,38 @@ const viewButtons = new Map<View, HTMLButtonElement>(VIEWS.map(([view, name]) =>
 const viewSwitch = el('div', { class: 'views', role: 'group', 'aria-label': 'View' }, ...viewButtons.values());
 const contrastToggle = el('button', { type: 'button', class: 'toggle', 'aria-pressed': 'false' }, 'High contrast');
 const resetButton = el('button', { type: 'button', class: 'toggle reset' }, 'Reset layout');
-const newButton = el('button', { type: 'button', class: 'action' }, 'Create');
-const openButton = el('button', { type: 'button', class: 'secondary' }, 'Open a file');
-const downloadButton = el('button', { type: 'button', class: 'secondary', hidden: true }, 'Download as Turtle');
-const deleteButton = el('button', { type: 'button', class: 'secondary', hidden: true }, 'Delete this draft');
+const newButton = el('button', { type: 'button', 'data-action': 'create', class: 'action' }, 'Create');
+const openButton = el('button', { type: 'button', 'data-action': 'open', class: 'secondary' }, 'Open a file');
+const downloadButton = el('button', { type: 'button', 'data-action': 'download', class: 'secondary', hidden: true }, 'Download as Turtle');
+const deleteButton = el('button', { type: 'button', 'data-action': 'delete', class: 'secondary', hidden: true }, 'Delete this draft');
 const filePicker = el('input', { type: 'file', accept: '.ttl,.nt,.n3,text/turtle,application/n-triples', hidden: true, 'aria-label': 'Choose a Turtle file' });
+const mapButton = el('button', { type: 'button', 'data-action': 'map', class: 'secondary', hidden: true }, 'Map a data file');
+const dataPicker = el('input', { type: 'file', accept: '.ttl,.nt,.nq,.trig,text/turtle,application/n-triples,application/n-quads', hidden: true,
+                                 'aria-label': 'Choose a data file to map onto this ontology' });
+// The two layers of a source: the ontology (its structure and rules) and the data (the items that instantiate it).
+const layerButtons = new Map<Layer, HTMLButtonElement>((['ontology', 'data'] as Layer[]).map(layer =>
+  [layer, el('button', { type: 'button', class: 'layer', 'aria-pressed': 'false', 'data-layer': layer }, layer === 'ontology' ? 'Ontology' : 'Data')]));
+const layerSwitch = el('div', { class: 'layers', role: 'group', 'aria-label': 'Layer' }, ...layerButtons.values());
+const dataPanel = el('section', { class: 'data-panel', 'aria-label': 'The data on its ontology', hidden: true });
 const home = el('a', { class: 'home', hidden: true }, '');
 const siteHeader = el('header', { class: 'site-header' });
-const actions = el('div', { class: 'actions' }, newButton, openButton, downloadButton, deleteButton, filePicker);
+const actions = el('div', { class: 'actions' }, newButton, openButton, mapButton, downloadButton, deleteButton, filePicker, dataPicker);
 const banner = el('section', { class: 'workbench banner', 'aria-label': 'About this source' });
 const bannerTitle = el('h1', {}, '');
 const mapPane = el('div', { id: 'map', class: 'map' });
 const mapTwin = el('div', { id: 'map-twin', class: 'twin', role: 'region', 'aria-label': 'Map as text' });
 const mapCrumbs = el('nav', { class: 'crumbs map-crumbs', 'aria-label': 'Map levels' });
 const tableFilter = el('input', { id: 'table-filter', type: 'search', placeholder: 'Filter the terms', autocomplete: 'off' });
+const classFilter = el('select', { id: 'class-filter', 'aria-label': 'Only the items of one class', hidden: true });
+const tableHead = el('tr', {});
 const tableBody = el('tbody', {});
 const tableCount = el('p', { class: 'note', role: 'status' });
 const tableMore = el('button', { type: 'button', class: 'toggle', hidden: true }, 'Show more');
 const tableAdd = el('div', { class: 'table-add' });
 const tablePane = el('div', { id: 'table', class: 'table-pane', role: 'region', 'aria-label': 'Terms as a table' },
-  el('label', { for: 'table-filter', class: 'visually-hidden' }, 'Filter the terms'), tableFilter, tableAdd, tableCount,
+  el('label', { for: 'table-filter', class: 'visually-hidden' }, 'Filter the terms'), tableFilter, classFilter, tableAdd, tableCount,
   el('table', { class: 'terms' }, el('caption', { class: 'visually-hidden' }, 'Terms, their definitions and synonyms'),
-    el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, 'Term'), el('th', { scope: 'col' }, 'Definition'), el('th', { scope: 'col' }, 'Synonyms'))),
-    tableBody), tableMore);
+    el('thead', {}, tableHead), tableBody), tableMore);
 
 const rulesFilter = el('input', { id: 'rules-filter', type: 'search', placeholder: 'Filter the rules by shape or class', autocomplete: 'off' });
 const rulesList = el('div', { class: 'rules-list' });
@@ -68,6 +78,7 @@ let shapes: { total: number; items: ShapeBrief[] } = { total: 0, items: [] };
 main.append(
   siteHeader,
   banner,
+  dataPanel,
   el('div', { class: 'bar' },
     el('label', { for: 'source', class: 'visually-hidden' }, 'Source'), sourcePicker,
     el('div', { class: 'search' }, el('label', { for: 'search', class: 'visually-hidden' }, 'Search'), searchBox, results),
@@ -146,7 +157,8 @@ searchBox.addEventListener('input', () => {
     clear(results); active = -1;
     found.results.forEach((item, index) => {
       const option = el('li', { role: 'option', id: `result-${index}`, 'aria-selected': 'false' },
-        el('span', { class: 'result-label' }, item.label), el('span', { class: 'result-kind' }, item.kind ? short(item.kind) : ''));
+        el('span', { class: 'result-label' }, item.label),
+        el('span', { class: 'result-kind' }, `${item.layer === 'data' ? 'data · ' : ''}${item.kind ? short(item.kind) : ''}`));
       option.addEventListener('mousedown', event => { event.preventDefault(); choose(item); });
       results.append(option);
     });
@@ -216,7 +228,8 @@ async function loadTree() {
   clear(tree);
   const tops = await api.roots();
   tops.items.forEach((item, i) => { const node = treeItem(item, 1); if (i === 0) node.tabIndex = 0; tree.append(node); });
-  if (!tops.items.length) tree.append(el('li', { role: 'none', class: 'empty' }, 'This source has no hierarchy.'));
+  if (!tops.items.length) tree.append(el('li', { role: 'none', class: 'empty' },
+    state.layer === 'data' ? 'The data has no hierarchy of its own. Open the table to list its items by class.' : 'This source has no hierarchy.'));
 }
 
 // The focus view and its text twin, built from one list of nodes.
@@ -224,6 +237,7 @@ async function focusOn(iri: string, remember = true) {
   try {
     const [shown, term] = await Promise.all([api.focus(iri), api.term(iri)]);
     state.focus = shown; state.drill = undefined;
+    document.body.classList.toggle('focus-data', term.layer === 'data');
     if (remember && state.history[state.history.length - 1]?.iri !== iri) state.history.push({ iri, label: shown.focus.label });
     render();
     showDetail(term);
@@ -337,7 +351,8 @@ function revealInTree(iri: string) {
 // The detail panel, with the edit form for a Pronto record when the source can be edited.
 function showDetail(term: Detail) {
   clear(detail);
-  detail.append(el('h2', {}, term.label), el('p', { class: 'iri' }, term.iri));
+  detail.append(layerLine(term), el('h2', {}, term.label), el('p', { class: 'iri' }, term.iri));
+  if (term.conformance) detail.append(conformanceBlock(term));
   if (term.deprecated) detail.append(el('p', { class: 'warning' }, 'Deprecated'));
   if (term.definition) detail.append(el('p', { class: 'definition' }, term.definition));
   const table = el('table', {}, el('caption', {}, 'Statements'),
@@ -392,6 +407,106 @@ function showDetail(term: Detail) {
   }
   if (fileEditable() && !term.iri.startsWith('_:')) detail.append(...fileForms(term));
   if (state.notice) { detail.prepend(el('p', { class: 'notice', role: 'status' }, state.notice)); state.notice = ''; }
+}
+
+// Which layer a term is in, said first: part of the ontology, or an item of data and the classes it belongs to.
+function layerLine(term: Detail): HTMLElement {
+  if (term.layer !== 'data') {
+    const what = term.types.map(t => short(t)).filter(Boolean)[0];
+    return el('p', { class: 'eyebrow layer-line', 'data-layer': 'ontology' }, `Ontology${what ? ` · ${what}` : ''}`);
+  }
+  const line = el('p', { class: 'eyebrow layer-line', 'data-layer': 'data' }, 'Data');
+  const classes = term.classes || [];
+  if (classes.length) {
+    line.append(document.createTextNode(' · an item of '));
+    classes.forEach((c, i) => {
+      const open = el('button', { type: 'button', class: 'link', title: c.iri }, c.label);
+      open.addEventListener('click', () => { setLayer('ontology', false); void focusOn(c.iri); });
+      line.append(...(i ? [document.createTextNode(', ')] : []), open);
+    });
+  } else line.append(document.createTextNode(' · belongs to no class'));
+  return line;
+}
+// Whether an item of data meets the rules of the ontology that apply to it, in plain words.
+function conformanceBlock(term: Detail): HTMLElement {
+  const c = term.conformance!;
+  const box = el('section', { class: `conformance ${c.conforms ? 'meets' : 'fails'}`, 'aria-label': 'Against the rules' });
+  const unknown = (term.classes || []).filter(k => state.mapping?.undefined_classes.some(u => u.iri === k.iri));
+  if (!c.rules) box.append(el('p', {}, 'No rule of the ontology applies to this item.'));
+  else if (c.conforms) box.append(el('p', {}, `Meets every rule that applies to it (${plural(c.rules, 'rule')}).`));
+  else box.append(el('p', {}, `Does not meet ${plural(c.problems.length, 'rule')} of the ${plural(c.rules, 'rule')} that apply to it:`),
+                  el('ul', {}, ...c.problems.map(p => el('li', {}, p.message))));
+  if (unknown.length) box.append(el('p', { class: 'warning' }, `The ontology does not define ${unknown.map(k => k.label).join(', ')}.`));
+  if (c.unchecked.length) box.append(el('p', { class: 'note' }, `Not checked here: ${c.unchecked.join(', ')}.`));
+  return box;
+}
+
+// The layer switch: the ontology, or the data mapped onto it. Each view (tree, table, map) shows one layer at a time.
+function setLayer(next: Layer, refresh = true) {
+  state.layer = next;
+  useLayer(next);
+  for (const [layer, button] of layerButtons) button.setAttribute('aria-pressed', String(layer === next));
+  document.body.classList.toggle('data-layer', next === 'data');
+  showDataPanel();
+  if (!refresh) return;
+  const mine = opening;
+  void (async () => {
+    mapPath.length = 0; state.dataClass = '';
+    await loadTree();
+    if (view === 'table') await showTable(true);
+    if (view === 'map') await showMap();
+    const first = (await api.roots()).items[0]?.iri || (await api.table('', 0)).rows[0]?.iri;
+    if (mine !== opening || state.layer !== next) return;
+    if (first) await focusOn(first);
+    announce(next === 'data' ? 'Showing the data' : 'Showing the ontology');
+  })();
+}
+for (const [layer, button] of layerButtons) button.addEventListener('click', () => setLayer(layer));
+
+// The data on its ontology: how many items of each class, what the ontology does not define, and the check against the rules.
+function showDataPanel() {
+  clear(dataPanel);
+  const m = state.mapping, source = currentSource();
+  dataPanel.hidden = state.layer !== 'data' || !m;
+  if (!m || dataPanel.hidden) return;
+  const onto = source?.ontology ? state.session?.sources.find(s => s.name === source.ontology) : undefined;
+  dataPanel.append(el('h2', {}, onto ? `Data on ${onto.title || onto.name}` : 'The data in this source'),
+    el('p', { class: 'note' }, `${plural(m.items, 'item')}, each an instance of a class of the ontology. ` +
+      'The ontology is the structure and the rules; the data is what fills it in.'));
+  const classes = el('ul', { class: 'class-counts' }, ...m.classes.slice(0, 40).map(c => {
+    const pick = el('button', { type: 'button', class: 'link', title: c.iri }, c.label);
+    pick.addEventListener('click', () => { state.dataClass = c.iri; classFilter.value = c.iri; setView('table'); });
+    return el('li', { class: c.defined ? '' : 'undefined' }, pick, ` ${c.count.toLocaleString('en-GB')}`,
+              c.defined ? null : el('span', { class: 'warning' }, ' not in the ontology'));
+  }));
+  dataPanel.append(el('h3', {}, 'Items by class'), classes);
+  if (m.untyped) dataPanel.append(el('p', { class: 'note' }, `${plural(m.untyped, 'item')} belong to no class.`));
+  if (m.undefined_properties.length)
+    dataPanel.append(el('p', { class: 'warning' }, 'Properties the ontology does not define: ' + m.undefined_properties.slice(0, 20).map(p => p.label).join(', ') +
+      (m.undefined_properties.length > 20 ? ` and ${m.undefined_properties.length - 20} more` : '') + '.'));
+  const result = el('div', { class: 'check-result', role: 'status' });
+  const run = el('button', { type: 'button', class: 'secondary' }, 'Check the data against the rules');
+  run.addEventListener('click', async () => {
+    run.disabled = true; result.textContent = 'Checking…';
+    try {
+      const sum = await api.check();
+      clear(result);
+      result.append(el('p', {}, `${sum.conforming.toLocaleString('en-GB')} of ${plural(sum.checked, 'item')} checked meet every rule that applies` +
+        `${sum.without_rules ? `; ${sum.without_rules.toLocaleString('en-GB')} have no rule that applies` : ''}` +
+        `; ${sum.failing.toLocaleString('en-GB')} do not.` + (sum.complete ? '' : ` Only the first ${sum.checked.toLocaleString('en-GB')} were checked.`)));
+      if (sum.commonest.length) result.append(el('h3', {}, 'The commonest problems'),
+        el('ul', {}, ...sum.commonest.slice(0, 8).map(c => el('li', {}, `${c.rule}: ${plural(c.count, 'time')}`))));
+      if (sum.examples.length) result.append(el('h3', {}, 'Items that do not meet a rule'),
+        el('ul', { class: 'failing' }, ...sum.examples.slice(0, 20).map(x => {
+          const open = el('button', { type: 'button', class: 'link', title: x.iri }, x.label);
+          open.addEventListener('click', () => void focusOn(x.iri));
+          return el('li', {}, open, ` · ${x.problems.join('; ')}`);
+        })));
+      announce(`${sum.failing} items do not meet a rule`);
+    } catch (error) { result.textContent = (error as Error).message; }
+    run.disabled = false;
+  });
+  dataPanel.append(run, result);
 }
 
 // The rules: each SHACL shape as a card of plain-word rules, with every name a link to its term.
@@ -696,23 +811,63 @@ function operationForm(op: Operation, inputs: Inputs, revision: string): HTMLEle
 // first view of a vocabulary, which is a list of terms rather than a web of relations, and is offered for any source.
 let tableShown = 0, tableTimer = 0;
 async function showTable(fresh: boolean) {
-  if (fresh) { clear(tableBody); tableShown = 0; }
-  const query = tableFilter.value.trim();
-  const page = await api.table(query, tableShown);
+  const data = state.layer === 'data';
+  if (fresh) {
+    clear(tableBody); tableShown = 0; clear(tableHead);
+    tableHead.append(...(data ? ['Item', 'Class', 'Description'] : ['Term', 'Definition', 'Synonyms']).map(h => el('th', { scope: 'col' }, h)));
+    tableFilter.placeholder = data ? 'Filter the items' : 'Filter the terms';
+    classFilter.hidden = !data || !state.mapping?.classes.length;
+    clear(classFilter);
+    classFilter.append(el('option', { value: '' }, 'Every class'), ...(state.mapping?.classes || []).map(c =>
+      el('option', { value: c.iri }, `${c.label} (${c.count.toLocaleString('en-GB')})`)));
+    classFilter.value = state.dataClass;
+  }
+  const query = tableFilter.value.trim(), ofClass = data ? state.dataClass : '';
+  const page = await api.table(query, tableShown, ofClass);
   if (tableFilter.value.trim() !== query) return;
-  for (const row of page.rows) tableBody.append(tableRow(row));
+  for (const row of page.rows) tableBody.append(tableRow(row, data));
   tableShown += page.rows.length;
   tableMore.hidden = tableShown >= page.total;
-  tableCount.textContent = page.total ? `${plural(page.total, 'term')}${query ? ' match' : ''}, ${tableShown.toLocaleString('en-GB')} shown`
-                                      : (query ? 'No term matches.' : 'This source has no terms yet.');
+  const noun = data ? 'item' : 'term';
+  tableCount.textContent = page.total ? `${plural(page.total, noun)}${query ? ' match' : ''}, ${tableShown.toLocaleString('en-GB')} shown`
+                                      : (query ? `No ${noun} matches.` : data ? 'There is no data here yet.' : 'This source has no terms yet.');
   clear(tableAdd);
-  if (fileEditable()) tableAdd.append(termForm());
+  if (fileEditable()) tableAdd.append(data ? itemForm() : termForm());
 }
-function tableRow(row: Row): HTMLTableRowElement {
+function tableRow(row: Row, data = false): HTMLTableRowElement {
   const open = el('button', { type: 'button', class: 'link', title: row.iri }, row.label);
   open.addEventListener('click', () => { setView('picture'); void focusOn(row.iri); });
-  return el('tr', {}, el('th', { scope: 'row' }, open, row.deprecated ? el('span', { class: 'warning' }, ' (deprecated)') : null),
-            el('td', {}, row.definition || ''), el('td', {}, row.synonyms.join(', ')));
+  const name = el('th', { scope: 'row' }, open, row.deprecated ? el('span', { class: 'warning' }, ' (deprecated)') : null);
+  if (data) return el('tr', {}, name, el('td', {}, row.kind_label || (row.kind ? short(row.kind) : 'no class')), el('td', {}, row.definition || ''));
+  return el('tr', {}, name, el('td', {}, row.definition || ''), el('td', {}, row.synonyms.join(', ')));
+}
+classFilter.addEventListener('change', () => { state.dataClass = classFilter.value; void showTable(true); });
+
+// Adding an item of data: a named thing of one of the ontology's classes, which the rules then judge.
+function itemForm(): HTMLElement {
+  const classes = el('datalist', { id: 'known-classes' });
+  const form = el('form', { class: 'operation', 'aria-label': 'Add an item' },
+    el('label', {}, 'Name', el('input', { name: 'label', type: 'text', required: true })),
+    el('label', {}, 'Of the class (IRI)', el('input', { name: 'class', type: 'url', list: 'known-classes', required: true, value: state.dataClass })),
+    el('label', {}, 'Description (optional)', el('textarea', { name: 'description', rows: 2 })),
+    el('label', {}, 'Identifier (IRI; made from the name when left empty)', el('input', { name: 'iri', type: 'url' })),
+    classes, el('button', { type: 'submit' }, 'Add the item'));
+  void api.table('', 0, '', 'ontology').then(page => classes.append(...page.rows.filter(r => CLASS_TYPES.includes(r.kind || ''))
+    .map(r => el('option', { value: r.iri }, r.label))));
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    const data = new FormData(form);
+    const name = String(data.get('label') ?? '').trim(), cls = String(data.get('class') ?? '').trim();
+    if (!name || !cls) return;
+    const base = await namespace();
+    const iri = String(data.get('iri') ?? '').trim() || base + name.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').toLowerCase();
+    const say = (predicate: string, object: Part): Triple => ({ subject: { iri }, predicate: { iri: predicate }, object });
+    const statements = [say(RDF_TYPE, { iri: cls }), say(RDFS + 'label', { value: name, language: 'en' })];
+    const description = String(data.get('description') ?? '').trim();
+    if (description) statements.push(say(RDFS + 'comment', { value: description, language: 'en' }));
+    await sendChange(statements, [], `Add ${name}`, iri);
+  });
+  return el('details', { class: 'add-term' }, el('summary', {}, 'Add an item'), form);
 }
 tableFilter.addEventListener('input', () => { window.clearTimeout(tableTimer); tableTimer = window.setTimeout(() => void showTable(true), 150); });
 tableMore.addEventListener('click', () => void showTable(false));
@@ -823,6 +978,17 @@ newButton.addEventListener('click', () => {
   detail.focus();
 });
 openButton.addEventListener('click', () => filePicker.click());
+// Mapping a data file onto the open ontology: the file becomes a draft of data in this browser, read against that
+// ontology's classes, properties and rules. Nothing is sent anywhere.
+mapButton.addEventListener('click', () => dataPicker.click());
+dataPicker.addEventListener('change', async () => {
+  const file = dataPicker.files?.[0], onto = sourcePicker.value;
+  dataPicker.value = '';
+  if (!file) return;
+  const answer = drafts.open(file.name, await file.text(), onto);
+  if (!answer.accepted) { status.textContent = `Not mapped: ${answer.refusal}`; announce(status.textContent); return; }
+  await opened(answer.source!, `Mapped ${file.name} onto ${currentSource()?.title || onto}`);
+});
 filePicker.addEventListener('change', async () => {
   const file = filePicker.files?.[0];
   filePicker.value = '';
@@ -864,7 +1030,7 @@ function currentSource(): SourceInfo | undefined {
 
 function fillPicker() {
   clear(sourcePicker);
-  for (const [kind, title] of [['ontology', 'Ontologies'], ['taxonomy', 'Taxonomies'], ['vocabulary', 'Vocabularies']] as const) {
+  for (const [kind, title] of [['ontology', 'Ontologies'], ['taxonomy', 'Taxonomies'], ['vocabulary', 'Vocabularies'], ['data', 'Data']] as const) {
     const own = state.session!.sources.filter(s => !s.draft && (s.kind || 'ontology') === kind);
     if (own.length) sourcePicker.append(el('optgroup', { label: title },
       ...own.map(s => el('option', { value: s.name }, s.title || s.name))));
@@ -876,14 +1042,24 @@ function fillPicker() {
 
 function showBanner(source?: SourceInfo) {
   clear(banner);
-  const kind = !source ? 'ProntoView' : source.kind === 'vocabulary' ? 'Vocabulary' : source.kind === 'taxonomy' ? 'Taxonomy' : 'Ontology';
+  const kind = !source ? 'ProntoView' : source.kind === 'vocabulary' ? 'Vocabulary' : source.kind === 'taxonomy' ? 'Taxonomy'
+    : source.kind === 'data' ? 'Data' : 'Ontology';
+  const onto = source?.ontology ? state.session?.sources.find(s => s.name === source.ontology) : undefined;
   bannerTitle.textContent = source ? source.title || source.name : 'Nothing is open yet';
-  banner.append(el('p', { class: 'eyebrow' }, kind, source?.file_editable && !source.draft ? ' · editable file' : '', source?.editable ? ' · edited through Pronto' : '',
+  banner.append(el('p', { class: 'eyebrow' }, kind, onto ? ` · mapped onto ${onto.title || onto.name}` : source?.ontology ? ' · its ontology is not open' : '',
+                   source?.file_editable && !source.draft ? ' · editable file' : '', source?.editable ? ' · edited through Pronto' : '',
                    source?.draft ? ' · draft in this browser' : ''),
                 el('div', { class: 'title-row' }, bannerTitle, actions));
   if (source?.description) banner.append(el('p', { class: 'lead' }, source.description));
   if (source?.draft) banner.append(el('p', { class: 'note draft-note' }, 'Kept only in this browser. Download it as Turtle to keep it safe.'));
   downloadButton.hidden = deleteButton.hidden = !source?.draft;
+  mapButton.hidden = !source || source.kind === 'data';
+  const layers = source?.layers;
+  if (source && layers && (layers.data > 0 || source.kind === 'data')) {
+    layerButtons.get('ontology')!.textContent = `Ontology · ${plural(layers.ontology, 'term')}`;
+    layerButtons.get('data')!.textContent = `Data · ${plural(layers.data, 'item')}`;
+    banner.append(layerSwitch);
+  }
   banner.append(el('p', { class: 'where' }, home));
 }
 
@@ -930,25 +1106,44 @@ async function start() {
   }
   await openSource(state.session.sources[0].name);
 }
+// Opening a source while another is still opening abandons the first, so no request names a term of the old source.
+let opening = 0;
 async function openSource(name: string) {
+  const mine = ++opening, stale = () => mine !== opening;
   useSource(name);
   const source = state.session!.sources.find(s => s.name === name)!;
   showStatus(source);
   showBanner(source);
-  const [overview, operations] = await Promise.all([api.overview(), api.operations(), loadTree()]);
+  const overview = await api.overview();
+  if (stale()) return;
+  state.mapping = overview.data || null; state.dataClass = '';
+  state.layers = overview.layers || { ontology: source.terms, data: 0 };
+  setLayer(source.kind === 'data' && state.layers.data ? 'data' : 'ontology', false);
+  if (!state.layers.data && source.kind !== 'data') { useLayer(''); dataPanel.hidden = true; }
+  const [operations, tops] = await Promise.all([api.operations(), api.roots(), loadTree()]);
+  if (stale()) return;
   state.operations = operations.operations; state.editable = operations.editable;
   state.history = []; mapPath.length = 0;
   header = overview.header || '';
   shapes = overview.shapes || { total: 0, items: [] };
-  const first = overview.roots.items[0]?.iri;
+  const first = tops.items[0]?.iri;
   if (source.kind === 'vocabulary') {
     setView('table');
     const top = first || (await api.table('', 0)).rows[0]?.iri;
+    if (stale()) return;
     if (top) await focusOn(top); else emptySource();
     return;
   }
   setView(view === 'table' || view === 'map' || view === 'text' || view === 'rules' ? view : 'picture');
-  const start = first || (await api.table('', 0)).rows[0]?.iri;
+  let start = first || (await api.table('', 0)).rows[0]?.iri;
+  if (stale()) return;
+  if (!start && state.layers.data && state.layer === 'ontology') {
+    // An ontology layer with nothing in it but its header: show the data instead.
+    setLayer('data', false);
+    await loadTree();
+    start = (await api.roots()).items[0]?.iri || (await api.table('', 0)).rows[0]?.iri;
+    if (stale()) return;
+  }
   if (start) await focusOn(start); else emptySource();
 }
 function showStatus(source: SourceInfo) {

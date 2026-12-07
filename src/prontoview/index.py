@@ -47,7 +47,21 @@ PROVENANCE = (PROV, DCT + 'source', DCT + 'created', DCT + 'creator', DCT + 'mod
 FORMATS = {'.ttl': ox.RdfFormat.TURTLE, '.nt': ox.RdfFormat.N_TRIPLES, '.nq': ox.RdfFormat.N_QUADS, '.trig': ox.RdfFormat.TRIG,
            '.rdf': ox.RdfFormat.RDF_XML, '.owl': ox.RdfFormat.RDF_XML, '.xml': ox.RdfFormat.RDF_XML,
            '.jsonld': ox.RdfFormat.JSON_LD, '.json': ox.RdfFormat.JSON_LD, '.n3': ox.RdfFormat.N3}
-INDEX_VERSION = 4
+INDEX_VERSION = 5
+
+# The two layers of a source (design: layers). The ontology is the structure and the rules: classes, properties, shapes,
+# headers, concept schemes and their concepts, and every term the data uses as a type or a property. The data is
+# everything else that has statements: the items that instantiate the ontology. When a data file is mapped onto an
+# ontology, every term the ontology's own files describe is in the ontology layer as well.
+SCHEMA_TYPES = frozenset({OWL + 'Class', RDFS + 'Class', RDF + 'Property', OWL + 'ObjectProperty', OWL + 'DatatypeProperty',
+                          OWL + 'AnnotationProperty', OWL + 'FunctionalProperty', OWL + 'InverseFunctionalProperty',
+                          OWL + 'TransitiveProperty', OWL + 'SymmetricProperty', OWL + 'AsymmetricProperty', OWL + 'ReflexiveProperty',
+                          OWL + 'IrreflexiveProperty', OWL + 'Ontology', OWL + 'Restriction', RDFS + 'Datatype', OWL + 'DataRange',
+                          SH + 'NodeShape', SH + 'PropertyShape', SKOS + 'ConceptScheme', SKOS + 'Concept', SKOS + 'Collection'})
+SCHEMA_PREDICATES = frozenset({RDFS + 'subClassOf', RDFS + 'subPropertyOf', RDFS + 'domain', RDFS + 'range',
+                               OWL + 'equivalentClass', OWL + 'equivalentProperty', OWL + 'inverseOf', OWL + 'disjointWith',
+                               OWL + 'imports', OWL + 'versionIRI', OWL + 'propertyChainAxiom', OWL + 'unionOf', OWL + 'oneOf',
+                               SKOS + 'inScheme', SKOS + 'topConceptOf', SKOS + 'hasTopConcept'})
 
 
 _DIGITS = re.compile(r'(\d+)')
@@ -86,8 +100,10 @@ def _format(path: Path):
     return FORMATS.get(suffixes[-1]) if suffixes else None
 
 
-def digest_of(files: list[Path]) -> str:
+def digest_of(files: list[Path], ontology: list[Path] = ()) -> str:
     total = hashlib.sha256(f'prontoview-index {INDEX_VERSION}\n'.encode())
+    for path in ontology:
+        total.update(f'ontology {Path(path).resolve()}\n'.encode())
     for path in files:
         part = hashlib.sha256()
         with open(path, 'rb') as handle:
@@ -104,7 +120,8 @@ def _open_input(path: Path):
 SCHEMA = """
 CREATE TABLE terms (id INTEGER PRIMARY KEY, iri TEXT NOT NULL UNIQUE, label TEXT NOT NULL, has_label INTEGER NOT NULL, rank INTEGER,
   kind TEXT, namespace TEXT NOT NULL, out_degree INTEGER NOT NULL, in_degree INTEGER NOT NULL,
-  children INTEGER NOT NULL DEFAULT 0, parents INTEGER NOT NULL DEFAULT 0, size INTEGER NOT NULL DEFAULT 1, definition TEXT, synonyms TEXT, deprecated INTEGER NOT NULL DEFAULT 0);
+  children INTEGER NOT NULL DEFAULT 0, parents INTEGER NOT NULL DEFAULT 0, size INTEGER NOT NULL DEFAULT 1, definition TEXT, synonyms TEXT, deprecated INTEGER NOT NULL DEFAULT 0,
+  layer TEXT NOT NULL DEFAULT 'ontology');
 CREATE TABLE links (s INTEGER NOT NULL, p INTEGER NOT NULL, o INTEGER NOT NULL);
 CREATE TABLE tree (parent INTEGER NOT NULL, child INTEGER NOT NULL, via INTEGER NOT NULL);
 CREATE TABLE shapes (shape INTEGER NOT NULL, target INTEGER NOT NULL);
@@ -123,6 +140,7 @@ CREATE INDEX edges_out ON edges (s, p, o_rank);
 CREATE INDEX edges_in ON edges (o, p, s_rank);
 CREATE INDEX shapes_target ON shapes (target);
 CREATE UNIQUE INDEX terms_rank ON terms (rank);
+CREATE INDEX terms_layer ON terms (layer, rank);
 """
 
 
@@ -162,20 +180,28 @@ def default_cache() -> Path:
     return Path(os.environ.get('PRONTOVIEW_CACHE', Path.home() / '.cache/prontoview'))
 
 
-def open_source(source, cache: Path | None = None, shapes: list[tuple[str, bytes]] = (), progress=None) -> Index:
-    """Open a source, building its index if there is none for this exact content."""
+def open_source(source, cache: Path | None = None, shapes: list[tuple[str, bytes]] = (), progress=None, ontology=None) -> Index:
+    """Open a source, building its index if there is none for this exact content. `ontology`, when given, is the
+    ontology a data source is mapped onto: its files are opened with the data, and what they describe is the ontology."""
     files = source_files(source)
     if not files:
         raise ValueError(f'No RDF files found at {source}')
-    digest = digest_of(files)
+    ontology_files = [p for p in source_files(ontology) if p.resolve() not in {f.resolve() for f in files}] if ontology else []
+    digest = digest_of(files + ontology_files, ontology_files)
     cache = Path(cache) if cache else default_cache()
     folder = cache / digest
     if not (folder / 'ready.json').exists():
-        build(files, folder, digest, shapes, progress)
+        build(files + ontology_files, folder, digest, shapes, progress, ontology_files)
     return Index(folder)
 
 
-def build(files: list[Path], folder: Path, digest: str, shapes=(), progress=None) -> dict:
+def _subjects(path: Path) -> set[str]:
+    with _open_input(path) as handle:
+        return {q.subject.value for q in ox.parse(handle, _format(path), base_iri=path.resolve().as_uri())
+                if isinstance(q.subject, ox.NamedNode)}
+
+
+def build(files: list[Path], folder: Path, digest: str, shapes=(), progress=None, ontology=()) -> dict:
     started = time.perf_counter()
     folder.parent.mkdir(parents=True, exist_ok=True)
     work = Path(tempfile.mkdtemp(prefix='.building-', dir=folder.parent))
@@ -187,8 +213,12 @@ def build(files: list[Path], folder: Path, digest: str, shapes=(), progress=None
         shape_store = ox.Store()
         for name, data in shapes:
             shape_store.load(data, ox.RdfFormat.TURTLE)
+        defined = set()
+        for path in ontology:
+            defined |= _subjects(path)
         loaded = time.perf_counter()
-        stats = _tables(store, shape_store, work / 'terms.sqlite', digest, [p.name for p in files])
+        stats = _tables(store, shape_store, work / 'terms.sqlite', digest, [p.name for p in files], defined,
+                        [p.name for p in ontology])
         store.flush()
         store.optimize()
         del store
@@ -203,8 +233,9 @@ def build(files: list[Path], folder: Path, digest: str, shapes=(), progress=None
         raise
 
 
-def _tables(store, shape_store, path: Path, digest: str, names: list[str]) -> dict:
+def _tables(store, shape_store, path: Path, digest: str, names: list[str], defined=frozenset(), ontology_names=()) -> dict:
     ids: dict[str, int] = {}
+    schema = set()      # ids of terms in the ontology layer
     out_degree, in_degree = defaultdict(int), defaultdict(int)
     labels, label_rank, synonyms, definitions, kinds = {}, {}, defaultdict(list), {}, {}
     deprecated = set()
@@ -235,13 +266,23 @@ def _tables(store, shape_store, path: Path, digest: str, names: list[str]) -> di
         s = subject.value
         sid = ident(s)
         out_degree[sid] += 1
+        schema.add(ident(predicate))
+        structural = predicate in SCHEMA_PREDICATES or predicate.startswith(SH)
+        if structural:
+            schema.add(sid)
         if isinstance(obj, ox.NamedNode):
             o = obj.value
             oid, pid = ident(o), ident(predicate)
             in_degree[oid] += 1
             links.append((sid, pid, oid))
-            if predicate == TYPE and sid not in kinds:
-                kinds[sid] = o
+            if structural:
+                schema.add(oid)
+            if predicate == TYPE:
+                schema.add(oid)
+                if o in SCHEMA_TYPES:
+                    schema.add(sid)
+                if sid not in kinds:
+                    kinds[sid] = o
             if predicate in hierarchy:
                 tree.append((oid, sid, pid) if hierarchy[predicate] else (sid, oid, pid))
             if len(links) >= 200_000:
@@ -268,13 +309,14 @@ def _tables(store, shape_store, path: Path, digest: str, names: list[str]) -> di
     rows = []
     for iri, tid in ids.items():
         label = labels.get(tid)
+        layer = 'ontology' if tid in schema or iri in defined else 'data'
         rows.append((tid, iri, label if label is not None else local_name(iri), int(label is not None),
                      kinds.get(tid), namespace_of(iri), out_degree.get(tid, 0), in_degree.get(tid, 0),
                      children.get(tid, 0), parents.get(tid, 0), definitions.get(tid, (0, None))[1],
-                     '\n'.join(synonyms.get(tid, ())) or None, int(tid in deprecated)))
+                     '\n'.join(synonyms.get(tid, ())) or None, int(tid in deprecated), layer))
     sizes = _subtree_sizes(db)
     rows = [r[:10] + (sizes.get(r[0], 1),) + r[10:] for r in rows]
-    db.executemany('INSERT INTO terms VALUES (?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', rows)
+    db.executemany('INSERT INTO terms VALUES (?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', rows)
     db.executemany('INSERT INTO search (rowid, label, synonyms, local, definition) VALUES (?, ?, ?, ?, ?)',
                    ((r[0], r[2], r[12] or '', local_name(r[1]), r[11] or '') for r in rows if r[6]))
     shape_rows = []
@@ -290,7 +332,10 @@ def _tables(store, shape_store, path: Path, digest: str, names: list[str]) -> di
     namespaces = [list(r) for r in db.execute(
         'SELECT namespace, count(*) FROM terms WHERE out_degree > 0 GROUP BY namespace ORDER BY count(*) DESC LIMIT 50')]
     stats = {'digest': digest, 'files': names, 'triples': triples, 'terms': len(ids),
-             'subjects': sum(1 for r in rows if r[6]), 'namespaces': namespaces, 'index_version': INDEX_VERSION}
+             'subjects': sum(1 for r in rows if r[6]), 'namespaces': namespaces, 'index_version': INDEX_VERSION,
+             'layers': {'ontology': sum(1 for r in rows if r[6] and r[14] == 'ontology' and r[4] not in (OWL + 'Ontology', SKOS + 'ConceptScheme')),
+                        'data': sum(1 for r in rows if r[6] and r[14] == 'data')},
+             'ontology_files': list(ontology_names)}
     db.executemany('INSERT INTO info VALUES (?, ?)', ((k, json.dumps(v)) for k, v in stats.items()))
     db.execute('ANALYZE')
     db.commit()

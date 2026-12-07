@@ -112,6 +112,28 @@ const overlaps = page => page.$$eval('.ring-node', nodes => {
                    first: await page.$$eval('.shape-entry .shape li', items => items.slice(0, 3).map(i => i.textContent)) };
     check(seen.rules.shapes > 0 && seen.rules.first.length > 0, 'the demo\'s rules are shown in words');
     await page.click('[data-view="picture"]');
+    // The ontology and its data apart: the demo's starting term is part of its ontology, and the demo's own records
+    // are offered as data mapped onto it, counted by class and checked against its rules.
+    seen.startLayer = await page.$eval('.detail .layer-line', n => n.dataset.layer).catch(() => null);
+    const mapped = session.sources.find(s => s.kind === 'data' && s.ontology === 'calderbank');
+    check(!!mapped, 'the demo\'s records are offered as data mapped onto its ontology');
+    if (mapped) {
+      await page.selectOption('#source', mapped.name);
+      await page.waitForSelector('.layer[data-layer="data"][aria-pressed="true"]', { timeout: 30000 });
+      await page.waitForSelector('.data-panel:not([hidden]) .class-counts li', { timeout: 30000 });
+      seen.data = { name: mapped.name, title: mapped.title, layers: await page.$$eval('.layers .layer', b => b.map(x => x.textContent)),
+                    classes: await page.$$eval('.class-counts li', l => l.slice(0, 5).map(x => x.textContent)),
+                    focusLayer: await page.waitForSelector('.detail .layer-line[data-layer="data"]', { timeout: 30000 })
+                      .then(n => n.getAttribute('data-layer')).catch(() => null) };
+      await page.click('.data-panel button:text("Check the data against the rules")');
+      await page.waitForFunction(() => /meet every rule/.test(document.querySelector('.check-result')?.textContent || ''), null, { timeout: 60000 });
+      seen.data.check = await page.textContent('.check-result > p');
+      check(seen.data.classes.length > 0 && seen.data.focusLayer === 'data', 'the data is shown by class, each item marked as data');
+      check(/^[\d,]+ of [\d,]+ items? checked meet every rule/.test(seen.data.check), 'the data is checked against the rules');
+      await page.selectOption('#source', 'calderbank');
+      await page.waitForFunction(() => document.querySelector('#source')?.value === 'calderbank');
+    }
+    check(seen.startLayer === 'ontology', 'the demo opens on its ontology');
     // A vocabulary opens as a table of terms with their definitions.
     seen.vocabularies = {};
     for (const source of session.sources.filter(s => s.kind === 'vocabulary')) {

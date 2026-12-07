@@ -1,10 +1,12 @@
 import type { Rules } from './rules';
+import type { Conformance } from './conform';
 import * as drafts from './local';
 
 // The server's answers, as the client reads them. Every string here is source text: it is only ever put on the page
 // with textContent or as an attribute value, never as markup.
 
-export interface Brief { iri: string; label: string; kind?: string | null; children?: number; namespace?: string; deprecated?: boolean }
+export type Layer = 'ontology' | 'data';
+export interface Brief { iri: string; label: string; kind?: string | null; children?: number; namespace?: string; deprecated?: boolean; layer?: Layer }
 export interface Member { iri: string; label: string }
 export interface Range { label: string; start: number; end: number; count: number; open?: boolean }
 export interface Group { predicate: string; label: string; count: number; hierarchy: boolean; members?: Member[]; groups?: Range[] }
@@ -15,7 +17,7 @@ export interface Focus {
 }
 export interface Statement { predicate: string; predicate_label: string; value?: string; language?: string | null; datatype?: string | null; iri?: string; label?: string; blank?: string }
 export interface Detail extends Brief { definition?: string | null; statements: Statement[]; types: string[]; shapes: string[]; provenance: Statement[];
-  rules?: Rules }
+  rules?: Rules; conformance?: Conformance; classes?: Member[] }
 export interface ShapeBrief { iri: string; label: string; targets: Member[] }
 export interface Operation { name: string; kind: string; classes: string[]; permission: string; refusals: string[];
   input: { properties: Record<string, { type: string }> } }
@@ -23,48 +25,72 @@ export interface Inputs { values: Record<string, string>; repeated: Record<strin
 export interface ProntoRecord { found: boolean; revision?: string; kind?: string; id?: string; classes?: string[];
   operations?: Record<string, Inputs> }
 export interface SourceInfo { name: string; pronto: boolean; editable: boolean; file_editable?: boolean; triples: number; terms: number;
-  title?: string; description?: string | null; kind?: 'ontology' | 'vocabulary' | 'taxonomy'; draft?: boolean }
+  title?: string; description?: string | null; kind?: 'ontology' | 'vocabulary' | 'taxonomy' | 'data'; draft?: boolean;
+  ontology?: string | null; layers?: Record<Layer, number> | null }
+// How a source's data lies on its ontology, and the data checked against the rules.
+export interface Mapping { items: number; untyped: number; classes: (Member & { count: number; defined: boolean })[];
+  undefined_classes: (Member & { count: number })[]; undefined_properties: Member[] }
+export interface CheckSummary { items: number; checked: number; conforming: number; without_rules: number; failing: number;
+  examples: (Member & { problems: string[] })[]; commonest: { rule: string; count: number }[]; complete: boolean }
 export interface FrameLink { href: string; label: string; current?: boolean }
 // How the host draws its own site round the viewer: the brand, the product, its sections and the section's pages.
 export interface Frame { brand: string; product?: string; href?: string; nav?: FrameLink[]; section?: FrameLink[] }
 export interface SessionInfo { contract: { version: string; vocabulary: { version: string } }; sources: SourceInfo[]; read_only: boolean;
   home?: { href: string; label: string } | null; workspace?: boolean; frame?: Frame | null }
-export interface Row { iri: string; label: string; kind?: string | null; definition?: string | null; synonyms: string[]; deprecated: boolean }
+export interface Row { iri: string; label: string; kind?: string | null; definition?: string | null; synonyms: string[]; deprecated: boolean;
+  layer?: Layer; kind_label?: string | null }
 
-let source = '';
+let source = '', layer: Layer | '' = '';
 export function useSource(name: string) { source = name; }
+// Which layer the tree, the table, the map and search show: the ontology, the data, or both when unset.
+export function useLayer(next: Layer | '') { layer = next; }
 
-async function get<T>(path: string, params: Record<string, string | number> = {}): Promise<T> {
-  // A draft kept in this browser answers here; nothing about it goes to the server.
-  if (drafts.isDraft(source) && path !== 'session') return drafts.answer(source, path, params) as T;
+async function fetchFrom<T>(from: string, path: string, params: Record<string, string | number>): Promise<T> {
   const query = new URLSearchParams();
-  if (source) query.set('source', source);
+  if (from) query.set('source', from);
   for (const [key, value] of Object.entries(params)) query.set(key, String(value));
   const response = await fetch(`api/${path}?${query}`, { credentials: 'same-origin' });
   const body = await response.json();
   if (!response.ok) throw new Error(body.error || `The server answered ${response.status}`);
   return body as T;
 }
+async function get<T>(path: string, params: Record<string, string | number> = {}): Promise<T> {
+  // A draft kept in this browser answers here; nothing about it goes to the server. A draft of data mapped onto a
+  // source on the server first reads, from that source, what its ontology says about the classes and properties it uses.
+  if (drafts.isDraft(source) && path !== 'session') {
+    await drafts.prepare(source, (from, p, q) => fetchFrom(from, p, q));
+    return drafts.answer(source, path, params) as T;
+  }
+  return fetchFrom<T>(source, path, params);
+}
+const layered = (params: Record<string, string | number>) => (layer ? { ...params, layer } : params);
 
 export const api = {
   // The server's sources, then the drafts kept in this browser.
   session: async () => {
     const kept = source; source = '';
-    try { const told = await get<SessionInfo>('session'); told.sources = [...told.sources, ...drafts.sources()]; return told; }
+    try {
+      const told = await get<SessionInfo>('session');
+      await Promise.all(drafts.mappedOntoServer().map(name => drafts.prepare(name, (from, p, q) => fetchFrom(from, p, q)).catch(() => undefined)));
+      told.sources = [...told.sources, ...drafts.sources()];
+      return told;
+    }
     finally { source = kept; }
   },
   overview: () => get<{ triples: number; terms: number; kinds: { iri: string; label: string; count: number }[];
     roots: { total: number; items: Brief[] }; header?: string | null; namespace?: string; namespaces?: [string, number][];
-    shapes?: { total: number; items: ShapeBrief[] } }>('overview'),
+    shapes?: { total: number; items: ShapeBrief[] }; layers?: Record<Layer, number>; data?: Mapping | null }>('overview'),
   search: (q: string) => get<{ results: Brief[] }>('search', { q, limit: 12 }),
-  table: (q: string, offset = 0) => get<{ total: number; offset: number; rows: Row[] }>('search', { q, table: 1, offset, limit: 100 }),
-  roots: (offset = 0) => get<{ total: number; items: Brief[] }>('roots', { offset }),
+  table: (q: string, offset = 0, ofClass = '', inLayer?: Layer) => get<{ total: number; offset: number; rows: Row[] }>('search',
+    inLayer ? { q, table: 1, offset, limit: 100, layer: inLayer } : layered({ q, table: 1, offset, limit: 100, ...(ofClass ? { class: ofClass } : {}) })),
+  check: () => get<CheckSummary>('search', { check: 1 }),
+  roots: (offset = 0) => get<{ total: number; items: Brief[] }>('roots', layered({ offset })),
   children: (iri: string, offset = 0) => get<{ total: number; items: (Brief & { other_parents: number })[] }>('children', { iri, offset }),
   focus: (iri: string) => get<Focus>('focus', { iri }),
   groups: (iri: string, predicate: string, direction: 'in' | 'out', start: number, end: number, depth: number) =>
     get<{ groups?: Range[]; members?: Member[]; count: number; more?: number }>('groups', { iri, predicate, direction, start, end, depth }),
   map: (iri?: string, limit = 2000) => get<{ centre: Brief | null; total: number; shown: number; outside: { namespace: string; count: number }[];
-    items: { iri: string; label: string; size: number; children: number }[] }>('map', iri ? { iri, limit } : { limit }),
+    items: { iri: string; label: string; size: number; children: number }[] }>('map', iri ? { iri, limit } : layered({ limit })),
   term: (iri: string) => get<Detail>('term', { iri }),
   operations: () => get<{ operations: Operation[]; editable: boolean }>('operations'),
   record: (iri: string) => get<ProntoRecord>('record', { iri }),

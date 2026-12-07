@@ -27,11 +27,12 @@ status, body = viewer.answer('api/focus', {'iri': 'https://dromologue.ai/ns/pron
 
 The host decides who may see what before it exports the content. ProntoView holds no rules about who may see what.
 
-The host may also say what each source is and give the page a way home. `about` takes a title, a description and a kind (`ontology` or `vocabulary`) for any source, and these win over what the source says about itself; a vocabulary opens as a table of its terms. `home` is the link back to the host's site, shown in the page's masthead, by default `../`, one level above the viewer:
+The host may also say what each source is and give the page a way home. `about` takes a title, a description and a kind (`ontology`, `taxonomy`, `vocabulary` or `data`) for any source, and these win over what the source says about itself; a vocabulary opens as a table of its terms. For data, `about` may name the source it is mapped onto with `ontology`: the data is then read with that ontology, counted by class and checked against its rules, all through the same read-only paths. A host that shows each visitor only what they may see exports the data for each kind of visitor and opens one viewer for each. `home` is the link back to the host's site, shown in the page's masthead, by default `../`, one level above the viewer:
 
 ```python
-viewer = ReadOnlyViewer({'demo': demo_path, 'terms': vocabulary_path},
+viewer = ReadOnlyViewer({'demo': demo_path, 'demo-data': demo_data_path, 'terms': vocabulary_path},
                         about={'demo': {'title': 'Calderbank, a fictional example', 'kind': 'ontology'},
+                               'demo-data': {'title': 'Calderbank records', 'ontology': 'demo'},
                                'terms': {'title': 'Our vocabulary', 'kind': 'vocabulary'}},
                         home='../', home_label='Back to our site')
 ```
