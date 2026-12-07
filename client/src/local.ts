@@ -9,11 +9,13 @@ import N3Writer from 'n3/src/N3Writer';
 import F from 'n3/src/N3DataFactory';
 import type { Node, RuleStatement } from './rules';
 import type { Brief, Detail, Focus, Group, Member, Range, Row, SourceInfo, Statement, Triple, Part, ShapeBrief } from './api';
+import { Checker, Conformance, FAILED } from './conform';
 
-export type Kind = 'ontology' | 'vocabulary' | 'taxonomy';
+export type Kind = 'ontology' | 'vocabulary' | 'taxonomy' | 'data';
 interface Change { number: number; at: string; note: string; before: RuleStatement[] }
+// A draft of data names the source it is mapped onto: another draft, or a source on the server.
 interface Draft { id: string; title: string; kind: Kind; namespace: string; description: string; statements: RuleStatement[];
-                  revision: number; history: Change[] }
+                  revision: number; history: Change[]; ontology?: string }
 
 const RDF = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#', RDFS = 'http://www.w3.org/2000/01/rdf-schema#';
 const OWL = 'http://www.w3.org/2002/07/owl#', SKOS = 'http://www.w3.org/2004/02/skos/core#', SH = 'http://www.w3.org/ns/shacl#';
@@ -31,11 +33,27 @@ const HIERARCHY: [string, boolean][] = [[RDFS + 'subClassOf', true], [RDFS + 'su
 const PROVENANCE = [PROV, DCT + 'source', DCT + 'created', DCT + 'creator', DCT + 'modified', OWL + 'versionInfo'];
 const HEADERS = [OWL + 'Ontology', SKOS + 'ConceptScheme'];
 const PREFIXES: Record<string, string> = { rdf: RDF, rdfs: RDFS, owl: OWL, skos: SKOS, sh: SH, xsd: XSD, dcterms: DCT };
+// The two layers, read as the server reads them (src/prontoview/index.py): the ontology is its classes, properties,
+// shapes, headers and concepts, and every term the data uses as a type or a property; the data is the rest.
+const SCHEMA_TYPES = new Set(['Class', 'ObjectProperty', 'DatatypeProperty', 'AnnotationProperty', 'FunctionalProperty',
+  'InverseFunctionalProperty', 'TransitiveProperty', 'SymmetricProperty', 'AsymmetricProperty', 'ReflexiveProperty', 'IrreflexiveProperty',
+  'Ontology', 'Restriction', 'DataRange'].map(t => OWL + t).concat([RDFS + 'Class', RDF + 'Property', RDFS + 'Datatype', SH + 'NodeShape',
+  SH + 'PropertyShape', SKOS + 'ConceptScheme', SKOS + 'Concept', SKOS + 'Collection']));
+const SCHEMA_PREDICATES = new Set([RDFS + 'subClassOf', RDFS + 'subPropertyOf', RDFS + 'domain', RDFS + 'range', OWL + 'equivalentClass',
+  OWL + 'equivalentProperty', OWL + 'inverseOf', OWL + 'disjointWith', OWL + 'imports', OWL + 'versionIRI', OWL + 'propertyChainAxiom',
+  OWL + 'unionOf', OWL + 'oneOf', SKOS + 'inScheme', SKOS + 'topConceptOf', SKOS + 'hasTopConcept']);
+// Vocabularies any ontology may use without defining them (src/prontoview/views.py COMMON).
+const COMMON = [RDF, RDFS, OWL, SKOS, SH, DCT, PROV, 'http://purl.org/dc/elements/1.1/', XSD, 'http://xmlns.com/foaf/0.1/', 'http://schema.org/',
+  'https://schema.org/'];
+const common = (iri: string) => COMMON.some(c => iri.startsWith(c));
+export type Layer = 'ontology' | 'data';
 const GROUP_LIMIT = 10, DEPTH_LIMIT = 3, PAGE = 200, HISTORY = 50;
 const STORE = 'prontoview.drafts.v1';
 
 export const DRAFT = 'draft:';
 export function isDraft(source: string): boolean { return source.startsWith(DRAFT); }
+// The drafts of data mapped onto a source on the server, which read from it before they answer.
+export function mappedOntoServer(): string[] { return load().filter(d => d.ontology && !isDraft(d.ontology)).map(d => DRAFT + d.id); }
 
 function namespaceOf(iri: string): string {
   for (const mark of ['#', '/', ':']) { const cut = iri.lastIndexOf(mark); if (cut > 0 && cut < iri.length - 1) return iri.slice(0, cut + 1); }
@@ -65,17 +83,25 @@ function update(draft: Draft) { save(load().map(d => (d.id === draft.id ? draft 
 
 // One term's place in the draft, worked out once per revision.
 interface Term { iri: string; label: string; labelled: boolean; kind: string | null; definition: string | null; synonyms: string[];
-                 deprecated: boolean; parents: Set<string>; children: Set<string>; out: number; inn: number }
+                 deprecated: boolean; parents: Set<string>; children: Set<string>; out: number; inn: number; schema: boolean; layer: Layer }
 class Graph {
   terms = new Map<string, Term>();
   bySubject = new Map<string, RuleStatement[]>();
   byObject = new Map<string, RuleStatement[]>();
-  constructor(readonly statements: RuleStatement[]) {
+  readonly statements: RuleStatement[];
+  private checker?: Checker;
+  // `ontology` is what the draft is mapped onto: every term it describes is in the ontology layer.
+  constructor(readonly own: RuleStatement[], readonly ontology: RuleStatement[] = [], private ontologyTerms?: number) {
+    const seen = new Set<string>();
+    const key = (st: RuleStatement) => `${keyOf(st.s)}\n${st.p}\n${st.o.iri ?? st.o.blank ?? `"${st.o.value}"@${st.o.language || ''}^${st.o.datatype || ''}`}`;
+    this.statements = [];
+    for (const st of [...own, ...ontology]) { const k = key(st); if (!seen.has(k)) { seen.add(k); this.statements.push(st); } }
+    const statements = this.statements;
     const term = (iri: string) => {
       let found = this.terms.get(iri);
       if (!found) {
         found = { iri, label: local(iri), labelled: false, kind: null, definition: null, synonyms: [], deprecated: false, parents: new Set(),
-                  children: new Set(), out: 0, inn: 0 };
+                  children: new Set(), out: 0, inn: 0, schema: false, layer: 'data' };
         this.terms.set(iri, found);
       }
       return found;
@@ -91,13 +117,17 @@ class Graph {
         if (!this.byObject.has(o)) this.byObject.set(o, []);
         this.byObject.get(o)!.push(st);
       }
-      term(st.p);
+      term(st.p).schema = true;
       if (!st.s.iri) continue;
       const subject = term(st.s.iri);
       subject.out++;
+      const structural = SCHEMA_PREDICATES.has(st.p) || st.p.startsWith(SH);
+      if (structural) subject.schema = true;
       if (st.o.iri) {
         const object = term(st.o.iri);
         object.inn++;
+        if (structural || st.p === TYPE) object.schema = true;
+        if (st.p === TYPE && SCHEMA_TYPES.has(st.o.iri)) subject.schema = true;
         if (st.p === TYPE && !subject.kind) subject.kind = st.o.iri;
         const childIsSubject = hierarchy.get(st.p);
         if (childIsSubject !== undefined && st.o.iri !== st.s.iri) {
@@ -116,12 +146,25 @@ class Graph {
         if (st.p === OWL + 'deprecated' && st.o.value === 'true') subject.deprecated = true;
       }
     }
+    for (const st of ontology) if (st.s.iri) term(st.s.iri).schema = true;
+    for (const t of this.terms.values()) t.layer = t.schema ? 'ontology' : 'data';
+  }
+  layers(): Record<Layer, number> {
+    const counts = { ontology: 0, data: 0 };
+    for (const t of this.terms.values()) if (t.out > 0 && !HEADERS.includes(t.kind || '')) counts[t.layer]++;
+    if (this.ontologyTerms !== undefined) counts.ontology = this.ontologyTerms;
+    return counts;
+  }
+  check(iri: string): Conformance {
+    if (!this.checker) this.checker = new Checker({ all: this.statements, about: k => this.bySubject.get(k) || [], pointing: k => this.byObject.get(k) || [] });
+    return this.checker.check(iri, i => this.terms.get(i)?.label || local(i));
   }
   sorted(iris: Iterable<string>): Term[] {
     return [...iris].map(i => this.terms.get(i)!).filter(Boolean)
       .sort((a, b) => naturalKey(a.label).localeCompare(naturalKey(b.label)) || a.iri.localeCompare(b.iri));
   }
-  brief(t: Term): Brief { return { iri: t.iri, label: t.label, kind: t.kind, namespace: namespaceOf(t.iri), children: t.children.size, deprecated: t.deprecated }; }
+  brief(t: Term): Brief { return { iri: t.iri, label: t.label, kind: t.kind, namespace: namespaceOf(t.iri), children: t.children.size, deprecated: t.deprecated,
+                                   layer: t.layer }; }
   get(iri: string): Term { const t = this.terms.get(iri); if (!t) throw new Error('There is no such term in this draft'); return t; }
   size(iri: string, seen = new Set<string>()): number {
     if (seen.has(iri)) return 0;
@@ -131,13 +174,60 @@ class Graph {
     return total;
   }
 }
-const cache = new Map<string, { revision: number; graph: Graph }>();
+const cache = new Map<string, { revision: string; graph: Graph }>();
 function graphOf(draft: Draft): Graph {
+  const ontology = ontologyOf(draft);
+  const revision = `${draft.revision}/${ontology.revision}`;
   const kept = cache.get(draft.id);
-  if (kept && kept.revision === draft.revision) return kept.graph;
-  const graph = new Graph(draft.statements);
-  cache.set(draft.id, { revision: draft.revision, graph });
+  if (kept && kept.revision === revision) return kept.graph;
+  const graph = new Graph(draft.statements, ontology.statements, ontology.terms);
+  cache.set(draft.id, { revision, graph });
   return graph;
+}
+
+// The ontology a draft of data is mapped onto. Another draft gives all its statements. A source on the server gives what
+// it says about each class and property the data uses, with the classes above them and the rules on them, read through
+// the same reading API the page uses (prepare, before each answer), so it works on a hosted site as well as locally.
+const fetched = new Map<string, { revision: string; statements: RuleStatement[]; terms?: number }>();
+function ontologyOf(draft: Draft): { revision: string; statements: RuleStatement[]; terms?: number } {
+  if (!draft.ontology) return { revision: '', statements: [] };
+  if (isDraft(draft.ontology)) {
+    const other = load().find(d => DRAFT + d.id === draft.ontology && !d.ontology);
+    return other ? { revision: `${other.id}@${other.revision}`, statements: other.statements } : { revision: 'missing', statements: [] };
+  }
+  return fetched.get(draft.id) || { revision: 'unread', statements: [] };
+}
+type Reader = (source: string, path: string, params: Record<string, string>) => Promise<unknown>;
+const FETCH_LIMIT = 400;
+export async function prepare(source: string, read: Reader): Promise<void> {
+  const draft = load().find(d => DRAFT + d.id === source);
+  if (!draft?.ontology || isDraft(draft.ontology)) return;
+  const revision = `${draft.ontology}@${draft.revision}`;
+  if (fetched.get(draft.id)?.revision === revision) return;
+  const wanted = new Set<string>();
+  for (const st of draft.statements) { if (!common(st.p)) wanted.add(st.p); if (st.p === TYPE && st.o.iri) wanted.add(st.o.iri); }
+  const statements: RuleStatement[] = [], done = new Set<string>();
+  // How many terms the whole ontology holds, for the layer switch: only part of it is read.
+  const told = await read(draft.ontology, 'overview', {}).catch(() => null) as { layers?: { ontology: number } } | null;
+  let queue = [...wanted];
+  while (queue.length && done.size < FETCH_LIMIT) {
+    const batch = queue.splice(0, 8).filter(i => !done.has(i));
+    batch.forEach(i => done.add(i));
+    const answers = await Promise.all(batch.map(iri => read(draft.ontology!, 'term', { iri }).catch(() => null)));
+    answers.forEach((answer, n) => {
+      const detail = answer as Detail | null;
+      if (!detail) return;
+      const s = { iri: batch[n] };
+      for (const st of detail.statements) {
+        const o: Node = st.iri ? { iri: st.iri } : st.blank ? { blank: st.blank } : { value: st.value, language: st.language || null, datatype: st.datatype || null };
+        statements.push({ s, p: st.predicate, o });
+        if (st.predicate === RDFS + 'subClassOf' && st.iri && !done.has(st.iri)) queue.push(st.iri);
+      }
+      for (const st of detail.rules?.statements || []) statements.push(st);
+    });
+    queue = queue.filter(i => !done.has(i));
+  }
+  fetched.set(draft.id, { revision, statements, terms: told?.layers?.ontology });
 }
 
 function header(graph: Graph): string | null {
@@ -151,8 +241,12 @@ function node(term: N3Term): Node {
   if (term.termType === 'BlankNode') return { blank: `_:${term.value}` };
   return { value: term.value, language: term.language || null, datatype: term.datatype?.value || null };
 }
-export function parse(text: string, base = 'https://example.org/'): RuleStatement[] {
-  const quads = new N3Parser({ baseIRI: base }).parse(text);
+// Turtle unless the file's name says N-Triples, N-Quads or TriG; the graphs of a quad file are set aside.
+function formatOf(name: string): string {
+  return /\.nq$/i.test(name) ? 'N-Quads' : /\.nt$/i.test(name) ? 'N-Triples' : /\.trig$/i.test(name) ? 'TriG' : 'Turtle';
+}
+export function parse(text: string, base = 'https://example.org/', name = ''): RuleStatement[] {
+  const quads = new N3Parser({ baseIRI: base, format: formatOf(name) }).parse(text);
   return quads.map(q => ({ s: node(q.subject), p: q.predicate.value, o: node(q.object) }));
 }
 function term(n: Node) {
@@ -172,7 +266,8 @@ export function sources(): SourceInfo[] {
   return load().map(d => {
     const graph = graphOf(d);
     return { name: DRAFT + d.id, pronto: false, editable: false, file_editable: true, draft: true, triples: d.statements.length,
-             terms: [...graph.terms.values()].filter(t => t.out > 0).length, title: d.title, description: d.description || null, kind: d.kind };
+             terms: [...graph.terms.values()].filter(t => t.out > 0).length, title: d.title, description: d.description || null, kind: d.kind,
+             ontology: d.ontology || null, layers: graph.layers() };
   });
 }
 
@@ -203,10 +298,11 @@ export function create(body: Record<string, unknown>): { accepted: boolean; refu
 }
 
 // A file the person opens from their own computer becomes a draft. Its kind is read from it as the server reads one.
-export function open(name: string, text: string): { accepted: boolean; refusal?: string; source?: string } {
+// With `ontology`, the file is data mapped onto that source: a draft, or a source on the server.
+export function open(name: string, text: string, ontology = ''): { accepted: boolean; refusal?: string; source?: string } {
   let statements: RuleStatement[];
-  try { statements = parse(text, `file:///${encodeURIComponent(name)}`); }
-  catch (error) { return { accepted: false, refusal: `It could not be read as Turtle: ${(error as Error).message}` }; }
+  try { statements = parse(text, `file:///${encodeURIComponent(name)}`, name); }
+  catch (error) { return { accepted: false, refusal: `It could not be read as ${formatOf(name)}: ${(error as Error).message}` }; }
   if (!statements.length) return { accepted: false, refusal: 'The file holds no statements' };
   const graph = new Graph(statements);
   const top = header(graph);
@@ -222,7 +318,8 @@ export function open(name: string, text: string): { accepted: boolean; refusal?:
   const common = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || 'https://example.org/terms#';
   const namespace = top ? (/[#/]$/.test(top) ? top : `${top}#`) : common;
   const title = titled?.labelled ? titled.label : name.replace(/\.[^.]+$/, '');
-  const draft: Draft = { id: id(title), title, kind, namespace, description: titled?.definition || '', statements, revision: 1, history: [] };
+  const draft: Draft = { id: id(title), title, kind: ontology ? 'data' : kind, namespace, description: titled?.definition || '', statements,
+                         revision: 1, history: [], ...(ontology ? { ontology } : {}) };
   save([...load(), draft]);
   return { accepted: true, source: DRAFT + draft.id };
 }
@@ -323,12 +420,58 @@ function matches(t: Term, words: string[]): boolean {
 }
 const wordsOf = (q: string) => (q.toLocaleLowerCase('en-GB').match(/[\p{L}\p{N}_]+/gu) || []);
 
+// How the data lies on its ontology, as the server says it (views.mapping).
+function mapping(graph: Graph) {
+  const counts = new Map<string, Set<string>>();
+  let untyped = 0;
+  const used = new Set<string>();
+  for (const t of graph.terms.values()) {
+    if (t.layer !== 'data' || t.out === 0) continue;
+    const own = graph.bySubject.get(t.iri) || [];
+    if (!own.some(st => st.p === TYPE)) untyped++;
+    for (const st of own) {
+      used.add(st.p);
+      if (st.p === TYPE && st.o.iri) { if (!counts.has(st.o.iri)) counts.set(st.o.iri, new Set()); counts.get(st.o.iri)!.add(t.iri); }
+    }
+  }
+  const defined = (iri: string) => common(iri) || (graph.terms.get(iri)?.out || 0) > 0;
+  const classes = [...counts.entries()].map(([iri, items]) => ({ iri, label: graph.terms.get(iri)?.label || local(iri), count: items.size, defined: defined(iri) }))
+    .sort((a, b) => b.count - a.count || naturalKey(a.label).localeCompare(naturalKey(b.label))).slice(0, 200);
+  const undefinedProperties = [...used].filter(p => !defined(p)).sort().map(iri => ({ iri, label: graph.terms.get(iri)?.label || local(iri) }));
+  return { items: graph.layers().data, classes, untyped, undefined_classes: classes.filter(c => !c.defined), undefined_properties: undefinedProperties };
+}
+// Every item of the data checked against the rules, as the server's summary (conform.summary) gives it.
+function summary(graph: Graph) {
+  const items = graph.sorted([...graph.terms.values()].filter(t => t.layer === 'data' && t.out > 0).map(t => t.iri));
+  let meets = 0, without = 0;
+  const failing: { iri: string; label: string; problems: string[] }[] = [], problems = new Map<string, number>();
+  for (const t of items.slice(0, 5000)) {
+    const result = graph.check(t.iri);
+    if (!result.rules) without++;
+    else if (result.conforms) meets++;
+    else {
+      for (const p of result.problems) {
+        const rule = `${p.path ? `${graph.terms.get(p.path)?.label || local(p.path)}: ` : ''}${FAILED[p.constraint] || p.constraint}`;
+        problems.set(rule, (problems.get(rule) || 0) + 1);
+      }
+      if (failing.length < 200) failing.push({ iri: t.iri, label: t.label, problems: result.problems.map(p => p.message).slice(0, 5) });
+    }
+  }
+  const checked = Math.min(items.length, 5000);
+  return { items: items.length, checked, conforming: meets, without_rules: without, failing: checked - meets - without, examples: failing,
+           commonest: [...problems.entries()].sort((a, b) => b[1] - a[1]).slice(0, 20).map(([rule, count]) => ({ rule, count })),
+           complete: checked === items.length };
+}
+
 export function answer(source: string, path: string, q: Record<string, string | number>): unknown {
   const draft = find(source), graph = graphOf(draft);
   const num = (k: string, d: number) => (q[k] === undefined ? d : Number(q[k]));
+  const layer = q.layer === 'ontology' || q.layer === 'data' ? q.layer : null;
+  if (q.layer && !layer) throw new Error('Ask for the ontology layer or the data layer');
   const named = () => [...graph.terms.values()].filter(t => t.out > 0);
+  const inLayer = (t: Term) => !layer || t.layer === layer;
   const roots = (offset: number, limit: number) => {
-    const tops = named().filter(t => t.children.size > 0 && t.parents.size === 0)
+    const tops = named().filter(t => t.children.size > 0 && t.parents.size === 0 && inLayer(t))
       .sort((a, b) => b.children.size - a.children.size || naturalKey(a.label).localeCompare(naturalKey(b.label)));
     return { total: tops.length, offset, items: tops.slice(offset, offset + limit).map(t => ({ iri: t.iri, label: t.label, kind: t.kind, children: t.children.size })) };
   };
@@ -343,23 +486,30 @@ export function answer(source: string, path: string, q: Record<string, string | 
       for (const t of graph.terms.values()) if (t.kind) kinds.set(t.kind, (kinds.get(t.kind) || 0) + 1);
       const spaces = new Map<string, number>();
       for (const t of named()) spaces.set(namespaceOf(t.iri), (spaces.get(namespaceOf(t.iri)) || 0) + 1);
+      const layers = graph.layers();
       return { triples: draft.statements.length, terms: graph.terms.size, subjects: named().length, files: 1,
                namespaces: [...spaces.entries()].sort((a, b) => b[1] - a[1]),
                kinds: [...kinds.entries()].sort((a, b) => b[1] - a[1]).slice(0, 30).map(([iri, count]) => ({ iri, label: graph.terms.get(iri)?.label || local(iri), count })),
-               roots: roots(0, 20), header: header(graph), namespace: draft.namespace, shapes: shapeList(graph) };
+               roots: roots(0, 20), header: header(graph), namespace: draft.namespace, shapes: shapeList(graph), layers,
+               ontology_files: [], data: layers.data ? mapping(graph) : null };
     }
     case 'search': {
       const words = wordsOf(String(q.q || ''));
+      if (q.check) return summary(graph);
       if (q.table) {
         const offset = num('offset', 0), limit = Math.min(num('limit', 50), PAGE);
-        const rows = graph.sorted(named().filter(t => !HEADERS.includes(t.kind || '') && (!words.length || matches(t, words))).map(t => t.iri));
+        const cls = q.class ? String(q.class) : '';
+        if (cls && !graph.terms.has(cls)) throw new Error('There is no such class in this draft');
+        const ofClass = (t: Term) => !cls || (graph.bySubject.get(t.iri) || []).some(st => st.p === TYPE && st.o.iri === cls);
+        const rows = graph.sorted(named().filter(t => !HEADERS.includes(t.kind || '') && inLayer(t) && ofClass(t) && (!words.length || matches(t, words))).map(t => t.iri));
         return { query: q.q, total: rows.length, offset, rows: rows.slice(offset, offset + limit).map((t): Row => ({ iri: t.iri, label: t.label, kind: t.kind,
-          definition: t.definition, synonyms: t.synonyms, deprecated: t.deprecated })) };
+          definition: t.definition, synonyms: t.synonyms, deprecated: t.deprecated, layer: t.layer,
+          kind_label: t.kind ? graph.terms.get(t.kind)?.label || local(t.kind) : null })) };
       }
       if (!words.length) return { query: q.q, results: [] };
       const text = String(q.q).trim().toLocaleLowerCase('en-GB');
       const score = (t: Term) => { const l = t.label.toLocaleLowerCase('en-GB'); return l === text ? 0 : l.startsWith(text) ? 1 : 2; };
-      const found = [...graph.terms.values()].filter(t => matches(t, words))
+      const found = [...graph.terms.values()].filter(t => inLayer(t) && matches(t, words))
         .sort((a, b) => score(a) - score(b) || naturalKey(a.label).localeCompare(naturalKey(b.label)));
       return { query: q.q, results: found.slice(0, num('limit', 20)).map(t => graph.brief(t)) };
     }
@@ -408,11 +558,15 @@ export function answer(source: string, path: string, q: Record<string, string | 
       const types = statements.filter(s => s.predicate === TYPE && s.iri).map(s => s.iri!);
       const detail: Detail = { ...graph.brief(t), definition: t.definition, statements, types, shapes: [],
         provenance: statements.filter(s => PROVENANCE.some(p => s.predicate.startsWith(p))), rules: rules(graph, iri, types) };
+      if (t.layer === 'data') {
+        detail.conformance = graph.check(iri);
+        detail.classes = types.map(c => ({ iri: c, label: graph.terms.get(c)?.label || local(c) }));
+      }
       return detail;
     }
     case 'map': {
       const iri = q.iri ? String(q.iri) : '';
-      const level = iri ? graph.sorted(graph.get(iri).children) : named().filter(t => t.children.size > 0 && t.parents.size === 0);
+      const level = iri ? graph.sorted(graph.get(iri).children) : named().filter(t => t.children.size > 0 && t.parents.size === 0 && inLayer(t));
       const items = level.map(t => ({ iri: t.iri, label: t.label, size: graph.size(t.iri), children: t.children.size, kind: t.kind }))
         .sort((a, b) => b.size - a.size).slice(0, num('limit', 2000));
       return { centre: iri ? graph.brief(graph.get(iri)) : null, total: level.length, shown: items.length, outside: [], items };

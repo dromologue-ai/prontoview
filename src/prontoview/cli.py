@@ -23,6 +23,8 @@ def main(argv=None) -> int:
                        help='A folder where the page may make new ontology and vocabulary files; its .ttl files are opened for editing. Implies --edit')
     serve.add_argument('--about', action='append', default=[], metavar='NAME=KIND',
                        help='Say whether a source is an ontology or a vocabulary, such as terms=vocabulary')
+    serve.add_argument('--map', action='append', default=[], metavar='DATA=ONTOLOGY',
+                       help='Map the data source DATA onto the ontology source ONTOLOGY, both given as sources by file or folder name')
     serve.add_argument('--port', type=int, default=8765)
     serve.add_argument('--cache', type=Path, help='Where indexes are kept (default ~/.cache/prontoview)')
     serve.add_argument('--no-browser', action='store_true')
@@ -33,6 +35,7 @@ def main(argv=None) -> int:
     mcp.add_argument('--edit', action='store_true', help='Let the harness change the .ttl and .nt files given as sources')
     mcp.add_argument('--workspace', type=Path, help='A folder where the harness may make new ontology and vocabulary files. Implies --edit')
     mcp.add_argument('--about', action='append', default=[], metavar='NAME=KIND')
+    mcp.add_argument('--map', action='append', default=[], metavar='DATA=ONTOLOGY')
     mcp.add_argument('--read-only', action='store_true')
     mcp.add_argument('--cache', type=Path)
     new = sub.add_parser('new', help='Make a new, empty ontology or vocabulary file to open with serve --edit')
@@ -93,9 +96,14 @@ def main(argv=None) -> int:
     about = {}
     for given in args.about:
         name, _, kind = given.partition('=')
-        if kind not in ('ontology', 'taxonomy', 'vocabulary'):
-            parser.error('give --about as NAME=ontology or NAME=vocabulary')
+        if kind not in ('ontology', 'taxonomy', 'vocabulary', 'data'):
+            parser.error('give --about as NAME=ontology, NAME=taxonomy, NAME=vocabulary or NAME=data')
         about[name] = {'kind': kind}
+    for given in args.map:
+        data, _, ontology = given.partition('=')
+        if data not in sources or ontology not in sources:
+            parser.error(f'give --map as DATA=ONTOLOGY, each the name of a source given: {", ".join(sources) or "none given"}')
+        about.setdefault(data, {})['ontology'] = ontology
     session = Session(sources, args.cache, Authoring(args.authoring) if args.authoring else None, pronto, args.read_only,
                       edit=args.edit or bool(args.workspace), about=about, workspace=args.workspace)
     if args.command == 'mcp':

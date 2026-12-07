@@ -15,8 +15,8 @@ from prontoview.server import Session
 
 from test_editing import EX, TEXT, label
 
-PAGE_EDITS = {'change_file', 'undo_file_change', 'apply_pronto_operation', 'create_file', 'add_rule'}
-READINGS = {'list_sources', 'search', 'vocabulary_table', 'describe_term', 'neighbours', 'children', 'file_history', 'list_operations', 'pronto_record', 'list_rules', 'rules'}
+PAGE_EDITS = {'change_file', 'undo_file_change', 'apply_pronto_operation', 'create_file', 'add_rule', 'map_data'}
+READINGS = {'list_sources', 'search', 'vocabulary_table', 'describe_term', 'neighbours', 'children', 'file_history', 'list_operations', 'pronto_record', 'list_rules', 'rules', 'data_on_ontology', 'check_data'}
 
 
 def params(*args, env=None):
@@ -154,4 +154,4 @@ def test_a_harness_makes_a_vocabulary_adds_a_term_and_reads_it_as_a_table(tmp_pa
     kit = next(s for s in sources['sources'] if s['name'] == 'kit')
     assert kit['kind'] == 'vocabulary' and kit['title'] == 'Kit terms' and kit['file_editable'] and sources['workspace']
     assert table['rows'] == [{'iri': term, 'label': 'Retention', 'kind': SKOS + 'Concept', 'definition': 'How long records are kept.',
-                              'synonyms': ['Keeping period'], 'deprecated': False}]
+                              'synonyms': ['Keeping period'], 'deprecated': False, 'layer': 'ontology', 'kind_label': 'Concept'}]

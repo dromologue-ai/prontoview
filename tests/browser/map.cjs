@@ -9,7 +9,7 @@ const { chromium } = require('playwright');
   page.on('pageerror', e => errors.push(String(e)));
   await page.goto(url);
   await page.waitForSelector('.ring-focus');
-  await page.click('text=Map');
+  await page.click('.view[data-view="map"]');
   await page.waitForSelector('.map-label');
   const seen = { renderer: await page.getAttribute('#map', 'data-renderer'), labels: await page.locator('.map-label').count(),
                  twin: await page.locator('#map-twin button').count() };

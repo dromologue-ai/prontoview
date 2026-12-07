@@ -10,11 +10,22 @@ import re
 
 import pyoxigraph as ox
 
-from .index import Index, PROVENANCE, SH, TYPE, local_name, namespace_of
+from . import conform
+from .index import DCT, Index, OWL, PROV, PROVENANCE, RDF, RDFS, SH, SKOS, TYPE, local_name, namespace_of
 
 GROUP_LIMIT = 10      # a group larger than this opens into sub-groups
 DEPTH_LIMIT = 3       # at most this many levels of sub-groups
 PAGE = 200            # the most members one answer lists
+LAYERS = ('ontology', 'data')
+
+
+def _layer(layer) -> str | None:
+    """The layer a request asks for, or None for both; anything else is refused."""
+    if layer in (None, ''):
+        return None
+    if layer not in LAYERS:
+        raise ValueError('Ask for the ontology layer or the data layer')
+    return layer
 
 
 def _term_rows(index: Index, ids):
@@ -32,15 +43,15 @@ def _term_rows(index: Index, ids):
 
 
 def term_brief(index: Index, iri: str) -> dict | None:
-    row = index.db.execute('SELECT id, iri, label, kind, namespace, children, parents, out_degree, in_degree, definition, deprecated '
+    row = index.db.execute('SELECT id, iri, label, kind, namespace, children, parents, out_degree, in_degree, definition, deprecated, layer '
                            'FROM terms WHERE iri = ?', (iri,)).fetchone()
     if row is None:
         return None
     return {'iri': row[1], 'label': row[2], 'kind': row[3], 'namespace': row[4], 'children': row[5], 'parents': row[6],
-            'out_degree': row[7], 'in_degree': row[8], 'definition': row[9], 'deprecated': bool(row[10])}
+            'out_degree': row[7], 'in_degree': row[8], 'definition': row[9], 'deprecated': bool(row[10]), 'layer': row[11]}
 
 
-def search(index: Index, text: str, limit: int = 20, kind: str | None = None, namespace: str | None = None) -> dict:
+def search(index: Index, text: str, limit: int = 20, kind: str | None = None, namespace: str | None = None, layer: str | None = None) -> dict:
     """Type-ahead over labels, synonyms, local names and definitions, ranked by match quality and then by centrality."""
     words = re.findall(r'\w+', text or '', re.UNICODE)
     limit = max(1, min(int(limit), 100))
@@ -52,23 +63,26 @@ def search(index: Index, text: str, limit: int = 20, kind: str | None = None, na
         filters += ' AND t.kind = ?'; args.append(kind)
     if namespace:
         filters += ' AND t.namespace = ?'; args.append(namespace)
+    if _layer(layer):
+        filters += ' AND t.layer = ?'; args.append(layer)
     args.append(limit)
     # bm25 weights: label 10, synonyms 5, local name 4, definition 1. Centrality breaks ties.
     rows = index.db.execute(
-        'SELECT t.iri, t.label, t.kind, t.namespace, t.children, t.deprecated, '
+        'SELECT t.iri, t.label, t.kind, t.namespace, t.children, t.deprecated, t.layer, '
         'bm25(search, 10.0, 5.0, 4.0, 1.0) - (CASE WHEN lower(t.label) = lower(?) THEN 100 WHEN lower(t.label) LIKE lower(?) THEN 20 ELSE 0 END) '
         '- ln(1 + t.in_degree + t.children) * 0.5 AS score '
         f'FROM search JOIN terms t ON t.id = search.rowid WHERE search MATCH ?{filters} ORDER BY score LIMIT ?',
         [text.strip(), text.strip() + '%', *args]).fetchall()
     return {'query': text, 'results': [{'iri': r[0], 'label': r[1], 'kind': r[2], 'namespace': r[3], 'children': r[4],
-                                        'deprecated': bool(r[5])} for r in rows]}
+                                        'deprecated': bool(r[5]), 'layer': r[6]} for r in rows]}
 
 
-def roots(index: Index, offset: int = 0, limit: int = PAGE) -> dict:
-    """The tops of the hierarchy: terms with children and no parent, the largest first."""
-    total = index.db.execute('SELECT count(*) FROM terms WHERE children > 0 AND parents = 0').fetchone()[0]
-    rows = index.db.execute('SELECT iri, label, kind, children FROM terms WHERE children > 0 AND parents = 0 '
-                            'ORDER BY children DESC, label LIMIT ? OFFSET ?', (min(limit, PAGE), offset)).fetchall()
+def roots(index: Index, offset: int = 0, limit: int = PAGE, layer: str | None = None) -> dict:
+    """The tops of the hierarchy: terms with children and no parent, the largest first; in one layer when asked."""
+    where, args = ('AND layer = ?', [layer]) if _layer(layer) else ('', [])
+    total = index.db.execute(f'SELECT count(*) FROM terms WHERE children > 0 AND parents = 0 {where}', args).fetchone()[0]
+    rows = index.db.execute(f'SELECT iri, label, kind, children FROM terms WHERE children > 0 AND parents = 0 {where} '
+                            'ORDER BY children DESC, label LIMIT ? OFFSET ?', (*args, min(limit, PAGE), offset)).fetchall()
     return {'total': total, 'offset': offset, 'items': [{'iri': r[0], 'label': r[1], 'kind': r[2], 'children': r[3]} for r in rows]}
 
 
@@ -274,6 +288,10 @@ def detail(index: Index, iri: str, contract=None, shape_store=None) -> dict:
         shape_rows += [r[0] for r in index.db.execute('SELECT t.iri FROM shapes JOIN terms t ON t.id = shapes.shape WHERE shapes.target = ?', (type_id,))]
     result = dict(brief, statements=statements, types=kinds, shapes=sorted(set(shape_rows)), provenance=provenance,
                   rules=rules(index, iri, kinds, shape_store))
+    if brief['layer'] == 'data':
+        result['conformance'] = conform.check(index, iri, shape_store)
+        named_types = _term_rows(index, [t for t in type_ids if t is not None])
+        result['classes'] = [{'iri': v['iri'], 'label': v['label']} for v in named_types.values()]
     if contract is not None and namespace_of(iri) != contract.namespace and any(k.startswith(contract.namespace) for k in kinds):
         result['pronto_record'] = True
     return result
@@ -293,15 +311,54 @@ def type_counts(index: Index, limit: int | None = None) -> list[dict]:
 def overview(index: Index) -> dict:
     info = index.info
     kinds = type_counts(index, 30)
+    layers = info.get('layers') or {'ontology': info['subjects'], 'data': 0}
     return {'triples': info['triples'], 'terms': info['terms'], 'subjects': info['subjects'], 'files': info['files'],
             'namespaces': info['namespaces'], 'kinds': kinds, 'roots': roots(index, 0, 20), 'header': about(index)['header'],
-            'shapes': shape_list(index)}
+            'shapes': shape_list(index), 'layers': layers, 'ontology_files': info.get('ontology_files', []),
+            'data': mapping(index) if layers['data'] else None}
+
+
+# Vocabularies every ontology may use without defining them: they are not missing from the person's ontology.
+COMMON = (RDF, RDFS, OWL, SKOS, SH, DCT, PROV, 'http://purl.org/dc/elements/1.1/', 'http://www.w3.org/2001/XMLSchema#',
+          'http://xmlns.com/foaf/0.1/', 'http://schema.org/', 'https://schema.org/')
+
+
+def mapping(index: Index, limit: int = 200) -> dict:
+    """How the data lies on the ontology: each class the data's items belong to, with how many items and whether the
+    ontology defines the class; and the properties the data uses that the ontology does not define. A class or property
+    is defined when the ontology layer holds statements about it."""
+    type_id = index.term_id(TYPE)
+    classes = []
+    if type_id is not None:
+        for iri, label, count, out in index.db.execute(
+                "SELECT k.iri, k.label, count(DISTINCT e.s), k.out_degree FROM edges e JOIN terms t ON t.id = e.s JOIN terms k ON k.id = e.o "
+                "WHERE e.p = ? AND t.layer = 'data' GROUP BY e.o ORDER BY count(DISTINCT e.s) DESC, k.rank LIMIT ?", (type_id, limit)):
+            classes.append({'iri': iri, 'label': label, 'count': count,
+                            'defined': bool(out) or any(iri.startswith(c) for c in COMMON)})
+    used = index.db.execute("SELECT DISTINCT e.p FROM edges e JOIN terms t ON t.id = e.s WHERE t.layer = 'data'").fetchall()
+    literal_predicates = set()
+    for row in index.db.execute("SELECT iri FROM terms WHERE layer = 'data' AND out_degree > 0 ORDER BY rank LIMIT 2000"):
+        for quad in index.store.quads_for_pattern(ox.NamedNode(row[0]), None, None, None):
+            if isinstance(quad.object, ox.Literal):
+                literal_predicates.add(quad.predicate.value)
+    named = _term_rows(index, [r[0] for r in used])
+    predicates = {v['iri'] for v in named.values()} | literal_predicates
+    undefined = []
+    for iri in sorted(predicates):
+        if any(iri.startswith(c) for c in COMMON):
+            continue
+        row = index.db.execute('SELECT label, out_degree FROM terms WHERE iri = ?', (iri,)).fetchone()
+        if row is None or not row[1]:
+            undefined.append({'iri': iri, 'label': row[0] if row else local_name(iri)})
+    untyped = index.db.execute("SELECT count(*) FROM terms WHERE layer = 'data' AND out_degree > 0 AND kind IS NULL").fetchone()[0]
+    return {'items': index.info.get('layers', {}).get('data', 0), 'classes': classes, 'untyped': untyped,
+            'undefined_classes': [c for c in classes if not c['defined']], 'undefined_properties': undefined[:limit]}
 
 
 MAP_LIMIT = 50_000
 
 
-def map_view(index: Index, iri: str | None = None, limit: int = 2_000) -> dict:
+def map_view(index: Index, iri: str | None = None, limit: int = 2_000, layer: str | None = None) -> dict:
     """One level of the map: the clusters inside a term (or the tops of the hierarchy), each sized by how many terms
     lie under it. Terms outside any hierarchy are counted by namespace, so nothing is left out."""
     limit = max(1, min(int(limit), MAP_LIMIT))
@@ -315,12 +372,13 @@ def map_view(index: Index, iri: str | None = None, limit: int = 2_000) -> dict:
         outside = []
         centre = term_brief(index, iri)
     else:
-        rows = index.db.execute('SELECT iri, label, size, children, kind FROM terms WHERE children > 0 AND parents = 0 '
-                                'ORDER BY size DESC, rank LIMIT ?', (limit,)).fetchall()
-        total = index.db.execute('SELECT count(*) FROM terms WHERE children > 0 AND parents = 0').fetchone()[0]
+        where, args = ('AND layer = ?', [layer]) if _layer(layer) else ('', [])
+        rows = index.db.execute(f'SELECT iri, label, size, children, kind FROM terms WHERE children > 0 AND parents = 0 {where} '
+                                'ORDER BY size DESC, rank LIMIT ?', (*args, limit)).fetchall()
+        total = index.db.execute(f'SELECT count(*) FROM terms WHERE children > 0 AND parents = 0 {where}', args).fetchone()[0]
         outside = [{'namespace': r[0], 'count': r[1]} for r in index.db.execute(
-            'SELECT namespace, count(*) FROM terms WHERE children = 0 AND parents = 0 AND out_degree > 0 GROUP BY namespace '
-            'ORDER BY count(*) DESC LIMIT 20')]
+            f'SELECT namespace, count(*) FROM terms WHERE children = 0 AND parents = 0 AND out_degree > 0 {where} GROUP BY namespace '
+            'ORDER BY count(*) DESC LIMIT 20', args)]
         centre = None
     return {'centre': centre, 'total': total, 'shown': len(rows), 'outside': outside,
             'items': [{'iri': r[0], 'label': r[1], 'size': r[2], 'children': r[3], 'kind': r[4]} for r in rows]}
@@ -349,25 +407,41 @@ def about(index: Index) -> dict:
     links = index.db.execute(f'SELECT count(*) FROM tree WHERE via IN ({",".join("?" * len(skos))})', skos).fetchone()[0] if skos and vocabulary else 0
     header = index.db.execute('SELECT label, has_label, definition, iri FROM terms WHERE kind IN (?, ?) ORDER BY kind = ? DESC, rank LIMIT 1',
                               (ONTOLOGY, SCHEME, ONTOLOGY)).fetchone()
-    return {'kind': ('taxonomy' if links >= 2 and links * 2 >= concepts else 'vocabulary') if vocabulary else 'ontology',
+    layers = index.info.get('layers') or {}
+    kind = ('taxonomy' if links >= 2 and links * 2 >= concepts else 'vocabulary') if vocabulary else 'ontology'
+    own = index.db.execute("SELECT count(*) FROM terms WHERE layer = 'ontology' AND out_degree > 0 AND kind IS NOT ? AND kind IS NOT ?",
+                           (ONTOLOGY, SCHEME)).fetchone()[0] if layers.get('data') else 1
+    if layers.get('data') and (index.info.get('ontology_files') or not own):
+        kind = 'data'   # items that instantiate an ontology, mapped onto it or with no ontology of their own
+    return {'kind': kind,
             'title': header[0] if header and header[1] else None, 'description': header[2] if header else None,
             'header': header[3] if header else None}
 
 
-def table(index: Index, text: str = '', offset: int = 0, limit: int = 50) -> dict:
+def table(index: Index, text: str = '', offset: int = 0, limit: int = 50, layer: str | None = None, of_class: str | None = None) -> dict:
     """Every named term a page at a time, in label order, with its definition and synonyms: the vocabulary table. With
-    words, only the terms they match, still in label order. Terms that only appear as values are left out."""
+    words, only the terms they match, still in label order. Terms that only appear as values are left out. In one layer
+    when asked, and only the items of one class (directly) when one is named: the data table."""
     limit, offset = max(1, min(int(limit), PAGE)), max(0, int(offset))
     words = re.findall(r'\w+', text or '', re.UNICODE)
     where, args = 'WHERE t.out_degree > 0 AND t.kind IS NOT ? AND t.kind IS NOT ?', [ONTOLOGY, SCHEME]
+    if _layer(layer):
+        where += ' AND t.layer = ?'; args.append(layer)
+    if of_class:
+        type_id, class_id = index.term_id(TYPE), index.term_id(of_class)
+        if class_id is None:
+            raise KeyError(of_class)
+        where += ' AND t.id IN (SELECT s FROM edges WHERE p = ? AND o = ?)'; args += [type_id, class_id]
     source = 'terms t'
     if words:
         source = 'search JOIN terms t ON t.id = search.rowid'
         where += ' AND search MATCH ?'
         args.append(' '.join(f'"{w}"*' for w in words))
     total = index.db.execute(f'SELECT count(*) FROM {source} {where}', args).fetchone()[0]
-    rows = index.db.execute(f'SELECT t.iri, t.label, t.kind, t.definition, t.synonyms, t.deprecated FROM {source} {where} '
+    rows = index.db.execute(f'SELECT t.iri, t.label, t.kind, t.definition, t.synonyms, t.deprecated, t.layer, k.label FROM {source} '
+                            f'LEFT JOIN terms k ON k.iri = t.kind {where} '
                             'ORDER BY t.rank LIMIT ? OFFSET ?', [*args, limit, offset]).fetchall()
     return {'query': text, 'total': total, 'offset': offset,
             'rows': [{'iri': r[0], 'label': r[1], 'kind': r[2], 'definition': r[3],
-                      'synonyms': [s for s in (r[4] or '').split('\n') if s], 'deprecated': bool(r[5])} for r in rows]}
+                      'synonyms': [s for s in (r[4] or '').split('\n') if s], 'deprecated': bool(r[5]), 'layer': r[6],
+                      'kind_label': r[7]} for r in rows]}

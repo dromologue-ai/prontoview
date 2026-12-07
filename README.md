@@ -1,6 +1,6 @@
 # ProntoView
 
-ProntoView lets you read, make and edit ontologies, taxonomies and vocabularies, and the rules they must meet. An ontology names classes of things and how they relate, with the rules and provenance behind them; a taxonomy arranges terms from broad to narrow; a vocabulary is a list of terms with their definitions and synonyms. Rules are SHACL shapes, which ProntoView says in plain words and lets you define with a form. ProntoView shows Pronto's standard ontology and its practice and measurement libraries, and it opens any other ontology in the common RDF formats. It is built to stay easy to read at any size. The kit's test ontology of 1.2 million statements opens in under a second once it has been indexed.
+ProntoView lets you read, make and edit ontologies, taxonomies and vocabularies, and the rules they must meet, and check data against them. An ontology names classes of things and how they relate, with the rules and provenance behind them; a taxonomy arranges terms from broad to narrow; a vocabulary is a list of terms with their definitions and synonyms. Rules are SHACL shapes, which ProntoView says in plain words and lets you define with a form. ProntoView shows Pronto's standard ontology and its practice and measurement libraries, and it opens any other ontology in the common RDF formats. It is built to stay easy to read at any size. The kit's test ontology of 1.2 million statements opens in under a second once it has been indexed.
 
 It never draws the whole graph. The picture starts from one term, the focus, and shows the terms around it on a circle, in groups of no more than ten, with labels that never overlap and that you can drag where you like. Anything it does not show is counted and is one step away. A vocabulary opens as a table of terms, definitions and synonyms. Every picture has a text version that works with a keyboard and a screen reader.
 
@@ -19,9 +19,13 @@ The command prints an address with a session token and opens it in your browser.
 
 Add `--edit` to change your own Turtle or N-Triples file from the page, with a history and undo. To start from nothing, press **Create** and choose a vocabulary, a taxonomy or an ontology: it is kept in your browser until you download it as Turtle, or, with `prontoview serve --workspace ~/ontologies`, written as a file there. **Open a file** opens a Turtle file from your computer the same way. Both work on the Pronto site too, where nothing you make leaves your browser. `prontoview mcp --workspace ~/ontologies` gives a model harness the same readings, new files and edits over MCP. See [Using ProntoView](docs/using.md).
 
-## A worked example: the Pronto site's ontology view
+## The ontology and its data
 
-The Pronto site serves ProntoView's read-only web build at [dromologue.ai/pronto/viewer/](https://dromologue.ai/pronto/viewer/), updated with each ProntoView release. It shows Calderbank, a fictional firm's working ontology used as a worked example, with no instance data; the practice and measure libraries as a visitor may see them; and Pronto's vocabulary as a table. A daily check of that page is ProntoView's acceptance test. You can open Pronto's own ontology on your own machine and edit it there:
+An ontology is the structure and the rules: classes, properties and SHACL shapes. Data is what fills it in: the items that belong to its classes. ProntoView keeps the two apart. Every source has a switch between its **Ontology** and its **Data**, and every term says which it is. Load or create an ontology, then press **Map a data file** to read a file of data against it: the page shows how many items belong to each class, names any class or property the data uses that the ontology does not define, and checks each item against the rules that apply to it. On the command line, `prontoview serve ontology.ttl data.ttl --map data.ttl=ontology.ttl` does the same, and a model harness has `map_data` and `check_data` over MCP.
+
+## The Pronto site's viewer
+
+The Pronto site serves ProntoView's read-only web build at [dromologue.ai/pronto/viewer/](https://dromologue.ai/pronto/viewer/), updated with each ProntoView release. It shows the library, Pronto's practices and measures, as data on Pronto's ontology, as each visitor may see them; Calderbank, a fictional firm, as the worked example, its records mapped onto its own ontology; and Pronto's vocabulary as a table. A daily check of that page is ProntoView's acceptance test. You can open Pronto's own ontology on your own machine and edit it there:
 
 1. Get a Pronto framework folder. This can be your own framework, a delivered `pronto/` bundle, or a Pronto checkout.
 2. Run `prontoview serve --pronto path/to/framework`.

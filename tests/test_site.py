@@ -33,6 +33,9 @@ FRAME = {'brand': 'Dromologue', 'product': 'Pronto', 'href': '../../',
          'section': [{'href': '../library', 'label': 'Library'}, {'href': './', 'label': 'Ontology viewer', 'current': True}]}
 RULE = ('@prefix sh: <http://www.w3.org/ns/shacl#> .\n'
         'ex:VesselShape a sh:NodeShape ; sh:targetClass ex:Vessel ; sh:property [ sh:path rdfs:label ; sh:minCount 1 ] .\n')
+# The demo's records: two tankers, one with no label, which the demo's rule requires.
+RECORDS = ('@prefix ex: <https://example.org/onto#> .\n@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .\n'
+           '<https://example.org/records/t1> a ex:Tanker ; rdfs:label "Tanker one" .\n<https://example.org/records/t2> a ex:Tanker ; ex:built "1999" .\n')
 TYPES = {'.css': 'text/css', '.js': 'application/javascript', '.woff2': 'font/woff2'}
 
 
@@ -83,9 +86,12 @@ def viewer(tmp_path):
     demo.write_text(TEXT.replace('"Vessel"@en', '"Vessel practice"@en').replace('"Tanker"@en', '"Tanker practice"@en') + RULE)
     terms = tmp_path / 'terms.ttl'
     terms.write_text(VOCABULARY)
-    return ReadOnlyViewer({'calderbank': demo, 'terms': terms}, tmp_path / 'cache',
-                          about={'calderbank': {'title': 'Calderbank, a fictional example'}}, home_label='Back to Pronto',
-                          frame=FRAME)
+    records = tmp_path / 'records.ttl'
+    records.write_text(RECORDS)
+    return ReadOnlyViewer({'calderbank': demo, 'calderbank-records': records, 'terms': terms}, tmp_path / 'cache',
+                          about={'calderbank': {'title': 'Calderbank, a fictional example'},
+                                 'calderbank-records': {'title': 'Calderbank records', 'ontology': 'calderbank'}},
+                          home_label='Back to Pronto', frame=FRAME)
 
 
 @pytest.mark.skipif(node_playwright() is None, reason='needs Node with Playwright')
@@ -99,8 +105,11 @@ def test_the_site_check_passes_on_a_good_host_and_catches_planted_defects(viewer
     bare = host(ReadOnlyViewer({'calderbank': plain}, viewer.session.cache, home=None), 'secret')
     try:
         code, seen = run_site(f'http://127.0.0.1:{good.server_port}/pronto/viewer/', 'secret')
-        assert code == 0, seen
-        assert seen['sources'] == ['calderbank', 'terms'] and seen['edit'] == 404 and seen['picture'] == seen['twin']
+        assert code == 0, (seen.get('failures'), seen.get('errors'), seen.get('data'), seen.get('startLayer'))
+        assert seen['sources'] == ['calderbank', 'calderbank-records', 'terms'] and seen['edit'] == 404 and seen['picture'] == seen['twin']
+        assert seen['startLayer'] == 'ontology'
+        assert seen['data']['layers'] == ['Ontology · 3 terms', 'Data · 2 items'] and seen['data']['classes'] == ['Tanker practice 2']
+        assert seen['data']['check'] == '1 of 2 items checked meet every rule that applies; 1 do not.'
         assert seen['home'] == {'href': '../', 'text': 'Back to Pronto'} and seen['banner'] == 'Calderbank, a fictional example'
         assert seen['frame'] == {'brand': 'Dromologue', 'nav': ['Overview', 'Explore', 'Build', 'Account', 'Planted'], 'current': 'Explore'}
         assert seen['links'] == []
@@ -121,7 +130,8 @@ def test_the_site_check_passes_on_a_good_host_and_catches_planted_defects(viewer
         # A host that says nothing about its demo and gives no way home.
         code, seen = run_site(f'http://127.0.0.1:{bare.server_port}/pronto/viewer/', 'secret')
         assert code == 1 and {'the Calderbank demo is labelled as a fictional example', 'a link back to the site',
-                                 "the site's navigation round the viewer", "the demo's rules are shown in words"} <= set(seen['failures'])
+                                 "the site's navigation round the viewer", "the demo's rules are shown in words",
+                                 "the demo's records are offered as data mapped onto its ontology"} <= set(seen['failures'])
     finally:
         for server in (good, loose, formed, bare):
             server.shutdown(); server.server_close()

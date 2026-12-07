@@ -21,7 +21,7 @@ from urllib.request import Request, build_opener, HTTPRedirectHandler
 
 import pyoxigraph as ox
 
-from . import contract as contract_module, editing, index as index_module, rules, views
+from . import conform, contract as contract_module, editing, index as index_module, rules, views
 
 STATIC = Path(__file__).resolve().parent / 'static'
 MAX_BODY = 256 * 1024
@@ -126,9 +126,15 @@ class Session:
         self.cache, self.authoring, self.read_only = cache, authoring, read_only
         self.pronto = dict(pronto or {})
         self.paths = dict(sources)
-        # What the host or the command line says about a source: title, description and kind (ontology or vocabulary).
-        self.about = {name: {k: v for k, v in dict(given).items() if k in ('title', 'description', 'kind') and v}
+        # What the host or the command line says about a source: title, description and kind (ontology, taxonomy,
+        # vocabulary or data), and for data, the source that is its ontology: the data is mapped onto that ontology.
+        self.about = {name: {k: v for k, v in dict(given).items() if k in ('title', 'description', 'kind', 'ontology') and v}
                       for name, given in (about or {}).items()}
+        for name, given in self.about.items():
+            if 'ontology' in given and given['ontology'] not in self.paths and given['ontology'] not in (pronto or {}):
+                raise ValueError(f'{name} is mapped onto {given["ontology"]}, which is not one of the sources')
+            if 'ontology' in given:
+                given['kind'] = 'data'
         # A link back to the site that hosts the page, such as {'href': '../', 'label': 'Back to Pronto'}.
         self.home = {'href': str(home['href']), 'label': str(home.get('label') or 'Back to the site')} if home and home.get('href') else None
         # How the host draws its own site round the page: its brand, product, sections and the section's pages.
@@ -149,12 +155,36 @@ class Session:
         for name in list(self.paths) + list(self.pronto):
             self.reload(name)
 
-    def reload(self, name: str):
-        path = pronto_source(self.pronto[name]) if name in self.pronto else self.paths[name]
-        opened = index_module.open_source(path, self.cache, self.contract.shapes_turtle())
+    def map(self, name: str, ontology: str) -> dict:
+        """Map the data source `name` onto the ontology source `ontology`, or take a mapping away when it is empty."""
+        if name not in self.indexes:
+            raise KeyError(name)
+        if ontology and (ontology not in self.indexes or ontology == name):
+            raise ValueError('Map the data onto another open source')
+        if ontology and self.about.get(ontology, {}).get('ontology'):
+            raise ValueError(f'{ontology} is itself data mapped onto an ontology')
+        given = self.about.setdefault(name, {})
+        if ontology:
+            given.update(ontology=ontology, kind='data')
+        else:
+            given.pop('ontology', None); given.pop('kind', None)
+        self.reload(name)
+        return next(s for s in self.describe()['sources'] if s['name'] == name)
+
+    def location(self, name: str):
+        return pronto_source(self.pronto[name]) if name in self.pronto else self.paths[name]
+
+    def reload(self, name: str, dependents: bool = True):
+        ontology = self.about.get(name, {}).get('ontology')
+        opened = index_module.open_source(self.location(name), self.cache, self.contract.shapes_turtle(),
+                                          ontology=self.location(ontology) if ontology else None)
         # Requests still reading the old index finish against it; it is released when the last one lets go.
         with self.lock:
             self.indexes[name] = opened
+        if dependents:      # data mapped onto this source is opened again with it
+            for other, given in list(self.about.items()):
+                if given.get('ontology') == name and other in self.indexes:
+                    self.reload(other, dependents=False)
 
     def index(self, name: str | None) -> index_module.Index:
         if not name:
@@ -172,7 +202,8 @@ class Session:
                             'file_editable': name in self.files, 'triples': ix.info['triples'], 'terms': ix.info['terms'],
                             'title': given.get('title') or read['title'] or name,
                             'description': given.get('description') or read['description'], 'header': read['header'],
-                            'kind': given.get('kind') if given.get('kind') in ('ontology', 'vocabulary', 'taxonomy') else read['kind']})
+                            'kind': given.get('kind') if given.get('kind') in ('ontology', 'vocabulary', 'taxonomy', 'data') else read['kind'],
+                            'ontology': given.get('ontology'), 'layers': ix.info.get('layers')})
         return {'contract': {'version': self.contract.version, 'vocabulary': self.contract.manifest['vocabulary']},
                 'sources': sources, 'read_only': self.read_only, 'home': self.home, 'workspace': self.workspace is not None,
                 'frame': self.frame}
@@ -196,12 +227,15 @@ class Session:
         number = lambda key, default: int(q.get(key, default))
         if name == 'overview':
             return views.overview(ix)
+        layer = q.get('layer') or None
+        if name == 'search' and q.get('check'):
+            return conform.summary(ix, self.shape_store())
         if name == 'search' and q.get('table'):
-            return views.table(ix, q.get('q', ''), number('offset', 0), number('limit', 50))
+            return views.table(ix, q.get('q', ''), number('offset', 0), number('limit', 50), layer, q.get('class') or None)
         if name == 'search':
-            return views.search(ix, q.get('q', ''), number('limit', 20), q.get('kind') or None, q.get('namespace') or None)
+            return views.search(ix, q.get('q', ''), number('limit', 20), q.get('kind') or None, q.get('namespace') or None, layer)
         if name == 'roots':
-            return views.roots(ix, number('offset', 0))
+            return views.roots(ix, number('offset', 0), layer=layer)
         if name == 'children':
             return views.children(ix, q['iri'], number('offset', 0))
         if name == 'focus':
@@ -212,7 +246,7 @@ class Session:
         if name == 'term':
             return views.detail(ix, q['iri'], self.contract, self.shape_store())
         if name == 'map':
-            return views.map_view(ix, q.get('iri') or None, number('limit', 2000))
+            return views.map_view(ix, q.get('iri') or None, number('limit', 2000), layer)
         if name == 'operations':
             return {'operations': self.contract.operations, 'editable': self.editable(q.get('source') or next(iter(self.indexes), ''))}
         raise KeyError(name)
