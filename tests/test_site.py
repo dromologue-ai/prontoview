@@ -105,6 +105,7 @@ def test_the_site_check_passes_on_a_good_host_and_catches_planted_defects(viewer
         assert seen['frame'] == {'brand': 'Dromologue', 'nav': ['Overview', 'Explore', 'Build', 'Account', 'Planted'], 'current': 'Explore'}
         assert seen['links'] == []
         assert seen['rules'] == {'shapes': 1, 'first': ['label: is required']}
+        assert seen['draft'] == {'row': ['Retention', 'How long records are kept.'], 'writes': []}
         assert seen['startOverlaps'] == [] and seen['dragOverlaps'] == []
         assert seen['vocabularies'] == {'terms': {'view': 'table', 'rows': 2, 'defined': 1}}
         assert seen['focus'].strip() == seen['chosen'] and seen['overlaps'] == []

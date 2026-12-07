@@ -172,7 +172,7 @@ class Session:
                             'file_editable': name in self.files, 'triples': ix.info['triples'], 'terms': ix.info['terms'],
                             'title': given.get('title') or read['title'] or name,
                             'description': given.get('description') or read['description'], 'header': read['header'],
-                            'kind': given.get('kind') if given.get('kind') in ('ontology', 'vocabulary') else read['kind']})
+                            'kind': given.get('kind') if given.get('kind') in ('ontology', 'vocabulary', 'taxonomy') else read['kind']})
         return {'contract': {'version': self.contract.version, 'vocabulary': self.contract.manifest['vocabulary']},
                 'sources': sources, 'read_only': self.read_only, 'home': self.home, 'workspace': self.workspace is not None,
                 'frame': self.frame}

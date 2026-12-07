@@ -4,6 +4,7 @@ import { api, change, edit, useSource, Frame, FrameLink, Brief, Part, Row, State
 import { el, clear, short, plural, announce } from './dom';
 import { RingNode, RingView } from './ring';
 import { MapView, Tile } from './map';
+import * as drafts from './local';
 import { RuleReader, RuleStatement, RuleView, ShapeView, Words, SH } from './rules';
 
 interface Drill { side: 'left' | 'right'; group: Group; direction: 'in' | 'out'; start: number; end: number; depth: number;
@@ -30,10 +31,14 @@ const viewButtons = new Map<View, HTMLButtonElement>(VIEWS.map(([view, name]) =>
 const viewSwitch = el('div', { class: 'views', role: 'group', 'aria-label': 'View' }, ...viewButtons.values());
 const contrastToggle = el('button', { type: 'button', class: 'toggle', 'aria-pressed': 'false' }, 'High contrast');
 const resetButton = el('button', { type: 'button', class: 'toggle reset' }, 'Reset layout');
-const newButton = el('button', { type: 'button', class: 'action', hidden: true }, 'New ontology or vocabulary');
+const newButton = el('button', { type: 'button', class: 'action' }, 'Create');
+const openButton = el('button', { type: 'button', class: 'secondary' }, 'Open a file');
+const downloadButton = el('button', { type: 'button', class: 'secondary', hidden: true }, 'Download as Turtle');
+const deleteButton = el('button', { type: 'button', class: 'secondary', hidden: true }, 'Delete this draft');
+const filePicker = el('input', { type: 'file', accept: '.ttl,.nt,.n3,text/turtle,application/n-triples', hidden: true, 'aria-label': 'Choose a Turtle file' });
 const home = el('a', { class: 'home', hidden: true }, '');
 const siteHeader = el('header', { class: 'site-header' });
-const actions = el('div', { class: 'actions' }, newButton);
+const actions = el('div', { class: 'actions' }, newButton, openButton, downloadButton, deleteButton, filePicker);
 const banner = el('section', { class: 'workbench banner', 'aria-label': 'About this source' });
 const bannerTitle = el('h1', {}, '');
 const mapPane = el('div', { id: 'map', class: 'map' });
@@ -585,9 +590,16 @@ async function afterChange(answer: { accepted: boolean; refusal?: string; number
   if (!answer.accepted) { detail.prepend(el('p', { class: 'warning', role: 'alert' }, text)); return; }
   state.notice = text;
   state.session = await api.session();
+  const now = currentSource();
+  if (now) showStatus(now);
   await loadTree();
-  const target = focusAfter || state.focus?.focus.iri;
+  // The term in view may be gone, as after undoing its making: then the first term left, or the empty source.
+  let target = focusAfter || state.focus?.focus.iri;
+  if (target && !(await api.term(target).then(() => true, () => false))) target = undefined;
+  target = target || (await api.roots()).items[0]?.iri || (await api.table('', 0)).rows[0]?.iri;
   if (target) await focusOn(target, false);
+  else { emptySource(); detail.prepend(el('p', { class: 'notice', role: 'status' }, state.notice)); state.notice = ''; }
+  if (view === 'table') void showTable(true);
 }
 
 function fileForms(term: { iri: string; types: string[] }): HTMLElement[] {
@@ -627,8 +639,11 @@ function fileForms(term: { iri: string; types: string[] }): HTMLElement[] {
     const { revision } = await api.changes();
     await afterChange(await change(state.token, 'undo', { base_revision: revision }), 'Undo the last change');
   });
-  return [el('h3', {}, 'Change this file'), el('p', { class: 'note' },
-    'Changes are written to the file at once and kept in a history; the file is saved in a normal form, so comments are not kept.'),
+  const narrower = isClass || currentSource()?.kind !== 'ontology' ? termForm(term.iri) : null;
+  return [el('h3', {}, currentSource()?.draft ? 'Change this draft' : 'Change this file'), el('p', { class: 'note' }, currentSource()?.draft
+    ? 'Changes are kept in this browser at once, with a history you can undo.'
+    : 'Changes are written to the file at once and kept in a history; the file is saved in a normal form, so comments are not kept.'),
+    ...(narrower ? [narrower] : []),
     predicates, el('details', {}, el('summary', {}, 'Add a statement'), add), el('details', {}, el('summary', {}, 'Add a new term'), create), undo];
 }
 
@@ -704,13 +719,13 @@ tableMore.addEventListener('click', () => void showTable(false));
 
 // Adding a term to a file of the person's own: a concept to a vocabulary, a class to an ontology.
 const SKOS = 'http://www.w3.org/2004/02/skos/core#', RDFS = 'http://www.w3.org/2000/01/rdf-schema#';
-function termForm(): HTMLElement {
-  const vocabulary = currentSource()?.kind === 'vocabulary';
-  const form = el('form', { class: 'operation', 'aria-label': vocabulary ? 'Add a term to the vocabulary' : 'Add a class to the ontology' },
+function termForm(parent = ''): HTMLElement {
+  const kind = currentSource()?.kind || 'ontology', vocabulary = kind !== 'ontology';
+  const form = el('form', { class: 'operation', 'aria-label': vocabulary ? `Add a term to the ${kind}` : 'Add a class to the ontology' },
     el('label', {}, 'Name', el('input', { name: 'label', type: 'text', required: true })),
     el('label', {}, 'Definition', el('textarea', { name: 'definition', rows: 2 })),
     el('label', {}, 'Synonyms, one per line', el('textarea', { name: 'synonyms', rows: 2 })),
-    el('label', {}, vocabulary ? 'Broader term (IRI, optional)' : 'Subclass of (IRI, optional)', el('input', { name: 'parent', type: 'url' })),
+    el('label', {}, vocabulary ? 'Broader term (IRI, optional)' : 'Subclass of (IRI, optional)', el('input', { name: 'parent', type: 'url', value: parent })),
     el('label', {}, 'Identifier (IRI; made from the name when left empty)', el('input', { name: 'iri', type: 'url' })),
     el('button', { type: 'submit' }, vocabulary ? 'Add the term' : 'Add the class'));
   form.addEventListener('submit', async event => {
@@ -733,51 +748,113 @@ function termForm(): HTMLElement {
     const scheme = vocabulary ? schemeOf() : '';
     if (scheme) statements.push(say(SKOS + 'inScheme', { iri: scheme }));
     await sendChange(statements, [], `Add ${name}`, iri);
-    if (view === 'table') void showTable(true);
   });
-  return el('details', { class: 'add-term' }, el('summary', {}, vocabulary ? 'Add a term' : 'Add a class'), form);
+  const words = parent ? (vocabulary ? 'Add a narrower term' : 'Add a subclass') : (vocabulary ? 'Add a term' : 'Add a class');
+  return el('details', { class: 'add-term' }, el('summary', {}, words), form);
 }
 // The namespace new terms take: the header's, which every new file has, or the one most terms in the source share.
 let header = '';
 async function namespace(): Promise<string> {
-  if (header) return /[#/]$/.test(header) ? header : header + '#';
   const overview = await api.overview();
+  if (overview.namespace) return overview.namespace;
+  if (header) return /[#/]$/.test(header) ? header : header + '#';
   return overview.namespaces?.[0]?.[0] || 'https://example.org/terms#';
 }
-function schemeOf(): string { return currentSource()?.kind === 'vocabulary' ? header : ''; }
+function schemeOf(): string { return currentSource()?.kind !== 'ontology' ? header : ''; }
 
-// Making a new ontology or vocabulary file, when ProntoView was started with --workspace.
-function newFileForm(): HTMLElement {
-  const form = el('form', { class: 'operation', 'aria-label': 'Make a new ontology or vocabulary' },
-    el('label', {}, 'Kind', el('select', { name: 'kind' }, el('option', { value: 'ontology' }, 'Ontology: classes and how they relate'),
-                                                     el('option', { value: 'vocabulary' }, 'Vocabulary: a list of terms with definitions and synonyms'))),
-    el('label', {}, 'Title', el('input', { name: 'title', type: 'text', required: true })),
-    el('label', {}, 'File name (letters, digits, - and _)', el('input', { name: 'name', type: 'text', required: true, pattern: '[A-Za-z0-9][A-Za-z0-9_\\-]{0,63}' })),
-    el('label', {}, 'Namespace: the IRI every term starts with, ending in # or /',
-       el('input', { name: 'namespace', type: 'url', required: true, value: 'https://example.org/' })),
+// Creating: a vocabulary, a taxonomy or an ontology, made from nothing. With a workspace (ProntoView started with
+// --workspace) it is a Turtle file there; otherwise, and always on a hosted site, it is a draft kept in this browser,
+// which every view and form treats as a source and which the person downloads as Turtle to keep.
+const KINDS: [drafts.Kind, string, string][] = [
+  ['vocabulary', 'Vocabulary', 'A list of terms, each with its definition and synonyms. Opens as a table.'],
+  ['taxonomy', 'Taxonomy', 'Terms arranged from broad to narrow, as a tree. Opens as a picture of the tree.'],
+  ['ontology', 'Ontology', 'Classes of things, how they relate, and the rules they must meet. Opens as a picture.']];
+function slugOf(text: string): string { return text.normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').toLowerCase() || 'my-terms'; }
+function createPanel(): HTMLElement[] {
+  let kind: drafts.Kind = 'vocabulary';
+  const cards = el('div', { class: 'cards', role: 'group', 'aria-label': 'What to create' }, ...KINDS.map(([value, title, words]) => {
+    const card = el('button', { type: 'button', class: 'card', 'aria-pressed': String(value === kind), 'data-kind': value },
+                    el('strong', {}, title), el('span', {}, words));
+    card.addEventListener('click', () => { kind = value; cards.querySelectorAll('.card').forEach(c => c.setAttribute('aria-pressed', String(c === card))); });
+    return card;
+  }));
+  const title = el('input', { name: 'title', type: 'text', required: true });
+  const space = el('input', { name: 'namespace', type: 'url', required: true, value: 'https://example.org/my-terms#' });
+  let edited = false;
+  space.addEventListener('input', () => { edited = true; });
+  title.addEventListener('input', () => { if (!edited) space.value = `https://example.org/${slugOf(title.value)}#`; });
+  const where = state.session?.workspace
+    ? el('fieldset', { class: 'where-to' }, el('legend', {}, 'Keep it'),
+        el('label', { class: 'check' }, el('input', { type: 'radio', name: 'where', value: 'file', checked: true }), 'As a Turtle file in your workspace'),
+        el('label', { class: 'check' }, el('input', { type: 'radio', name: 'where', value: 'draft' }), 'As a draft in this browser'))
+    : null;
+  const form = el('form', { class: 'operation', 'aria-label': 'Create' },
+    el('label', {}, 'Title', title),
+    el('label', {}, 'Namespace: the address every term in it starts with, ending in # or /', space),
     el('label', {}, 'Description (optional)', el('textarea', { name: 'description', rows: 2 })),
-    el('button', { type: 'submit' }, 'Make it'));
+    where, el('button', { type: 'submit' }, 'Create it'));
   const message = el('p', { class: 'message', role: 'status' });
   form.append(message);
   form.addEventListener('submit', async event => {
     event.preventDefault();
     const data = new FormData(form);
-    const answer = await change(state.token, 'new', Object.fromEntries([...data.entries()].map(([k, v]) => [k, String(v)])));
-    if (!answer.accepted) { message.textContent = `Not made: ${answer.refusal}`; announce(message.textContent); return; }
-    state.session = await api.session();
-    fillPicker();
-    sourcePicker.value = answer.source!;
-    announce(`Made ${answer.source}`);
-    await openSource(answer.source!);
+    const body = { kind, title: String(data.get('title') ?? ''), namespace: String(data.get('namespace') ?? ''), description: String(data.get('description') ?? '') };
+    const answer = data.get('where') === 'file'
+      ? await change(state.token, 'new', { ...body, name: slugOf(body.title).slice(0, 64) })
+      : drafts.create(body);
+    if (!answer.accepted) { message.textContent = `Not created: ${answer.refusal}`; announce(message.textContent); return; }
+    await opened(answer.source!, `Created ${body.title}`);
   });
-  return form;
+  return [cards, form];
+}
+async function opened(source: string, note: string) {
+  state.session = await api.session();
+  fillPicker();
+  sourcePicker.value = source;
+  await openSource(source);
+  announce(note);
 }
 newButton.addEventListener('click', () => {
   clear(detail);
-  detail.append(el('h2', {}, 'New ontology or vocabulary'), el('p', { class: 'note' },
-    'An ontology names classes of things and how they relate; a vocabulary lists terms with their definitions and synonyms. ' +
-    'Either is saved as a Turtle file in your workspace, and every change can be undone.'), newFileForm());
+  detail.append(el('h2', {}, 'Create'), el('p', { class: 'note' },
+    'Make your own vocabulary, taxonomy or ontology. Add terms from the table or the detail panel, set rules on classes, ' +
+    'and undo any change. ' + (state.session?.workspace ? '' : 'It is kept in this browser only: download it as Turtle to keep it, ' +
+    'or to open it with ProntoView on your computer.')), ...createPanel());
   detail.focus();
+});
+openButton.addEventListener('click', () => filePicker.click());
+filePicker.addEventListener('change', async () => {
+  const file = filePicker.files?.[0];
+  filePicker.value = '';
+  if (!file) return;
+  const answer = drafts.open(file.name, await file.text());
+  if (!answer.accepted) { status.textContent = `Not opened: ${answer.refusal}`; announce(status.textContent); return; }
+  await opened(answer.source!, `Opened ${file.name} as a draft`);
+});
+downloadButton.addEventListener('click', async () => {
+  const { name, text } = await drafts.turtle(sourcePicker.value);
+  const url = URL.createObjectURL(new Blob([text], { type: 'text/turtle' }));
+  const save = el('a', { href: url, download: `${name}.ttl`, hidden: true });
+  document.body.append(save); save.click(); save.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  announce(`Downloaded ${name}.ttl`);
+});
+// Deleting asks twice, on the button itself, so no dialog interrupts the page.
+let deleteTimer = 0;
+deleteButton.addEventListener('click', async () => {
+  if (deleteButton.dataset.armed !== 'yes') {
+    deleteButton.dataset.armed = 'yes'; deleteButton.textContent = 'Delete it: press again';
+    deleteTimer = window.setTimeout(() => { deleteButton.dataset.armed = ''; deleteButton.textContent = 'Delete this draft'; }, 5000);
+    return;
+  }
+  window.clearTimeout(deleteTimer);
+  deleteButton.dataset.armed = ''; deleteButton.textContent = 'Delete this draft';
+  const gone = sourcePicker.value;
+  drafts.remove(gone);
+  state.session = await api.session();
+  fillPicker();
+  announce('Draft deleted');
+  if (state.session.sources.length) await openSource(state.session.sources[0].name); else { showBanner(); newButton.click(); }
 });
 
 function currentSource(): SourceInfo | undefined {
@@ -787,21 +864,26 @@ function currentSource(): SourceInfo | undefined {
 
 function fillPicker() {
   clear(sourcePicker);
-  for (const [kind, title] of [['ontology', 'Ontologies'], ['vocabulary', 'Vocabularies']] as const) {
-    const own = state.session!.sources.filter(s => (s.kind || 'ontology') === kind);
+  for (const [kind, title] of [['ontology', 'Ontologies'], ['taxonomy', 'Taxonomies'], ['vocabulary', 'Vocabularies']] as const) {
+    const own = state.session!.sources.filter(s => !s.draft && (s.kind || 'ontology') === kind);
     if (own.length) sourcePicker.append(el('optgroup', { label: title },
       ...own.map(s => el('option', { value: s.name }, s.title || s.name))));
   }
+  const mine = state.session!.sources.filter(s => s.draft);
+  if (mine.length) sourcePicker.append(el('optgroup', { label: 'Your drafts in this browser' },
+    ...mine.map(s => el('option', { value: s.name }, `${s.title || s.name} (${s.kind})`))));
 }
 
 function showBanner(source?: SourceInfo) {
   clear(banner);
   const kind = !source ? 'ProntoView' : source.kind === 'vocabulary' ? 'Vocabulary' : source.kind === 'taxonomy' ? 'Taxonomy' : 'Ontology';
   bannerTitle.textContent = source ? source.title || source.name : 'Nothing is open yet';
-  banner.append(el('p', { class: 'eyebrow' }, kind, source?.file_editable ? ' · editable file' : '', source?.editable ? ' · edited through Pronto' : '',
+  banner.append(el('p', { class: 'eyebrow' }, kind, source?.file_editable && !source.draft ? ' · editable file' : '', source?.editable ? ' · edited through Pronto' : '',
                    source?.draft ? ' · draft in this browser' : ''),
                 el('div', { class: 'title-row' }, bannerTitle, actions));
   if (source?.description) banner.append(el('p', { class: 'lead' }, source.description));
+  if (source?.draft) banner.append(el('p', { class: 'note draft-note' }, 'Kept only in this browser. Download it as Turtle to keep it safe.'));
+  downloadButton.hidden = deleteButton.hidden = !source?.draft;
   banner.append(el('p', { class: 'where' }, home));
 }
 
@@ -839,12 +921,11 @@ async function start() {
   const back = state.session.home, href = safe(back?.href);
   if (back && href) { home.href = href; home.textContent = back.label; home.hidden = false; }
   showBanner();
-  newButton.hidden = !state.session.workspace;
   fillPicker();
   sourcePicker.addEventListener('change', () => void openSource(sourcePicker.value));
   if (!state.session.sources.length) {
     status.textContent = 'No source is open.';
-    if (state.session.workspace) newButton.click();
+    newButton.click();
     return;
   }
   await openSource(state.session.sources[0].name);
@@ -852,7 +933,7 @@ async function start() {
 async function openSource(name: string) {
   useSource(name);
   const source = state.session!.sources.find(s => s.name === name)!;
-  status.textContent = `${plural(source.triples, 'statement')} · contract ${state.session!.contract.version}`;
+  showStatus(source);
   showBanner(source);
   const [overview, operations] = await Promise.all([api.overview(), api.operations(), loadTree()]);
   state.operations = operations.operations; state.editable = operations.editable;
@@ -870,11 +951,14 @@ async function openSource(name: string) {
   const start = first || (await api.table('', 0)).rows[0]?.iri;
   if (start) await focusOn(start); else emptySource();
 }
+function showStatus(source: SourceInfo) {
+  status.textContent = `${plural(source.triples, 'statement')} · ${source.draft ? 'draft' : `contract ${state.session!.contract.version}`}`;
+}
 function emptySource() {
   ring.show([]); clear(twin); clear(crumbs); clear(detail);
   detail.append(el('h2', {}, 'No terms yet'), el('p', { class: 'note' },
     fileEditable() ? 'Add the first term here; it is written to the file at once and can be undone.' : 'This source holds no terms.'));
-  if (fileEditable()) detail.append(termForm());
+  if (fileEditable()) { const first = termForm() as HTMLDetailsElement; first.open = true; detail.append(first); }
 }
 
 void start().catch(error => { status.textContent = (error as Error).message; });

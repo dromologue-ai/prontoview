@@ -1,5 +1,7 @@
 """What a source is and how it is first shown (spec 002 S-01 to S-05): ontology or vocabulary, read from the source or
 said by the host; the table of terms; new files made in a workspace; and the link back to the host's site."""
+from pathlib import Path
+
 import pytest
 
 from prontoview import editing, views
@@ -77,7 +79,7 @@ def test_new_files_are_made_only_in_a_workspace_and_never_over_another(tmp_path)
     assert shown['kind'] == 'vocabulary' and shown['title'] == 'My terms' and shown['file_editable']
     for name, kind, title, namespace, words in (('terms', 'vocabulary', 'Again', 'https://example.org/t#', 'already exists'),
                                                ('../out', 'ontology', 'X', 'https://example.org/x#', 'letters, digits'),
-                                               ('x', 'picture', 'X', 'https://example.org/x#', 'ontology or vocabulary'),
+                                               ('x', 'picture', 'X', 'https://example.org/x#', 'ontology, taxonomy or vocabulary'),
                                                ('x', 'ontology', '', 'https://example.org/x#', 'title'),
                                                ('x', 'ontology', 'X', 'not an iri', 'full IRI'),
                                                ('x', 'ontology', 'X', 'https://example.org/x', 'ending in # or /')):
@@ -90,3 +92,15 @@ def test_new_files_are_made_only_in_a_workspace_and_never_over_another(tmp_path)
     assert Session({}, tmp_path / 'cache', read_only=True, edit=True, workspace=tmp_path / 'other').describe()['workspace'] is False
     # Reopening the workspace opens the files already in it.
     assert [s['name'] for s in Session({}, tmp_path / 'cache', edit=True, workspace=work).describe()['sources']] == ['terms']
+
+
+def test_a_vocabulary_arranged_from_broad_to_narrow_is_a_taxonomy(tmp_path):
+    # Change 016: two or more broader links covering at least half the concepts make a taxonomy; the kit, with one, stays a vocabulary.
+    tree = tmp_path / 'tree.ttl'
+    tree.write_text(VOCABULARY + ':tape a skos:Concept ; skos:prefLabel "Tape"@en ; skos:broader :archive .\n')
+    (tmp_path / 'kit.ttl').write_text(VOCABULARY)
+    session = Session({'kit': tmp_path / 'kit.ttl', 'tree': tree}, tmp_path / 'cache')
+    kinds = {s['name']: s['kind'] for s in session.describe()['sources']}
+    assert kinds == {'kit': 'vocabulary', 'tree': 'taxonomy'}
+    made = Session({}, tmp_path / 'cache', edit=True, workspace=tmp_path / 'work').create('kinds', 'taxonomy', 'Kinds', 'https://example.org/kinds#')
+    assert 'skos:ConceptScheme' in Path(made['path']).read_text()

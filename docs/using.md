@@ -47,15 +47,21 @@ The file is written back in one normal form: Turtle with the file's own prefixes
 
 In a file you can edit, a class, or a shape, offers **Add a rule** in the detail panel. Give the property the rule is about, and say whether it is required, whether it may have more than one value, and what each value is: text, a number, a whole number, a date, yes or no, a web address, a link to a thing of a class, or one of a list of values you type. A pattern and a message to show when the rule is broken are optional. The rule is written to the file as a SHACL property shape on the class's shape (made the first time, named after the class, such as `VesselShape`), with every part named, so it can be read, removed with **Remove this rule** and undone like any other change.
 
-## Making a new ontology or vocabulary
+## Creating a vocabulary, taxonomy or ontology
 
-Start ProntoView with a workspace, a folder where your own files live:
+Press **Create** at the top of the page and choose what to make:
 
-```sh
-prontoview serve --workspace ~/ontologies
-```
+- a **vocabulary**, a list of terms each with its definition and synonyms, which opens as a table;
+- a **taxonomy**, terms arranged from broad to narrow, which opens as the picture of its tree;
+- an **ontology**, classes of things, how they relate and the rules they must meet, which opens as the picture.
 
-Every Turtle file in the folder opens for editing, and **New ontology or vocabulary** at the top of the page makes a new, empty one: choose its kind, title, file name and namespace (the address every term in it starts with, such as `https://example.org/my-terms#`). A new vocabulary opens as its table, with **Add a term** for the name, definition, synonyms and broader term; a new ontology offers **Add a class** in the same way. `prontoview new my-terms.ttl --kind vocabulary --title "My terms" --namespace https://example.org/my-terms#` does the same from the command line. A file is never made over another.
+Give it a title and a namespace, the address every term in it starts with, such as `https://example.org/my-terms#` (one is suggested from the title). Then add terms from the table or the detail panel: **Add a term** or **Add a class** for a first one, **Add a narrower term** or **Add a subclass** from any term, and **Add a rule** on any class. Every change can be undone.
+
+Where it is kept depends on how ProntoView was started. With a workspace, a folder where your own files live (`prontoview serve --workspace ~/ontologies`), it is a Turtle file there by default, and every Turtle file in the folder opens for editing. Otherwise, and always on a hosted site such as the Pronto site, it is a **draft kept in this browser**: it appears under "Your drafts in this browser" in the source picker, stays there when you come back, and is never sent anywhere. Press **Download as Turtle** to keep it as a file, which you can open with ProntoView on your computer, and **Delete this draft** (press twice) to remove it. A browser keeps a few megabytes, so drafts suit thousands of statements, not millions.
+
+**Open a file** opens a Turtle or N-Triples file from your computer as a draft in the same way, so you can read and change it in the page, on the site as well as locally, and download the result.
+
+`prontoview new my-terms.ttl --kind taxonomy --title "My terms" --namespace https://example.org/my-terms#` makes a file from the command line. A file is never made over another.
 
 Statements about anonymous (blank) nodes are shown but not edited. Other RDF formats open read-only. Pronto records are never edited this way: they go through Pronto's own authoring service, as described above.
 

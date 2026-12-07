@@ -51,6 +51,7 @@ NAME = re.compile(r'^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$')
 HEADERS = {
     'ontology': ('<{ns}> a owl:Ontology ;\n    dcterms:title {title}@en{description} .\n'),
     'vocabulary': ('<{ns}> a skos:ConceptScheme ;\n    dcterms:title {title}@en{description} .\n'),
+    'taxonomy': ('<{ns}> a skos:ConceptScheme ;\n    dcterms:title {title}@en{description} .\n'),
 }
 
 
@@ -59,7 +60,7 @@ def new_file(folder: Path, name: str, kind: str, title: str, namespace: str, des
     if not NAME.match(name or ''):
         raise EditError('Name the file with letters, digits, hyphens and underscores only, such as my-ontology')
     if kind not in HEADERS:
-        raise EditError('Choose ontology or vocabulary')
+        raise EditError('Choose ontology, taxonomy or vocabulary')
     title = ' '.join(str(title or '').split())
     if not title:
         raise EditError('Give the new file a title')

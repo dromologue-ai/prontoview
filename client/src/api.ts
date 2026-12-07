@@ -1,4 +1,5 @@
 import type { Rules } from './rules';
+import * as drafts from './local';
 
 // The server's answers, as the client reads them. Every string here is source text: it is only ever put on the page
 // with textContent or as an attribute value, never as markup.
@@ -34,6 +35,8 @@ let source = '';
 export function useSource(name: string) { source = name; }
 
 async function get<T>(path: string, params: Record<string, string | number> = {}): Promise<T> {
+  // A draft kept in this browser answers here; nothing about it goes to the server.
+  if (drafts.isDraft(source) && path !== 'session') return drafts.answer(source, path, params) as T;
   const query = new URLSearchParams();
   if (source) query.set('source', source);
   for (const [key, value] of Object.entries(params)) query.set(key, String(value));
@@ -44,9 +47,14 @@ async function get<T>(path: string, params: Record<string, string | number> = {}
 }
 
 export const api = {
-  session: () => get<SessionInfo>('session'),
+  // The server's sources, then the drafts kept in this browser.
+  session: async () => {
+    const kept = source; source = '';
+    try { const told = await get<SessionInfo>('session'); told.sources = [...told.sources, ...drafts.sources()]; return told; }
+    finally { source = kept; }
+  },
   overview: () => get<{ triples: number; terms: number; kinds: { iri: string; label: string; count: number }[];
-    roots: { total: number; items: Brief[] }; header?: string | null; namespaces?: [string, number][];
+    roots: { total: number; items: Brief[] }; header?: string | null; namespace?: string; namespaces?: [string, number][];
     shapes?: { total: number; items: ShapeBrief[] } }>('overview'),
   search: (q: string) => get<{ results: Brief[] }>('search', { q, limit: 12 }),
   table: (q: string, offset = 0) => get<{ total: number; offset: number; rows: Row[] }>('search', { q, table: 1, offset, limit: 100 }),
@@ -73,6 +81,7 @@ export async function change(token: string, path: 'change' | 'undo' | 'new', bod
 }
 
 export async function edit(token: string, body: Record<string, unknown>, path = 'edit'): Promise<{ accepted: boolean; refusal?: string; revision?: string }> {
+  if (drafts.isDraft(source) && (path === 'change' || path === 'undo')) return drafts.change(source, path, body);
   const response = await fetch(`api/${path}`, {
     method: 'POST', credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json', 'X-ProntoView-Token': token },

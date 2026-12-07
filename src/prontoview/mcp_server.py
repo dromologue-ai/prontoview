@@ -78,10 +78,10 @@ class Tools:
                          write, lambda a: s.rule(a.get('source'), a['base_revision'], a['iri'], a['path'], a.get('name', ''), bool(a.get('required')),
                                                  bool(a.get('single')), a.get('kind', 'any'), a.get('of_class', ''), a.get('values', []),
                                                  a.get('pattern', ''), a.get('message', ''))),
-            'create_file': ('Make a new, empty ontology or vocabulary file in the workspace (ProntoView started with --workspace) and open it '
+            'create_file': ('Make a new, empty ontology, taxonomy or vocabulary file in the workspace (ProntoView started with --workspace) and open it '
                             'for editing. Then add terms with change_file.',
                             _schema({'name': {'type': 'string', 'description': 'The file name without .ttl: letters, digits, - and _'},
-                                     'kind': {'type': 'string', 'enum': ['ontology', 'vocabulary']}, 'title': {'type': 'string'},
+                                     'kind': {'type': 'string', 'enum': ['ontology', 'taxonomy', 'vocabulary']}, 'title': {'type': 'string'},
                                      'namespace': {'type': 'string', 'description': 'The IRI its terms start with, ending in # or /'},
                                      'description': {'type': 'string'}}, ['name', 'kind', 'title', 'namespace']),
                             write, lambda a: s.create(a['name'], a['kind'], a['title'], a['namespace'], a.get('description', ''))),
