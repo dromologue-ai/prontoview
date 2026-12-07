@@ -46,8 +46,24 @@ const overlaps = page => page.$$eval('.ring-node', nodes => {
     check(!!seen.home && !!seen.home.href, 'a link back to the site');
     await page.selectOption('#source', 'calderbank');
     await page.waitForFunction(() => /calderbank/i.test(document.querySelector('#source')?.value || ''));
-    await page.waitForFunction(() => document.querySelector('.banner h2')?.textContent);
-    seen.banner = await page.textContent('.banner h2');
+    await page.waitForFunction(() => document.querySelector('.banner h1, .banner h2')?.textContent);
+    seen.banner = await page.textContent('.banner h1, .banner h2');
+    // The site's look: its dark ground and its own typefaces, shipped with the viewer and served by the site.
+    seen.look = await page.evaluate(async () => {
+      const faces = [...document.fonts];
+      await Promise.allSettled(faces.map(f => f.load()));
+      return { background: getComputedStyle(document.body).backgroundColor, faces: faces.length,
+               loaded: [...new Set(faces.filter(f => f.status === 'loaded').map(f => f.family.replace(/"/g, '')))].sort() };
+    });
+    seen.frame = await page.evaluate(() => ({ brand: document.querySelector('.site-header .brand-word')?.textContent,
+      nav: [...document.querySelectorAll('.site-nav a')].map(a => a.textContent),
+      current: document.querySelector('.site-nav a[aria-current="page"]')?.textContent || null }));
+    // No link on the page runs script, whatever the host passes.
+    seen.links = await page.evaluate(() => [...document.querySelectorAll('a[href]')].map(a => a.getAttribute('href')).filter(h => /^\s*javascript:/i.test(h)));
+    check(seen.links.length === 0, 'no link runs script');
+    check(seen.frame.nav.length > 0 && !!seen.frame.current, 'the site\'s navigation round the viewer');
+    check(seen.look.background === 'rgb(11, 11, 12)', 'the site\'s dark ground');
+    check(seen.look.faces > 0 && seen.look.loaded.length === 3, 'the site typefaces load');
     await page.waitForTimeout(500);
     seen.startOverlaps = await overlaps(page);
     check(seen.startOverlaps.length === 0, 'no two labels overlap on the starting view');

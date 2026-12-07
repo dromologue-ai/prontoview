@@ -1,6 +1,6 @@
 // ProntoView's page: search, the tree, the focus view with its text twin, and the detail panel with Pronto's edit forms.
 
-import { api, change, edit, useSource, Brief, Part, Row, Statement, Triple, Detail, Focus, Group, Member, Inputs, Operation, Range, SessionInfo, SourceInfo } from './api';
+import { api, change, edit, useSource, Frame, FrameLink, Brief, Part, Row, Statement, Triple, Detail, Focus, Group, Member, Inputs, Operation, Range, SessionInfo, SourceInfo } from './api';
 import { el, clear, short, plural, announce } from './dom';
 import { RingNode, RingView } from './ring';
 import { MapView, Tile } from './map';
@@ -31,7 +31,10 @@ const contrastToggle = el('button', { type: 'button', class: 'toggle', 'aria-pre
 const resetButton = el('button', { type: 'button', class: 'toggle reset' }, 'Reset layout');
 const newButton = el('button', { type: 'button', class: 'action', hidden: true }, 'New ontology or vocabulary');
 const home = el('a', { class: 'home', hidden: true }, '');
-const banner = el('section', { class: 'banner', 'aria-label': 'About this source' });
+const siteHeader = el('header', { class: 'site-header' });
+const actions = el('div', { class: 'actions' }, newButton);
+const banner = el('section', { class: 'workbench banner', 'aria-label': 'About this source' });
+const bannerTitle = el('h1', {}, '');
 const mapPane = el('div', { id: 'map', class: 'map' });
 const mapTwin = el('div', { id: 'map-twin', class: 'twin', role: 'region', 'aria-label': 'Map as text' });
 const mapCrumbs = el('nav', { class: 'crumbs map-crumbs', 'aria-label': 'Map levels' });
@@ -47,14 +50,12 @@ const tablePane = el('div', { id: 'table', class: 'table-pane', role: 'region', 
     tableBody), tableMore);
 
 main.append(
-  el('header', { class: 'masthead' },
-    el('div', { class: 'brand' }, el('span', { class: 'mark', 'aria-hidden': 'true' }), el('h1', {}, 'ProntoView')),
-    home, el('span', { class: 'spacer' }), newButton),
+  siteHeader,
+  banner,
   el('div', { class: 'bar' },
     el('label', { for: 'source', class: 'visually-hidden' }, 'Source'), sourcePicker,
     el('div', { class: 'search' }, el('label', { for: 'search', class: 'visually-hidden' }, 'Search'), searchBox, results),
     viewSwitch, resetButton, contrastToggle, status),
-  banner,
   el('div', { class: 'layout' },
     el('nav', { class: 'tree-pane', 'aria-label': 'Hierarchy' }, el('h2', {}, 'Hierarchy'), tree),
     el('main', { class: 'focus-pane' }, crumbs, picture, twin, mapCrumbs, mapPane, mapTwin, tablePane),
@@ -606,27 +607,55 @@ function fillPicker() {
   for (const [kind, title] of [['ontology', 'Ontologies'], ['vocabulary', 'Vocabularies']] as const) {
     const own = state.session!.sources.filter(s => (s.kind || 'ontology') === kind);
     if (own.length) sourcePicker.append(el('optgroup', { label: title },
-      ...own.map(s => el('option', { value: s.name }, `${s.title || s.name} (${plural(s.triples, 'statement')})`))));
+      ...own.map(s => el('option', { value: s.name }, s.title || s.name))));
   }
 }
 
-function showBanner(source: SourceInfo) {
+function showBanner(source?: SourceInfo) {
   clear(banner);
-  const kind = source.kind === 'vocabulary' ? 'Vocabulary' : 'Ontology';
-  banner.append(el('p', { class: 'eyebrow' }, kind, source.file_editable ? ' · editable file' : '', source.editable ? ' · edited through Pronto' : ''),
-                el('h2', {}, source.title || source.name));
-  if (source.description) banner.append(el('p', { class: 'standfirst' }, source.description));
+  const kind = !source ? 'ProntoView' : source.kind === 'vocabulary' ? 'Vocabulary' : source.kind === 'taxonomy' ? 'Taxonomy' : 'Ontology';
+  bannerTitle.textContent = source ? source.title || source.name : 'Nothing is open yet';
+  banner.append(el('p', { class: 'eyebrow' }, kind, source?.file_editable ? ' · editable file' : '', source?.editable ? ' · edited through Pronto' : '',
+                   source?.draft ? ' · draft in this browser' : ''),
+                el('div', { class: 'title-row' }, bannerTitle, actions));
+  if (source?.description) banner.append(el('p', { class: 'lead' }, source.description));
+  banner.append(el('p', { class: 'where' }, home));
+}
+
+// The masthead, as the host describes its own site: the brand and product, the site's sections and the pages of the
+// section the viewer sits in. Without a host it names ProntoView. Only relative or http(s) addresses become links.
+function safe(href: string | undefined): string | null {
+  return href && (/^https?:\/\//i.test(href) || !/^[a-z][a-z0-9+.-]*:/i.test(href)) ? href : null;
+}
+function link(item: FrameLink, cls = ''): HTMLElement {
+  const href = safe(item.href);
+  const made = el('a', { class: cls, ...(href ? { href } : {}), ...(item.current ? { 'aria-current': 'page' } : {}) }, item.label);
+  return made;
+}
+function renderFrame(frame: Frame | null | undefined) {
+  clear(siteHeader);
+  const given = frame || { brand: 'ProntoView' };
+  const href = safe(given.href);
+  const brand = el(href ? 'a' : 'span', { class: 'brand', ...(href ? { href } : {}) },
+    el('span', { class: 'mark', 'aria-hidden': 'true' }), el('span', { class: 'brand-word' }, given.brand || 'ProntoView'),
+    given.product ? el('span', { class: 'brand-product' }, given.product) : null);
+  const mast = el('div', { class: 'mast' }, brand);
+  if (given.nav?.length) mast.append(el('nav', { class: 'site-nav', 'aria-label': 'Site' }, ...given.nav.map(item => link(item))));
+  siteHeader.append(mast);
+  if (given.section?.length)
+    siteHeader.append(el('nav', { class: 'section-nav', 'aria-label': 'Section' },
+      el('div', { class: 'section-links' }, ...given.section.map(item => link(item)))));
 }
 
 // Start: the session, the source picker, the tree and the first view.
 async function start() {
   state.token = document.querySelector<HTMLMetaElement>('meta[name="prontoview-token"]')?.content || '';
   state.session = await api.session();
-  const link = state.session.home;
+  renderFrame(state.session.frame);
   // The host names its own site; only a relative address or an http(s) one becomes a link.
-  if (link && (/^https?:\/\//i.test(link.href) || !/^[a-z][a-z0-9+.-]*:/i.test(link.href))) {
-    home.href = link.href; home.textContent = link.label; home.hidden = false;
-  }
+  const back = state.session.home, href = safe(back?.href);
+  if (back && href) { home.href = href; home.textContent = back.label; home.hidden = false; }
+  showBanner();
   newButton.hidden = !state.session.workspace;
   fillPicker();
   sourcePicker.addEventListener('change', () => void openSource(sourcePicker.value));

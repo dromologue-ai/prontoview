@@ -7,6 +7,9 @@
     "build": "tsc --noEmit && esbuild src/main.ts --bundle --format=esm --target=es2020 --minify --sourcemap --outfile=../src/prontoview/static/app.js"
   },
   "devDependencies": {
+    "@fontsource/ibm-plex-mono": "5.3.2",
+    "@fontsource/ibm-plex-sans": "5.3.1",
+    "@fontsource/newsreader": "5.3.1",
     "esbuild": "0.25.10",
     "typescript": "5.9.3"
   }

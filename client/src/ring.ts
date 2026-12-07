@@ -13,7 +13,7 @@ export interface RingNode {
 }
 
 const COLOURS: Record<RingNode['kind'], [number, number, number]> = {
-  focus: [0.063, 0.122, 0.231], term: [0.227, 0.29, 0.4], group: [0.722, 0.573, 0.239], more: [0.392, 0.42, 0.478],
+  focus: [0.722, 0.573, 0.239], term: [0.62, 0.6, 0.56], group: [0.831, 0.69, 0.416], more: [0.4, 0.4, 0.4],
 };
 
 // Where each side's terms start around the circle: parents above, outgoing relations to the right, children below and
@@ -246,7 +246,7 @@ export class RingView {
       body.label.style.left = `${body.x - body.w / 2}px`; body.label.style.top = `${body.y - body.h / 2}px`;
       points.push(body.x * ratio, body.y * ratio, ...COLOURS[body.node.kind], body.node.kind === 'focus' ? 16 * ratio : 8 * ratio);
       if (centre && body !== centre)
-        lines.push(centre.x * ratio, centre.y * ratio, 0.85, 0.82, 0.76, 1, body.x * ratio, body.y * ratio, 0.85, 0.82, 0.76, 1);
+        lines.push(centre.x * ratio, centre.y * ratio, 0.32, 0.3, 0.27, 1, body.x * ratio, body.y * ratio, 0.32, 0.3, 0.27, 1);
     }
     if (this.gl && this.program) this.drawGL(this.gl, this.program, points, lines);
     else this.draw2d(points, lines);
@@ -293,7 +293,7 @@ export class RingView {
     const context = this.canvas.getContext('2d');
     if (!context) return;
     context.clearRect(0, 0, this.canvas.width, this.canvas.height);
-    context.strokeStyle = '#b3b3b3';
+    context.strokeStyle = '#524d45';
     for (let i = 0; i < lines.length; i += 12) {
       context.beginPath(); context.moveTo(lines[i], lines[i + 1]); context.lineTo(lines[i + 6], lines[i + 7]); context.stroke();
     }
