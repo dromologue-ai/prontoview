@@ -11,7 +11,7 @@ import re
 import pyoxigraph as ox
 
 from . import conform
-from .index import DCT, Index, OWL, PROV, PROVENANCE, RDF, RDFS, SH, SKOS, TYPE, local_name, namespace_of
+from .index import COMMON, DCT, Index, OWL, PROV, PROVENANCE, RDF, RDFS, SH, SKOS, TYPE, local_name, namespace_of
 
 GROUP_LIMIT = 10      # a group larger than this opens into sub-groups
 DEPTH_LIMIT = 3       # at most this many levels of sub-groups
@@ -319,39 +319,21 @@ def overview(index: Index) -> dict:
 
 
 # Vocabularies every ontology may use without defining them: they are not missing from the person's ontology.
-COMMON = (RDF, RDFS, OWL, SKOS, SH, DCT, PROV, 'http://purl.org/dc/elements/1.1/', 'http://www.w3.org/2001/XMLSchema#',
-          'http://xmlns.com/foaf/0.1/', 'http://schema.org/', 'https://schema.org/')
 
 
 def mapping(index: Index, limit: int = 200) -> dict:
     """How the data lies on the ontology: each class the data's items belong to, with how many items and whether the
     ontology defines the class; and the properties the data uses that the ontology does not define. A class or property
-    is defined when the ontology layer holds statements about it."""
-    type_id = index.term_id(TYPE)
-    classes = []
-    if type_id is not None:
-        for iri, label, count, out in index.db.execute(
-                "SELECT k.iri, k.label, count(DISTINCT e.s), k.out_degree FROM edges e JOIN terms t ON t.id = e.s JOIN terms k ON k.id = e.o "
-                "WHERE e.p = ? AND t.layer = 'data' GROUP BY e.o ORDER BY count(DISTINCT e.s) DESC, k.rank LIMIT ?", (type_id, limit)):
-            classes.append({'iri': iri, 'label': label, 'count': count,
-                            'defined': bool(out) or any(iri.startswith(c) for c in COMMON)})
-    used = index.db.execute("SELECT DISTINCT e.p FROM edges e JOIN terms t ON t.id = e.s WHERE t.layer = 'data'").fetchall()
-    literal_predicates = set()
-    for row in index.db.execute("SELECT iri FROM terms WHERE layer = 'data' AND out_degree > 0 ORDER BY rank LIMIT 2000"):
-        for quad in index.store.quads_for_pattern(ox.NamedNode(row[0]), None, None, None):
-            if isinstance(quad.object, ox.Literal):
-                literal_predicates.add(quad.predicate.value)
-    named = _term_rows(index, [r[0] for r in used])
-    predicates = {v['iri'] for v in named.values()} | literal_predicates
-    undefined = []
-    for iri in sorted(predicates):
-        if any(iri.startswith(c) for c in COMMON):
-            continue
-        row = index.db.execute('SELECT label, out_degree FROM terms WHERE iri = ?', (iri,)).fetchone()
-        if row is None or not row[1]:
-            undefined.append({'iri': iri, 'label': row[0] if row else local_name(iri)})
-    untyped = index.db.execute("SELECT count(*) FROM terms WHERE layer = 'data' AND out_degree > 0 AND kind IS NULL").fetchone()[0]
-    return {'items': index.info.get('layers', {}).get('data', 0), 'classes': classes, 'untyped': untyped,
+    is defined when the ontology layer holds statements about it. Read from what the index worked out when it was built."""
+    info = index.info
+    rows = _term_rows(index, [c for c, _ in info.get('data_classes', [])] + list(info.get('data_properties', [])))
+    out = dict(index.db.execute(f"SELECT id, out_degree FROM terms WHERE id IN ({','.join('?' * len(rows))})", list(rows)).fetchall()) if rows else {}
+    classes = [{'iri': rows[c]['iri'], 'label': rows[c]['label'], 'count': n,
+                'defined': bool(out.get(c)) or any(rows[c]['iri'].startswith(x) for x in COMMON)}
+               for c, n in info.get('data_classes', [])[:limit] if c in rows]
+    undefined = sorted(({'iri': rows[p]['iri'], 'label': rows[p]['label']} for p in info.get('data_properties', []) if p in rows and not out.get(p)),
+                       key=lambda r: r['iri'])
+    return {'items': info.get('layers', {}).get('data', 0), 'classes': classes, 'untyped': info.get('untyped', 0),
             'undefined_classes': [c for c in classes if not c['defined']], 'undefined_properties': undefined[:limit]}
 
 
