@@ -1,6 +1,6 @@
 # The acceptance test on the Pronto site's hosted viewer (spec 002 R-06): daily, by hand, and after each release.
-# A release reaches the site at Pronto's next deploy, so the run reports the version the site serves; it checks the
-# page as served, whatever its version. The preview password, while the site has one, is the PRONTO_PREVIEW_PASSWORD
+# A release reaches the site only at Pronto's next deploy, so the run first finds the release the site serves and holds
+# the page to that release's checks (change 019); a build that matches no release is held to main's. The preview password, while the site has one, is the PRONTO_PREVIEW_PASSWORD
 # secret, sent as the X-Pronto-Preview header.
 name: site
 on:
@@ -19,6 +19,19 @@ jobs:
       SITE: https://dromologue.ai/pronto/viewer/
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Find the release the site serves
+        env:
+          PRONTO_PREVIEW_PASSWORD: ${{ secrets.PRONTO_PREVIEW_PASSWORD }}
+        run: |
+          ref="$(python3 tools/served_release.py "$SITE" | python3 -c 'import json, sys; print(json.load(sys.stdin)["ref"] or "")')"
+          if [ -z "$ref" ]; then
+            echo "::warning::The site serves a build that matches no release; holding it to main's checks."
+            ref=HEAD
+          fi
+          echo "The site serves $ref; it is held to that release's checks." >> "$GITHUB_STEP_SUMMARY"
+          if [ "$ref" != HEAD ]; then git checkout "$ref" -- tests/site; fi
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
