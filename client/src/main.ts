@@ -1,6 +1,6 @@
 // ProntoView's page: search, the tree, the focus view with its text twin, and the detail panel with Pronto's edit forms.
 
-import { api, change, edit, useSource, useLayer, Frame, FrameLink, Brief, Layer, Mapping, Part, Row, Statement, Triple, Detail, Focus, Group, Member, Inputs, Operation, Range, SessionInfo, ShapeBrief, SourceInfo } from './api';
+import { api, change, edit, useSource, useLayer, Archetype, Kit, Proposal, Frame, FrameLink, Brief, Layer, Mapping, Part, Row, Statement, Triple, Detail, Focus, Group, Member, Inputs, Operation, Range, SessionInfo, ShapeBrief, SourceInfo } from './api';
 import { el, clear, short, plural, announce } from './dom';
 import { RingNode, RingView } from './ring';
 import { MapView, Tile } from './map';
@@ -45,6 +45,8 @@ const layerButtons = new Map<Layer, HTMLButtonElement>((['ontology', 'data'] as 
   [layer, el('button', { type: 'button', class: 'layer', 'aria-pressed': 'false', 'data-layer': layer }, layer === 'ontology' ? 'Ontology' : 'Data')]));
 const layerSwitch = el('div', { class: 'layers', role: 'group', 'aria-label': 'Layer' }, ...layerButtons.values());
 const dataPanel = el('section', { class: 'data-panel', 'aria-label': 'The data on its ontology', hidden: true });
+// A draft's proposals, from the build-an-ontology skill or the builder, each to accept or reject.
+const reviewPanel = el('section', { class: 'review-panel', 'aria-label': 'Proposals to review', hidden: true });
 const home = el('a', { class: 'home', hidden: true }, '');
 const siteHeader = el('header', { class: 'site-header' });
 const actions = el('div', { class: 'actions' }, newButton, openButton, mapButton, downloadButton, deleteButton, filePicker, dataPicker);
@@ -79,6 +81,7 @@ main.append(
   siteHeader,
   banner,
   dataPanel,
+  reviewPanel,
   el('div', { class: 'bar' },
     el('label', { for: 'source', class: 'visually-hidden' }, 'Source'), sourcePicker,
     el('div', { class: 'search' }, el('label', { for: 'search', class: 'visually-hidden' }, 'Search'), searchBox, results),
@@ -352,6 +355,8 @@ function revealInTree(iri: string) {
 function showDetail(term: Detail) {
   clear(detail);
   detail.append(layerLine(term), el('h2', {}, term.label), el('p', { class: 'iri' }, term.iri));
+  const arche = archetypeOf(term);
+  if (arche) detail.append(archetypeLine(arche));
   if (term.conformance) detail.append(conformanceBlock(term));
   if (term.deprecated) detail.append(el('p', { class: 'warning' }, 'Deprecated'));
   if (term.definition) detail.append(el('p', { class: 'definition' }, term.definition));
@@ -406,6 +411,8 @@ function showDetail(term: Detail) {
     }).catch(error => detail.append(el('p', { class: 'warning' }, String(error.message || error))));
   }
   if (fileEditable() && !term.iri.startsWith('_:')) detail.append(...fileForms(term));
+  if (fileEditable() && kit && !term.iri.startsWith('_:'))
+    detail.append(el('details', { class: 'builder' }, el('summary', {}, 'Add a thing by its archetype'), builderForm(term.iri)));
   if (state.notice) { detail.prepend(el('p', { class: 'notice', role: 'status' }, state.notice)); state.notice = ''; }
 }
 
@@ -432,10 +439,14 @@ function conformanceBlock(term: Detail): HTMLElement {
   const c = term.conformance!;
   const box = el('section', { class: `conformance ${c.conforms ? 'meets' : 'fails'}`, 'aria-label': 'Against the rules' });
   const unknown = (term.classes || []).filter(k => state.mapping?.undefined_classes.some(u => u.iri === k.iri));
+  const violations = c.problems.filter(p => p.severity === 'Violation'), warnings = c.problems.filter(p => p.severity !== 'Violation');
   if (!c.rules) box.append(el('p', {}, 'No rule of the ontology applies to this item.'));
   else if (c.conforms) box.append(el('p', {}, `Meets every rule that applies to it (${plural(c.rules, 'rule')}).`));
-  else box.append(el('p', {}, `Does not meet ${plural(c.problems.length, 'rule')} of the ${plural(c.rules, 'rule')} that apply to it:`),
-                  el('ul', {}, ...c.problems.map(p => el('li', {}, p.message))));
+  else box.append(el('p', {}, `Does not meet ${plural(violations.length, 'rule')} of the ${plural(c.rules, 'rule')} that apply to it:`),
+                  el('ul', {}, ...violations.map(p => el('li', {}, p.message))));
+  // A warning, such as an archetype's usual rule, is said but does not stop the item meeting the rules.
+  if (warnings.length) box.append(el('p', {}, `${plural(warnings.length, 'warning')}, which the rules allow:`),
+                                  el('ul', { class: 'warnings' }, ...warnings.map(p => el('li', {}, p.message))));
   if (unknown.length) box.append(el('p', { class: 'warning' }, `The ontology does not define ${unknown.map(k => k.label).join(', ')}.`));
   if (c.unchecked.length) box.append(el('p', { class: 'note' }, `Not checked here: ${c.unchecked.join(', ')}.`));
   return box;
@@ -492,6 +503,7 @@ function showDataPanel() {
       const sum = await api.check();
       clear(result);
       result.append(el('p', {}, `${sum.conforming.toLocaleString('en-GB')} of ${plural(sum.checked, 'item')} checked meet every rule that applies` +
+        `${sum.with_warnings ? ` (${sum.with_warnings.toLocaleString('en-GB')} with warnings)` : ''}` +
         `${sum.without_rules ? `; ${sum.without_rules.toLocaleString('en-GB')} have no rule that applies` : ''}` +
         `; ${sum.failing.toLocaleString('en-GB')} do not.` + (sum.complete ? '' : ` Only the first ${sum.checked.toLocaleString('en-GB')} were checked.`)));
       if (sum.commonest.length) result.append(el('h3', {}, 'The commonest problems'),
@@ -1091,6 +1103,9 @@ function renderFrame(frame: Frame | null | undefined) {
 // Start: the session, the source picker, the tree and the first view.
 async function start() {
   state.token = document.querySelector<HTMLMetaElement>('meta[name="prontoview-token"]')?.content || '';
+  // The builder kit: the archetypes, the open terms offered for each and their usual rules, which drafts are checked with.
+  kit = await api.kit().catch(() => null);
+  if (kit) drafts.useKit(kit.statements);
   state.session = await api.session();
   renderFrame(state.session.frame);
   // The host names its own site; only a relative address or an http(s) one becomes a link.
@@ -1145,6 +1160,7 @@ async function openSource(name: string) {
     if (stale()) return;
   }
   if (start) await focusOn(start); else emptySource();
+  void showReview();
 }
 function showStatus(source: SourceInfo) {
   status.textContent = `${plural(source.triples, 'statement')} · ${source.draft ? 'draft' : `contract ${state.session!.contract.version}`}`;
@@ -1154,6 +1170,111 @@ function emptySource() {
   detail.append(el('h2', {}, 'No terms yet'), el('p', { class: 'note' },
     fileEditable() ? 'Add the first term here; it is written to the file at once and can be undone.' : 'This source holds no terms.'));
   if (fileEditable()) { const first = termForm() as HTMLDetailsElement; first.open = true; detail.append(first); }
+}
+
+// The ontology builder: the archetypes of modelling in colour, from Peter Coad, Eric Lefebvre and Jeff De Luca, Java
+// Modeling in Color with UML (1999). A class names its archetype with arc:archetype, never as a superclass, and carries
+// the archetype's usual rules as warnings. The kit is the build-an-ontology skill's, so the page builds as the skill does.
+let kit: Kit | null = null;
+const ARC = 'https://dromologue.ai/ns/archetypes#', RV = 'https://dromologue.ai/ns/review#';
+const SKOS_DEFINITION = 'http://www.w3.org/2004/02/skos/core#definition';
+
+function archetypeOf(term: Detail): Archetype | null {
+  const named = term.archetype?.iri || term.statements.find(s => s.predicate === ARC + 'archetype' && s.iri)?.iri;
+  return (named && kit?.archetypes.find(a => a.iri === named)) || null;
+}
+// The colour is shown as a swatch and always said in words, so nothing depends on seeing it.
+function archetypeLine(a: Archetype): HTMLElement {
+  return el('p', { class: 'archetype', 'data-colour': a.colour },
+    el('span', { class: 'swatch', 'aria-hidden': 'true' }), `Archetype: ${a.label} (${a.colour}). ${a.definition}`);
+}
+
+function builderForm(near: string): HTMLElement {
+  const base = near.replace(/[^#/]*$/, '');
+  const choice = el('select', { name: 'archetype', required: true },
+    ...kit!.archetypes.map(a => el('option', { value: a.iri }, `${a.label} (${a.colour})`)));
+  const reuse = el('select', { name: 'reuse' });
+  const fillReuse = () => {
+    clear(reuse);
+    reuse.append(el('option', { value: '' }, 'No open term'),
+      ...(kit!.offered[choice.value] || []).filter(t => t.reuse !== 'Use').map(t =>
+        el('option', { value: `${t.reuse}|${t.iri}` }, `${t.reuse === 'Specialise' ? 'Specialise' : 'Align to'} ${t.term}: ${t.why}`)));
+  };
+  choice.addEventListener('change', fillReuse);
+  fillReuse();
+  const form = el('form', { class: 'operation', 'aria-label': 'Add a thing by its archetype' },
+    el('p', { class: 'note' }, 'Ask in this order: is it a moment or period to track (pink), a way of taking part (yellow), a catalogue-like ' +
+      'description (blue)? If none, it is a party, place or thing (green).'),
+    el('label', {}, 'Archetype', choice),
+    el('label', {}, 'Name (letters, digits, - and _)', el('input', { name: 'name', type: 'text', required: true, pattern: '[A-Za-z0-9_\\-]+' })),
+    el('label', {}, 'Label', el('input', { name: 'label', type: 'text', required: true })),
+    el('label', {}, 'What it means', el('input', { name: 'definition', type: 'text', required: true })),
+    el('label', {}, 'Open vocabulary term (optional)', reuse),
+    el('button', { type: 'submit' }, 'Add the thing'),
+    el('p', { class: 'note credit' }, kit!.credit));
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    const data = new FormData(form);
+    const name = String(data.get('name')).trim(), label = String(data.get('label')).trim(), archetype = String(data.get('archetype'));
+    const chosen = kit!.archetypes.find(a => a.iri === archetype)!, cls = base + name, shape = cls + 'Usual';
+    const t = (s: string, p: string, o: Part): Triple => ({ subject: { iri: s }, predicate: { iri: p }, object: o });
+    const made: Triple[] = [t(cls, COMMON[2], { iri: CLASS_TYPES[0] }), t(cls, COMMON[0], { value: label }), t(cls, ARC + 'archetype', { iri: archetype }),
+      t(cls, SKOS_DEFINITION, { value: String(data.get('definition')).trim() }),
+      t(shape, COMMON[2], { iri: SH + 'NodeShape' }), t(shape, SH + 'targetClass', { iri: cls }), t(shape, SH + 'severity', { iri: SH + 'Warning' }),
+      t(shape, SH + 'node', { iri: chosen.usual }), t(shape, COMMON[0], { value: `Usual rules of ${label}` })];
+    const [how, open] = String(data.get('reuse') || '').split('|');
+    if (open) {
+      // An open term is declared where it is reused, never imported whole.
+      made.push(t(open, COMMON[2], { iri: CLASS_TYPES[0] }), t(open, 'http://www.w3.org/2000/01/rdf-schema#isDefinedBy', { iri: open.replace(/[^#/]*$/, '') }));
+      made.push(how === 'Specialise' ? t(cls, COMMON[3], { iri: open }) : t(cls, 'http://www.w3.org/2004/02/skos/core#closeMatch', { iri: open }));
+    }
+    void sendChange(made, [], `Add ${label}, a ${chosen.label}`, cls);
+  });
+  return form;
+}
+
+// The proposals of a draft: what was proposed, how sure the builder was, and the words in the document that suggested it.
+async function showReview() {
+  clear(reviewPanel);
+  reviewPanel.hidden = true;
+  const { proposals } = await api.review().catch(() => ({ proposals: [] as Proposal[] }));
+  if (!proposals.length) return;
+  reviewPanel.hidden = false;
+  reviewPanel.append(el('h2', {}, `${plural(proposals.length, 'proposal')} to review`),
+    el('p', { class: 'note' }, 'Accept a proposal to keep it and take its review marks away; reject it to take it away.'));
+  const list = el('ul', { class: 'proposals' });
+  for (const p of proposals) {
+    const arche = p.archetype && kit?.archetypes.find(a => a.iri === p.archetype!.iri);
+    const open = el('button', { type: 'button', class: 'link' }, p.label);
+    open.addEventListener('click', () => void focusOn(p.iri));
+    const item = el('li', { 'data-colour': arche ? arche.colour : '' }, open,
+      ` · ${arche ? `${arche.label} (${arche.colour})` : 'no archetype'} · confidence ${p.confidence || 'not given'}`);
+    if (p.quote) item.append(el('blockquote', {}, p.quote));
+    if (p.document) item.append(el('p', { class: 'note' }, `From ${p.document}${p.location ? `, ${p.location}` : ''}`));
+    if (fileEditable()) {
+      const accept = el('button', { type: 'button' }, `Accept ${p.label}`), reject = el('button', { type: 'button', class: 'secondary' }, `Reject ${p.label}`);
+      accept.addEventListener('click', () => void decide(p, 'accept'));
+      reject.addEventListener('click', () => void decide(p, 'reject'));
+      item.append(el('div', { class: 'decide' }, accept, reject));
+    }
+    list.append(item);
+  }
+  reviewPanel.append(list);
+}
+
+async function decide(p: Proposal, decision: 'accept' | 'reject') {
+  const asTriple = (subject: string, s: Statement): Triple => ({ subject: { iri: subject }, predicate: { iri: s.predicate },
+    object: s.iri ? { iri: s.iri } : s.language ? { value: s.value!, language: s.language } : s.datatype ? { value: s.value!, datatype: s.datatype } : { value: s.value! } });
+  const term = await api.term(p.iri);
+  let remove: Triple[];
+  if (decision === 'accept') remove = term.statements.filter(s => s.predicate.startsWith(RV) && !s.blank).map(s => asTriple(p.iri, s));
+  else {
+    remove = term.statements.filter(s => !s.blank).map(s => asTriple(p.iri, s));
+    const usual = await api.term(p.iri + 'Usual').catch(() => null);
+    if (usual) remove.push(...usual.statements.filter(s => !s.blank).map(s => asTriple(usual.iri, s)));
+  }
+  await sendChange([], remove, `${decision === 'accept' ? 'Accept' : 'Reject'} ${p.label}`);
+  await showReview();
 }
 
 void start().catch(error => { status.textContent = (error as Error).message; });

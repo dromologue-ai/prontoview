@@ -116,12 +116,12 @@ def test_each_kind_of_rule_says_what_is_wrong():
       [ sh:path :code ; sh:pattern "^[A-Z]+$" ; sh:minLength 2 ; sh:maxLength 3 ] ,
       [ sh:path :level ; sh:in ( "low" "high" ) ] , [ sh:path :tag ; sh:hasValue :must ] ,
       [ sh:path :when ; sh:datatype xsd:date ] , [ sh:path :link ; sh:nodeKind sh:IRI ] , [ sh:path :many ; sh:maxCount 1 ] ,
-      [ sh:path :n ; sh:maxExclusive 10 ] , [ sh:path [ sh:inversePath :owns ] ; sh:minCount 1 ] , [ sh:path :x ; sh:lessThan :y ] .
+      [ sh:path :n ; sh:maxExclusive 10 ] , [ sh:path [ sh:inversePath :owns ] ; sh:minCount 1 ] , [ sh:path :x ; sh:uniqueLang true ] .
     :i a :T ; :code "abcd" ; :level "mid" ; :when "7 Dec" ; :link "text" ; :many 1, 2 ; :n 10 .''', ox.RdfFormat.TURTLE)
     result = conform.Rules([store]).check('https://e.org/#i')
     assert sorted(p['constraint'] for p in result['problems']) == sorted(
         ['pattern', 'maxLength', 'in', 'hasValue', 'datatype', 'nodeKind', 'maxCount', 'maxExclusive', 'minCount'])
-    assert result['unchecked'] == ['lessThan']
+    assert result['unchecked'] == ['uniqueLang']
 
 
 def test_data_is_mapped_from_the_command_line_and_a_wrong_name_is_refused(shop, capsys):

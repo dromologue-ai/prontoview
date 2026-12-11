@@ -1,0 +1,24 @@
+# The builder kit
+
+The files the build-an-ontology skill and ProntoView's builder share. Their
+home is this folder; ProntoView holds a copy whose digests a test compares with
+this one.
+
+- `archetypes.ttl`: the archetype ontology, `https://dromologue.ai/ns/archetypes`, with the four archetypes as a SKOS concept scheme, their colours, usual attributes and links, the lifecycle statuses and the plug-in point annotations.
+- `archetype-shapes.ttl`: each archetype's usual rules as SHACL shapes that target nothing; an ontology attaches them to its classes at warning severity.
+- `meta-shapes.ttl`: the rules every ontology the builder writes must meet: a header with a label, a version and a licence; every class with a definition and one archetype; every property labelled.
+- `review.ttl`: the marks a draft carries while a person reviews it, and the mark of a record broken on purpose.
+- `open-terms.json`: the open vocabulary terms offered for each archetype, and how to reuse each.
+- `queries.yaml`: the book's archetypal interactions as SPARQL questions, with the answers expected on the example.
+- `example-ontology.ttl`, `example-shapes.ttl`, `example-data.ttl`: a fictional tool library that uses every archetype and every usual link once.
+
+## Credit
+
+Modelling in colour is the work of Peter Coad, Eric Lefebvre and Jeff De Luca:
+*Java Modeling in Color with UML: Enterprise Components and Process*, Prentice
+Hall, 1999, ISBN 978-0-13-011510-2. Chapter 1, "Archetypes, Color, and the
+Domain-Neutral Component", gives the four archetypes, their colours,
+attributes, links, methods and plug-in points that these files restate in OWL
+and SHACL. Any error in the restatement is Dromologue's.
+
+The files are under CC BY 4.0, like every Dromologue skill.

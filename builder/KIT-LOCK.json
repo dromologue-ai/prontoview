@@ -1,0 +1,32 @@
+{
+  "files": {
+    "kit/README.md": "a126c0f1b14c4be5affd39088c8b164d26139a3ebb1129f487a63f122d7e29f0",
+    "kit/archetype-shapes.ttl": "8c8e96e9f097f52450610a507d2382e823959a106641d467e81b4a6d5fe87c0b",
+    "kit/archetypes.ttl": "144169467ffcd061e7d08a3c78861536062a4c1d2a18d6a09145e25a8a7a0f2c",
+    "kit/example-data.ttl": "c5107be32f9e2fa64c5f7e8868d164d4f1312384e50202e3e0a9ba47064619e8",
+    "kit/example-ontology.ttl": "214c792d757cda0dcab7cf649f2cdf3f476bbd84df76a834e25021ae04000548",
+    "kit/example-shapes.ttl": "9cc309c9c2f1059b555e181b712076f1bbf75498145186f5d202d9a80933c07e",
+    "kit/meta-shapes.ttl": "d548e62dbfdb7908b808f4659c34a91aeed6b64858589cf0a3068f00e6da64bb",
+    "kit/open-terms.json": "92423d9f9cd964a1350e134bc11749ec96af05177f0605f699a38f38ef70b7ca",
+    "kit/queries.yaml": "9cd52a7417d0c8f956c3171e1536f8601b39e7334d536936beb3b073c4f09c27",
+    "kit/review.ttl": "2491a5c08e9330db0e32e612a5870a35d5def9f70f0e7350238fe17846ee9d06",
+    "ontology_check.py": "dccf0dcd56353506f6825f7517d45e592cc33a7b4ba65870d5f02a1cad11e21e",
+    "standards.py": "68f047ed7fb8dfdfda4ee9e7487d813f569f723ea95ed33c9b2b2aff9459f17a",
+    "standards/README.md": "e17c2e48d6aef237027487785ebd9bdd6b1a6708f01dc819141d235e318a836b",
+    "standards/lock.json": "2773fb7fde29ea8b95c0f6c9cc7f5cd34cecadcd5dfd738219cfad95055a0c5b",
+    "standards/manifest.yaml": "8f7eeee4844062a5e619ec683ab71c5bc50b1313bc8f87b94815d98e8fdfcf7e",
+    "standards/vocabularies/dcterms.ttl": "13df401072dd7015bf9d75162f3e41c8138075304b7b9cc1aa1e9c16db976797",
+    "standards/vocabularies/foaf.rdf": "3d859b5d92a2c3d041545d014fa826f682ca06d056af8c7b31e32d930abf2bc5",
+    "standards/vocabularies/org.ttl": "3e01f89a17475a88f8b1606ca0fae04800d34dbbf93adc6db12dc30929848729",
+    "standards/vocabularies/owl.ttl": "718fa1db7840d3315bfce94398543f91437ef6fe933054fd93f5471d19262fc5",
+    "standards/vocabularies/prov-o.ttl": "7d203989f67b38bca572253942acc5a1bf24ce3ccfece16f072dcb4be2b79a96",
+    "standards/vocabularies/rdf.ttl": "93d52b1a5824c7dd6504ca79c16205c0b740a0ba68b7a14952780f52561186a2",
+    "standards/vocabularies/rdfs.ttl": "ecee3a011b7c13ea2a7e40b0a208bfe6be53d69fdd53ee035e09e9f9e5108ad6",
+    "standards/vocabularies/schemaorg.ttl": "7f15ca89398c4f235f478a4b3b8d1f975d63c5a860b77c8a8fce01f791b7ae2f",
+    "standards/vocabularies/shacl-shacl.ttl": "3c5a617c5cc62f7bdbcd6989901333dc60fe922a89c76d1118479a1cd4b75d6e",
+    "standards/vocabularies/shacl.ttl": "0e5d8aea0eab98a072d4a02faaee1ee914ec99eab2ca473429726faed4a13f69",
+    "standards/vocabularies/skos.rdf": "e79633b8d0564816cee8a99f5c9acf9a0e6fc7257c7209acd684ecad53a89dd6",
+    "standards/vocabularies/time.ttl": "251bd6970b0d7a5efa97ff681afe81a297df85deab3d860fa4f8eeba72d8f16c"
+  },
+  "home": "https://github.com/dromologue/dromologue-practices"
+}

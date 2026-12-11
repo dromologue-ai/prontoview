@@ -1,0 +1,14 @@
+# 020 The ontology builder of the build-an-ontology skill, in the viewer
+
+Tier: large. 11 December 2026. Spec 002-first-release (O-01 to O-06 added). Owner's request of 11 December 2026: "Extend the prontoview viewer to also include the ontology builder that uses these standards - and ensure alignment with the skill and keep them up to synch".
+
+## Scope
+Makes true: ProntoView carries the build-an-ontology skill's kit in `builder/`, copied whole by the skill repository's `tools/builder_kit.py --sync-to` with a lock of every file's digest, so the viewer and the skill build with the same archetypes, open terms, rules and checks. Classes name their archetype of modelling in colour (moment-interval, role, party, place or thing, description; Coad, Lefebvre and De Luca, 1999) with `arc:archetype`, and the page shows it by colour and in words. The page, the server and MCP add a class by archetype with the archetype's usual rules as warnings, and list and decide a draft's proposals. The rules checker, on the server and in the page alike, reads the SHACL Core constraints the kit uses and keeps severities, so warnings no longer count as failures. `prontoview validate` runs the stored standards' checks on any files.
+Would be wrong if: the viewer's kit differed from the skill's without a failing check; an archetype were recorded as a superclass; a warning made data fail; the page and the server judged the same data differently, or the server and pySHACL; a rejected proposal left a statement behind; or the archetypes appeared anywhere without their authors' credit.
+Builds on: changes 015, 016 and 018. Extends: `conform.py` and `client/src/conform.ts` (node, and, or, not, xone, closed, equals, disjoint, lessThan, lessThanOrEquals; severities), `server.py` (`kit`, `review`, `Session.thing`, `Session.decide`, `Session.validate`), `hosted.py` (`kit` and `review` are read-only paths), `views.py` (a term's archetype), `cli.py` (`validate`, `kit`), `mcp_server.py` (`archetypes`, `add_thing`, `review_list`, `review_decide`, `validate`), `client/src/local.ts`, `client/src/api.ts`, `client/src/main.ts`, `app.css`, `pyproject.toml` (the `validate` extra; `builder/` shipped in the wheel). New: `builder.py`, `builder/`.
+
+## Oracle
+`tests/test_builder.py`, described under O-01 to O-06 in the spec's acceptance table, with a planted change to the kit, a planted failure of each new constraint and a planted defect for `validate` each caught. `tests/test_drafts.py` caught the hosted viewer answering the page's kit and review requests with not found; both were added to the read-only paths.
+
+## Ship
+Release v0.7.0. Pronto, through its own thread: its builder page credits the authors and links the standards page, its hosting check runs the same SHACL-SHACL and meta-shape checks, and its site page stops calling `prontoview validate` "to come".

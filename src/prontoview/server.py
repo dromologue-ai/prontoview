@@ -21,7 +21,7 @@ from urllib.request import Request, build_opener, HTTPRedirectHandler
 
 import pyoxigraph as ox
 
-from . import conform, contract as contract_module, editing, index as index_module, rules, views
+from . import builder, conform, contract as contract_module, editing, index as index_module, rules, views
 
 STATIC = Path(__file__).resolve().parent / 'static'
 MAX_BODY = 256 * 1024
@@ -223,6 +223,8 @@ class Session:
         Raises KeyError for an unknown path, term or source and ValueError for a malformed request."""
         if name == 'session':
             return self.describe()
+        if name == 'kit':
+            return builder.kit()
         ix = self.index(q.get('source'))
         number = lambda key, default: int(q.get(key, default))
         if name == 'overview':
@@ -247,6 +249,8 @@ class Session:
             return views.detail(ix, q['iri'], self.contract, self.shape_store())
         if name == 'map':
             return views.map_view(ix, q.get('iri') or None, number('limit', 2000), layer)
+        if name == 'review':
+            return {'proposals': builder.proposals(ix.store)}
         if name == 'operations':
             return {'operations': self.contract.operations, 'editable': self.editable(q.get('source') or next(iter(self.indexes), ''))}
         raise KeyError(name)
@@ -257,6 +261,8 @@ class Session:
             store = ox.Store()
             for _, data in self.contract.shapes_turtle():
                 store.load(data, ox.RdfFormat.TURTLE)
+            # The archetypes' usual rules, so a shape that names one with sh:node is checked here as the skill checks it.
+            store.load((builder.home() / 'kit' / 'archetype-shapes.ttl').read_bytes(), ox.RdfFormat.TURTLE)
             self._shapes = store
         return self._shapes
 
@@ -299,6 +305,23 @@ class Session:
         term = views.detail(ix, iri)
         made = rules.rule_statements(term, self.namespace(name), path, label, required, single, kind, of_class, list(values), pattern, message)
         return self.change(name, base_revision, made, [], f'Add a rule to {term["label"]}')
+
+    def thing(self, name: str | None, base_revision: str, local: str, label: str, definition: str, archetype: str) -> dict:
+        """Add a class that follows an archetype, with its usual rules attached as warnings, as the page's builder does."""
+        made = builder.thing_statements(self.namespace(name), local, label, definition, archetype)
+        return self.change(name, base_revision, made, [], f'Add {label or local}, a {archetype.rsplit("#", 1)[-1]}')
+
+    def validate(self, names: list[str]) -> dict:
+        """Every check of the stored standards on the files of the named sources, checked together."""
+        chosen = [self.source_name(n) for n in names] if names else [n for n in self.indexes if n in self.paths]
+        files = [self.paths[n] for n in chosen if n in self.paths]
+        return builder.validate([f for f in files if Path(f).suffix in ('.ttl', '.nt', '.rdf', '.owl', '.jsonld')],
+                                os.environ.get('ONTOLOGY_CHECK_ROBOT'))
+
+    def decide(self, name: str | None, base_revision: str, iri: str, decision: str) -> dict:
+        """Accept a proposal (its review marks go, the term stays) or reject it (the term goes)."""
+        add, remove = builder.decision_statements(self.index(name).store, iri, decision)
+        return self.change(name, base_revision, add, remove, f'{decision.capitalize()} {iri}')
 
     def namespace(self, name: str | None) -> str:
         """The namespace new terms take: the source header's, or the one most of its terms share, as the page chooses it."""

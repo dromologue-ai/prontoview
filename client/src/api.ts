@@ -1,4 +1,4 @@
-import type { Rules } from './rules';
+import type { Rules, RuleStatement } from './rules';
 import type { Conformance } from './conform';
 import * as drafts from './local';
 
@@ -16,8 +16,13 @@ export interface Focus {
   parents: Brief[]; children: { total: number; items: Brief[] }; out: Group[]; in: Group[]; literals: Literal[];
 }
 export interface Statement { predicate: string; predicate_label: string; value?: string; language?: string | null; datatype?: string | null; iri?: string; label?: string; blank?: string }
+export interface Archetype { iri: string; label: string; colour: string; definition: string; usual: string; usual_label: string }
+export interface OpenTerm { term: string; iri: string; reuse: 'Use' | 'Specialise' | 'Align'; why: string }
+export interface Kit { archetypes: Archetype[]; offered: Record<string, OpenTerm[]>; statements: RuleStatement[]; credit: string; version: string }
+export interface Proposal { iri: string; label: string; confidence: string | null; quote: string | null; document: string | null;
+  location: string | null; evidence: string | null; offer: string[]; archetype: { iri: string; colour?: string; label?: string } | null }
 export interface Detail extends Brief { definition?: string | null; statements: Statement[]; types: string[]; shapes: string[]; provenance: Statement[];
-  rules?: Rules; conformance?: Conformance; classes?: Member[] }
+  rules?: Rules; conformance?: Conformance; classes?: Member[]; archetype?: { iri: string; label: string; colour: string } }
 export interface ShapeBrief { iri: string; label: string; targets: Member[] }
 export interface Operation { name: string; kind: string; classes: string[]; permission: string; refusals: string[];
   input: { properties: Record<string, { type: string }> } }
@@ -30,7 +35,7 @@ export interface SourceInfo { name: string; pronto: boolean; editable: boolean; 
 // How a source's data lies on its ontology, and the data checked against the rules.
 export interface Mapping { items: number; untyped: number; classes: (Member & { count: number; defined: boolean })[];
   undefined_classes: (Member & { count: number })[]; undefined_properties: Member[] }
-export interface CheckSummary { items: number; checked: number; conforming: number; without_rules: number; failing: number;
+export interface CheckSummary { items: number; checked: number; conforming: number; with_warnings?: number; without_rules: number; failing: number;
   examples: (Member & { problems: string[] })[]; commonest: { rule: string; count: number }[]; complete: boolean }
 export interface FrameLink { href: string; label: string; current?: boolean }
 // How the host draws its own site round the viewer: the brand, the product, its sections and the section's pages.
@@ -94,6 +99,9 @@ export const api = {
   term: (iri: string) => get<Detail>('term', { iri }),
   operations: () => get<{ operations: Operation[]; editable: boolean }>('operations'),
   record: (iri: string) => get<ProntoRecord>('record', { iri }),
+  // The builder kit is the same for every source, so it is read from the server, never from a draft.
+  kit: () => fetchFrom<Kit>('', 'kit', {}),
+  review: () => get<{ proposals: Proposal[] }>('review'),
   changes: () => get<{ revision: string; changes: { number: number; at: string; note: string; undone?: boolean; undoes?: number }[] }>('changes'),
 };
 

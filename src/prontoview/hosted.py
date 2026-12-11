@@ -9,7 +9,7 @@ from pathlib import Path
 
 from .server import Session
 
-READ_ONLY = frozenset({'session', 'overview', 'search', 'roots', 'children', 'focus', 'groups', 'term', 'map', 'operations'})
+READ_ONLY = frozenset({'session', 'kit', 'review', 'overview', 'search', 'roots', 'children', 'focus', 'groups', 'term', 'map', 'operations'})
 
 
 class ReadOnlyViewer:
