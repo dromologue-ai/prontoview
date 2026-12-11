@@ -1,0 +1,58 @@
+# Review marks: what the builder proposed, how sure it is, and where in the
+# person's documents each proposal came from. They exist only while a person
+# reviews a draft; once every proposal is accepted or rejected the builder
+# removes them. ProntoView's review queue and the skill read the same terms.
+
+@prefix rv: <https://dromologue.ai/ns/review#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+
+<https://dromologue.ai/ns/review> a owl:Ontology ;
+  rdfs:label "Review marks" ;
+  skos:definition "Marks on a draft ontology that record what was proposed, with what confidence and from what evidence, until a person decides." ;
+  dcterms:license <https://creativecommons.org/licenses/by/4.0/> ;
+  owl:versionInfo "1.0.0" ;
+  owl:versionIRI <https://dromologue.ai/ns/review/1.0.0> .
+
+skos:Concept a owl:Class .
+skos:ConceptScheme a owl:Class .
+skos:inScheme a owl:ObjectProperty .
+skos:prefLabel a owl:AnnotationProperty .
+skos:definition a owl:AnnotationProperty .
+dcterms:license a owl:AnnotationProperty .
+
+rv:status a owl:AnnotationProperty ; rdfs:label "review status" ;
+  skos:definition "Where a proposed term, link or rule stands: proposed, accepted or rejected." .
+rv:confidence a owl:AnnotationProperty ; rdfs:label "confidence" ;
+  skos:definition "How sure the builder is of a proposal: high, medium or low." .
+rv:evidence a owl:AnnotationProperty ; rdfs:label "evidence" ;
+  skos:definition "A passage of the person's own documents that a proposal came from." .
+rv:quote a owl:AnnotationProperty ; rdfs:label "quote" ;
+  skos:definition "The exact words of a passage." .
+rv:document a owl:AnnotationProperty ; rdfs:label "document" ;
+  skos:definition "The file a passage is in." .
+rv:location a owl:AnnotationProperty ; rdfs:label "location" ;
+  skos:definition "Where in its document a passage is: a page, sheet, row or heading." .
+rv:offer a owl:AnnotationProperty ; rdfs:label "offered open term" ;
+  skos:definition "A term from an open vocabulary offered for reuse with this proposal." .
+rv:reuse a owl:AnnotationProperty ; rdfs:label "reuse" ;
+  skos:definition "How the offered open term is to be reused: use it, specialise it, align to it, or decline it." .
+rv:breaks a owl:AnnotationProperty ; rdfs:label "breaks on purpose" ;
+  skos:definition "Marks a made-up record that breaks the named shape on purpose, to show the rule can fail." .
+
+rv:Statuses a skos:ConceptScheme ; skos:prefLabel "Review statuses"@en .
+rv:Proposed a skos:Concept ; skos:inScheme rv:Statuses ; skos:prefLabel "proposed"@en .
+rv:Accepted a skos:Concept ; skos:inScheme rv:Statuses ; skos:prefLabel "accepted"@en .
+rv:Rejected a skos:Concept ; skos:inScheme rv:Statuses ; skos:prefLabel "rejected"@en .
+
+rv:Reuses a skos:ConceptScheme ; skos:prefLabel "Ways to reuse an open term"@en .
+rv:Use a skos:Concept ; skos:inScheme rv:Reuses ; skos:prefLabel "use it"@en ;
+  skos:definition "Use the open term itself."@en .
+rv:Specialise a skos:Concept ; skos:inScheme rv:Reuses ; skos:prefLabel "specialise it"@en ;
+  skos:definition "Declare the person's term a subclass or subproperty of the open term."@en .
+rv:Align a skos:Concept ; skos:inScheme rv:Reuses ; skos:prefLabel "align to it"@en ;
+  skos:definition "Keep the person's term separate, linked by a close or exact match."@en .
+rv:Decline a skos:Concept ; skos:inScheme rv:Reuses ; skos:prefLabel "decline it"@en ;
+  skos:definition "Do not reuse the open term."@en .

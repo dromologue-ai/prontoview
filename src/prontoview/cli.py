@@ -55,8 +55,40 @@ def main(argv=None) -> int:
     bench.add_argument('source', type=Path)
     bench.add_argument('--cache', type=Path)
     sub.add_parser('contract', help='Show the pinned contract')
+    check = sub.add_parser('validate', help='Check ontology, shape and data files against the stored standards, as the '
+                           'build-an-ontology skill does; exits non-zero on any failure. Needs the validate extra')
+    check.add_argument('files', nargs='+', type=Path)
+    check.add_argument('--robot', help='ROBOT\'s jar, for the OWL 2 DL and reasoner checks (default: ONTOLOGY_CHECK_ROBOT)')
+    check.add_argument('--questions', type=Path, help='A questions file whose SPARQL answers are checked')
+    check.add_argument('--json', action='store_true')
+    sub.add_parser('kit', help='Show the builder kit: its archetypes, its version and whether it matches its lock')
     args = parser.parse_args(argv)
 
+    if args.command == 'validate':
+        import os
+        from . import builder
+        try:
+            report = builder.validate(args.files, args.robot or os.environ.get('ONTOLOGY_CHECK_ROBOT'), args.questions)
+        except RuntimeError as exc:
+            print(exc, file=sys.stderr)
+            return 2
+        if args.json:
+            print(json.dumps(report, indent=2))
+        else:
+            for f in report['findings']:
+                where = f"{f['file']}: " if f['file'] else ''
+                print(f"[{f['check']}] {f['level']}: {where}{f['message']}")
+            for name, state in report['summary'].items():
+                print(f'{name:12} {state}')
+        return 1 if any(f['level'] == 'error' for f in report['findings']) else 0
+    if args.command == 'kit':
+        from . import builder
+        drift = builder.drift()
+        print(builder.CREDIT)
+        for a in builder.archetypes():
+            print(f"{a['label']:24} {a['colour']:7} usual rules: {a['usual_label']}")
+        print(f"kit {builder.open_terms().get('version')}: " + ('matches KIT-LOCK.json' if not drift else '; '.join(drift)))
+        return 1 if drift else 0
     if args.command == 'contract':
         from .contract import load
         pinned = load()

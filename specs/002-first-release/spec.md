@@ -89,6 +89,17 @@ Added by change 008, at the owner's request of 6 December 2026: users load and e
 - K-04: Whether a library pack loads, and why not, is Pronto's decision. With a Pronto checkout, every kit pack is checked through Pronto's authoring interface (contract 1.2.0, `POST /v1/packs/check`) and must give the kit's expectation, refusals word for word. Without one, green packs are shown from their manifests and red ones are reported as pending (changed by change 007).
 - K-05: `prontoview conformance` runs the kit and exits non-zero on any failure or skipped part.
 
+## The ontology builder
+
+Added by change 020, at the owner's request of 11 December 2026: ProntoView includes the ontology builder of the build-an-ontology skill, uses the same standards, and stays in step with the skill. The builder follows the archetypes of modelling in colour, from Peter Coad, Eric Lefebvre and Jeff De Luca, *Java Modeling in Color with UML* (Prentice Hall, 1999).
+
+- O-01: `builder/` is a copy of the skill's kit (the archetype ontology, its usual rules, the review vocabulary, the checks' own shapes, the open terms offered for each archetype and the worked examples), of the stored standards and of the checker, made by the skill repository's `tools/builder_kit.py --sync-to`. `builder/KIT-LOCK.json` holds the digest of every file; `prontoview kit` names every file that differs from its lock and exits non-zero, a test does the same on every push, and another fails when the copy differs from the skill's own kit.
+- O-02: Every class names its archetype with `arc:archetype`, never as a superclass. The page shows a class's archetype by its colour and in words, and offers a form to add a class by archetype: its label, definition, an open term to specialise or align with, and the archetype's usual rules as warnings. `add_thing` over MCP gives the same statements.
+- O-03: The rules checker reads every SHACL Core constraint the kit's shapes use, including `sh:node`, `sh:and`, `sh:or`, `sh:not`, `sh:xone`, `sh:closed`, `sh:equals`, `sh:disjoint`, `sh:lessThan` and `sh:lessThanOrEquals`, and keeps each result's severity. Data conforms when no result is a violation; warnings are counted and shown apart. The page's checker and the server's give the same results on the same data, and the server's agree with pySHACL on the kit's examples.
+- O-04: A term marked as proposed (`rv:status rv:proposed`) is listed for review with its archetype, its source passage and its reason. Accepting keeps the term and takes its review marks away; rejecting takes every statement about it away. The page, the server and `review_list` and `review_decide` over MCP do the same.
+- O-05: `prontoview validate FILES` (with the `validate` extra) runs every check of the stored standards: syntax, standard terms, SHACL-SHACL, the ontology header, archetypes, review records, that each rule can fail, a round trip, and, with `--robot`, the OWL 2 DL profile and a reasoner. It exits non-zero on any finding, and `validate` over MCP returns the same report.
+- O-06: The archetypes and their colours are shown with their credit to Coad, Lefebvre and De Luca wherever the builder appears: the page's form, `prontoview kit`, the `archetypes` tool and `NOTICE`.
+
 ## Acceptance
 
 | Requirement | Evidence |
@@ -120,3 +131,8 @@ Added by change 008, at the owner's request of 6 December 2026: users load and e
 | K-01, K-04 | `tests/test_conformance.py`, with a planted wrong expectation and a planted wrong pack refusal caught; with Pronto, no pack is pending |
 | K-02 | `tests/test_conformance.py`, where the large fixture is given |
 | K-03 | `tests/test_conformance.py`, where a Pronto checkout is given, with a planted wrong refusal caught |
+| O-01 | `tests/test_builder.py::test_the_kit_matches_its_lock_and_a_change_to_it_is_caught` (a planted change to a kit file is caught) and `::test_the_kit_is_the_skills_kit`, run where the skill repository is checked out beside ProntoView |
+| O-02, O-04 | `tests/test_builder.py::test_a_class_is_added_by_archetype_and_proposals_are_decided` and `::test_the_page_reviews_proposals_and_adds_a_thing_by_archetype` (a real browser: a proposal accepted, one rejected, a class added as a role with its usual rules shown as warnings) |
+| O-03 | `tests/test_builder.py::test_the_server_agrees_with_pyshacl_on_the_kits_example`, `::test_each_new_kind_of_rule_says_what_is_wrong` (a planted failure of each new constraint) and `::test_the_page_judges_as_the_server_does` (the page's checker run under Node on the same data) |
+| O-05 | `tests/test_builder.py::test_validate_passes_the_kits_example_and_fails_a_planted_defect` |
+| O-06 | `tests/test_builder.py::test_the_archetypes_are_named_with_their_colours_and_credited` |

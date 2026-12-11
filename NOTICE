@@ -23,3 +23,10 @@ taken from the Fontsource packages named in client/package.json.
 The page's script includes parts of N3.js (https://github.com/rdfjs/N3.js),
 Copyright Ruben Verborgh and its contributors, under the MIT licence, to read
 and write Turtle in the browser.
+
+The ontology builder in builder/ follows the archetypes of modelling in colour
+from Peter Coad, Eric Lefebvre and Jeff De Luca, "Java Modeling in Color with
+UML: Enterprise Components and Process" (Prentice Hall, 1999). Its kit is
+copied from the build-an-ontology skill and is under Creative Commons
+Attribution 4.0; the stored vocabularies in builder/standards/vocabularies/
+keep their publishers' own licences, named in builder/standards/manifest.yaml.

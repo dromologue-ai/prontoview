@@ -206,3 +206,19 @@ tbody th { font-family: var(--sans); font-size: 14px; letter-spacing: 0; text-tr
 .conformance ul { margin: 4px 0; padding-left: 18px; }
 #class-filter { margin-left: 8px; }
 body.focus-data .ring-focus { background: var(--green); border-color: var(--green); }
+/* The archetypes of modelling in colour (Coad, Lefebvre and De Luca, 1999). The colour is a swatch beside words that
+   always name it, so nothing depends on seeing it. */
+:root { --arc-pink: #e8a3b8; --arc-yellow: #e9cf6b; --arc-green: #8fc79a; --arc-blue: #8fb3e0; }
+.archetype { display: flex; gap: 10px; align-items: baseline; color: var(--muted); }
+.archetype .swatch, .proposals li[data-colour]::before { content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 2px; flex: none; }
+[data-colour="pink"] .swatch, .proposals li[data-colour="pink"]::before { background: var(--arc-pink); }
+[data-colour="yellow"] .swatch, .proposals li[data-colour="yellow"]::before { background: var(--arc-yellow); }
+[data-colour="green"] .swatch, .proposals li[data-colour="green"]::before { background: var(--arc-green); }
+[data-colour="blue"] .swatch, .proposals li[data-colour="blue"]::before { background: var(--arc-blue); }
+.review-panel { max-width: var(--measure); margin: 0 auto 16px; padding: 16px 40px; border: 1px solid var(--line); }
+.proposals { list-style: none; padding: 0; } .proposals li { padding: 10px 0; border-top: 1px solid var(--line); }
+.proposals li[data-colour]::before { margin-right: 8px; }
+.proposals blockquote { margin: 6px 0; padding-left: 12px; border-left: 2px solid var(--line-strong); color: var(--muted); }
+.proposals .decide { display: flex; gap: 8px; margin-top: 6px; }
+.builder .credit { font-size: 13px; }
+ul.warnings li { color: var(--muted); }

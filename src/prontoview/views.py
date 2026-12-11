@@ -10,7 +10,7 @@ import re
 
 import pyoxigraph as ox
 
-from . import conform
+from . import builder, conform
 from .index import COMMON, DCT, Index, OWL, PROV, PROVENANCE, RDF, RDFS, SH, SKOS, TYPE, local_name, namespace_of
 
 GROUP_LIMIT = 10      # a group larger than this opens into sub-groups
@@ -288,6 +288,9 @@ def detail(index: Index, iri: str, contract=None, shape_store=None) -> dict:
         shape_rows += [r[0] for r in index.db.execute('SELECT t.iri FROM shapes JOIN terms t ON t.id = shapes.shape WHERE shapes.target = ?', (type_id,))]
     result = dict(brief, statements=statements, types=kinds, shapes=sorted(set(shape_rows)), provenance=provenance,
                   rules=rules(index, iri, kinds, shape_store))
+    archetype = builder.archetype_of(index.store, iri)
+    if archetype:
+        result['archetype'] = archetype
     if brief['layer'] == 'data':
         result['conformance'] = conform.check(index, iri, shape_store)
         named_types = _term_rows(index, [t for t in type_ids if t is not None])

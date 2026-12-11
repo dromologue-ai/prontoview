@@ -84,6 +84,12 @@ function update(draft: Draft) { save(load().map(d => (d.id === draft.id ? draft 
 // One term's place in the draft, worked out once per revision.
 interface Term { iri: string; label: string; labelled: boolean; kind: string | null; definition: string | null; synonyms: string[];
                  deprecated: boolean; parents: Set<string>; children: Set<string>; out: number; inn: number; schema: boolean; layer: Layer }
+// The archetypes' usual rules, from the builder kit the server serves, so a draft whose shapes name one with sh:node is
+// judged here as the server and the skill judge it.
+let kitStatements: RuleStatement[] = [];
+export function useKit(statements: RuleStatement[]) { kitStatements = statements; }
+const ARC = 'https://dromologue.ai/ns/archetypes#', RV = 'https://dromologue.ai/ns/review#';
+
 class Graph {
   terms = new Map<string, Term>();
   bySubject = new Map<string, RuleStatement[]>();
@@ -156,7 +162,18 @@ class Graph {
     return counts;
   }
   check(iri: string): Conformance {
-    if (!this.checker) this.checker = new Checker({ all: this.statements, about: k => this.bySubject.get(k) || [], pointing: k => this.byObject.get(k) || [] });
+    if (!this.checker) {
+      const about = new Map<string, RuleStatement[]>(), pointing = new Map<string, RuleStatement[]>();
+      for (const st of kitStatements) {
+        const s = keyOf(st.s), o = keyOf(st.o);
+        if (!about.has(s)) about.set(s, []);
+        about.get(s)!.push(st);
+        if (st.o.iri || st.o.blank) { if (!pointing.has(o)) pointing.set(o, []); pointing.get(o)!.push(st); }
+      }
+      this.checker = new Checker({ all: [...this.statements, ...kitStatements],
+        about: k => [...(this.bySubject.get(k) || []), ...(about.get(k) || [])],
+        pointing: k => [...(this.byObject.get(k) || []), ...(pointing.get(k) || [])] });
+    }
     return this.checker.check(iri, i => this.terms.get(i)?.label || local(i));
   }
   sorted(iris: Iterable<string>): Term[] {
@@ -443,22 +460,24 @@ function mapping(graph: Graph) {
 // Every item of the data checked against the rules, as the server's summary (conform.summary) gives it.
 function summary(graph: Graph) {
   const items = graph.sorted([...graph.terms.values()].filter(t => t.layer === 'data' && t.out > 0).map(t => t.iri));
-  let meets = 0, without = 0;
+  let meets = 0, without = 0, warned = 0;
   const failing: { iri: string; label: string; problems: string[] }[] = [], problems = new Map<string, number>();
   for (const t of items.slice(0, 5000)) {
     const result = graph.check(t.iri);
     if (!result.rules) without++;
-    else if (result.conforms) meets++;
+    else if (result.conforms) { meets++; if (result.warnings) warned++; }
     else {
       for (const p of result.problems) {
+        if (p.severity !== 'Violation') continue;
         const rule = `${p.path ? `${graph.terms.get(p.path)?.label || local(p.path)}: ` : ''}${FAILED[p.constraint] || p.constraint}`;
         problems.set(rule, (problems.get(rule) || 0) + 1);
       }
-      if (failing.length < 200) failing.push({ iri: t.iri, label: t.label, problems: result.problems.map(p => p.message).slice(0, 5) });
+      if (failing.length < 200) failing.push({ iri: t.iri, label: t.label,
+        problems: result.problems.filter(p => p.severity === 'Violation').map(p => p.message).slice(0, 5) });
     }
   }
   const checked = Math.min(items.length, 5000);
-  return { items: items.length, checked, conforming: meets, without_rules: without, failing: checked - meets - without, examples: failing,
+  return { items: items.length, checked, conforming: meets, with_warnings: warned, without_rules: without, failing: checked - meets - without, examples: failing,
            commonest: [...problems.entries()].sort((a, b) => b[1] - a[1]).slice(0, 20).map(([rule, count]) => ({ rule, count })),
            complete: checked === items.length };
 }
@@ -572,6 +591,19 @@ export function answer(source: string, path: string, q: Record<string, string | 
       return { centre: iri ? graph.brief(graph.get(iri)) : null, total: level.length, shown: items.length, outside: [], items };
     }
     case 'operations': return { operations: [], editable: false };
+    // The proposals of a draft still to be decided, as the server's review answer gives them (builder.proposals).
+    case 'review': {
+      const one = (s: string, p: string) => (graph.bySubject.get(s) || []).find(st => st.p === p)?.o;
+      const proposals = graph.statements.filter(st => st.p === RV + 'status' && st.o.iri === RV + 'Proposed' && st.s.iri).map(st => {
+        const s = st.s.iri!, arche = one(s, ARC + 'archetype')?.iri;
+        return { iri: s, label: graph.terms.get(s)?.label || local(s), confidence: one(s, RV + 'confidence')?.value ?? null,
+                 quote: one(s, RV + 'quote')?.value ?? null, document: one(s, RV + 'document')?.value ?? null,
+                 location: one(s, RV + 'location')?.value ?? null, evidence: one(s, RV + 'evidence')?.value ?? null,
+                 offer: (graph.bySubject.get(s) || []).filter(x => x.p === RV + 'offer' && x.o.iri).map(x => x.o.iri!),
+                 archetype: arche ? { iri: arche } : null };
+      }).sort((a, b) => a.label.toLowerCase().localeCompare(b.label.toLowerCase()));
+      return { proposals };
+    }
     case 'changes': return { revision: String(draft.revision), changes: draft.history.map(c => ({ number: c.number, at: c.at, note: c.note })) };
   }
   throw new Error('Not found');

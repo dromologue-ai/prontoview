@@ -1,0 +1,83 @@
+# The archetypal interactions of chapter 1 of Coad, Lefebvre and De Luca,
+# "Java Modeling in Color with UML" (1999), as SPARQL 1.1 questions over
+# records that use the archetypes' usual attributes and links. Because the
+# attributes are shared, each query works on any ontology built with the kit.
+# `expect` is the answer on the kit's example and is checked by the tests.
+questions:
+  - id: assess-value
+    method: calcTotal and calcTotalFor
+    says: The value of each moment-interval, from its details' quantities and the default value of the description each refers to.
+    sparql: |
+      PREFIX arc: <https://dromologue.ai/ns/archetypes#>
+      SELECT ?mi (SUM(?qty * ?value) AS ?total) WHERE {
+        ?mi arc:hasDetail ?d . ?d arc:qty ?qty ; arc:describedBy ?desc . ?desc arc:defaultValue ?value .
+      } GROUP BY ?mi
+    expect:
+      - [loan7, "55.00"]
+  - id: custom-else-default
+    method: getCustomElseDefaultValue
+    says: Each party, place or thing's own value where it holds one, else its description's default.
+    sparql: |
+      PREFIX arc: <https://dromologue.ai/ns/archetypes#>
+      SELECT ?thing (COALESCE(?custom, ?default) AS ?value) WHERE {
+        ?thing arc:describedBy ?desc . ?desc arc:defaultValue ?default .
+        FILTER NOT EXISTS { ?thing arc:detailOf ?any }
+        OPTIONAL { ?thing arc:customValue ?custom }
+      }
+    expect:
+      - [drill1, "20.0"]
+      - [drill2, "15.0"]
+      - [saw1, "35.0"]
+  - id: assess-against-next
+    method: mi_assessWRTNext and mi_assessWRTPrior
+    says: Each moment-interval with the one that followed it, and how many days later the next began.
+    sparql: |
+      PREFIX arc: <https://dromologue.ai/ns/archetypes#>
+      PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+      SELECT ?prior ?next WHERE { ?next arc:prior ?prior }
+    expect:
+      - [res7, loan7]
+  - id: plan-versus-actual
+    method: mi_comparePlanVsActual
+    says: Each actual moment-interval whose end differs from its plan's.
+    sparql: |
+      PREFIX arc: <https://dromologue.ai/ns/archetypes#>
+      SELECT ?actual ?planned ?actualEnd ?plannedEnd WHERE {
+        ?actual arc:plan ?planned . ?actual arc:endsAt ?actualEnd . ?planned arc:endsAt ?plannedEnd .
+        FILTER (?actualEnd != ?plannedEnd)
+      }
+    expect:
+      - [loan7, res7, "2027-03-09", "2027-03-08"]
+  - id: find-available
+    method: findAvailable and calcQtyAvailable
+    says: The things of each description that no open moment-interval is using.
+    sparql: |
+      PREFIX arc: <https://dromologue.ai/ns/archetypes#>
+      SELECT ?desc ?thing WHERE {
+        ?thing arc:describedBy ?desc .
+        FILTER NOT EXISTS { ?thing arc:detailOf ?x }
+        FILTER NOT EXISTS {
+          ?d arc:detailOf ?mi ; ?link ?thing . ?mi arc:status arc:Open .
+        }
+      }
+    expect:
+      - [drill, drill2]
+  - id: roles-of-a-player
+    method: listRoles and assessAcrossRoles
+    says: Every role each party, place or thing plays, with the moment-intervals each role takes part in.
+    sparql: |
+      PREFIX arc: <https://dromologue.ai/ns/archetypes#>
+      SELECT ?player ?role ?mi WHERE { ?role arc:playedBy ?player . ?mi arc:participant ?role }
+    expect:
+      - [ama, amaBorrows, loan7]
+      - [ama, amaBorrows, loan8]
+      - [ama, amaBorrows, res7]
+  - id: plug-in-points
+    method: assessWithPlugInElseDefault and makeMomentInterval
+    says: The skills that fill each class's plug-in points.
+    sparql: |
+      PREFIX arc: <https://dromologue.ai/ns/archetypes#>
+      SELECT ?class ?skill WHERE { { ?class arc:madeBy ?skill } UNION { ?class arc:assessedBy ?skill } }
+    expect:
+      - [Loan, lend-tools]
+      - [ToolModel, assess-tool-wear]

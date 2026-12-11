@@ -1,0 +1,261 @@
+{
+  "packages": {},
+  "pages": {},
+  "robot": {
+    "sha256": "53cd275c8e4c0dad1fc2c1c34174876795cd7d6b6926e1444adcbb0cb3c7ab26",
+    "url": "https://github.com/ontodev/robot/releases/download/v1.9.11/robot.jar",
+    "version": "1.9.11"
+  },
+  "specifications": {
+    "json-ld11": {
+      "checked": "2026-12-11",
+      "date": "2020-07-16",
+      "status": "Recommendation",
+      "uri": "https://www.w3.org/TR/2020/REC-json-ld11-20200716/"
+    },
+    "owl-time": {
+      "checked": "2026-12-11",
+      "date": "2022-11-15",
+      "status": "Candidate Recommendation Draft",
+      "uri": "https://www.w3.org/TR/2022/CRD-owl-time-20221115/"
+    },
+    "owl2-overview": {
+      "checked": "2026-12-11",
+      "date": "2012-12-11",
+      "status": "Recommendation",
+      "uri": "https://www.w3.org/TR/2012/REC-owl2-overview-20121211/"
+    },
+    "owl2-profiles": {
+      "checked": "2026-12-11",
+      "date": "2012-12-11",
+      "status": "Recommendation",
+      "uri": "https://www.w3.org/TR/2012/REC-owl2-profiles-20121211/"
+    },
+    "prov-o": {
+      "checked": "2026-12-11",
+      "date": "2013-04-30",
+      "status": "Recommendation",
+      "uri": "https://www.w3.org/TR/2013/REC-prov-o-20130430/"
+    },
+    "rdf11-concepts": {
+      "checked": "2026-12-11",
+      "date": "2014-02-25",
+      "status": "Recommendation",
+      "uri": "https://www.w3.org/TR/2014/REC-rdf11-concepts-20140225/"
+    },
+    "rdf11-turtle": {
+      "checked": "2026-12-11",
+      "date": "2014-02-25",
+      "status": "Recommendation",
+      "uri": "https://www.w3.org/TR/2014/REC-turtle-20140225/"
+    },
+    "rdf12-concepts": {
+      "checked": "2026-12-11",
+      "date": "2026-11-16",
+      "status": "Candidate Recommendation Draft",
+      "uri": "https://www.w3.org/TR/2026/CRD-rdf12-concepts-20261116/"
+    },
+    "rdf12-turtle": {
+      "checked": "2026-12-11",
+      "date": "2026-11-11",
+      "status": "Working Draft",
+      "uri": "https://www.w3.org/TR/2026/WD-rdf12-turtle-20261111/"
+    },
+    "shacl": {
+      "checked": "2026-12-11",
+      "date": "2017-07-20",
+      "status": "Recommendation",
+      "uri": "https://www.w3.org/TR/2017/REC-shacl-20170720/"
+    },
+    "shacl12-core": {
+      "checked": "2026-12-11",
+      "date": "2026-12-04",
+      "status": "Working Draft",
+      "uri": "https://www.w3.org/TR/2026/WD-shacl12-core-20261204/"
+    },
+    "shacl12-sparql": {
+      "checked": "2026-12-11",
+      "date": "2026-11-19",
+      "status": "Working Draft",
+      "uri": "https://www.w3.org/TR/2026/WD-shacl12-sparql-20261119/"
+    },
+    "skos-reference": {
+      "checked": "2026-12-11",
+      "date": "2009-08-18",
+      "status": "Recommendation",
+      "uri": "https://www.w3.org/TR/2009/REC-skos-reference-20090818/"
+    },
+    "sparql11-query": {
+      "checked": "2026-12-11",
+      "date": "2013-03-21",
+      "status": "Recommendation",
+      "uri": "https://www.w3.org/TR/2013/REC-sparql11-query-20130321/"
+    },
+    "sparql12-query": {
+      "checked": "2026-12-11",
+      "date": "2026-12-11",
+      "status": "Working Draft",
+      "uri": "https://www.w3.org/TR/2026/WD-sparql12-query-20261211/"
+    },
+    "vocab-org": {
+      "checked": "2026-12-11",
+      "date": "2014-01-16",
+      "status": "Recommendation",
+      "uri": "https://www.w3.org/TR/2014/REC-vocab-org-20140116/"
+    }
+  },
+  "vocabularies": {
+    "dcterms": {
+      "bytes": 47834,
+      "file": "dcterms.ttl",
+      "format": "turtle",
+      "namespace": "http://purl.org/dc/terms/",
+      "retrieved": "2026-12-11",
+      "sha256": "13df401072dd7015bf9d75162f3e41c8138075304b7b9cc1aa1e9c16db976797",
+      "source": "https://www.dublincore.org/specifications/dublin-core/dcmi-terms/dublin_core_terms.ttl"
+    },
+    "foaf": {
+      "bytes": 44209,
+      "file": "foaf.rdf",
+      "format": "xml",
+      "namespace": "http://xmlns.com/foaf/0.1/",
+      "retrieved": "2026-12-11",
+      "sha256": "3d859b5d92a2c3d041545d014fa826f682ca06d056af8c7b31e32d930abf2bc5",
+      "source": "http://xmlns.com/foaf/spec/index.rdf"
+    },
+    "org": {
+      "bytes": 84162,
+      "file": "org.ttl",
+      "format": "turtle",
+      "namespace": "http://www.w3.org/ns/org#",
+      "retrieved": "2026-12-11",
+      "sha256": "3e01f89a17475a88f8b1606ca0fae04800d34dbbf93adc6db12dc30929848729",
+      "source": "https://www.w3.org/ns/org.ttl"
+    },
+    "owl": {
+      "bytes": 24545,
+      "file": "owl.ttl",
+      "format": "turtle",
+      "namespace": "http://www.w3.org/2002/07/owl#",
+      "retrieved": "2026-12-11",
+      "sha256": "718fa1db7840d3315bfce94398543f91437ef6fe933054fd93f5471d19262fc5",
+      "source": "https://www.w3.org/2002/07/owl"
+    },
+    "prov": {
+      "bytes": 68795,
+      "file": "prov-o.ttl",
+      "format": "turtle",
+      "namespace": "http://www.w3.org/ns/prov#",
+      "retrieved": "2026-12-11",
+      "sha256": "7d203989f67b38bca572253942acc5a1bf24ce3ccfece16f072dcb4be2b79a96",
+      "source": "https://www.w3.org/ns/prov-o"
+    },
+    "rdf": {
+      "bytes": 6004,
+      "file": "rdf.ttl",
+      "format": "turtle",
+      "namespace": "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
+      "retrieved": "2026-12-11",
+      "sha256": "93d52b1a5824c7dd6504ca79c16205c0b740a0ba68b7a14952780f52561186a2",
+      "source": "https://www.w3.org/1999/02/22-rdf-syntax-ns"
+    },
+    "rdfs": {
+      "bytes": 3790,
+      "file": "rdfs.ttl",
+      "format": "turtle",
+      "namespace": "http://www.w3.org/2000/01/rdf-schema#",
+      "retrieved": "2026-12-11",
+      "sha256": "ecee3a011b7c13ea2a7e40b0a208bfe6be53d69fdd53ee035e09e9f9e5108ad6",
+      "source": "https://www.w3.org/2000/01/rdf-schema"
+    },
+    "schema": {
+      "bytes": 1088235,
+      "file": "schemaorg.ttl",
+      "format": "turtle",
+      "namespace": "https://schema.org/",
+      "retrieved": "2026-12-11",
+      "sha256": "7f15ca89398c4f235f478a4b3b8d1f975d63c5a860b77c8a8fce01f791b7ae2f",
+      "source": "https://schema.org/version/latest/schemaorg-current-https.ttl"
+    },
+    "sh": {
+      "bytes": 52899,
+      "file": "shacl.ttl",
+      "format": "turtle",
+      "namespace": "http://www.w3.org/ns/shacl#",
+      "retrieved": "2026-12-11",
+      "sha256": "0e5d8aea0eab98a072d4a02faaee1ee914ec99eab2ca473429726faed4a13f69",
+      "source": "https://www.w3.org/ns/shacl.ttl"
+    },
+    "shsh": {
+      "bytes": 17043,
+      "file": "shacl-shacl.ttl",
+      "format": "turtle",
+      "namespace": "http://www.w3.org/ns/shacl-shacl#",
+      "retrieved": "2026-12-11",
+      "sha256": "3c5a617c5cc62f7bdbcd6989901333dc60fe922a89c76d1118479a1cd4b75d6e",
+      "source": "https://www.w3.org/ns/shacl-shacl"
+    },
+    "skos": {
+      "bytes": 28966,
+      "file": "skos.rdf",
+      "format": "xml",
+      "namespace": "http://www.w3.org/2004/02/skos/core#",
+      "retrieved": "2026-12-11",
+      "sha256": "e79633b8d0564816cee8a99f5c9acf9a0e6fc7257c7209acd684ecad53a89dd6",
+      "source": "https://www.w3.org/2004/02/skos/core.rdf"
+    },
+    "time": {
+      "bytes": 101486,
+      "file": "time.ttl",
+      "format": "turtle",
+      "namespace": "http://www.w3.org/2006/time#",
+      "retrieved": "2026-12-11",
+      "sha256": "251bd6970b0d7a5efa97ff681afe81a297df85deab3d860fa4f8eeba72d8f16c",
+      "source": "https://www.w3.org/2006/time"
+    }
+  },
+  "xsd": {
+    "names": [
+      "string",
+      "boolean",
+      "decimal",
+      "integer",
+      "double",
+      "float",
+      "date",
+      "time",
+      "dateTime",
+      "dateTimeStamp",
+      "gYear",
+      "gMonth",
+      "gDay",
+      "gYearMonth",
+      "gMonthDay",
+      "duration",
+      "yearMonthDuration",
+      "dayTimeDuration",
+      "byte",
+      "short",
+      "int",
+      "long",
+      "unsignedByte",
+      "unsignedShort",
+      "unsignedInt",
+      "unsignedLong",
+      "positiveInteger",
+      "nonNegativeInteger",
+      "negativeInteger",
+      "nonPositiveInteger",
+      "hexBinary",
+      "base64Binary",
+      "anyURI",
+      "language",
+      "normalizedString",
+      "token",
+      "NMTOKEN",
+      "Name",
+      "NCName"
+    ],
+    "namespace": "http://www.w3.org/2001/XMLSchema#"
+  }
+}

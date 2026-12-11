@@ -1,0 +1,150 @@
+# The standards the ontology builder works to: written by hand, read by
+# tools/standards.py. What the tool learns when it fetches (digests, dates,
+# the latest W3C version of each specification) goes in lock.json beside this
+# file, never here.
+#
+# A specification is listed by its W3C short name. `uses` is the version the
+# builder conforms to today; `watch` names its successors, so the weekly run
+# reports a new draft and opens an issue when one becomes a Recommendation.
+# A vocabulary is the machine-readable file a standard publishes. The copy in
+# vocabularies/ is the bytes the source served, unchanged.
+
+specifications:
+  - shortname: rdf11-concepts
+    title: RDF 1.1 Concepts and Abstract Syntax
+    uses: https://www.w3.org/TR/2014/REC-rdf11-concepts-20140225/
+    watch: [rdf12-concepts]
+  - shortname: rdf11-turtle
+    title: RDF 1.1 Turtle
+    uses: https://www.w3.org/TR/2014/REC-turtle-20140225/
+    watch: [rdf12-turtle]
+  - shortname: owl2-overview
+    title: OWL 2 Web Ontology Language Document Overview (Second Edition)
+    uses: https://www.w3.org/TR/2012/REC-owl2-overview-20121211/
+    watch: []
+  - shortname: owl2-profiles
+    title: OWL 2 Web Ontology Language Profiles (Second Edition)
+    uses: https://www.w3.org/TR/2012/REC-owl2-profiles-20121211/
+    watch: []
+  - shortname: shacl
+    title: Shapes Constraint Language (SHACL)
+    uses: https://www.w3.org/TR/2017/REC-shacl-20170720/
+    watch: [shacl12-core, shacl12-sparql]
+  - shortname: skos-reference
+    title: SKOS Simple Knowledge Organization System Reference
+    uses: https://www.w3.org/TR/2009/REC-skos-reference-20090818/
+    watch: []
+  - shortname: prov-o
+    title: "PROV-O: The PROV Ontology"
+    uses: https://www.w3.org/TR/2013/REC-prov-o-20130430/
+    watch: []
+  - shortname: owl-time
+    title: Time Ontology in OWL
+    uses: https://www.w3.org/TR/2022/CRD-owl-time-20221115/
+    watch: []
+  - shortname: vocab-org
+    title: The Organization Ontology
+    uses: https://www.w3.org/TR/2014/REC-vocab-org-20140116/
+    watch: []
+  - shortname: sparql11-query
+    title: SPARQL 1.1 Query Language
+    uses: https://www.w3.org/TR/2013/REC-sparql11-query-20130321/
+    watch: [sparql12-query]
+  - shortname: json-ld11
+    title: JSON-LD 1.1
+    uses: https://www.w3.org/TR/2020/REC-json-ld11-20200716/
+    watch: []
+
+vocabularies:
+  - prefix: rdf
+    namespace: http://www.w3.org/1999/02/22-rdf-syntax-ns#
+    source: https://www.w3.org/1999/02/22-rdf-syntax-ns
+    file: rdf.ttl
+    format: turtle
+    licence: W3C Software and Document License
+  - prefix: rdfs
+    namespace: http://www.w3.org/2000/01/rdf-schema#
+    source: https://www.w3.org/2000/01/rdf-schema
+    file: rdfs.ttl
+    format: turtle
+    licence: W3C Software and Document License
+  - prefix: owl
+    namespace: http://www.w3.org/2002/07/owl#
+    source: https://www.w3.org/2002/07/owl
+    file: owl.ttl
+    format: turtle
+    licence: W3C Software and Document License
+  - prefix: sh
+    namespace: http://www.w3.org/ns/shacl#
+    source: https://www.w3.org/ns/shacl.ttl
+    file: shacl.ttl
+    format: turtle
+    licence: W3C Software and Document License
+  - prefix: shsh
+    namespace: http://www.w3.org/ns/shacl-shacl#
+    source: https://www.w3.org/ns/shacl-shacl
+    file: shacl-shacl.ttl
+    format: turtle
+    licence: W3C Software and Document License
+    role: the W3C's shapes for SHACL itself, used to check that every shapes graph is valid SHACL
+  - prefix: skos
+    namespace: http://www.w3.org/2004/02/skos/core#
+    source: https://www.w3.org/2004/02/skos/core.rdf
+    file: skos.rdf
+    format: xml
+    licence: W3C Software and Document License
+  - prefix: dcterms
+    namespace: http://purl.org/dc/terms/
+    source: https://www.dublincore.org/specifications/dublin-core/dcmi-terms/dublin_core_terms.ttl
+    file: dcterms.ttl
+    format: turtle
+    licence: CC BY 4.0 (DCMI)
+  - prefix: prov
+    namespace: http://www.w3.org/ns/prov#
+    source: https://www.w3.org/ns/prov-o
+    file: prov-o.ttl
+    format: turtle
+    licence: W3C Software and Document License
+  - prefix: time
+    namespace: http://www.w3.org/2006/time#
+    source: https://www.w3.org/2006/time
+    file: time.ttl
+    format: turtle
+    licence: W3C Software and Document License
+  - prefix: org
+    namespace: http://www.w3.org/ns/org#
+    source: https://www.w3.org/ns/org.ttl
+    file: org.ttl
+    format: turtle
+    licence: W3C Software and Document License
+  - prefix: foaf
+    namespace: http://xmlns.com/foaf/0.1/
+    source: http://xmlns.com/foaf/spec/index.rdf
+    file: foaf.rdf
+    format: xml
+    licence: CC BY 1.0 (FOAF project)
+  - prefix: schema
+    namespace: https://schema.org/
+    source: https://schema.org/version/latest/schemaorg-current-https.ttl
+    file: schemaorg.ttl
+    format: turtle
+    licence: CC BY-SA 3.0 (schema.org)
+
+# XML Schema datatypes have no RDF vocabulary file; these are the names
+# RDF 1.1 Concepts section 5.1 lists as compatible with RDF.
+xsd:
+  namespace: http://www.w3.org/2001/XMLSchema#
+  names: [string, boolean, decimal, integer, double, float, date, time, dateTime,
+          dateTimeStamp, gYear, gMonth, gDay, gYearMonth, gMonthDay, duration,
+          yearMonthDuration, dayTimeDuration, byte, short, int, long, unsignedByte,
+          unsignedShort, unsignedInt, unsignedLong, positiveInteger,
+          nonNegativeInteger, negativeInteger, nonPositiveInteger, hexBinary,
+          base64Binary, anyURI, language, normalizedString, token, NMTOKEN, Name,
+          NCName]
+
+# The OWL tool the compliance check runs where Java is installed: the profile
+# check and the reasoner. Fetched by the check, never stored here.
+robot:
+  version: 1.9.11
+  url: https://github.com/ontodev/robot/releases/download/v1.9.11/robot.jar
+  sha256: 53cd275c8e4c0dad1fc2c1c34174876795cd7d6b6926e1444adcbb0cb3c7ab26
