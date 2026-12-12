@@ -1,6 +1,6 @@
 [project]
 name = "prontoview"
-version = "0.7.1"
+version = "0.8.0"
 description = "A local viewer and editor for ontologies, taxonomies, rules and provenance, built to Pronto's viewer contract"
 readme = "README.md"
 license = "Apache-2.0"
@@ -26,6 +26,7 @@ packages = ["src/prontoview"]
 [tool.hatch.build.targets.wheel.force-include]
 "contract" = "prontoview/contract"
 "builder" = "prontoview/builder"
+"skills" = "prontoview/skills"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

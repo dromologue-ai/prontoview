@@ -107,6 +107,13 @@ The tools are as follows.
 | `list_operations` | The operations Pronto's contract offers on Pronto records |
 | `pronto_record` | A Pronto record's inputs for each operation |
 | `apply_pronto_operation` | Apply one operation through Pronto's authoring service |
+| `map_data`, `data_on_ontology`, `check_data` | Map a data source onto an ontology, see how it lies on it, and check it against the rules |
+| `list_rules`, `rules`, `add_rule` | The rules a source declares, the rules on one term, and a new rule on a class |
+| `archetypes`, `add_thing` | The four archetypes with their usual rules and open terms; add a class that follows one |
+| `review_list`, `review_decide` | The proposals an AI app made from a document; accept or reject each |
+| `validate` | Every check of the stored standards on the open files |
+| `wizard_start`, `wizard_answer`, `wizard_status` | Build an ontology step by step; see [the wizard](wizard.md) |
+| `view_in_browser` | Serve the page for this session on the loopback address and return the address to open |
 
 Read-only tools are marked as such, so a harness can ask before running the others. Without `--edit`, the file tools refuse to change anything. Text from a source is returned as data.
 
@@ -121,6 +128,10 @@ Read-only tools are marked as such, so a harness can ask before running the othe
 | `prontoview bench SOURCE` | Measure the budgets on a source; exits non-zero when one is exceeded |
 | `prontoview conformance [--pronto CHECKOUT] [--large FILE]` | Run the pinned contract's conformance kit |
 | `prontoview contract` | Show the pinned contract |
+| `prontoview wizard NAME [--workspace DIR] [--answers FILE] [--open]` | Build an ontology step by step; see [the wizard](wizard.md) |
+| `prontoview validate FILE... [--robot JAR] [--json]` | Run every check of the stored standards on the files; needs the `validate` extra |
+| `prontoview skills [--install FOLDER]` | List the skills ProntoView ships, or copy them into a harness's skills folder |
+| `prontoview kit` | Show the builder kit's archetypes and version, and whether it matches its lock |
 
 ## Security
 

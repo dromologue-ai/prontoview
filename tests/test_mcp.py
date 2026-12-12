@@ -16,7 +16,8 @@ from prontoview.server import Session
 from test_editing import EX, TEXT, label
 
 PAGE_EDITS = {'change_file', 'undo_file_change', 'apply_pronto_operation', 'create_file', 'add_rule', 'map_data', 'add_thing', 'review_decide'}
-READINGS = {'list_sources', 'search', 'vocabulary_table', 'describe_term', 'neighbours', 'children', 'file_history', 'list_operations', 'pronto_record', 'list_rules', 'rules', 'data_on_ontology', 'check_data', 'archetypes', 'review_list', 'validate'}
+READINGS = {'list_sources', 'search', 'vocabulary_table', 'describe_term', 'neighbours', 'children', 'file_history', 'list_operations', 'pronto_record', 'list_rules', 'rules', 'data_on_ontology', 'check_data', 'archetypes', 'review_list', 'validate', 'wizard_status', 'view_in_browser'}
+WIZARD_WRITES = {'wizard_start', 'wizard_answer'}  # the step-by-step builder of change 022; it writes in the workspace
 
 
 def params(*args, env=None):
@@ -43,9 +44,9 @@ def test_a_harness_reads_and_edits_a_file_and_undoes_it(tmp_path):
 
     async def steps(client):
         tools = {tool.name: tool for tool in (await client.list_tools()).tools}
-        assert set(tools) == PAGE_EDITS | READINGS
+        assert set(tools) == PAGE_EDITS | READINGS | WIZARD_WRITES
         assert all(tools[name].annotations.read_only_hint for name in READINGS)
-        assert not any(tools[name].annotations.read_only_hint for name in PAGE_EDITS)
+        assert not any(tools[name].annotations.read_only_hint for name in PAGE_EDITS | WIZARD_WRITES)
         found = data(await client.call_tool('search', {'query': 'Tanker'}))
         assert found['results'][0]['iri'] == EX + 'Tanker'
         term = data(await client.call_tool('describe_term', {'iri': EX + 'Tanker'}))

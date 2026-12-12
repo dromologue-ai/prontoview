@@ -1,0 +1,29 @@
+# Made-up records for the example. Every name is fictional. The last two
+# records break a rule on purpose, each marked with the rule it breaks.
+
+@prefix : <https://dromologue.ai/ns/examples/tool-library#> .
+@prefix arc: <https://dromologue.ai/ns/archetypes#> .
+@prefix rv: <https://dromologue.ai/ns/review#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+:drill a :ToolModel ; arc:typeName "Cordless drill" ; arc:itemNumber "TM-01" ; arc:defaultValue 20.0 .
+:saw a :ToolModel ; arc:typeName "Circular saw" ; arc:itemNumber "TM-02" ; arc:defaultValue 35.0 .
+:drill1 a :ToolCopy ; arc:serialNumber "D-1001" ; arc:describedBy :drill .
+:drill2 a :ToolCopy ; arc:serialNumber "D-1002" ; arc:describedBy :drill ; arc:customValue 15.0 .
+:saw1 a :ToolCopy ; arc:serialNumber "S-2001" ; arc:describedBy :saw .
+:ama a :Member ; arc:name "Ama Mensah" .
+:amaBorrows a :Borrower ; arc:playedBy :ama ; arc:assignedNumber "M-0042" ; arc:status arc:Open .
+:res7 a :Reservation ; arc:number "R-7" ; arc:startsAt "2027-03-06"^^xsd:date ; arc:endsAt "2027-03-08"^^xsd:date ;
+  arc:participant :amaBorrows ; arc:status arc:Completed .
+:loan7 a :Loan ; arc:number "L-7" ; arc:startsAt "2027-03-06"^^xsd:date ; arc:endsAt "2027-03-09"^^xsd:date ;
+  arc:participant :amaBorrows ; arc:plan :res7 ; arc:prior :res7 ; arc:status arc:Open ;
+  arc:hasDetail :line71, :line72 .
+:line71 a :LoanLine ; arc:detailOf :loan7 ; arc:qty 1.0 ; arc:describedBy :drill ; :copy :drill1 .
+:line72 a :LoanLine ; arc:detailOf :loan7 ; arc:qty 1.0 ; arc:describedBy :saw ; :copy :saw1 .
+
+# Breaks a rule on purpose: a loan with no start.
+:loan8 a :Loan ; arc:number "L-8" ; arc:at "2027-03-10"^^xsd:date ; arc:participant :amaBorrows ; arc:status arc:Planned ;
+  rv:breaks :LoanRule .
+# Breaks a rule on purpose: a loan line that names no tool copy.
+:line81 a :LoanLine ; arc:detailOf :loan8 ; arc:qty 1.0 ; arc:describedBy :drill ;
+  rv:breaks :LoanLineRule .
