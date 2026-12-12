@@ -7,9 +7,9 @@ import { el, clear } from './dom';
 export interface Tile { iri: string; label: string; size: number; children: number }
 interface Placed extends Tile { x: number; y: number; w: number; h: number }
 
-// Muted tones of the site's gold and ink, so the tiles sit quietly on the dark ground and the labels stay readable.
-const PALETTE: [number, number, number][] = [[0.42, 0.33, 0.14], [0.2, 0.23, 0.26], [0.33, 0.27, 0.17], [0.17, 0.22, 0.2],
-                                             [0.28, 0.22, 0.25], [0.24, 0.23, 0.17]];
+// Light tints of the site's orange, plum and warm grey, so the tiles sit quietly on the white ground and the labels stay readable.
+const PALETTE: [number, number, number][] = [[0.992, 0.906, 0.851], [0.937, 0.906, 0.953], [0.949, 0.937, 0.922], [0.98, 0.86, 0.78],
+                                             [0.898, 0.859, 0.929], [0.918, 0.906, 0.89]];
 
 function squarify(items: Tile[], x: number, y: number, w: number, h: number): Placed[] {
   const total = items.reduce((sum, item) => sum + item.size, 0) || 1;
