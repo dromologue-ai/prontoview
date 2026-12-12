@@ -52,12 +52,22 @@ def home() -> Path:
     raise FileNotFoundError('The builder kit is missing: reinstall ProntoView')
 
 
+def skills_home() -> list[Path]:
+    """The folders of skills ProntoView ships: the build-an-ontology skill, copied whole with the kit, and its own."""
+    found = [home() / 'skills']
+    for base in (HERE / 'skills', HERE.parent.parent / 'skills'):
+        if base.is_dir():
+            found.append(base)
+            break
+    return found
+
+
 def drift(base: Path | None = None) -> list[str]:
     """Each file of the kit that differs from KIT-LOCK.json, in words; empty when the copy is whole."""
     base = base or home()
     want = json.loads((base / 'KIT-LOCK.json').read_text(encoding='utf-8'))['files']
     have = {}
-    for top in ('kit', 'standards'):
+    for top in ('kit', 'standards', 'skills'):
         for p in sorted((base / top).rglob('*')):
             if p.is_file() and '__pycache__' not in p.parts:
                 have[f'{top}/{p.relative_to(base / top).as_posix()}'] = hashlib.sha256(p.read_bytes()).hexdigest()

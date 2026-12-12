@@ -311,6 +311,23 @@ class Session:
         made = builder.thing_statements(self.namespace(name), local, label, definition, archetype)
         return self.change(name, base_revision, made, [], f'Add {label or local}, a {archetype.rsplit("#", 1)[-1]}')
 
+    def open_wizard(self, files: dict) -> list[str]:
+        """Open (or read again) the files a wizard has written, and map its records onto its ontology."""
+        names = []
+        for kind in ('ontology', 'records'):
+            path = files.get(kind)
+            if path is None:
+                continue
+            name = Path(path).stem
+            self.paths[name] = Path(path)
+            if self.workspace is not None and editing.editable_file(Path(path)):
+                self.files[name] = editing.EditableFile(Path(path), self.history)
+            self.reload(name)
+            names.append(name)
+        if len(names) == 2:
+            self.map(names[1], names[0])
+        return names
+
     def validate(self, names: list[str]) -> dict:
         """Every check of the stored standards on the files of the named sources, checked together."""
         chosen = [self.source_name(n) for n in names] if names else [n for n in self.indexes if n in self.paths]

@@ -62,7 +62,19 @@ def main(argv=None) -> int:
     check.add_argument('--questions', type=Path, help='A questions file whose SPARQL answers are checked')
     check.add_argument('--json', action='store_true')
     sub.add_parser('kit', help='Show the builder kit: its archetypes, its version and whether it matches its lock')
+    wiz = sub.add_parser('wizard', help='Build an ontology step by step, as the build-an-ontology skill does, then open it')
+    wiz.add_argument('name', help='The wizard\'s name: lower-case letters, digits and -, such as pantry-rota')
+    wiz.add_argument('--workspace', type=Path, default=Path('.'), help='Where its answers and files are kept (default: here)')
+    wiz.add_argument('--answers', type=Path, help='A JSON file of {step: answer} to give without asking, such as from a harness')
+    wiz.add_argument('--open', action='store_true', help='Open the result in ProntoView when it is finished')
+    skills = sub.add_parser('skills', help='List the skills ProntoView ships, or copy them into a harness\'s skills folder')
+    skills.add_argument('--install', type=Path, metavar='FOLDER', help='Copy each skill into FOLDER, such as ~/.claude/skills')
     args = parser.parse_args(argv)
+
+    if args.command == 'wizard':
+        return _wizard(args)
+    if args.command == 'skills':
+        return _skills(args)
 
     if args.command == 'validate':
         import os
@@ -156,3 +168,88 @@ def main(argv=None) -> int:
 
 if __name__ == '__main__':
     sys.exit(main())
+
+
+def _wizard(args) -> int:
+    """The wizard in a terminal: each step's question, then the answer as JSON (or 'example' to see one, 'skip' for an
+    optional step, 'quit' to stop and resume later)."""
+    from . import wizard
+    try:
+        state = wizard.start(args.workspace, args.name)
+        given = json.loads(args.answers.read_text(encoding='utf-8')) if args.answers else {}
+        for step in wizard.ORDER:
+            if step in given and step not in wizard.load(args.workspace, args.name)['answers']:
+                state = wizard.answer(args.workspace, args.name, step, given[step])
+        while 'next' in state:
+            step = state['next']
+            print(f"\nStep {step['number']} of {step['of']}: {step['title']}\n{step['ask']}")
+            if step.get('offered'):
+                for thing, terms in step['offered'].items():
+                    print(f'  {thing}: ' + ', '.join(f"{t['term']} ({t['reuse'].lower()})" for t in terms))
+            if step.get('rules_to_break'):
+                print('  Rules still without a record broken on purpose: ' + ', '.join(step['rules_to_break']))
+            if args.answers or not sys.stdin.isatty():
+                print('No answer given for this step; add it to the answers file, or run without --answers to type it.')
+                return 1
+            text = _read_answer(step)
+            if text is None:
+                print(f'Stopped. Resume with: prontoview wizard {args.name} --workspace {args.workspace}')
+                return 0
+            try:
+                state = wizard.answer(args.workspace, args.name, step['step'], text)
+            except (wizard.WizardError, ValueError) as exc:
+                print(f'Not taken: {exc}')
+    except wizard.WizardError as exc:
+        print(exc, file=sys.stderr)
+        return 2
+    written = state.get('written', {})
+    checks = written.get('checks', {})
+    print('\nWritten: ' + ', '.join(v for k, v in written.items() if k in ('ontology', 'records')))
+    if checks.get('ran'):
+        print('Checks: ' + ('all passed' if checks['passed'] else 'problems:\n  ' + '\n  '.join(checks['problems'])))
+    else:
+        print('Checks not run: ' + checks.get('why', 'install prontoview[validate]'))
+    command = written.get('view', {}).get('command', '')
+    print(f'Open it with: {command}')
+    if args.open and command:
+        return main(command.split()[1:])
+    return 0 if checks.get('passed', True) else 1
+
+
+def _read_answer(step):
+    while True:
+        print("Answer as JSON, ending with an empty line; or type example, skip or quit.")
+        lines = []
+        while True:
+            line = input('> ' if not lines else '  ')
+            if not line.strip():
+                break
+            lines.append(line)
+        text = '\n'.join(lines).strip()
+        if text == 'quit':
+            return None
+        if text == 'example':
+            print(json.dumps(step['example'], indent=2, ensure_ascii=False))
+            continue
+        if text == 'skip':
+            return {k: [] for k in step['schema'].get('required', [])}
+        try:
+            return json.loads(text)
+        except ValueError as exc:
+            print(f'That is not JSON: {exc}')
+
+
+def _skills(args) -> int:
+    import shutil
+    from . import builder
+    found = sorted((p.parent for folder in builder.skills_home() for p in folder.glob('*/SKILL.md')), key=lambda p: p.name)
+    for skill in found:
+        print(f'{skill.name:32} {skill}')
+    if args.install:
+        target = args.install.expanduser()
+        target.mkdir(parents=True, exist_ok=True)
+        for skill in found:
+            shutil.copytree(skill, target / skill.name, dirs_exist_ok=True)
+            print(f'installed {skill.name} in {target / skill.name}')
+    return 0 if found else 1
+
