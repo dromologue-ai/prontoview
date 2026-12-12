@@ -147,6 +147,10 @@ An ontology is the structure and the rules; data is the records that fill it in.
 
 `prontoview validate FILES` runs every check of the stored standards: the files parse, each standard term exists, the rules are valid SHACL (the W3C language for record rules), the ontology says what it is, every class names one archetype, each rule is shown to fail on a record broken on purpose, and the files read back the same in other formats. Add `--robot` with Java installed for the OWL 2 DL checks.
 
+## Publish a view on a website
+
+`prontoview publish FOLDER --source NAME=FILE ...` writes a read-only view of a few small files that any static host can serve, such as GitHub Pages, with no ProntoView running behind it. Add `--map DATA=ONTOLOGY` to show records checked against an ontology's rules. [Hosting](docs/hosting.md#publishing-a-static-view) has the details.
+
 ## For AI agents
 
 [docs/agents.md](docs/agents.md) is written for an agent: the tools, their order, the shape of each answer and the refusals to expect. Every tool also says what it does in its own description.

@@ -62,6 +62,17 @@ def main(argv=None) -> int:
     check.add_argument('--questions', type=Path, help='A questions file whose SPARQL answers are checked')
     check.add_argument('--json', action='store_true')
     sub.add_parser('kit', help='Show the builder kit: its archetypes, its version and whether it matches its lock')
+    pub = sub.add_parser('publish', help='Write a static site that shows a few small sources, read-only, for any static host')
+    pub.add_argument('out', type=Path, help='The folder to write the site into')
+    pub.add_argument('--source', action='append', default=[], metavar='NAME=FILE', required=True,
+                     help='A source to show, by a short name and a Turtle file; give a name twice to merge files')
+    pub.add_argument('--about', action='append', default=[], metavar='NAME=KIND', help='ontology, taxonomy, vocabulary or data')
+    pub.add_argument('--title', action='append', default=[], metavar='NAME=TITLE', help='The title the page shows for a source')
+    pub.add_argument('--description', action='append', default=[], metavar='NAME=TEXT', help='A sentence about a source')
+    pub.add_argument('--map', action='append', default=[], metavar='DATA=ONTOLOGY', help='Read the data source against an ontology source')
+    pub.add_argument('--home', help='The address of the site the page belongs to, shown as a link back')
+    pub.add_argument('--home-label', default='Back to the site')
+    pub.add_argument('--page-title', default='ProntoView', help='The title of the page itself')
     wiz = sub.add_parser('wizard', help='Build an ontology step by step, as the build-an-ontology skill does, then open it')
     wiz.add_argument('name', help='The wizard\'s name: lower-case letters, digits and -, such as pantry-rota')
     wiz.add_argument('--workspace', type=Path, default=Path('.'), help='Where its answers and files are kept (default: here)')
@@ -94,6 +105,14 @@ def main(argv=None) -> int:
             for name, state in report['summary'].items():
                 print(f'{name:12} {state}')
         return 1 if any(f['level'] == 'error' for f in report['findings']) else 0
+    if args.command == 'publish':
+        from .publish import PublishError, publish
+        try:
+            told = publish(args.out, args.source, args.about, args.title, args.description, args.map, args.home, args.home_label, args.page_title)
+        except PublishError as exc:
+            parser.error(str(exc))
+        print(f"Published {len(told['sources'])} source(s) to {args.out}. Serve the folder from any static host.")
+        return 0
     if args.command == 'kit':
         from . import builder
         drift = builder.drift()
