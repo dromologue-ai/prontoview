@@ -24,7 +24,7 @@ arc:MomentIntervalUsual a sh:NodeShape ;
   sh:message "A moment-interval usually has a date, or a start" ;
   sh:property arc:MomentIntervalNumber, arc:MomentIntervalAt, arc:MomentIntervalStart,
     arc:MomentIntervalEnd, arc:MomentIntervalPriority, arc:MomentIntervalTotal,
-    arc:MomentIntervalStatus, arc:MomentIntervalParticipant, arc:MomentIntervalPrior, arc:MomentIntervalPlan .
+    arc:MomentIntervalStatus, arc:MomentIntervalPrior, arc:MomentIntervalPlan .
 arc:MomentIntervalNumber a sh:PropertyShape ; sh:path arc:number ; sh:maxCount 1 ; sh:datatype xsd:string ;
   sh:message "A moment-interval usually has at most one number" .
 arc:MomentIntervalAt a sh:PropertyShape ; sh:path arc:at ; sh:maxCount 1 ;
@@ -45,6 +45,12 @@ arc:MomentIntervalStatus a sh:PropertyShape ; sh:path arc:status ; sh:maxCount 1
   sh:message "A moment-interval usually has one status from a status scheme" .
 arc:MomentIntervalParticipant a sh:PropertyShape ; sh:path arc:participant ; sh:minCount 1 ;
   sh:message "A moment-interval usually has at least one role taking part" .
+# Kept apart from the other usual rules because SHACL Core reads no rdfs:subPropertyOf: a class whose records name
+# their participants with arc:participant itself also takes arc:MomentIntervalTakesPart; a class whose team has its own
+# word for taking part, declared rdfs:subPropertyOf arc:participant, states the same rule on that word instead.
+arc:MomentIntervalTakesPart a sh:NodeShape ;
+  rdfs:label "A moment-interval usually has a role taking part" ;
+  sh:property arc:MomentIntervalParticipant .
 arc:MomentIntervalPrior a sh:PropertyShape ; sh:path arc:prior ; sh:maxCount 1 ;
   sh:message "A moment-interval usually follows at most one prior moment-interval" .
 arc:MomentIntervalPlan a sh:PropertyShape ; sh:path arc:plan ; sh:maxCount 1 ;

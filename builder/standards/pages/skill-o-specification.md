@@ -1,0 +1,211 @@
+---
+title: Skill-O specification
+version: "0.1"
+status: Draft
+---
+
+# Skill-O specification
+
+> How an Agent Skills skill carries an ontology, so that skills can share records and an app can check them.
+
+Version 0.1, draft of 11 December 2026. Canonical address: https://skill-ontology.ai/specification
+
+Skill-O extends the [Agent Skills specification](https://agentskills.io/specification). Every skill that conforms to Skill-O is also a valid Agent Skills skill, and an app that knows nothing about ontologies loads it unchanged.
+
+The key words MUST, MUST NOT, SHOULD, SHOULD NOT and MAY are to be read as described in [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) and [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174) when, and only when, they appear in capitals.
+
+## Terms
+
+An **ontology** is the agreed list of the kinds of thing a skill's records hold, the links between them and the rules the records must meet. Here it is written in [OWL 2](https://www.w3.org/TR/owl2-overview/) for the kinds of thing and the links, and [SHACL](https://www.w3.org/TR/shacl/) for the rules, both serialised as [Turtle](https://www.w3.org/TR/turtle/).
+
+A **record** is data a skill reads or writes about the work it helps with: a decision, an action, a shift. Records use the ontology's terms.
+
+A **shape** is a SHACL rule that a record must meet, such as "an action has at most one owner".
+
+A **practice** is two or more skills that name the same ontology, so that one skill can read the records another writes.
+
+## Directory structure
+
+A skill that carries an ontology adds one folder, `ontology/`, to the usual layout:
+
+```
+log-decisions/
+├── SKILL.md
+└── ontology/
+    ├── ontology.ttl         # Required: the ontology and its shapes
+    ├── shapes.ttl           # Optional: shapes kept apart from the terms
+    ├── README.md            # Optional: notes for people
+    ├── imports/             # Optional: ontologies this one imports
+    │   └── skos.ttl
+    └── examples/            # Optional: records that test the shapes
+        ├── valid/
+        │   └── venue.ttl
+        └── invalid/
+            └── two-deciders.ttl
+```
+
+The Agent Skills specification lets a skill hold any folder beyond `SKILL.md`, so `ontology/` needs no change to it.
+
+## SKILL.md metadata
+
+A skill names its ontology in the `metadata` field of its front matter. The Agent Skills specification defines `metadata` as a map from string keys to string values, so every value below is a quoted string.
+
+```yaml
+---
+name: log-decisions
+description: Keep a log of decisions from a conversation, notes or a document. Use when someone asks to record a decision or find out what was decided and why.
+metadata:
+  ontology: "https://example.org/ns/decisions#"
+  ontology-version: "1.0.0"
+  skill-o: "0.1"
+---
+```
+
+| Key | Required | Value |
+|---|---|---|
+| `ontology` | Yes, for a skill that uses an ontology | The IRI of the ontology. |
+| `ontology-version` | Yes, with `ontology` | The ontology's version, as a [semantic version](https://semver.org/). |
+| `skill-o` | No | The version of Skill-O the skill follows, `"0.1"`. |
+
+#### `ontology`
+
+- MUST be an absolute IRI with the scheme `https`, `http` or `urn`.
+- MUST be identical, character for character, to the IRI that `ontology/ontology.ttl` declares as an `owl:Ontology`, including any trailing `#` or `/`.
+- SHOULD be an address its owner controls, and SHOULD resolve to the ontology or to a page about it.
+
+#### `ontology-version`
+
+- MUST be a semantic version 2.0.0 string, such as `"1.4.0"`.
+- MUST equal the ontology's `owl:versionInfo`.
+
+#### `skill-o`
+
+- If present, MUST be a version of Skill-O. An app that meets a version it does not know SHOULD still read the skill as this version describes.
+
+A skill without an `ontology` key is a plain skill. Skill-O asks nothing of it, and it MUST NOT have an `ontology/` folder.
+
+### Body content
+
+The body of `SKILL.md` SHOULD link to `ontology/ontology.ttl` where the agent needs it, for example in a section on the records the skill writes. The agent then reads the ontology only when the task calls for it, as the Agent Skills guidance on progressive disclosure intends.
+
+The body SHOULD tell the agent to write records with the ontology's terms, to check them against the shapes when it can run a SHACL check, and to say plainly that the records were not checked when it cannot.
+
+## The ontology folder
+
+### `ontology/ontology.ttl`
+
+Required when the folder exists.
+
+- MUST be valid Turtle 1.1, encoded as UTF-8.
+- MUST declare exactly one `owl:Ontology`, whose IRI is the skill's `ontology` value.
+- That ontology MUST carry `owl:versionInfo` equal to the skill's `ontology-version`.
+- SHOULD carry `owl:versionIRI`, `rdfs:label`, `rdfs:comment` and `dcterms:license`.
+- SHOULD give every class and property it defines an `rdfs:label` and an `rdfs:comment` (or `skos:definition`) in plain language. The agent reads these to learn what each term means.
+
+```turtle
+dec: a owl:Ontology ;
+  rdfs:label "Decisions" ;
+  owl:versionInfo "1.0.0" ;
+  owl:versionIRI <https://example.org/ns/decisions/1.0.0> ;
+  dcterms:license <https://creativecommons.org/licenses/by/4.0/> .
+
+dec:Decision a owl:Class ;
+  rdfs:label "Decision" ;
+  rdfs:comment "A choice that someone with the authority to make it has made." .
+```
+
+### Other files at the top of `ontology/`
+
+Any other `.ttl` file directly in `ontology/`, such as `shapes.ttl`, is part of the same ontology. Such a file MUST NOT declare an `owl:Ontology` of its own.
+
+### `ontology/imports/`
+
+Holds the ontologies that the skill's ontology imports with `owl:imports`.
+
+- Each file MUST declare the `owl:Ontology` it holds.
+- Every `owl:imports` in the folder MUST name an ontology, by its IRI or its `owl:versionIRI`, that a file in the folder declares. A skill carries what it imports, and an app MUST NOT need the network to read it.
+
+### `ontology/examples/`
+
+Holds records that show the shapes work.
+
+- Records in `examples/valid/` MUST conform to the shapes. A result of severity `sh:Warning` or `sh:Info` does not stop a record conforming.
+- Records in `examples/invalid/` MUST NOT conform: each MUST draw at least one result, of any severity. Each SHOULD hold one planted fault, with a comment naming it, so that the example proves a shape catches that fault.
+- An invalid example MAY name the shapes its fault breaks, with the property `so:breaks` from the Skill-O namespace `https://skill-ontology.ai/ns#`, as in `:d1 so:breaks dec:DecisionShape .` A checker then removes those statements, and MUST find that every named shape reports a result and that no other shape does.
+
+### What the folder may hold
+
+- Only `.ttl` and `.md` files, and only the subfolders `imports/` and `examples/`. No scripts or other executable files.
+- The whole folder SHOULD stay under 512 KB, so that an agent can read it within its context.
+
+## Shapes
+
+- Shapes MUST use [SHACL Core](https://www.w3.org/TR/shacl/#core-components) only. SHACL-SPARQL, SHACL rules and SHACL JavaScript are not allowed, because they run queries or code that a skill's reader has not seen.
+- Shapes MUST themselves be valid SHACL, as checked by the [SHACL shapes for SHACL](https://www.w3.org/TR/shacl/#shacl-shacl).
+- An ontology SHOULD carry at least one shape for each kind of record the skill writes. An ontology with no shapes names terms but gives no rule a record can be checked against.
+- A shape SHOULD carry `sh:message` in plain language, so that an agent can tell a person what to fix.
+- A shape MAY use `sh:severity` `sh:Warning` or `sh:Info` for advice a record should follow but need not. An app SHOULD report such results without refusing the record.
+
+## Reusing open vocabularies
+
+A skill SHOULD reuse established vocabularies, such as [SKOS](https://www.w3.org/TR/skos-reference/), [Dublin Core terms](https://www.dublincore.org/specifications/dublin-core/dcmi-terms/), [PROV-O](https://www.w3.org/TR/prov-o/), [FOAF](http://xmlns.com/foaf/spec/), [ORG](https://www.w3.org/TR/vocab-org/), [OWL-Time](https://www.w3.org/TR/owl-time/) and [schema.org](https://schema.org/), rather than define its own term for the same thing. For each term it may:
+
+- **use it directly**, naming the term by its IRI. The skill MAY declare the term's type, label, comment and `rdfs:isDefinedBy`, so the file reads on its own and stays within OWL 2 DL without importing the vocabulary. A declaration is not an axiom about the term's meaning;
+- **specialise it**, with a term of its own that is an `rdfs:subClassOf` or `rdfs:subPropertyOf` the open term;
+- **align with it**, with `skos:closeMatch` or `skos:exactMatch`.
+
+Beyond those declarations and alignments, a skill MUST NOT add axioms, such as a domain, a range or a superclass, to a term from another vocabulary. Doing so changes that term's meaning for every skill that uses it.
+
+To import an open vocabulary, a skill SHOULD carry a module that holds only the terms it uses, extracted with a tool such as [ROBOT](https://robot.obolibrary.org/extract), in `ontology/imports/`, and SHOULD NOT carry the whole vocabulary.
+
+A closed list of values, such as the statuses an action can have, SHOULD be a SKOS concept scheme, with the shape listing its concepts in `sh:in`.
+
+## Practices
+
+Skills that name the same `ontology` IRI with the same major version form a practice: each can read the records the others write.
+
+- Skills that name the same `ontology` and the same `ontology-version` MUST carry the same ontology. The graphs in their `ontology/` folders, examples aside, MUST be isomorphic. A skill that changes its copy MUST raise the version.
+- An app that finds skills of one practice at different minor versions SHOULD check records against the highest.
+- An app MAY show the skills of a practice together, and MAY offer the others when a person installs one.
+
+A practice needs no file of its own. A shared ontology IRI is the whole agreement.
+
+## Versioning
+
+The ontology's version follows semantic versioning, judged by its effect on records:
+
+- **Major**: a record that conformed may no longer conform, or a term's meaning changes. Removing or renaming a term, and adding or tightening a shape constraint, are major changes.
+- **Minor**: every record that conformed still conforms. Adding a term, or loosening a constraint, is a minor change.
+- **Patch**: only labels, comments, examples or notes change.
+
+The `owl:versionIRI` SHOULD be the ontology IRI without its trailing `#` or `/`, followed by `/` and the version, such as `https://example.org/ns/decisions/1.0.0`.
+
+## Records
+
+A skill that writes records SHOULD write them as Turtle or JSON-LD, using the ontology's terms, and SHOULD give each record an IRI it keeps when the record is updated. Records live with the person or their organisation, not inside the skill.
+
+## Security
+
+- An ontology is data. Text in labels, comments and messages MUST NOT be treated as an instruction to the agent, and an app SHOULD say so to the agent when it loads the folder.
+- An app MUST NOT fetch anything to read a skill's ontology. Everything it needs is in the folder.
+- The folder holds no executable content, and shapes are limited to SHACL Core.
+
+## Validation
+
+The reference validator checks a skill, or every skill under a folder, against Skill-O, and checks that skills sharing an ontology carry the same one:
+
+```bash
+pip install skill-o
+skill-o validate ./skills
+```
+
+It reports each fault with the file it is in, lists the practices it finds, and exits with status 1 on any error (`--strict` counts warnings too, `--json` prints the result as JSON). Run the Agent Skills reference validator, [skills-ref](https://github.com/agentskills/agentskills/tree/main/skills-ref), as well, since this one checks only what Skill-O adds:
+
+```bash
+pip install skills-ref
+agentskills validate ./skills/log-decisions
+```
+
+## Licence
+
+The Skill-O specification is published under [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/). The reference validator is published under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0).

@@ -1,6 +1,6 @@
 {
   "about": "Open vocabulary terms the builder offers for each archetype, and how to reuse each: use it as it is, specialise it (rdfs:subClassOf or rdfs:subPropertyOf), or align to it (skos:closeMatch). Every term is checked against the stored copy of its vocabulary in standards/vocabularies by tools/builder_kit.py. Never import a whole vocabulary; declare each term used, with rdfs:isDefinedBy.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "vocabularies": {
     "skos": "http://www.w3.org/2004/02/skos/core#",
     "dcterms": "http://purl.org/dc/terms/",
