@@ -72,9 +72,27 @@ async function get<T>(path: string, params: Record<string, string | number> = {}
 }
 const layered = (params: Record<string, string | number>) => (layer ? { ...params, layer } : params);
 
+// A static site publishes its sources in a file the page names (change 027); the page then asks no server anything.
+let published: drafts.Published | null | undefined;
+async function publishedSite(): Promise<drafts.Published | null> {
+  if (published !== undefined) return published;
+  // Only a page that `prontoview publish` wrote names the file, so a page with a server never asks for it.
+  const named = document.querySelector<HTMLMetaElement>('meta[name="prontoview-published"]')?.content || '';
+  if (!named) return (published = null);
+  try {
+    const response = await fetch(named, { credentials: 'same-origin' });
+    const told = response.ok ? await response.json() as drafts.Published : null;
+    if (told && Array.isArray(told.sources)) await drafts.publish(told);
+    published = told && Array.isArray(told.sources) ? told : null;
+  } catch { published = null; }
+  return published;
+}
+
 export const api = {
-  // The server's sources, then the drafts kept in this browser.
+  // The server's sources, then the drafts kept in this browser; on a static site, the published sources, then the drafts.
   session: async () => {
+    const site = await publishedSite();
+    if (site) return { contract: site.contract, sources: drafts.sources(), read_only: true, home: site.home || null, frame: null } as SessionInfo;
     const kept = source; source = '';
     try {
       const told = await get<SessionInfo>('session');
@@ -102,7 +120,11 @@ export const api = {
   operations: () => get<{ operations: Operation[]; editable: boolean }>('operations'),
   record: (iri: string) => get<ProntoRecord>('record', { iri }),
   // The builder kit is the same for every source, so it is read from the server, never from a draft.
-  kit: () => fetchFrom<Kit>('', 'kit', {}),
+  kit: async () => {
+    const site = await publishedSite();
+    if (site) { if (!site.kit) throw new Error('The site publishes no builder kit'); return site.kit as Kit; }
+    return fetchFrom<Kit>('', 'kit', {});
+  },
   review: () => get<{ proposals: Proposal[] }>('review'),
   changes: () => get<{ revision: string; changes: { number: number; at: string; note: string; undone?: boolean; undoes?: number }[] }>('changes'),
 };

@@ -67,11 +67,17 @@ const same = (a: Node, b: Node) => a.iri === b.iri && a.blank === b.blank && a.v
 const sameStatement = (a: RuleStatement, b: RuleStatement) => a.p === b.p && same(a.s, b.s) && same(a.o, b.o);
 
 // The drafts in this browser. Reading never fails: storage that is missing or unreadable is an empty list.
-function load(): Draft[] {
+// Published sources (change 027): a static site that publishes a few small files for the page to show, with no server
+// to read them through. They are answered here exactly as drafts are, but they are the publisher's, so they are never
+// kept in this browser's storage, never changed and never deleted.
+let published: Draft[] = [];
+const isPublished = (id: string) => published.some(d => d.id === id);
+function stored(): Draft[] {
   try { const kept = JSON.parse(localStorage.getItem(STORE) || '[]'); return Array.isArray(kept) ? kept : []; } catch { return []; }
 }
+function load(): Draft[] { return [...published, ...stored().filter(d => !isPublished(d.id))]; }
 function save(drafts: Draft[]) {
-  try { localStorage.setItem(STORE, JSON.stringify(drafts)); }
+  try { localStorage.setItem(STORE, JSON.stringify(drafts.filter(d => !isPublished(d.id)))); }
   catch { throw new Error('This browser has no room left to keep the draft. Download it as Turtle to keep it.'); }
 }
 function find(source: string): Draft {
@@ -281,8 +287,8 @@ export function turtle(source: string): Promise<{ name: string; text: string }> 
 // The drafts as sources, for the source picker.
 export function sources(): SourceInfo[] {
   return load().map(d => {
-    const graph = graphOf(d);
-    return { name: DRAFT + d.id, pronto: false, editable: false, file_editable: true, draft: true, triples: d.statements.length,
+    const graph = graphOf(d), mine = !isPublished(d.id);
+    return { name: DRAFT + d.id, pronto: false, editable: false, file_editable: mine, draft: mine, triples: d.statements.length,
              terms: [...graph.terms.values()].filter(t => t.out > 0).length, title: d.title, description: d.description || null, kind: d.kind,
              ontology: d.ontology || null, layers: graph.layers() };
   });
@@ -343,6 +349,27 @@ export function open(name: string, text: string, ontology = ''): { accepted: boo
 
 export function remove(source: string) { save(load().filter(d => DRAFT + d.id !== source)); }
 
+// What a static site publishes beside the page: `sources.json`, written by `prontoview publish`, names each source's
+// file, title, description and kind, and for data the source it is mapped onto. Absent, the page reads its server.
+export interface Published { contract: { version: string; vocabulary: { version: string } }; home?: { href: string; label: string } | null;
+  kit?: unknown; sources: { name: string; file: string; title: string; description?: string; kind: Kind; ontology?: string }[] }
+export function isPublishedSource(source: string): boolean { return isDraft(source) && isPublished(source.slice(DRAFT.length)); }
+export async function publish(told: Published): Promise<void> {
+  const made: Draft[] = [];
+  for (const s of told.sources) {
+    if (!/^[a-z0-9][a-z0-9-]*$/.test(s.name)) throw new Error(`A published source has an unusable name: ${s.name}`);
+    const response = await fetch(s.file, { credentials: 'same-origin' });
+    if (!response.ok) throw new Error(`The published file ${s.file} could not be read`);
+    const statements = parse(await response.text(), new URL(s.file, location.href).href, s.file);
+    const top = header(new Graph(statements));
+    const namespace = top ? (/[#/]$/.test(top) ? top : `${top}#`) : 'https://example.org/terms#';
+    made.push({ id: s.name, title: s.title || s.name, kind: s.kind, namespace, description: s.description || '', statements, revision: 1,
+                history: [], ...(s.ontology ? { ontology: DRAFT + s.ontology } : {}) });
+  }
+  published = made;
+  for (const d of made) cache.delete(d.id);
+}
+
 // A change: whole statements added and removed against the revision it was read at, refused as the server refuses one.
 function asNode(part: Part, where: string): Node {
   if ('iri' in part) {
@@ -358,6 +385,7 @@ function asStatement(t: Triple): RuleStatement {
 }
 export function change(source: string, path: string, body: Record<string, unknown>): { accepted: boolean; refusal?: string; revision?: string; number?: number } {
   const draft = find(source);
+  if (isPublished(draft.id)) return { accepted: false, refusal: 'This source is published read-only; download it and open the file to change a copy' };
   if (String(body.base_revision) !== String(draft.revision))
     return { accepted: false, refusal: 'The draft changed since it was read; read it again and retry' };
   if (path === 'undo') {

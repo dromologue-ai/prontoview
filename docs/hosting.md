@@ -1,5 +1,9 @@
 # Hosting the read-only web build
 
+A site that wants to show a few small sources, such as a worked example, needs none of what follows: `prontoview publish`
+writes a static site any host can serve as it is, and the page answers every view in the browser. See "Publishing a
+static view" at the end of this page.
+
 The only hosted ProntoView is the read-only view on the Pronto site. Viewing and editing your own ontologies happens on your own machine. This page describes what a host serves, so that a site can show its own content in ProntoView without running its local server.
 
 ## What each release publishes
@@ -58,3 +62,19 @@ When a release is published, its workflow sends a `viewer-released` event to the
 ## The site as ProntoView's acceptance test
 
 The Pronto site's viewer, at https://dromologue.ai/pronto/viewer/, is checked by `.github/workflows/site.yml` every day, by hand and after each release, with `tests/site/site.cjs`: the page answers, scripts come only from the site, every source is read-only and no edit path or form exists, the Calderbank demo is offered, a search opens a term whose picture and text twin agree, no source text becomes markup, and the console shows no errors. While the site has a preview password, the `PRONTO_PREVIEW_PASSWORD` secret is sent as the `X-Pronto-Preview` header. Any host can run the same script against its own address.
+
+## Publishing a static view
+
+For a few small sources, no reading code is needed on the host. `prontoview publish` writes the page and the sources into
+a folder that any static host serves as it is, such as GitHub Pages:
+
+```sh
+prontoview publish site/viewer \
+  --source actions=ontology.ttl --title 'actions=Meeting actions' \
+  --source records=records.ttl --title 'records=The records' --map records=actions \
+  --home ../ --home-label 'Back to the example'
+```
+
+The page reads `sources.json` and the files beside it and answers every view in the browser, including the check of data
+against its ontology's rules. Published sources are read-only. Give a name twice to merge files into one source. The
+command refuses more than 50,000 statements in all; a larger source needs a host that runs the reading code, as above.
