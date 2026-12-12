@@ -36,7 +36,7 @@ jobs:
         if: env.HAS_PRONTO == 'true'
         uses: actions/checkout@v4
         with:
-          repository: dromologue/dromologue-pronto
+          repository: dromologue-ai/dromologue-pronto
           token: ${{ secrets.PRONTO_READ_TOKEN }}
           path: pronto
       - name: Write the large fixture

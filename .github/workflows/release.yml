@@ -35,7 +35,7 @@ jobs:
           uv run --frozen python tools/web_build.py --out dist
       - uses: actions/checkout@v4
         with:
-          repository: dromologue/dromologue-pronto
+          repository: dromologue-ai/dromologue-pronto
           token: ${{ secrets.PRONTO_READ_TOKEN }}
           path: pronto
       - name: Tests and the conformance kit
@@ -57,7 +57,7 @@ jobs:
           GH_TOKEN: ${{ secrets.PRONTO_DISPATCH_TOKEN }}
         run: |
           web=$(ls dist/prontoview-web-*.tar.gz)
-          gh api repos/dromologue/dromologue-pronto/dispatches -f event_type=viewer-released \
+          gh api repos/dromologue-ai/dromologue-pronto/dispatches -f event_type=viewer-released \
             -F "client_payload[version]=${TAG#v}" \
             -F "client_payload[web]=https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/$(basename "$web")" \
             -F "client_payload[sha256]=$(sha256sum "$web" | cut -d' ' -f1)" \

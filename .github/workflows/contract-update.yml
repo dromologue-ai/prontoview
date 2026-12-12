@@ -21,13 +21,13 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.PRONTO_READ_TOKEN }}
         run: |
-          uv run --frozen python tools/contract_update.py find --repository dromologue/dromologue-pronto >> "$GITHUB_OUTPUT"
+          uv run --frozen python tools/contract_update.py find --repository dromologue-ai/dromologue-pronto >> "$GITHUB_OUTPUT"
       - name: Pin it and run the kit
         if: steps.latest.outputs.newer == 'true'
         env:
           GH_TOKEN: ${{ secrets.PRONTO_READ_TOKEN }}
         run: |
-          uv run --frozen python tools/contract_update.py pin --repository dromologue/dromologue-pronto --tag "${{ steps.latest.outputs.tag }}"
+          uv run --frozen python tools/contract_update.py pin --repository dromologue-ai/dromologue-pronto --tag "${{ steps.latest.outputs.tag }}"
           uv run --frozen prontoview conformance > conformance.json || true
       - name: Open the pull request
         if: steps.latest.outputs.newer == 'true'
