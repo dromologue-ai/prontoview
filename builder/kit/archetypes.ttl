@@ -31,8 +31,9 @@
   dcterms:bibliographicCitation "Coad, P., Lefebvre, E. and De Luca, J. (1999) Java Modeling in Color with UML: Enterprise Components and Process. Upper Saddle River, NJ: Prentice Hall. ISBN 978-0-13-011510-2." ;
   dcterms:creator "Dromologue" ;
   dcterms:license <https://creativecommons.org/licenses/by/4.0/> ;
-  owl:versionInfo "1.0.0" ;
-  owl:versionIRI <https://dromologue.ai/ns/archetypes/1.0.0> .
+  owl:versionInfo "1.1.0" ;
+  owl:versionIRI <https://dromologue.ai/ns/archetypes/1.1.0> ;
+  owl:priorVersion <https://dromologue.ai/ns/archetypes/1.0.0> .
 
 # Declarations of the standard terms this ontology and the ontologies built on
 # it use, so each is an OWL 2 DL ontology without fetching anything.

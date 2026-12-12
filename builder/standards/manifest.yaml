@@ -130,6 +130,29 @@ vocabularies:
     format: turtle
     licence: CC BY-SA 3.0 (schema.org)
 
+# The Agent Skills standard (the owner, 11 December 2026): every skill Dromologue
+# publishes meets it, and Dromopronto refuses an upload that does not. The
+# specification has no version number, so the page itself is locked by its
+# digest and the watch reports any change; the reference validator is pinned
+# by version, the same pin as free_skills.SKILL_VALIDATOR. tools/agent_skills.py
+# checks every skill here against both. The page is the Agent Skills project's
+# (github.com/agentskills/agentskills), CC BY 4.0, stored unmodified.
+pages:
+  - id: agent-skills
+    title: Agent Skills specification
+    url: https://agentskills.io/specification.md
+    file: agent-skills-specification.md
+  - id: skill-o
+    title: Skill-O specification, 0.1 (an ontology carried in an Agent Skills skill)
+    url: https://raw.githubusercontent.com/dromologue-ai/skill-ontology/main/SPECIFICATION.md
+    file: skill-o-specification.md
+
+packages:
+  - id: skills-ref
+    index: pypi
+    name: skills-ref
+    uses: 0.1.1
+
 # XML Schema datatypes have no RDF vocabulary file; these are the names
 # RDF 1.1 Concepts section 5.1 lists as compatible with RDF.
 xsd:

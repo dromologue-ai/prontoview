@@ -1,6 +1,28 @@
 {
-  "packages": {},
-  "pages": {},
+  "packages": {
+    "skills-ref": {
+      "checked": "2026-12-11",
+      "latest": "0.1.1",
+      "name": "skills-ref",
+      "uses": "0.1.1"
+    }
+  },
+  "pages": {
+    "agent-skills": {
+      "bytes": 8059,
+      "file": "agent-skills-specification.md",
+      "retrieved": "2026-12-11",
+      "sha256": "acbdc4d59714f24ec5a47031c9ea1e55c7f7074388406dbf5a11135f7d95b788",
+      "url": "https://agentskills.io/specification.md"
+    },
+    "skill-o": {
+      "bytes": 12156,
+      "file": "skill-o-specification.md",
+      "retrieved": "2026-12-12",
+      "sha256": "7fad0464a3a5aae39b92c87effb5261e7760c98eec86928ac05c6b937e7e5ba7",
+      "url": "https://raw.githubusercontent.com/dromologue-ai/skill-ontology/main/SPECIFICATION.md"
+    }
+  },
   "robot": {
     "sha256": "53cd275c8e4c0dad1fc2c1c34174876795cd7d6b6926e1444adcbb0cb3c7ab26",
     "url": "https://github.com/ontodev/robot/releases/download/v1.9.11/robot.jar",
