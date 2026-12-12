@@ -33,6 +33,7 @@ jobs:
           (cd client && npm ci && npm run build && git diff --exit-code -- ../src/prontoview/static)
           uv build --wheel --out-dir dist
           uv run --frozen python tools/web_build.py --out dist
+          uv run --frozen prontoview skills --zip dist
       - uses: actions/checkout@v4
         with:
           repository: dromologue-ai/dromologue-pronto
@@ -49,8 +50,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          (cd dist && sha256sum *.whl *.tar.gz conformance.json > SHA256SUMS)
-          gh release create "$TAG" dist/*.whl dist/*.tar.gz dist/conformance.json dist/SHA256SUMS --target "$GITHUB_SHA" \
+          (cd dist && sha256sum *.whl *.tar.gz *.zip conformance.json > SHA256SUMS)
+          gh release create "$TAG" dist/*.whl dist/*.tar.gz dist/*.zip dist/conformance.json dist/SHA256SUMS --target "$GITHUB_SHA" \
             --title "ProntoView $TAG" --notes-file <(uv run --frozen python tools/web_build.py --notes)
       - name: Tell Pronto
         env:

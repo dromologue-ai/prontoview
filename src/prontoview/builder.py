@@ -53,13 +53,14 @@ def home() -> Path:
 
 
 def skills_home() -> list[Path]:
-    """The folders of skills ProntoView ships: the build-an-ontology skill, copied whole with the kit, and its own."""
-    found = [home() / 'skills']
-    for base in (HERE / 'skills', HERE.parent.parent / 'skills'):
-        if base.is_dir():
-            found.append(base)
-            break
-    return found
+    """The folder of skills ProntoView ships, beside the kit: build-an-ontology, copied whole from its source with the
+    kit and under its lock, and ProntoView's own prontoview-ontology-wizard."""
+    return [home().parent / 'skills']
+
+
+# Each locked folder and where it sits: the kit's own inside the kit's folder; the shipped skill in the top-level
+# skills/ folder beside it, where a person downloading ProntoView sees it.
+LOCKED = (('kit', ''), ('standards', ''), ('skills/build-an-ontology', '..'))
 
 
 def drift(base: Path | None = None) -> list[str]:
@@ -67,10 +68,11 @@ def drift(base: Path | None = None) -> list[str]:
     base = base or home()
     want = json.loads((base / 'KIT-LOCK.json').read_text(encoding='utf-8'))['files']
     have = {}
-    for top in ('kit', 'standards', 'skills'):
-        for p in sorted((base / top).rglob('*')):
+    for top, up in LOCKED:
+        folder = (base / up / top) if up else (base / top)
+        for p in sorted(folder.rglob('*')):
             if p.is_file() and '__pycache__' not in p.parts:
-                have[f'{top}/{p.relative_to(base / top).as_posix()}'] = hashlib.sha256(p.read_bytes()).hexdigest()
+                have[f'{top}/{p.relative_to(folder).as_posix()}'] = hashlib.sha256(p.read_bytes()).hexdigest()
     for name in ('ontology_check.py', 'standards.py'):
         if (base / name).exists():
             have[name] = hashlib.sha256((base / name).read_bytes()).hexdigest()

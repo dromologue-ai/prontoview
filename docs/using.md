@@ -130,7 +130,7 @@ Read-only tools are marked as such, so a harness can ask before running the othe
 | `prontoview contract` | Show the pinned contract |
 | `prontoview wizard NAME [--workspace DIR] [--answers FILE] [--open]` | Build an ontology step by step; see [the wizard](wizard.md) |
 | `prontoview validate FILE... [--robot JAR] [--json]` | Run every check of the stored standards on the files; needs the `validate` extra |
-| `prontoview skills [--install FOLDER]` | List the skills ProntoView ships, or copy them into a harness's skills folder |
+| `prontoview skills [--install FOLDER] [--zip FOLDER]` | List the skills ProntoView ships (in `skills/`), copy them into an AI app's skills folder, or write one zip per skill to upload |
 | `prontoview kit` | Show the builder kit's archetypes and version, and whether it matches its lock |
 
 ## Security

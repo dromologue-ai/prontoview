@@ -137,8 +137,10 @@ STEPS = [
          {'id': 'sam', 'thing': 'Person', 'values': {'name': 'Sam'}},
          {'id': 'st-marks', 'thing': 'Venue', 'values': {'name': "St Mark's Hall"}},
          {'id': 'sat-14-march', 'thing': 'Shift', 'values': {'atVenue': 'st-marks', 'startsAt': '2027-03-14T09:00:00'}},
+         {'id': 'sam-volunteers', 'thing': 'Volunteer', 'values': {'playedBy': 'sam'}},
          {'id': 'sun-15-march', 'thing': 'Shift', 'values': {'startsAt': '2027-03-15T10:00:00'}, 'breaks': True,
-          'note': 'no venue'}]}},
+          'note': 'no venue'},
+         {'id': 'nobody-volunteers', 'thing': 'Volunteer', 'values': {}, 'breaks': True, 'note': 'played by no one'}]}},
     {'step': 'finish', 'title': 'Write, check and open in ProntoView',
      'ask': 'Shall I write the files, check them against the standards and open them in ProntoView?',
      'agent': 'Send an empty answer. Report every check\'s result in plain words, and the address to open.',
@@ -249,7 +251,7 @@ def answer(workspace: Path, name: str, step: str, given: dict, session=None) -> 
             written['sources'] = session.open_wizard(files)
         command = 'prontoview serve ' + ' '.join(str(v) for v in files.values())
         if 'records' in files:
-            command += f' --map {files["records"].stem}={files["ontology"].stem}'
+            command += f' --map {files["records"].name}={files["ontology"].name}'
         written['view'] = {'mcp': 'Call view_in_browser and give the person the address it returns.', 'command': command}
     elif session is not None:
         session.open_wizard(files)

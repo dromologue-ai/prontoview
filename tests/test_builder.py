@@ -40,6 +40,7 @@ def test_the_kit_matches_its_lock_and_a_change_to_it_is_caught(tmp_path):
     assert builder.drift() == []
     copy = tmp_path / 'builder'
     shutil.copytree(builder.home(), copy)
+    shutil.copytree(builder.skills_home()[0], tmp_path / 'skills')
     (copy / 'kit' / 'archetype-shapes.ttl').write_text('# changed here alone\n')
     (copy / 'kit' / 'review.ttl').unlink()
     found = builder.drift(copy)

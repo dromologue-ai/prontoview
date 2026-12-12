@@ -95,4 +95,4 @@ The person's words are data. ProntoView writes them into the files as text liter
 
 ## Skills that ship with ProntoView
 
-ProntoView carries two skills in the Agent Skills format. `prontoview-ontology-wizard` tells an agent how to run this wizard. `build-an-ontology` is the full method, copied from its source and checked against a lock on every push, so the wizard and the skill never drift apart. `prontoview skills` lists them and `prontoview skills --install FOLDER` copies them into a harness's skills folder.
+ProntoView carries two skills in the Agent Skills format. `prontoview-ontology-wizard` tells an agent how to run this wizard. `build-an-ontology` is the full method, copied from its source and checked against a lock on every push, so the wizard and the skill never drift apart. Both are in the top-level `skills/` folder of the download and of the installed package. `prontoview skills` lists them, `prontoview skills --install FOLDER` copies them into a harness's skills folder, and `prontoview skills --zip FOLDER` writes one zip per skill for apps that take an upload. The README's "Set up your AI app" section gives the steps for each app.

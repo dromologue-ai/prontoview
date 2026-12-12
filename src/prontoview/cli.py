@@ -69,6 +69,7 @@ def main(argv=None) -> int:
     wiz.add_argument('--open', action='store_true', help='Open the result in ProntoView when it is finished')
     skills = sub.add_parser('skills', help='List the skills ProntoView ships, or copy them into a harness\'s skills folder')
     skills.add_argument('--install', type=Path, metavar='FOLDER', help='Copy each skill into FOLDER, such as ~/.claude/skills')
+    skills.add_argument('--zip', type=Path, metavar='FOLDER', help='Write each skill as NAME.zip in FOLDER, to upload to an AI app')
     args = parser.parse_args(argv)
 
     if args.command == 'wizard':
@@ -251,5 +252,18 @@ def _skills(args) -> int:
         for skill in found:
             shutil.copytree(skill, target / skill.name, dirs_exist_ok=True)
             print(f'installed {skill.name} in {target / skill.name}')
+    if args.zip:
+        import zipfile
+        target = args.zip.expanduser()
+        target.mkdir(parents=True, exist_ok=True)
+        for skill in found:
+            # The skill's folder is the zip's one top folder, named as the skill, which is what an upload expects.
+            with zipfile.ZipFile(target / f'{skill.name}.zip', 'w', zipfile.ZIP_DEFLATED) as z:
+                for p in sorted(skill.rglob('*')):
+                    if p.is_file() and '__pycache__' not in p.parts:
+                        info = zipfile.ZipInfo(f'{skill.name}/{p.relative_to(skill).as_posix()}', (1980, 1, 1, 0, 0, 0))
+                        info.compress_type, info.external_attr = zipfile.ZIP_DEFLATED, 0o644 << 16
+                        z.writestr(info, p.read_bytes())
+            print(f'wrote {target / (skill.name + ".zip")}')
     return 0 if found else 1
 
