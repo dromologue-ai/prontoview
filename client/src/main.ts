@@ -1,6 +1,6 @@
 // ProntoView's page: search, the tree, the focus view with its text twin, and the detail panel with Pronto's edit forms.
 
-import { api, change, edit, useSource, useLayer, Archetype, Kit, Proposal, Frame, FrameLink, Brief, Layer, Mapping, Part, Row, Statement, Triple, Detail, Focus, Group, Member, Inputs, Operation, Range, SessionInfo, ShapeBrief, SourceInfo } from './api';
+import { api, change, edit, useSource, useLayer, Archetype, Kit, Proposal, FrameLink, Brief, Layer, Mapping, Part, Row, Statement, Triple, Detail, Focus, Group, Member, Inputs, Operation, Range, SessionInfo, ShapeBrief, SourceInfo } from './api';
 import { el, clear, short, plural, announce } from './dom';
 import { RingNode, RingView } from './ring';
 import { MapView, Tile } from './map';
@@ -1075,52 +1075,27 @@ function showBanner(source?: SourceInfo) {
   banner.append(el('p', { class: 'where' }, home));
 }
 
-// The masthead, as the host describes its own site: the brand and product, the site's sections and the pages of the
-// section the viewer sits in. Without a host it names ProntoView. Only relative or http(s) addresses become links.
+// Only a relative or http(s) address becomes a link (the host's link back to its own site).
 function safe(href: string | undefined): string | null {
   return href && (/^https?:\/\//i.test(href) || !/^[a-z][a-z0-9+.-]*:/i.test(href)) ? href : null;
 }
-function link(item: FrameLink, cls = ''): HTMLElement {
-  const href = safe(item.href);
-  const made = el('a', { class: cls, ...(href ? { href } : {}), ...(item.current ? { 'aria-current': 'page' } : {}) }, item.label);
-  return made;
-}
-// The host's masthead (change 025): its brand, which opens the host's menu on hover, focus or tap, and its section's pages in a
-// small menu beside it, so neither takes room from the page. A host logo is an image on its own site; otherwise the diamond.
-function safeImage(src: string | undefined): string | null {
-  return src && src.startsWith('/') && !src.startsWith('//') ? src : null;
-}
-function renderFrame(frame: Frame | null | undefined) {
+// ProntoView's own masthead (change 028, the owner, 12 December 2026, 21:28). The viewer is downloaded and run on people's own
+// machines, so it draws no host's menu and names no site but these three: its brand opens a menu of Dromopronto, Skill-O and
+// dromologue.ai, on hover, focus or tap, with CSS alone. A host's frame is accepted and not drawn.
+export const SITES: FrameLink[] = [
+  { href: 'https://dromopronto.ai/', label: 'Dromopronto' },
+  { href: 'https://skill-ontology.ai/', label: 'Skill-O' },
+  { href: 'https://dromologue.ai/', label: 'dromologue.ai' },
+];
+function renderFrame() {
   clear(siteHeader);
-  const given = frame || { brand: 'ProntoView' };
-  const href = safe(given.href), logo = safeImage(given.logo);
-  const brand = el(href ? 'a' : 'span', { class: 'brand', ...(href ? { href } : {}) },
-    logo ? el('img', { class: 'logo', src: logo, alt: '' }) : el('span', { class: 'mark', 'aria-hidden': 'true' }),
-    el('span', { class: 'brand-word' }, given.brand || 'ProntoView'),
-    given.product ? el('span', { class: 'brand-product' }, given.product) : null);
-  const mast = el('div', { class: 'mast' });
-  const groups = given.groups?.length ? given.groups : given.nav?.length ? [{ label: '', links: given.nav }] : [];
-  if (groups.length) {
-    const panel = el('nav', { class: 'menu-panel', 'aria-label': 'Site' }, ...groups.map(group =>
-      el('div', { class: 'menu-col' }, group.label ? el('h2', {}, group.label) : null,
-        ...group.links.map(item => link(item, item.paid ? 'paid' : '')))));
-    mast.append(el('div', { class: 'brand-menu' }, brand,
-      el('button', { class: 'menu-open', type: 'button', 'aria-label': 'Open the site menu' }, el('span', { 'aria-hidden': 'true' }, '\u25BE')),
-      panel));
-  } else mast.append(brand);
-  if (given.section?.length) {
-    const here = given.section.find(item => item.current);
-    const name = given.section_label || given.nav?.find(item => item.current)?.label || 'Pages';
-    mast.append(el('div', { class: 'sub-menu' },
-      el('button', { class: 'sub-open', type: 'button' },
-        el('span', { class: 'sub-name' }, name), here ? el('span', { class: 'sub-here' }, here.label) : null,
-        el('span', { 'aria-hidden': 'true' }, '\u25BE')),
-      el('nav', { class: 'sub-panel', 'aria-label': name }, ...given.section.map(item => link(item)))));
-  }
-  // Hosted inside another site, the viewer still names itself, so a reader can tell the viewer from the site around it.
-  if (frame && given.brand !== 'ProntoView')
-    mast.append(el('span', { class: 'pv-tag' }, el('span', { class: 'mark', 'aria-hidden': 'true' }), 'ProntoView'));
-  siteHeader.append(mast);
+  const brand = el('span', { class: 'brand' }, el('span', { class: 'mark', 'aria-hidden': 'true' }),
+    el('span', { class: 'brand-word' }, 'ProntoView'));
+  const panel = el('nav', { class: 'menu-panel sites', 'aria-label': 'Sites' }, el('div', { class: 'menu-col' },
+    ...SITES.map(item => el('a', { href: item.href }, item.label))));
+  siteHeader.append(el('div', { class: 'mast' }, el('div', { class: 'brand-menu' }, brand,
+    el('button', { class: 'menu-open', type: 'button', 'aria-label': 'Open the ProntoView menu' }, el('span', { 'aria-hidden': 'true' }, '\u25BE')),
+    panel)));
 }
 
 // Start: the session, the source picker, the tree and the first view.
@@ -1130,7 +1105,7 @@ async function start() {
   kit = await api.kit().catch(() => null);
   if (kit) drafts.useKit(kit.statements);
   state.session = await api.session();
-  renderFrame(state.session.frame);
+  renderFrame();
   // The host names its own site; only a relative address or an http(s) one becomes a link.
   const back = state.session.home, href = safe(back?.href);
   if (back && href) { home.href = href; home.textContent = back.label; home.hidden = false; }

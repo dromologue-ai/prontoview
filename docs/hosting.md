@@ -41,15 +41,7 @@ viewer = ReadOnlyViewer({'demo': demo_path, 'demo-data': demo_data_path, 'terms'
                         home='../', home_label='Back to our site')
 ```
 
-To make the viewer sit inside the host's own navigation, pass `frame`: the brand, the product, the brand's link, the site's sections and the pages of the section the viewer is in, each a label and an address, with the current one marked. The page draws them as the site's masthead. Only relative and http(s) addresses become links.
-
-```python
-frame = {'brand': 'Dromologue', 'product': 'Pronto', 'href': '../',
-         'nav': [{'href': '../overview', 'label': 'Overview'}, {'href': '../explore', 'label': 'Explore', 'current': True},
-                 {'href': '../build', 'label': 'Build'}, {'href': '../account', 'label': 'Account'}],
-         'section': [{'href': '../explore', 'label': 'Library'}, {'href': './', 'label': 'Ontology viewer', 'current': True}]}
-viewer = ReadOnlyViewer(sources, frame=frame, home_label='Back to our site')
-```
+The page's masthead is always ProntoView's own. Its brand opens a menu of three sites, Dromopronto, Skill-O and dromologue.ai, and the page names no other site, because the same build runs on people's own machines. A host's `frame` argument is still accepted, so older hosts keep working, but it is not drawn (change 028). The host's own way back is `home` and `home_label`, shown in the page.
 
 The page ships its own typefaces as `.woff2` files beside `app.css`. Serve them as `font/woff2` and allow `font-src 'self'` in the page's content security policy.
 

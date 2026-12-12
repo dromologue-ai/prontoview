@@ -111,8 +111,8 @@ def test_the_site_check_passes_on_a_good_host_and_catches_planted_defects(viewer
         assert seen['data']['layers'] == ['Ontology · 3 terms', 'Data · 2 items'] and seen['data']['classes'] == ['Tanker practice 2']
         assert seen['data']['check'] == '1 of 2 items checked meet every rule that applies; 1 do not.'
         assert seen['home'] == {'href': '../', 'text': 'Back to Pronto'} and seen['banner'] == 'Calderbank, a fictional example'
-        assert seen['frame'] == {'brand': 'Dromologue', 'nav': ['Overview', 'Explore', 'Build', 'Account', 'Planted'], 'current': 'Explore',
-                                 'band': False}  # change 025: the host's menu and its section's pages open from menus
+        # Change 028: the host passes a frame, and the page shows ProntoView's own menu of three sites instead.
+        assert seen['frame'] == {'brand': 'ProntoView', 'nav': ['Dromopronto', 'Skill-O', 'dromologue.ai'], 'current': None, 'band': False}
         assert seen['links'] == []
         assert seen['rules'] == {'shapes': 1, 'first': ['label: is required']}
         assert seen['draft'] == {'row': ['Retention', 'How long records are kept.'], 'writes': []}
@@ -131,7 +131,7 @@ def test_the_site_check_passes_on_a_good_host_and_catches_planted_defects(viewer
         # A host that says nothing about its demo and gives no way home.
         code, seen = run_site(f'http://127.0.0.1:{bare.server_port}/pronto/viewer/', 'secret')
         assert code == 1 and {'the Calderbank demo is labelled as a fictional example', 'a link back to the site',
-                                 "the site's navigation round the viewer", "the demo's rules are shown in words",
+                                 "the demo's rules are shown in words",
                                  "the demo's records are offered as data mapped onto its ontology"} <= set(seen['failures'])
     finally:
         for server in (good, loose, formed, bare):
