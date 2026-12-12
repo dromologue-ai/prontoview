@@ -1,14 +1,16 @@
-/* ProntoView in the dromologue.ai look, as the Pronto site wears it: the ink ground, warm paper-white type, gold for the
-   one action and the marks, Newsreader for headings and reading text, IBM Plex Sans for the controls and IBM Plex Mono
-   for eyebrows. The typefaces ship with ProntoView (fonts.css), so the page loads nothing from elsewhere. */
+/* ProntoView in the Dromopronto look (change 023, 12 December 2026): a white workspace with thin warm-grey lines, burnt
+   orange for the masthead, the one action and what is selected, plum for labels and rules, and IBM Plex Sans throughout,
+   with IBM Plex Mono for identifiers. The typefaces ship with ProntoView (fonts.css), so the page loads nothing from
+   elsewhere. The token names (--gold and its kin) are kept from the earlier look so hosts that set them still work. */
 :root {
-  color-scheme: dark;
-  --bg: #0b0b0c; --surface: #121214; --raised: #18181b; --line: rgba(255, 255, 255, 0.10); --line-strong: rgba(255, 255, 255, 0.18);
-  --ink: #f4f1ea; --muted: rgba(244, 241, 234, 0.72); --faint: rgba(244, 241, 234, 0.55);
-  --gold: #b8923d; --gold-ink: #d4b06a; --gold-soft: rgba(184, 146, 61, 0.12); --on-gold: #0b0b0c;
-  --green: #7fb89a; --red: #d8857a; --term: #c9c4b8; --group: var(--gold-ink); --focus-ring: var(--gold);
+  color-scheme: light;
+  --bg: #ffffff; --surface: #ffffff; --raised: #f6f5f3; --rail: #faf9f7; --line: #e7e4e0; --line-strong: #d4d0ca;
+  --ink: #1d1b19; --muted: #55504a; --faint: #6f6962;
+  --gold: #c2410c; --gold-ink: #b23c0b; --gold-soft: #fdf1ea; --on-gold: #ffffff;
+  --plum: #4a2660; --plum-soft: #efe7f3; --band: #c2410c; --on-band: #ffffff; --on-band-muted: #fff1e8;
+  --green: #2f7d4f; --red: #b42318; --term: #2b2825; --group: var(--plum); --focus-ring: #c2410c;
   --sans: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
-  --serif: "Newsreader", Georgia, "Times New Roman", serif;
+  --serif: var(--sans);
   --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
   --measure: 1200px;
 }
@@ -17,7 +19,7 @@
 html { scroll-padding-top: 140px; }
 [hidden] { display: none !important; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
-body.high-contrast { --line: #8a8a8a; --line-strong: #bdbdbd; --muted: #fff; --faint: #e6e6e6; --ink: #fff; --gold-ink: #ffd27a; --term: #fff; }
+body.high-contrast { --line: #6b6b6b; --line-strong: #3d3d3d; --muted: #000; --faint: #1f1f1f; --ink: #000; --gold-ink: #8a2e07; --plum: #33183f; --term: #000; }
 a { color: var(--gold-ink); text-decoration: none; } a:hover { text-decoration: underline; text-underline-offset: 3px; }
 h1, h2, h3 { font-family: var(--serif); font-weight: 500; letter-spacing: -0.01em; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -222,3 +224,54 @@ body.focus-data .ring-focus { background: var(--green); border-color: var(--gree
 .proposals .decide { display: flex; gap: 8px; margin-top: 6px; }
 .builder .credit { font-size: 13px; }
 ul.warnings li { color: var(--muted); }
+
+/* Change 023: the Dromopronto look. The masthead is the site's orange band; the workspace is white; selection and the one
+   action are orange, labels and rules plum. Every text and ground pair meets WCAG 2.2 AA (tests/test_look.py). */
+body { font-size: 14px; }
+h1, h2, h3 { font-weight: 600; letter-spacing: -0.015em; }
+.site-header { background: var(--band); border-bottom: 0; backdrop-filter: none; }
+.mark { border-color: var(--on-band); }
+.brand, .brand-word { color: var(--on-band); }
+.brand-word { font-family: var(--sans); text-transform: none; letter-spacing: -0.01em; font-size: 16px; font-weight: 600; }
+.brand-product { font-family: var(--sans); text-transform: none; letter-spacing: 0.01em; font-size: 15px; color: var(--on-band-muted); border-left-color: rgba(255, 255, 255, 0.45); }
+.site-nav a, .section-links a { color: var(--on-band-muted); }
+.site-nav a:hover, .section-links a:hover { color: var(--on-band); }
+.site-nav a[aria-current="page"] { color: var(--on-band); box-shadow: inset 0 -2px 0 var(--on-band); }
+.section-nav { border-top-color: rgba(255, 255, 255, 0.25); }
+.section-links a[aria-current="page"] { color: var(--on-band); font-weight: 600; }
+.home::before { color: var(--on-band); }
+.skip:focus { color: var(--on-gold); }
+:focus-visible { outline-color: var(--focus-ring); }
+.site-header :focus-visible { outline-color: var(--on-band); }
+.eyebrow, .detail caption, .twin section h3, .data-panel h3 { font-family: var(--sans); letter-spacing: 0.08em; font-weight: 600; color: var(--plum); }
+.title-row h1 { font-size: clamp(1.6rem, 1.2rem + 1vw, 2rem); margin: 4px 0; }
+.lead, .definition { font-size: 15px; }
+.where, .status, .result-kind, .tree-count, .tree-also, .class-counts { font-family: var(--sans); letter-spacing: 0; }
+.action, .operation button[type="submit"], .secondary, .toggle, .view, .detail > button, .table-more, select, input, textarea, .notice, #results { border-radius: 6px; }
+.action:hover, .operation button[type="submit"]:hover { background: var(--gold-ink); border-color: var(--gold-ink); color: var(--on-gold); }
+.secondary, .toggle, .view, .detail > button, .table-more, select, input, textarea { background: var(--surface); }
+.view { border-radius: 0; } .view:first-child { border-radius: 6px 0 0 6px; } .view:last-child { border-radius: 0 6px 6px 0; }
+.view[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+#results { box-shadow: 0 12px 32px rgba(0, 0, 0, 0.12); }
+.layout { border-top: 1px solid var(--line); }
+.tree-pane { background: var(--rail); }
+.tree-pane h2 { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--faint); }
+.detail h2 { font-size: 1.1rem; }
+#tree li { padding: 3px 6px; border-radius: 4px; } #tree li:hover { background: #f0ede9; }
+#tree li[aria-expanded]::before, .crumb + .crumb::before { color: var(--faint); }
+.picture { background: var(--surface) radial-gradient(var(--line) 1px, transparent 1px); background-size: 22px 22px; }
+.ring-node { border-radius: 999px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06); }
+.ring-node.dragging { box-shadow: 0 10px 24px rgba(0, 0, 0, 0.16); }
+.ring-focus { font-family: var(--sans); font-size: 14px; font-weight: 600; box-shadow: 0 4px 12px rgba(194, 65, 12, 0.25); }
+.ring-group { border-color: var(--plum); color: var(--plum); background: var(--plum-soft); }
+.twin .twin-group { color: var(--plum); }
+.iri { background: var(--raised); padding: 6px 8px; border-radius: 4px; }
+th { font-family: var(--sans); letter-spacing: 0.06em; }
+.shape { border-radius: 8px; border-left: 3px solid var(--plum); }
+.card { border-radius: 10px; } .card strong { font-family: var(--sans); font-weight: 600; }
+.notice { border-color: rgba(194, 65, 12, 0.35); }
+.layer[aria-pressed="true"] { background: var(--plum-soft); border-color: var(--plum); color: var(--plum); }
+.layer:hover { border-color: var(--plum); color: var(--plum); }
+.map-label { background: rgba(255, 255, 255, 0.9); }
+.query { color: var(--muted); }
+body.focus-data .ring-focus { color: var(--on-gold); }

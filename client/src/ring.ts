@@ -13,7 +13,7 @@ export interface RingNode {
 }
 
 const COLOURS: Record<RingNode['kind'], [number, number, number]> = {
-  focus: [0.722, 0.573, 0.239], term: [0.62, 0.6, 0.56], group: [0.831, 0.69, 0.416], more: [0.4, 0.4, 0.4],
+  focus: [0.761, 0.255, 0.047], term: [0.71, 0.69, 0.66], group: [0.29, 0.149, 0.376], more: [0.6, 0.58, 0.55],
 };
 
 // Where each side's terms start around the circle: parents above, outgoing relations to the right, children below and
@@ -293,7 +293,7 @@ export class RingView {
     const context = this.canvas.getContext('2d');
     if (!context) return;
     context.clearRect(0, 0, this.canvas.width, this.canvas.height);
-    context.strokeStyle = '#524d45';
+    context.strokeStyle = '#8a837a';
     for (let i = 0; i < lines.length; i += 12) {
       context.beginPath(); context.moveTo(lines[i], lines[i + 1]); context.lineTo(lines[i + 6], lines[i + 7]); context.stroke();
     }

@@ -48,11 +48,11 @@ const overlaps = page => page.$$eval('.ring-node', nodes => {
     await page.waitForFunction(() => /calderbank/i.test(document.querySelector('#source')?.value || ''));
     await page.waitForFunction(() => document.querySelector('.banner h1, .banner h2')?.textContent);
     seen.banner = await page.textContent('.banner h1, .banner h2');
-    // The site's look: its dark ground and its own typefaces, shipped with the viewer and served by the site.
+    // The site's look (change 023): its white workspace, its orange masthead and its own typefaces, shipped with the viewer and served by the site.
     seen.look = await page.evaluate(async () => {
       const faces = [...document.fonts];
       await Promise.allSettled(faces.map(f => f.load()));
-      return { background: getComputedStyle(document.body).backgroundColor, faces: faces.length,
+      return { background: getComputedStyle(document.body).backgroundColor, band: getComputedStyle(document.querySelector('.site-header')).backgroundColor, faces: faces.length,
                loaded: [...new Set(faces.filter(f => f.status === 'loaded').map(f => f.family.replace(/"/g, '')))].sort() };
     });
     seen.frame = await page.evaluate(() => ({ brand: document.querySelector('.site-header .brand-word')?.textContent,
@@ -62,7 +62,7 @@ const overlaps = page => page.$$eval('.ring-node', nodes => {
     seen.links = await page.evaluate(() => [...document.querySelectorAll('a[href]')].map(a => a.getAttribute('href')).filter(h => /^\s*javascript:/i.test(h)));
     check(seen.links.length === 0, 'no link runs script');
     check(seen.frame.nav.length > 0 && !!seen.frame.current, 'the site\'s navigation round the viewer');
-    check(seen.look.background === 'rgb(11, 11, 12)', 'the site\'s dark ground');
+    check(seen.look.background === 'rgb(255, 255, 255)' && seen.look.band === 'rgb(194, 65, 12)', 'the site\'s white workspace and orange masthead');
     check(seen.look.faces > 0 && seen.look.loaded.length === 3, 'the site typefaces load');
     await page.waitForTimeout(500);
     seen.startOverlaps = await overlaps(page);
