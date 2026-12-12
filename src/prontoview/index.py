@@ -349,7 +349,9 @@ def _tables(store, shape_store, path: Path, digest: str, names: list[str], defin
 
 # Vocabularies any ontology may use without defining them.
 COMMON = (RDF, RDFS, OWL, SKOS, SH, DCT, PROV, 'http://purl.org/dc/elements/1.1/', 'http://www.w3.org/2001/XMLSchema#',
-          'http://xmlns.com/foaf/0.1/', 'http://schema.org/', 'https://schema.org/')
+          'http://xmlns.com/foaf/0.1/', 'http://schema.org/', 'https://schema.org/',
+          # The builder kit's archetypes and review terms, which ProntoView ships and every wizard ontology imports.
+          'https://dromologue.ai/ns/archetypes#', 'https://dromologue.ai/ns/review#')
 
 
 def _data_use(db, store, ids, predicates, data_ids, scan: int = 20_000) -> tuple[list, list]:

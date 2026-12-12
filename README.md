@@ -4,30 +4,104 @@ ProntoView shows, builds and checks ontologies on your own machine. An ontology 
 
 Nothing you open leaves your machine.
 
-![Pronto's Practice class in the focus view](docs/images/pronto-practice-focus.png)
+![A shift in the Riverside Community Pantry rota, built with the wizard: its archetype, its links and its definition](docs/images/pantry-focus.png)
 
-## Start
+## What you get
 
-You need Python 3.11 or later.
+When you download ProntoView you get three things.
+
+- **The viewer and editor**, a page in your browser that shows an ontology as a picture, a table, a map, plain text and its rules.
+- **The wizard**, which builds an ontology with you one question at a time, from your AI app or a terminal.
+- **Two skills** in the [`skills/`](skills/) folder, in the open Agent Skills format that AI apps load to learn a task:
+  - [`build-an-ontology`](skills/build-an-ontology/SKILL.md) is the full method for building an ontology in conversation or from your documents. It is an exact copy of the skill's own, and a check fails if the two ever differ.
+  - [`prontoview-ontology-wizard`](skills/prontoview-ontology-wizard/SKILL.md) tells an AI app how to run the wizard with you and show you the result.
+
+## Install
+
+You need Python 3.11 or later and [uv](https://docs.astral.sh/uv/getting-started/installation/), a small installer for Python programs.
 
 ```sh
-pip install 'prontoview[validate]'
-prontoview serve my-ontology.ttl
+uv tool install 'prontoview[validate] @ git+https://github.com/dromologue-ai/prontoview'
+prontoview --help
 ```
 
-`serve` prints an address and opens it in your browser. Type a word in the search box to put that term at the centre of the picture.
+To install a fixed release instead, download the `.whl` file from [Releases](https://github.com/dromologue-ai/prontoview/releases) and run `uv tool install 'prontoview[validate] @ ./prontoview-VERSION-py3-none-any.whl'` in the folder you saved it to. Each release also carries one zip file per skill, ready to upload to an AI app.
+
+Then make a folder for your ontologies. The examples below use `~/ontologies`; where a setting asks for a full path, write it out, such as `/Users/you/ontologies` on a Mac or `C:\Users\you\ontologies` on Windows.
+
+## Set up your AI app
+
+Each AI app needs two things: the skills, so it knows the method, and ProntoView's MCP server, so it can run the wizard and open the viewer. MCP (the Model Context Protocol) is the standard way an AI app reaches a tool on your computer. ProntoView's MCP server runs only on your machine and opens no network port.
+
+### Claude Code
+
+```sh
+prontoview skills --install ~/.claude/skills
+claude mcp add --scope user prontoview -- prontoview mcp --workspace ~/ontologies
+```
+
+Start a new Claude Code session and ask: "Build an ontology with me using ProntoView's wizard."
+
+### Claude Desktop
+
+1. Write the skills as zip files: `prontoview skills --zip ~/Downloads/prontoview-skills`.
+2. In Claude Desktop, open the skills settings (Settings, then Capabilities or Customize, then Skills), choose to upload a skill, and upload each zip file.
+3. Open Settings, then Developer, then Edit Config, and add ProntoView to `claude_desktop_config.json`. Use the full path that `which prontoview` prints (`where prontoview` on Windows), because the app does not read your terminal's settings:
+
+   ```json
+   {
+     "mcpServers": {
+       "prontoview": {
+         "command": "/Users/you/.local/bin/prontoview",
+         "args": ["mcp", "--workspace", "/Users/you/ontologies"]
+       }
+     }
+   }
+   ```
+
+4. Quit Claude Desktop completely and open it again. Ask: "Build an ontology with me using ProntoView's wizard."
+
+### Claude on the web (claude.ai)
+
+Upload the two skill zips as in step 2 above. A web page cannot reach a program on your computer, so the wizard and the viewer are not available there: Claude follows the build-an-ontology method in the conversation and gives you the files. Open them with `prontoview serve FILE.ttl`, or use Claude Desktop to have the wizard and viewer in the chat.
+
+### ChatGPT
+
+ChatGPT connects only to MCP servers on the internet, not to one on your computer, so it cannot run ProntoView's wizard. Upload the skills where your ChatGPT app offers skills (the desktop app does), and ChatGPT follows the build-an-ontology method in the conversation. Run the wizard yourself with `prontoview wizard NAME --workspace ~/ontologies --open`.
+
+### GitHub Copilot in VS Code
+
+In your project folder:
+
+```sh
+prontoview skills --install .github/skills
+```
+
+Then add `.vscode/mcp.json`:
+
+```json
+{
+  "servers": {
+    "prontoview": {
+      "type": "stdio",
+      "command": "prontoview",
+      "args": ["mcp", "--workspace", "${workspaceFolder}/ontologies"]
+    }
+  }
+}
+```
+
+Open Copilot Chat in agent mode and ask: "Build an ontology with me using ProntoView's wizard."
+
+### Other AI apps
+
+Any app that can start a local MCP server runs ProntoView with the command `prontoview` and the arguments `mcp --workspace FOLDER`. For skills, copy the folders with `prontoview skills --install FOLDER` into the folder the app reads skills from, such as `.agents/skills` for Codex, or upload the zips from `prontoview skills --zip FOLDER`.
 
 ## Build an ontology step by step
 
 The wizard asks one question at a time, in the order the build-an-ontology skill uses, and writes the ontology as you answer. At the end it checks the result and opens it in ProntoView.
 
-**In your AI app.** Add ProntoView's MCP server to the app (MCP is the standard way an AI app reaches a tool on your machine):
-
-```sh
-prontoview mcp --workspace ~/ontologies
-```
-
-Then ask the app: "Build an ontology with me using ProntoView's wizard." It will ask you the questions, and when you finish it gives you an address to open your ontology in the browser. To teach the app how, install the skills that ship with ProntoView (see below).
+**In your AI app.** Once the app is set up, ask it to build an ontology with you using ProntoView's wizard. It asks you the questions and, when you finish, gives you an address to see your ontology in the browser.
 
 **In a terminal.**
 
@@ -54,17 +128,7 @@ The colours are the four archetypes of modelling in colour, from Peter Coad, Eri
 
 The wizard writes two files in the workspace: `pantry-rota.ttl`, the ontology and its rules, and `pantry-rota-records.ttl`, the sample records. [docs/wizard.md](docs/wizard.md) explains every step and its answer.
 
-## Skills that ship with ProntoView
-
-ProntoView carries two skills in the open Agent Skills format, which AI apps such as Claude load to learn a task:
-
-- `build-an-ontology` builds an ontology in conversation or from your documents. It is an exact copy of the skill's own, checked on every change.
-- `prontoview-ontology-wizard` tells an AI app how to run the wizard with you and show you the result.
-
-```sh
-prontoview skills                              # list them
-prontoview skills --install ~/.claude/skills   # copy them where your app reads skills
-```
+![The pantry rota's rules, each said in plain words](docs/images/pantry-rules.png)
 
 ## Look at and change an ontology
 
@@ -79,11 +143,13 @@ Each class shows its archetype by colour and in words, and **Add a thing by its 
 
 An ontology is the structure and the rules; data is the records that fill it in. ProntoView keeps the two apart. **Map a data file** on the page, or `--map records.ttl=ontology.ttl` on the command line, reads a file of records against an ontology: how many records of each kind, anything the ontology does not define, and which records break which rule, in plain words.
 
+![The pantry rota's sample records checked against its rules: the two broken on purpose are caught](docs/images/pantry-data.png)
+
 `prontoview validate FILES` runs every check of the stored standards: the files parse, each standard term exists, the rules are valid SHACL (the W3C language for record rules), the ontology says what it is, every class names one archetype, each rule is shown to fail on a record broken on purpose, and the files read back the same in other formats. Add `--robot` with Java installed for the OWL 2 DL checks.
 
-## For AI apps and agents
+## For AI agents
 
-[docs/agents.md](docs/agents.md) is written for an agent: the tools, their order, and the answers to expect. Start the server with `prontoview mcp --workspace FOLDER`; every tool says what it does in its description.
+[docs/agents.md](docs/agents.md) is written for an agent: the tools, their order, the shape of each answer and the refusals to expect. Every tool also says what it does in its own description.
 
 ## Pronto
 
@@ -99,4 +165,4 @@ Dromopronto serves ProntoView's read-only web build at [dromopronto.ai/viewer/](
 
 ## Licence
 
-ProntoView is under the Apache License 2.0; see [LICENSE](LICENSE) and [NOTICE](NOTICE). The build-an-ontology skill and its kit in `builder/` are under Creative Commons Attribution 4.0. Sign off each commit with `git commit -s`.
+ProntoView is under the Apache License 2.0; see [LICENSE](LICENSE) and [NOTICE](NOTICE). The build-an-ontology skill in `skills/build-an-ontology/` and its kit in `builder/` are under Creative Commons Attribution 4.0. Sign off each commit with `git commit -s`.

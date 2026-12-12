@@ -62,6 +62,8 @@ def test_a_harness_builds_an_ontology_step_by_step_and_it_passes_every_check(tmp
     # The session holds what the wizard wrote, with the records mapped onto the ontology and checked against its rules.
     sources = {s['name']: s for s in call(tools, 'list_sources', {})['sources']}
     assert sources['pantry-rota-records']['ontology'] == 'pantry-rota'
+    # The archetypes' usual terms and the review terms come from the kit the ontology imports: none reads as undefined.
+    assert call(tools, 'data_on_ontology', {'source': 'pantry-rota-records'})['undefined_properties'] == []
     checked = call(tools, 'check_data', {'source': 'pantry-rota-records'})
     assert checked['failing'] == 2
     # The class names its archetype and is never a subclass of it.
@@ -137,7 +139,7 @@ def test_the_terminal_wizard_takes_an_answers_file_and_resumes(tmp_path, capsys)
     given.write_text(json.dumps({**partial, 'records': RECORDS, 'finish': {}}))
     assert main(['wizard', 'pantry-rota', '--workspace', str(tmp_path / 'ws'), '--answers', str(given)]) == 0
     out = capsys.readouterr().out
-    assert 'Checks: all passed' in out and 'prontoview serve' in out and '--map pantry-rota-records=pantry-rota' in out
+    assert 'Checks: all passed' in out and 'prontoview serve' in out and '--map pantry-rota-records.ttl=pantry-rota.ttl' in out
 
 
 def test_the_skills_ship_with_prontoview_and_match_the_skills_own(tmp_path):
@@ -145,11 +147,19 @@ def test_the_skills_ship_with_prontoview_and_match_the_skills_own(tmp_path):
     copy = tmp_path / 'builder'
     import shutil
     shutil.copytree(builder.home(), copy)
-    (copy / 'skills' / 'build-an-ontology' / 'SKILL.md').write_text('---\nname: build-an-ontology\n---\nchanged here alone\n')
+    shutil.copytree(builder.skills_home()[0], tmp_path / 'skills')  # beside the kit, as in a checkout and a wheel
+    (tmp_path / 'skills' / 'build-an-ontology' / 'SKILL.md').write_text('---\nname: build-an-ontology\n---\nchanged here alone\n')
     assert 'skills/build-an-ontology/SKILL.md: differs from KIT-LOCK.json' in builder.drift(copy)
     assert main(['skills', '--install', str(tmp_path / 'harness')]) == 0
     installed = sorted(p.name for p in (tmp_path / 'harness').iterdir())
     assert installed == ['build-an-ontology', 'prontoview-ontology-wizard']
+    # One zip per skill, its one top folder named as the skill, for apps that take an upload; the same bytes every time.
+    import zipfile
+    assert main(['skills', '--zip', str(tmp_path / 'zips')]) == 0
+    first = (tmp_path / 'zips' / 'build-an-ontology.zip').read_bytes()
+    with zipfile.ZipFile(tmp_path / 'zips' / 'build-an-ontology.zip') as z:
+        assert {n.split('/')[0] for n in z.namelist()} == {'build-an-ontology'} and 'build-an-ontology/SKILL.md' in z.namelist()
+    assert main(['skills', '--zip', str(tmp_path / 'zips')]) == 0 and (tmp_path / 'zips' / 'build-an-ontology.zip').read_bytes() == first
     for skill in installed:
         text = (tmp_path / 'harness' / skill / 'SKILL.md').read_text()
         assert text.startswith('---\n') and f'name: {skill}\n' in text and '\ndescription: ' in text
@@ -164,3 +174,11 @@ def test_every_shipped_skill_meets_the_agent_skills_standard():
             assert set(head) <= allowed, skill
             assert head['name'] == skill.parent.name and 1 <= len(head['description']) <= 1024
             assert all(isinstance(v, str) for v in (head.get('metadata') or {}).values()), skill
+
+
+def test_the_examples_together_build_an_ontology_that_passes_every_check(tmp_path, capsys):
+    """Each step's example is what the docs show; taken together they must pass, so the docs never teach a failure."""
+    answers = tmp_path / 'answers.json'
+    answers.write_text(json.dumps({s['step']: s['example'] for s in wizard.STEPS}))
+    assert main(['wizard', 'pantry-rota', '--workspace', str(tmp_path / 'ws'), '--answers', str(answers)]) == 0
+    assert '--map pantry-rota-records.ttl=pantry-rota.ttl' in capsys.readouterr().out  # serve names sources by file name
