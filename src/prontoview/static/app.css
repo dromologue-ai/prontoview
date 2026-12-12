@@ -4,10 +4,10 @@
    elsewhere. The token names (--gold and its kin) are kept from the earlier look so hosts that set them still work. */
 :root {
   color-scheme: light;
-  --bg: #ffffff; --surface: #ffffff; --raised: #f6f5f3; --rail: #faf9f7; --line: #e7e4e0; --line-strong: #d4d0ca;
+  --bg: #ffffff; --surface: #ffffff; --raised: #f6f5f3; --rail: #f8f5fa; --line: #e7e4e0; --line-strong: #d4d0ca;
   --ink: #1d1b19; --muted: #55504a; --faint: #6f6962;
   --gold: #c2410c; --gold-ink: #b23c0b; --gold-soft: #fdf1ea; --on-gold: #ffffff;
-  --plum: #4a2660; --plum-soft: #efe7f3; --band: #c2410c; --on-band: #ffffff; --on-band-muted: #fff1e8;
+  --plum: #4a2660; --plum-soft: #efe7f3; --band: #4a2660; --on-band: #ffffff; --on-band-muted: #efe7f3;
   --green: #2f7d4f; --red: #b42318; --term: #2b2825; --group: var(--plum); --focus-ring: #c2410c;
   --sans: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
   --serif: var(--sans);
@@ -275,3 +275,51 @@ th { font-family: var(--sans); letter-spacing: 0.06em; }
 .map-label { background: rgba(255, 255, 255, 0.9); }
 .query { color: var(--muted); }
 body.focus-data .ring-focus { color: var(--on-gold); }
+
+/* Change 025: the host's menu opens from its brand, and its section's pages from a small menu beside it, on hover, focus or
+   tap, so the masthead is one row and takes no room from the page. CSS alone opens them. */
+.mast { flex-wrap: nowrap; gap: 4px; padding-top: 10px; padding-bottom: 10px; }
+.logo { width: 30px; height: 30px; flex: none; }
+.brand-menu, .sub-menu { position: relative; display: flex; align-items: center; }
+.menu-open, .sub-open { background: none; border: 0; color: var(--on-band); cursor: pointer; min-height: 32px; font: inherit; }
+.menu-open { padding: 6px 8px; font-size: 13px; }
+.menu-open [aria-hidden], .sub-open [aria-hidden] { display: inline-block; transition: transform .2s; font-size: 12px; }
+.sub-menu::before { content: "/"; color: rgba(255, 255, 255, 0.55); margin: 0 6px 0 4px; }
+.sub-open { display: inline-flex; gap: 8px; align-items: baseline; padding: 6px; font-size: 15px; font-weight: 500; }
+.sub-here { color: var(--on-band-muted); font-weight: 400; } .sub-here::before { content: "· "; }
+.menu-panel, .sub-panel { position: absolute; left: 0; top: calc(100% + 6px); z-index: 40; background: #fff; color: var(--ink);
+  box-shadow: 0 18px 44px rgba(60, 20, 0, 0.3); opacity: 0; visibility: hidden; translate: 0 -6px;
+  transition: opacity .15s, translate .15s, visibility .15s; }
+.menu-panel::before, .sub-panel::before { content: ""; position: absolute; left: 0; right: 0; top: -10px; height: 10px; }
+.menu-panel { width: min(860px, calc(100vw - 24px)); border-radius: 20px; padding: 14px; display: grid;
+  grid-template-columns: repeat(3, 1fr); gap: 4px 14px; }
+.sub-panel { min-width: 260px; border-radius: 16px; padding: 8px; display: grid; gap: 2px; }
+.brand-menu:hover .menu-panel, .brand-menu:focus-within .menu-panel, .sub-menu:hover .sub-panel, .sub-menu:focus-within .sub-panel {
+  opacity: 1; visibility: visible; translate: 0 0; }
+.brand-menu:hover .menu-open [aria-hidden], .brand-menu:focus-within .menu-open [aria-hidden],
+.sub-menu:hover .sub-open [aria-hidden], .sub-menu:focus-within .sub-open [aria-hidden] { transform: rotate(180deg); }
+.menu-panel h2 { font-size: 13px; font-weight: 600; color: var(--plum); margin: 4px 10px; letter-spacing: 0; text-transform: none; }
+.menu-panel a, .sub-panel a { display: block; padding: 7px 10px; border-radius: 10px; color: var(--gold-ink); font-size: 14px; box-shadow: none; }
+.menu-panel a:hover, .sub-panel a:hover, .menu-panel a:focus-visible, .sub-panel a:focus-visible { background: var(--gold-soft); text-decoration: none; }
+.menu-panel a[aria-current="page"], .sub-panel a[aria-current="page"] { color: var(--ink); font-weight: 600; box-shadow: none; }
+.menu-panel .menu-col:last-child { grid-column: 1 / -1; }
+.menu-panel a.paid { background: var(--plum); color: #fff; padding: 12px 14px; font-weight: 600; }
+.menu-panel a.paid:hover { background: #3a1d4d; }
+.menu-panel :focus-visible, .sub-panel :focus-visible { outline: 2px solid var(--plum); outline-offset: 2px; }
+.site-header .menu-panel :focus-visible, .site-header .sub-panel :focus-visible { outline-color: var(--plum); }
+@media (max-width: 900px) { .menu-panel { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 700px) { .menu-panel { grid-template-columns: 1fr; max-height: calc(100vh - 80px); overflow-y: auto; }
+  .sub-here { display: none; } .sub-panel { left: auto; right: -40px; } }
+
+/* Change 025: ProntoView's own look inside the site. The masthead is plum where the site's is orange, the diamond mark is
+   orange, and a ProntoView tag closes the row when a host frames it. The workspace rail takes a plum tint; selection and the
+   one action stay orange, so the viewer sits in the site and is still told apart from its pages. */
+body.high-contrast { --band: #33183f; }
+.mark { background: var(--gold); border-color: var(--gold); } .site-header .mark { border-color: #ffffff; }
+.pv-tag { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px 5px 10px; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12); color: var(--on-band); font-size: 13px; font-weight: 600; letter-spacing: 0.02em; white-space: nowrap; }
+.pv-tag .mark { width: 10px; height: 10px; }
+.tree-pane { border-right: 1px solid #e6dcec; }
+.ring-node { border-color: #cdbad8; }
+.menu-panel, .sub-panel { box-shadow: 0 18px 44px rgba(40, 10, 60, 0.32); }
+@media (max-width: 700px) { .pv-tag { font-size: 0; gap: 0; padding: 8px; } }

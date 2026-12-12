@@ -33,9 +33,9 @@ def root() -> dict[str, str]:
     return tokens(CSS[CSS.index(':root {'):CSS.index('}', CSS.index(':root {'))])
 
 
-def test_the_look_is_the_sites_orange_on_white_with_plum():
+def test_the_look_is_plum_led_on_white_with_the_sites_orange():
     t = root()
-    assert t['bg'] == '#ffffff' and t['band'] == '#c2410c' and t['gold'] == '#c2410c' and t['plum'] == '#4a2660'
+    assert t['bg'] == '#ffffff' and t['band'] == '#4a2660' and t['gold'] == '#c2410c' and t['plum'] == '#4a2660'
     assert 'color-scheme: light' in CSS and '--serif: var(--sans)' in CSS
     assert '.site-header { background: var(--band)' in CSS
 
@@ -58,3 +58,20 @@ def test_the_check_catches_a_failing_pair():
     """Planted defect: the earlier look's gold on white, and the light muted text it used, fail."""
     assert ratio('#b8923d', '#ffffff') < 4.5
     assert ratio('#d4b06a', '#ffffff') < 4.5
+
+
+def test_the_host_frame_carries_its_menu_groups_logo_and_section_name_and_nothing_else():
+    """Change 025: the host's menu in labelled groups, a paid link, a logo on its own site and the section's name."""
+    from prontoview.server import clean_frame
+    made = clean_frame({'brand': 'dromopronto', 'logo': '/mark-white.svg', 'section_label': 'Tools', 'script': '<b>',
+                        'groups': [{'label': 'Starting', 'links': [{'href': '/library', 'label': 'Skills', 'onclick': 'x'}]},
+                                   {'label': 'Connect', 'links': [{'href': '/tools/harness', 'label': 'Connect', 'paid': True}]},
+                                   {'label': 'Empty', 'links': []}]})
+    assert made['groups'] == [{'label': 'Starting', 'links': [{'href': '/library', 'label': 'Skills', 'current': False}]},
+                              {'label': 'Connect', 'links': [{'href': '/tools/harness', 'label': 'Connect', 'current': False, 'paid': True}]}]
+    assert made['logo'] == '/mark-white.svg' and made['section_label'] == 'Tools' and 'script' not in made
+    # Planted: a logo from another site, or a protocol-relative one, is dropped.
+    assert 'logo' not in clean_frame({'brand': 'x', 'logo': 'https://elsewhere.example/x.svg'})
+    assert 'logo' not in clean_frame({'brand': 'x', 'logo': '//elsewhere.example/x.svg'})
+    css = CSS
+    assert '.brand-menu:hover .menu-panel' in css and '.sub-menu:focus-within .sub-panel' in css

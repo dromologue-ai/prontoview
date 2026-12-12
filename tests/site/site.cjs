@@ -48,7 +48,7 @@ const overlaps = page => page.$$eval('.ring-node', nodes => {
     await page.waitForFunction(() => /calderbank/i.test(document.querySelector('#source')?.value || ''));
     await page.waitForFunction(() => document.querySelector('.banner h1, .banner h2')?.textContent);
     seen.banner = await page.textContent('.banner h1, .banner h2');
-    // The site's look (change 023): its white workspace, its orange masthead and its own typefaces, shipped with the viewer and served by the site.
+    // The site's look (change 023): its white workspace, ProntoView's plum masthead (change 025) and its own typefaces, shipped with the viewer and served by the site.
     seen.look = await page.evaluate(async () => {
       const faces = [...document.fonts];
       await Promise.allSettled(faces.map(f => f.load()));
@@ -56,13 +56,15 @@ const overlaps = page => page.$$eval('.ring-node', nodes => {
                loaded: [...new Set(faces.filter(f => f.status === 'loaded').map(f => f.family.replace(/"/g, '')))].sort() };
     });
     seen.frame = await page.evaluate(() => ({ brand: document.querySelector('.site-header .brand-word')?.textContent,
-      nav: [...document.querySelectorAll('.site-nav a')].map(a => a.textContent),
-      current: document.querySelector('.site-nav a[aria-current="page"]')?.textContent || null }));
+      nav: [...document.querySelectorAll('.menu-panel a, .site-nav a')].map(a => a.textContent),
+      current: document.querySelector('.sub-panel a[aria-current="page"], .menu-panel a[aria-current="page"], .site-nav a[aria-current="page"]')?.textContent || null,
+      band: !!document.querySelector('.section-nav') }));
     // No link on the page runs script, whatever the host passes.
     seen.links = await page.evaluate(() => [...document.querySelectorAll('a[href]')].map(a => a.getAttribute('href')).filter(h => /^\s*javascript:/i.test(h)));
     check(seen.links.length === 0, 'no link runs script');
     check(seen.frame.nav.length > 0 && !!seen.frame.current, 'the site\'s navigation round the viewer');
-    check(seen.look.background === 'rgb(255, 255, 255)' && seen.look.band === 'rgb(194, 65, 12)', 'the site\'s white workspace and orange masthead');
+    check(!seen.frame.band, 'the site\'s pages open from menus, not a band (change 025)');
+    check(seen.look.background === 'rgb(255, 255, 255)' && seen.look.band === 'rgb(74, 38, 96)', 'the white workspace and ProntoView\'s plum masthead (change 025)');
     check(seen.look.faces > 0 && seen.look.loaded.length === 3, 'the site typefaces load');
     await page.waitForTimeout(500);
     seen.startOverlaps = await overlaps(page);

@@ -37,9 +37,11 @@ export interface Mapping { items: number; untyped: number; classes: (Member & { 
   undefined_classes: (Member & { count: number })[]; undefined_properties: Member[] }
 export interface CheckSummary { items: number; checked: number; conforming: number; with_warnings?: number; without_rules: number; failing: number;
   examples: (Member & { problems: string[] })[]; commonest: { rule: string; count: number }[]; complete: boolean }
-export interface FrameLink { href: string; label: string; current?: boolean }
+export interface FrameLink { href: string; label: string; current?: boolean; paid?: boolean }
+export interface FrameGroup { label: string; links: FrameLink[] }
 // How the host draws its own site round the viewer: the brand, the product, its sections and the section's pages.
-export interface Frame { brand: string; product?: string; href?: string; nav?: FrameLink[]; section?: FrameLink[] }
+export interface Frame { brand: string; product?: string; href?: string; logo?: string; nav?: FrameLink[]; groups?: FrameGroup[];
+  section?: FrameLink[]; section_label?: string }
 export interface SessionInfo { contract: { version: string; vocabulary: { version: string } }; sources: SourceInfo[]; read_only: boolean;
   home?: { href: string; label: string } | null; workspace?: boolean; frame?: Frame | null }
 export interface Row { iri: string; label: string; kind?: string | null; definition?: string | null; synonyms: string[]; deprecated: boolean;

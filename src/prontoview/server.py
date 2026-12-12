@@ -97,7 +97,9 @@ class Authoring:
 def clean_frame(frame: dict | None) -> dict | None:
     """The host's description of its own site, kept to plain text: a brand, a product, the brand's link, the site's
     sections and the pages of the section the viewer sits in. Each link is a label, an address and whether it is the
-    current one. Anything else is dropped, and the page makes links only of relative or http(s) addresses."""
+    current one. From change 025 the host may also give its menu as labelled groups of links, one of them marked as the
+    paid route, the section's name, and a logo: an image path on its own site, which the page shows only when it starts
+    with a single "/". Anything else is dropped, and the page makes links only of relative or http(s) addresses."""
     if not frame or not frame.get('brand'):
         return None
 
@@ -105,11 +107,21 @@ def clean_frame(frame: dict | None) -> dict | None:
         kept = []
         for item in list(items or [])[:12]:
             if isinstance(item, dict) and item.get('href') and item.get('label'):
-                kept.append({'href': str(item['href'])[:500], 'label': str(item['label'])[:80], 'current': bool(item.get('current'))})
+                kept.append({'href': str(item['href'])[:500], 'label': str(item['label'])[:80], 'current': bool(item.get('current')),
+                             **({'paid': True} if item.get('paid') else {})})
         return kept
 
+    def groups(items) -> list[dict]:
+        return [{'label': str(g.get('label') or '')[:80], 'links': links(g.get('links'))}
+                for g in list(items or [])[:6] if isinstance(g, dict) and links(g.get('links'))]
+
     made = {'brand': str(frame['brand'])[:80], 'nav': links(frame.get('nav')), 'section': links(frame.get('section'))}
-    for key in ('product', 'href'):
+    if groups(frame.get('groups')):
+        made['groups'] = groups(frame.get('groups'))
+    logo = str(frame.get('logo') or '')
+    if logo.startswith('/') and not logo.startswith('//'):
+        made['logo'] = logo[:300]
+    for key in ('product', 'href', 'section_label'):
         if frame.get(key):
             made[key] = str(frame[key])[:500]
     return made
