@@ -5,6 +5,7 @@ import re
 from pathlib import Path
 
 CSS = (Path(__file__).resolve().parents[1] / 'src' / 'prontoview' / 'static' / 'app.css').read_text()
+ROOT = Path(__file__).resolve().parents[1]
 
 # Text on ground, as the stylesheet pairs them.
 PAIRS = [('ink', 'bg'), ('muted', 'bg'), ('faint', 'bg'), ('muted', 'rail'), ('faint', 'rail'), ('ink', 'raised'),
@@ -60,18 +61,20 @@ def test_the_check_catches_a_failing_pair():
     assert ratio('#d4b06a', '#ffffff') < 4.5
 
 
-def test_the_host_frame_carries_its_menu_groups_logo_and_section_name_and_nothing_else():
-    """Change 025: the host's menu in labelled groups, a paid link, a logo on its own site and the section's name."""
-    from prontoview.server import clean_frame
-    made = clean_frame({'brand': 'dromopronto', 'logo': '/mark-white.svg', 'section_label': 'Tools', 'script': '<b>',
-                        'groups': [{'label': 'Starting', 'links': [{'href': '/library', 'label': 'Skills', 'onclick': 'x'}]},
-                                   {'label': 'Connect', 'links': [{'href': '/tools/harness', 'label': 'Connect', 'paid': True}]},
-                                   {'label': 'Empty', 'links': []}]})
-    assert made['groups'] == [{'label': 'Starting', 'links': [{'href': '/library', 'label': 'Skills', 'current': False}]},
-                              {'label': 'Connect', 'links': [{'href': '/tools/harness', 'label': 'Connect', 'current': False, 'paid': True}]}]
-    assert made['logo'] == '/mark-white.svg' and made['section_label'] == 'Tools' and 'script' not in made
-    # Planted: a logo from another site, or a protocol-relative one, is dropped.
-    assert 'logo' not in clean_frame({'brand': 'x', 'logo': 'https://elsewhere.example/x.svg'})
-    assert 'logo' not in clean_frame({'brand': 'x', 'logo': '//elsewhere.example/x.svg'})
-    css = CSS
-    assert '.brand-menu:hover .menu-panel' in css and '.sub-menu:focus-within .sub-panel' in css
+def test_the_menu_is_prontoview_s_own_three_sites_and_a_host_frame_is_not_drawn(tmp_path):
+    """Change 028 (the owner, 12 December 2026, 21:28): the viewer runs on people's own machines, so its menu offers only
+    Dromopronto, Skill-O and dromologue.ai, and names no other site; a host's frame is accepted and not drawn."""
+    import re
+    from prontoview.server import Session
+    source = (ROOT / 'client/src/main.ts').read_text()
+    sites = source[source.index('export const SITES'):source.index('];', source.index('export const SITES'))]
+    assert re.findall(r"href: '([^']+)'", sites) == ['https://dromopronto.ai/', 'https://skill-ontology.ai/', 'https://dromologue.ai/']
+    built = (ROOT / 'src/prontoview/static/app.js').read_text()
+    for site in ('dromopronto.ai', 'skill-ontology.ai'):
+        assert built.count(site) == 1, site  # planted: any other address on these sites would count twice
+    assert not re.search(r'https://dromologue\.ai/(?!ns/)', built.replace("'https://dromologue.ai/'", '').replace('"https://dromologue.ai/"', ''))
+    ttl = tmp_path / 'a.ttl'
+    ttl.write_text('<https://example.org/a> <http://www.w3.org/2000/01/rdf-schema#label> "A" .\n')
+    planted = {'brand': 'Elsewhere', 'groups': [{'label': 'Go', 'links': [{'href': '/library', 'label': 'Skills'}]}]}
+    assert Session({'a': ttl}, tmp_path / 'cache', read_only=True, frame=planted).frame is None
+    assert '.brand-menu:hover .menu-panel' in CSS and '.menu-panel.sites' in CSS

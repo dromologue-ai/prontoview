@@ -323,3 +323,7 @@ body.high-contrast { --band: #33183f; }
 .ring-node { border-color: #cdbad8; }
 .menu-panel, .sub-panel { box-shadow: 0 18px 44px rgba(40, 10, 60, 0.32); }
 @media (max-width: 700px) { .pv-tag { font-size: 0; gap: 0; padding: 8px; } }
+
+/* Change 028: ProntoView's own menu holds three links, Dromopronto, Skill-O and dromologue.ai, in one short column. */
+.menu-panel.sites { width: auto; min-width: 220px; grid-template-columns: 1fr; }
+.menu-panel.sites .menu-col { grid-column: auto; }

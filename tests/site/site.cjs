@@ -62,8 +62,9 @@ const overlaps = page => page.$$eval('.ring-node', nodes => {
     // No link on the page runs script, whatever the host passes.
     seen.links = await page.evaluate(() => [...document.querySelectorAll('a[href]')].map(a => a.getAttribute('href')).filter(h => /^\s*javascript:/i.test(h)));
     check(seen.links.length === 0, 'no link runs script');
-    check(seen.frame.nav.length > 0 && !!seen.frame.current, 'the site\'s navigation round the viewer');
-    check(!seen.frame.band, 'the site\'s pages open from menus, not a band (change 025)');
+    check(seen.frame.brand === 'ProntoView' && seen.frame.nav.join('|') === 'Dromopronto|Skill-O|dromologue.ai',
+      'ProntoView\'s own menu: Dromopronto, Skill-O and dromologue.ai, and no host menu (change 028)');
+    check(!seen.frame.band, 'no band of the site\'s pages');
     check(seen.look.background === 'rgb(255, 255, 255)' && seen.look.band === 'rgb(74, 38, 96)', 'the white workspace and ProntoView\'s plum masthead (change 025)');
     check(seen.look.faces > 0 && seen.look.loaded.length === 3, 'the site typefaces load');
     await page.waitForTimeout(500);
