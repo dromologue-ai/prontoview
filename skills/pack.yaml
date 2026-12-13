@@ -1,0 +1,10 @@
+# The ProntoView skills pack: the skills ProntoView owns and releases, read by any library that takes them from a
+# ProntoView release (change 034). Its version is ProntoView's own, so each release that changes a skill raises it.
+id: prontoview-skills
+label: ProntoView skills
+description: Skills for building and checking a team's ontology, released with ProntoView, the open viewer and editor for ontologies.
+owner: dromologue
+licence: CC-BY-4.0
+version: 0.15.0
+skills:
+  - build-an-ontology

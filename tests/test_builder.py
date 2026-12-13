@@ -270,3 +270,24 @@ def test_the_page_reviews_proposals_and_adds_a_thing_by_archetype(tmp_path):
     text = path.read_text()
     assert 'KeyHolder' not in text and 'closeMatch' in text and 'RoleUsual' in text
     assert seen['errors'] == []
+
+
+def pack_problems(pack_text: str, version: str, skills_dir: Path) -> list[str]:
+    """The skills pack names this release's version and only skills that are here (change 034)."""
+    import yaml
+    pack = yaml.safe_load(pack_text)
+    found = []
+    if pack.get('version') != version:
+        found.append(f"skills/pack.yaml is version {pack.get('version')}, not {version}")
+    for name in pack.get('skills', []):
+        if not (skills_dir / name / 'SKILL.md').is_file():
+            found.append(f'skills/pack.yaml lists {name}, which is not in skills/')
+    return found
+
+
+def test_the_skills_pack_carries_this_release_and_its_skills():
+    from prontoview import __version__
+    text = (ROOT / 'skills/pack.yaml').read_text()
+    assert pack_problems(text, __version__, ROOT / 'skills') == []
+    assert pack_problems(text.replace(__version__, '0.0.1'), __version__, ROOT / 'skills')
+    assert pack_problems(text + '  - no-such-skill\n', __version__, ROOT / 'skills')
