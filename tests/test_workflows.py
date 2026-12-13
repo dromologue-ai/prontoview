@@ -158,3 +158,12 @@ def test_an_install_line_that_follows_main_is_found():
     planted = {**texts, "README.md": texts["README.md"].replace(f"prontoview@v{__version__}'", "prontoview'")}
     assert "README.md installs main, not this release" in install_problems(planted, __version__)
     assert install_problems(texts, "99.0.0")
+
+
+def test_the_wheel_carries_the_release_number():
+    """The package's version is read from src/prontoview/__init__.py, so a release's wheel is named for that release.
+    Until change 034 pyproject.toml held its own number, 0.13.1, and the v0.14.0 release published prontoview-0.13.1."""
+    import tomllib
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text())
+    assert "version" not in project["project"] and "version" in project["project"]["dynamic"]
+    assert project["tool"]["hatch"]["version"]["path"] == "src/prontoview/__init__.py"
