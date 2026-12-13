@@ -1,0 +1,133 @@
+{
+  "schema_version": "1.0",
+  "work_domain": "maintenance",
+  "terms": [
+    {
+      "id": "urn:pronto:vocabulary:taxonomy",
+      "label": "Taxonomy",
+      "definition": "A controlled vocabulary that groups named concepts and defines the words used for them.",
+      "category": "Basic vocabulary"
+    },
+    {
+      "id": "urn:pronto:vocabulary:ontology",
+      "label": "Ontology",
+      "definition": "A formal model of concepts, relationships and constraints. PRONTO uses its canonical identifiers in stored definitions.",
+      "category": "Basic vocabulary"
+    },
+    {
+      "id": "urn:pronto:vocabulary:synonym",
+      "label": "Synonym",
+      "definition": "An alternative word a user associates with one canonical term. It changes vocabulary lookup only.",
+      "category": "Basic vocabulary"
+    },
+    {
+      "id": "urn:pronto:vocabulary:canonical-term",
+      "label": "Canonical term",
+      "definition": "The preferred term and stable identifier used in the taxonomy and ontology. Synonyms resolve to this term.",
+      "category": "Basic vocabulary"
+    },
+    {
+      "id": "urn:pronto:vocabulary:agent-card",
+      "label": "Agent card",
+      "definition": "A portable contract stating an agent identity, objective, tests, measures, required capabilities and permissions. A runtime binding, where present, is separate from it.",
+      "category": "Basic vocabulary"
+    },
+    {
+      "id": "urn:pronto:vocabulary:harness",
+      "label": "Harness",
+      "definition": "Deprecated in 1.0.0, with no successor. Pronto names no execution platform: an agent card states the capabilities a runtime must provide, and any runtime that provides them can run it.",
+      "category": "Basic vocabulary",
+      "deprecated": true,
+      "successor": null
+    },
+    {
+      "id": "urn:pronto:vocabulary:answer-quality",
+      "label": "Answer quality",
+      "definition": "Whether an answer is sufficiently typed, supported, current, complete and reviewed to be evaluated for conformance.",
+      "category": "Basic vocabulary"
+    },
+    {
+      "id": "urn:pronto:vocabulary:binding",
+      "label": "Binding",
+      "definition": "Client configuration that connects a logical evidence resource to an actual connector and source location.",
+      "category": "Basic vocabulary"
+    },
+    {
+      "id": "urn:pronto:vocabulary:adopted-test",
+      "label": "Adopted test",
+      "definition": "A test explicitly selected by a client for assessment. An available test is not automatically adopted.",
+      "category": "Basic vocabulary"
+    },
+    {
+      "id": "urn:pronto:vocabulary:reviewed-assessment",
+      "label": "Reviewed assessment",
+      "definition": "A test result supplied through an authorised owner review and checked against the required answer and evidence contract.",
+      "category": "Basic vocabulary"
+    },
+    {
+      "id": "urn:pronto:vocabulary:deterministic-probe",
+      "label": "Deterministic probe",
+      "definition": "A test that calculates an answer from source evidence using a declared operation. It proves only the condition it measures.",
+      "category": "Basic vocabulary"
+    }
+  ],
+  "property_definitions": {
+    "containsPractice": "Relates a Discipline to a Practice that belongs to it.",
+    "hasTest": "Relates a Practice to a TestDefinition used to assess it.",
+    "hasQualityCriterion": "Relates a TestDefinition to an independent condition of answer reliability.",
+    "usesRoute": "Relates a TestDefinition to the DataRoute used to obtain its evidence.",
+    "readsResource": "Relates a DataRoute to the scoped Resource it reads.",
+    "requiresPermission": "Relates a DataRoute to a PermissionRequirement. The requirement grants no access.",
+    "monitors": "Relates an Agent to the Discipline it monitors.",
+    "hasEvidence": "Relates a TestRun to the Evidence supporting its result.",
+    "evaluates": "Relates a TestRun to the TestDefinition it executes.",
+    "reportsFinding": "Relates a TestRun to a Finding it reports.",
+    "resolvedBy": "Relates a Finding to its owner-approved Resolution.",
+    "withinSystem": "Relates a Resource to the System that contains it.",
+    "usesConnector": "Relates a DataRoute to the trusted Connector used to read it.",
+    "definition": "States the meaning or requirement of a defined item.",
+    "kind": "Identifies the value category used by an answer contract.",
+    "constraintsJson": "Preserves the complete answer constraints as JSON.",
+    "sourceJson": "Preserves source provenance as JSON.",
+    "qualityJson": "Preserves the independent answer-quality conditions as JSON.",
+    "assertionJson": "Preserves the rule that determines conformance from a valid answer.",
+    "sourceTestJson": "Preserves the original source test expression; preservation does not execute it.",
+    "operation": "Identifies the operation required on a resource.",
+    "field": "Identifies the source field read by an evidence route.",
+    "aggregation": "Identifies the calculation used to turn source values into an answer.",
+    "resourceId": "Identifies the scoped resource used by a binding or permission.",
+    "sourceTerm": "Identifies the source ontology term in an approved mapping.",
+    "targetTerm": "Identifies the canonical target ontology term in an approved mapping.",
+    "minEvidence": "States the minimum number of evidence records required for answer quality.",
+    "maxAgeSeconds": "States the maximum permitted age of evidence, measured in seconds.",
+    "requireComplete": "States whether the evidence population must be declared complete.",
+    "reviewRequired": "States whether an authorised reviewer must approve the assessment evidence.",
+    "unit": "States the measurement unit of a numeric answer.",
+    "minimum": "States the lower permitted numeric bound.",
+    "maximum": "States the upper permitted numeric bound.",
+    "permittedValue": "States one permitted enumerated answer value.",
+    "principal": "Identifies the actor to whom an access grant applies.",
+    "tenant": "Identifies the client boundary within which evidence and access are scoped.",
+    "expiresAt": "States when an access grant ceases to be valid.",
+    "approvedBy": "Identifies the owner or reviewer who approved a record.",
+    "version": "Identifies the version of a definition or mapping.",
+    "relation": "States the approved semantic relationship between two ontology terms.",
+    "executionStatus": "States whether execution completed, failed or could not proceed.",
+    "qualityPassed": "States whether the answer passed all required reliability checks.",
+    "conformance": "States whether a quality-approved answer satisfies the practice test assertion.",
+    "digest": "Identifies content through a cryptographic digest used for integrity checking.",
+    "observedAt": "States when the source evidence was observed.",
+    "coverage": "Describes the population or scope represented by evidence.",
+    "executionMode": "Identifies whether a test uses deterministic evaluation or an owner-reviewed assessment.",
+    "concerns": "Relates a practice to a product, process, platform or group of people it governs.",
+    "provedBy": "Relates a practice to a Proof measure that shows whether the practice is effective.",
+    "measuredAs": "Relates a Proof measure to the answer type its value must satisfy.",
+    "measuredThrough": "Relates a Proof measure to the evidence route that collects its value.",
+    "hasAnswerType": "Relates a TestDefinition to the AnswerType its answer must satisfy."
+  },
+  "discipline_definitions": {
+    "test": "A starter discipline containing the single Test practice for the client to replace or extend."
+  },
+  "answer_definitions": {},
+  "synonyms": []
+}

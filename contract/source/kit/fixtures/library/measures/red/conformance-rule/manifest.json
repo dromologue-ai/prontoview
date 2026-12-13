@@ -1,0 +1,13 @@
+{
+  "schema_version": "1.0",
+  "kind": "measures",
+  "id": "fixture-measures",
+  "version": "1.0.0",
+  "label": "Fixture measurement library",
+  "owner": "fixture",
+  "description": "A fictional measure pack for Pronto's own tests.",
+  "licence": "LicenseRef-fixture",
+  "notice": "Fictional measures written for Pronto's fixture suite.",
+  "content": "measures.json",
+  "sha256": "7e4f1c108c5efafbeed36f11eccb074b41e511a0270a22f1582277ab59342f96"
+}

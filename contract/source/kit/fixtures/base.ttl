@@ -1,0 +1,84 @@
+@prefix pronto: <https://dromologue.ai/ns/pronto#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix sosa: <http://www.w3.org/ns/sosa/> .
+@prefix org: <http://www.w3.org/ns/org#> .
+@prefix cat: <https://dromologue.ai/ns/examples/starter#> .
+
+<https://dromologue.ai/ns/examples/starter#> a owl:Ontology ; rdfs:label "PRONTO starter" ; owl:versionInfo "0.1.0" ; owl:imports <https://raw.githubusercontent.com/example/pronto/v2.1.0/framework/ontology/pronto.ttl> .
+cat:type-boolean a pronto:AnswerType ; rdfs:label "boolean" ; pronto:kind "boolean" ; pronto:constraintsJson "{\"description\": \"An explicit proposition supported or refuted by evidence.\", \"kind\": \"boolean\"}" .
+cat:type-ratio a pronto:AnswerType ; rdfs:label "ratio" ; pronto:kind "number" ; pronto:constraintsJson "{\"description\": \"A nonnegative quantity of one thing per unit of another, such as value delivered per unit of cost.\", \"kind\": \"number\", \"minimum\": 0}" .
+cat:type-ratio pronto:minimum 0 .
+cat:type-duration-days a pronto:AnswerType ; rdfs:label "duration-days" ; pronto:kind "number" ; pronto:constraintsJson "{\"description\": \"An elapsed time in days.\", \"kind\": \"number\", \"minimum\": 0, \"unit\": \"days\"}" .
+cat:type-duration-days pronto:unit "days" .
+cat:type-duration-days pronto:minimum 0 .
+cat:type-percentage a pronto:AnswerType ; rdfs:label "percentage" ; pronto:kind "number" ; pronto:constraintsJson "{\"description\": \"Satisfied records divided by the complete population, multiplied by 100.\", \"kind\": \"number\", \"maximum\": 100, \"minimum\": 0, \"unit\": \"percent\"}" .
+cat:type-percentage pronto:unit "percent" .
+cat:type-percentage pronto:minimum 0 .
+cat:type-percentage pronto:maximum 100 .
+cat:discipline-test a pronto:Discipline ; rdfs:label "Test discipline" .
+cat:agent-test a pronto:Agent ; pronto:monitors cat:discipline-test .
+cat:agent-proof a pronto:Agent ; rdfs:label "Proof" .
+cat:test-practice a pronto:Practice ; rdfs:label "Test practice" ; pronto:definition "Test practice" ; pronto:sourceJson "{\"kind\": \"starter\", \"path\": \"framework/ontology/catalogue.json\"}" .
+cat:discipline-test pronto:containsPractice cat:test-practice .
+cat:test-practice pronto:hasTest cat:test-practice-check .
+cat:test-practice pronto:concerns cat:element-test-product .
+cat:test-practice pronto:concerns cat:element-test-process .
+cat:test-practice pronto:concerns cat:element-test-platform .
+cat:test-practice pronto:concerns cat:element-test-team .
+cat:test-practice pronto:provedBy cat:proof-practice-conformance .
+cat:element-test-product a pronto:Product ; rdfs:label "Test product" ; pronto:definition "Replace with a product the client builds, operates or sells." .
+cat:element-test-process a pronto:Process ; rdfs:label "Test process" ; pronto:definition "Replace with an owned process through which the client's work is done." .
+cat:element-test-platform a pronto:Platform ; rdfs:label "Test platform" ; pronto:definition "Replace with a shared system, service or repository the client's teams build on." .
+cat:element-test-team a pronto:People ; rdfs:label "Test team" ; pronto:definition "Replace with a team, role or group whose work the practices govern." .
+cat:proof-value-per-cost a pronto:Proof ; rdfs:label "Value per cost" ; pronto:definition "The value delivered in the observation period divided by what it cost to produce, including model and token costs. The client's exporter supplies one figure for the period." ; pronto:measuredAs cat:type-ratio ; pronto:measuredThrough cat:route-proof-value-per-cost ; pronto:readThrough cat:route-proof-value-per-cost ; pronto:qualityJson "{\"max_age_seconds\": 2678400, \"min_evidence\": 1, \"require_complete\": true}" .
+cat:proof-value-per-cost pronto:owner cat:position-practice-owner ; pronto:seenFrom pronto:perspective-practices ; pronto:state pronto:watched-property-state-defined ; pronto:confirmedOn "2026-11-29"^^xsd:date ; pronto:confirmedFrom "Pronto's standard measures, defined in the starter framework." ; pronto:measureKind pronto:measure-kind-rate ; pronto:frequency pronto:frequency-monthly ; pronto:unit "ratio" ; pronto:subject cat:test-practice .
+cat:proof-value-per-cost pronto:appliesTo cat:unit-test-unit .
+cat:proof-backlog-to-production a pronto:Proof ; rdfs:label "Backlog to production" ; pronto:definition "The days a work item takes from entering the backlog to release to production. The client's exporter supplies one figure for the period, such as the median." ; pronto:measuredAs cat:type-duration-days ; pronto:measuredThrough cat:route-proof-backlog-to-production ; pronto:readThrough cat:route-proof-backlog-to-production ; pronto:qualityJson "{\"max_age_seconds\": 2678400, \"min_evidence\": 1, \"require_complete\": true}" .
+cat:proof-backlog-to-production pronto:owner cat:position-practice-owner ; pronto:seenFrom pronto:perspective-practices ; pronto:state pronto:watched-property-state-defined ; pronto:confirmedOn "2026-11-29"^^xsd:date ; pronto:confirmedFrom "Pronto's standard measures, defined in the starter framework." ; pronto:measureKind pronto:measure-kind-time ; pronto:frequency pronto:frequency-monthly ; pronto:unit "days" ; pronto:subject cat:test-practice .
+cat:proof-backlog-to-production pronto:appliesTo cat:unit-test-unit .
+cat:proof-obligations-discharged a pronto:Proof ; rdfs:label "Obligations discharged" ; pronto:definition "The percentage of applicable obligations whose discharge is recorded, calculated from one record per obligation." ; pronto:measuredAs cat:type-percentage ; pronto:measuredThrough cat:route-proof-obligations-discharged ; pronto:readThrough cat:route-proof-obligations-discharged ; pronto:qualityJson "{\"max_age_seconds\": 2678400, \"min_evidence\": 1, \"require_complete\": true}" .
+cat:proof-obligations-discharged pronto:owner cat:position-practice-owner ; pronto:seenFrom pronto:perspective-practices ; pronto:state pronto:watched-property-state-defined ; pronto:confirmedOn "2026-11-29"^^xsd:date ; pronto:confirmedFrom "Pronto's standard measures, defined in the starter framework." ; pronto:measureKind pronto:measure-kind-rate ; pronto:frequency pronto:frequency-monthly ; pronto:unit "percent" ; pronto:subject cat:test-practice .
+cat:proof-obligations-discharged pronto:appliesTo cat:unit-test-unit .
+cat:proof-practice-conformance a pronto:Proof ; rdfs:label "Practice conformance" ; pronto:definition "The percentage of adopted practice tests whose latest assessment conforms, from one record per test. A test whose conformance is unestablished counts as not conforming." ; pronto:measuredAs cat:type-percentage ; pronto:measuredThrough cat:route-proof-practice-conformance ; pronto:readThrough cat:route-proof-practice-conformance ; pronto:qualityJson "{\"max_age_seconds\": 2678400, \"min_evidence\": 1, \"require_complete\": true}" .
+cat:proof-practice-conformance pronto:owner cat:position-practice-owner ; pronto:seenFrom pronto:perspective-practices ; pronto:state pronto:watched-property-state-defined ; pronto:confirmedOn "2026-11-29"^^xsd:date ; pronto:confirmedFrom "Pronto's standard measures, defined in the starter framework." ; pronto:measureKind pronto:measure-kind-rate ; pronto:frequency pronto:frequency-monthly ; pronto:unit "percent" ; pronto:subject cat:test-practice .
+cat:proof-practice-conformance pronto:appliesTo cat:unit-test-unit .
+cat:test-practice-check a pronto:TestDefinition ; rdfs:label "test-practice-check" ; pronto:definition "Check whether every record supplied by the client marks the test condition as satisfied. Replace this condition with the client practice requirement." ; pronto:hasAnswerType cat:type-boolean ; pronto:usesRoute cat:route-test-practice-check ; pronto:hasQualityCriterion cat:quality-test-practice-check ; pronto:assertionJson "{\"expected\": true, \"operator\": \"eq\"}" ; pronto:executionMode "deterministic" .
+cat:quality-test-practice-check a pronto:QualityCriterion ; pronto:minEvidence 1 ; pronto:maxAgeSeconds 86400 ; pronto:requireComplete true ; pronto:reviewRequired false ; pronto:qualityJson "{\"max_age_seconds\": 86400, \"min_evidence\": 1, \"require_complete\": true}" .
+cat:test-practice-check pronto:questionText "Check whether every record supplied by the client marks the test condition as satisfied. Replace this condition with the client practice requirement." .
+cat:unit-test-unit a pronto:OrganisationUnit ; rdfs:label "Test unit" ; pronto:level pronto:org-level-team .
+cat:position-practice-owner a pronto:Position ; rdfs:label "Practice owner" ; pronto:positionIn cat:unit-test-unit .
+cat:system-test-system a pronto:System ; rdfs:label "Test source system" .
+cat:system-proof-source a pronto:System ; rdfs:label "Proof data source" .
+cat:connector-record-file a pronto:Connector ; rdfs:label "A read-only JSON snapshot exported by a trusted source connector." .
+cat:route-test-practice-check pronto:usesConnector cat:connector-record-file .
+cat:resource-test-evidence pronto:withinSystem cat:system-test-system .
+cat:route-test-practice-check a pronto:DataRoute ; pronto:readsResource cat:resource-test-evidence ; pronto:requiresPermission cat:permission-route-test-practice-check ; pronto:hasOperation pronto:operation-read ; pronto:operation "read" ; pronto:field "satisfied" ; pronto:aggregation "all" ; pronto:readsTerm <https://dromologue.ai/ns/pronto#TestConditionSatisfied> .
+cat:resource-test-evidence a pronto:Resource ; pronto:resourceId "test-evidence" .
+cat:permission-route-test-practice-check a pronto:PermissionRequirement ; pronto:hasOperation pronto:operation-read ; pronto:operation "read" ; pronto:resourceId "test-evidence" .
+cat:route-proof-value-per-cost pronto:usesConnector cat:connector-record-file .
+cat:resource-proof-value-per-cost pronto:withinSystem cat:system-proof-source .
+cat:route-proof-value-per-cost a pronto:DataRoute ; pronto:readsResource cat:resource-proof-value-per-cost ; pronto:requiresPermission cat:permission-route-proof-value-per-cost ; pronto:hasOperation pronto:operation-read ; pronto:operation "read" ; pronto:field "value_per_cost" ; pronto:aggregation "value" ; pronto:readsTerm <https://dromologue.ai/ns/pronto#ValuePerCost> .
+cat:resource-proof-value-per-cost a pronto:Resource ; pronto:resourceId "proof-value-per-cost" .
+cat:permission-route-proof-value-per-cost a pronto:PermissionRequirement ; pronto:hasOperation pronto:operation-read ; pronto:operation "read" ; pronto:resourceId "proof-value-per-cost" .
+cat:route-proof-backlog-to-production pronto:usesConnector cat:connector-record-file .
+cat:resource-proof-backlog-to-production pronto:withinSystem cat:system-proof-source .
+cat:route-proof-backlog-to-production a pronto:DataRoute ; pronto:readsResource cat:resource-proof-backlog-to-production ; pronto:requiresPermission cat:permission-route-proof-backlog-to-production ; pronto:hasOperation pronto:operation-read ; pronto:operation "read" ; pronto:field "backlog_to_production_days" ; pronto:aggregation "value" ; pronto:readsTerm <https://dromologue.ai/ns/pronto#BacklogToProduction> .
+cat:resource-proof-backlog-to-production a pronto:Resource ; pronto:resourceId "proof-backlog-to-production" .
+cat:permission-route-proof-backlog-to-production a pronto:PermissionRequirement ; pronto:hasOperation pronto:operation-read ; pronto:operation "read" ; pronto:resourceId "proof-backlog-to-production" .
+cat:route-proof-obligations-discharged pronto:usesConnector cat:connector-record-file .
+cat:resource-proof-obligations-discharged pronto:withinSystem cat:system-proof-source .
+cat:route-proof-obligations-discharged a pronto:DataRoute ; pronto:readsResource cat:resource-proof-obligations-discharged ; pronto:requiresPermission cat:permission-route-proof-obligations-discharged ; pronto:hasOperation pronto:operation-read ; pronto:operation "read" ; pronto:field "discharged" ; pronto:aggregation "percentage" ; pronto:readsTerm <https://dromologue.ai/ns/pronto#ObligationDischarged> .
+cat:resource-proof-obligations-discharged a pronto:Resource ; pronto:resourceId "proof-obligations-discharged" .
+cat:permission-route-proof-obligations-discharged a pronto:PermissionRequirement ; pronto:hasOperation pronto:operation-read ; pronto:operation "read" ; pronto:resourceId "proof-obligations-discharged" .
+cat:route-proof-practice-conformance pronto:usesConnector cat:connector-record-file .
+cat:resource-proof-practice-conformance pronto:withinSystem cat:system-proof-source .
+cat:route-proof-practice-conformance a pronto:DataRoute ; pronto:readsResource cat:resource-proof-practice-conformance ; pronto:requiresPermission cat:permission-route-proof-practice-conformance ; pronto:hasOperation pronto:operation-read ; pronto:operation "read" ; pronto:field "conforming" ; pronto:aggregation "percentage" ; pronto:readsTerm <https://dromologue.ai/ns/pronto#PracticeConforming> .
+cat:resource-proof-practice-conformance a pronto:Resource ; pronto:resourceId "proof-practice-conformance" .
+cat:permission-route-proof-practice-conformance a pronto:PermissionRequirement ; pronto:hasOperation pronto:operation-read ; pronto:operation "read" ; pronto:resourceId "proof-practice-conformance" .

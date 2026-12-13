@@ -197,6 +197,7 @@ def write(root, new, files):
 
 
 def self_test():
+    # Holds spec 005 SD-01 to SD-03 (specs/): each planted defect below is one of those rules.
     """Each rule of --verify, --watch's comparison and the Recommendation alert can fail."""
     import shutil
     fails = []

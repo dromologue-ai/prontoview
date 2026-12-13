@@ -41,9 +41,9 @@ locked copy, never a fork.
 
 ## Design
 
-- The sync rule: after any kit or skill change in the practices repository, run its `tools/builder_kit.py --sync-to
-  /path/to/prontoview/builder`, bump ProntoView and release. Editing the copy here was refused: two sources of one kit
-  drift, and the day they do nobody knows which half is right.
+- The kit's home is here (change 034): edit `builder/` or `skills/build-an-ontology`, run `tools/builder_kit.py --lock`,
+  and release. pronto and the skills repository take the skill from a release. There is one source of the kit,
+  as before; it moved so that ProntoView takes from Skill-O alone, under the dependency rule of 13 December 2026.
 
 ## Complexity tracking
 

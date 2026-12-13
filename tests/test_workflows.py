@@ -1,9 +1,10 @@
 """The path from a commit to a release is hardened (change 032, spec 012 R-01, R-10 and R-11).
 
 Every GitHub Action is pinned to a commit hash, no checkout leaves a token on disk, no value is written into a shell
-script, every workflow starts read-only, only the release's publish job can write, and it runs no project code. A pull
-request from a fork runs every test it can and says what it left out, while main still fails without Pronto. Dependabot
-proposes updates for every kind of dependency, and every change asks for the owner's review."""
+script, every workflow starts read-only, only the release's publish job can write, and it runs no project code. Change
+034: no workflow reaches Pronto or holds a token for it, every test and the kit run on every pull request, and a
+release publishes the viewer contract ProntoView owns. Dependabot proposes updates for every kind of dependency, and
+every change asks for the owner's review."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -42,23 +43,22 @@ def problems(texts: dict[str, str]) -> list[str]:
         writes = [k for k, v in (job.get("permissions") or {}).items() if v == "write"]
         if job_name != "publish" and (writes or job.get("permissions") is None):
             found.append(f"release.yml: the {job_name} job can write")
-        if job_name != "publish" and "PRONTO_DISPATCH_TOKEN" in yaml.safe_dump(job):
-            found.append(f"release.yml: the {job_name} job holds the token that tells Pronto")
     publish = release.get("publish", {})
     if any(PROJECT_CODE.search(str(step.get("run", ""))) for step in _steps(publish)) or \
             any(str(step.get("uses", "")).startswith("actions/checkout@") for step in _steps(publish)):
         found.append("release.yml: the publish job runs project code")
     if not any(str(step.get("uses", "")).startswith("actions/attest-build-provenance@") for step in _steps(publish)):
         found.append("release.yml: the release carries no provenance")
+    for name, text in texts.items():
+        if "pronto" in text or re.search(r"secrets\.PRONTO_(READ|DISPATCH)_TOKEN", text):
+            found.append(f"{name}: a workflow reaches Pronto")
     ci = yaml.safe_load(texts["ci.yml"])["jobs"]["test"]
-    gate = next((s for s in _steps(ci) if s.get("if") == "env.HAS_PRONTO != 'true'"), {})
-    if '!= pull_request' not in str(gate.get("run", "")) or "exit 1" not in str(gate.get("run", "")):
-        found.append("ci.yml: main passes without Pronto")
-    if "GITHUB_STEP_SUMMARY" not in str(gate.get("run", "")):
-        found.append("ci.yml: a pull request does not say what it left out")
-    for step in _steps(ci):
-        if step.get("name") in ("Conformance kit", "Budgets on the large fixture") and step.get("if") != "env.HAS_PRONTO == 'true'":
-            found.append("ci.yml: a pull request from a fork always fails")
+    for needed in ("Conformance kit", "Budgets on the large fixture", "The contract's source, record, archive and lock agree"):
+        step = next((st for st in _steps(ci) if st.get("name") == needed), None)
+        if step is None or step.get("if"):
+            found.append(f"ci.yml: {needed} does not run on every change")
+    if "contract_build.py write --out dist" not in texts["release.yml"] or "large.nt.gz" not in texts["release.yml"]:
+        found.append("release.yml: the release does not publish the viewer contract and its large fixture")
     return found
 
 
@@ -68,6 +68,11 @@ def settings_problems(dependabot: str, owners: str) -> list[str]:
     for needed in ("github-actions", "uv", "npm"):
         if needed not in ecosystems:
             found.append(f"Dependabot does not watch {needed}")
+    for update in yaml.safe_load(dependabot)["updates"]:
+        if update["package-ecosystem"] == "uv":
+            grouped = {name for group in (update.get("groups") or {}).values() for name in group.get("patterns", [])}
+            if not {"rdflib", "pyshacl", "owlrl"} <= grouped:
+                found.append("rdflib, pyshacl and owlrl can move apart, which no update can resolve")
     if not re.search(r"^\*\s+@dromologue\b", owners, re.M):
         found.append("a change does not ask for the owner's review")
     return found
@@ -85,6 +90,11 @@ def test_dependabot_and_the_owners_are_set():
     assert settings_problems((ROOT / ".github/dependabot.yml").read_text(), (ROOT / ".github/CODEOWNERS").read_text()) == []
 
 
+def test_an_ungrouped_rdf_stack_is_found():
+    text = (ROOT / ".github/dependabot.yml").read_text().replace('"rdflib", "pyshacl", "owlrl"', '"rdflib"')
+    assert "rdflib, pyshacl and owlrl can move apart, which no update can resolve" in settings_problems(text, "* @dromologue\n")
+
+
 CHECKOUT = "actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0"
 
 
@@ -92,23 +102,25 @@ CHECKOUT = "actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0"
     ("ci.yml", lambda t: t.replace("actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0", "actions/setup-node@v4"),
      "ci.yml: actions/setup-node@v4 is not pinned to a commit"),
     ("site.yml", lambda t: t.replace("          persist-credentials: false\n", "", 1), "site.yml: a checkout leaves its token on disk"),
-    ("contract-update.yml", lambda t: t.replace('--tag "$TAG"', '--tag "${{ steps.latest.outputs.tag }}"'),
-     "contract-update.yml: a value is written into a shell script"),
     ("ci.yml", lambda t: t.replace("permissions:\n  contents: read\njobs:", "permissions:\n  contents: write\njobs:"),
      "ci.yml: the workflow does not start read-only"),
     ("release.yml", lambda t: t.replace("    permissions:\n      contents: read\n    outputs:", "    permissions:\n      contents: write\n    outputs:"),
      "release.yml: the release job can write"),
     ("release.yml", lambda t: t.replace("      - name: Tests and the conformance kit\n", "      - name: Tests and the conformance kit\n"
                                         "        env:\n          LEAK: ${{ secrets.PRONTO_DISPATCH_TOKEN }}\n"),
-     "release.yml: the release job holds the token that tells Pronto"),
+     "release.yml: a workflow reaches Pronto"),
+    ("release.yml", lambda t: t.replace("          python3 tools/contract_build.py write --out dist\n", ""),
+     "release.yml: the release does not publish the viewer contract and its large fixture"),
     ("release.yml", lambda t: t.replace("          (cd dist && sha256sum", "          uv run --frozen python tools/web_build.py --notes\n          (cd dist && sha256sum"),
      "release.yml: the publish job runs project code"),
     ("release.yml", lambda t: t.replace("      - name: Record where the files were built\n        uses: actions/attest-build-provenance",
                                         "      - name: Record where the files were built\n        uses: example/no-attestation"),
      "release.yml: the release carries no provenance"),
-    ("ci.yml", lambda t: t.replace("            exit 1\n", ""), "ci.yml: main passes without Pronto"),
-    ("ci.yml", lambda t: t.replace("      - name: Conformance kit\n        if: env.HAS_PRONTO == 'true'\n", "      - name: Conformance kit\n"),
-     "ci.yml: a pull request from a fork always fails"),
+    ("ci.yml", lambda t: t.replace("      - name: Conformance kit\n", "      - name: Conformance kit\n        if: github.event_name == 'push'\n"),
+     "ci.yml: Conformance kit does not run on every change"),
+    ("ci.yml", lambda t: t.replace("      - name: Tests\n", "      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0\n"
+                                   "        with:\n          repository: example/pronto\n          persist-credentials: false\n      - name: Tests\n"),
+     "ci.yml: a workflow reaches Pronto"),
 ])
 def test_a_planted_fault_in_a_workflow_is_found(flow, plant, reason):
     texts = _texts()
@@ -156,3 +168,12 @@ def test_an_install_line_that_follows_main_is_found():
     planted = {**texts, "README.md": texts["README.md"].replace(f"prontoview@v{__version__}'", "prontoview'")}
     assert "README.md installs main, not this release" in install_problems(planted, __version__)
     assert install_problems(texts, "99.0.0")
+
+
+def test_the_wheel_carries_the_release_number():
+    """The package's version is read from src/prontoview/__init__.py, so a release's wheel is named for that release.
+    Until change 034 pyproject.toml held its own number, 0.13.1, and the v0.14.0 release published prontoview-0.13.1."""
+    import tomllib
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text())
+    assert "version" not in project["project"] and "version" in project["project"]["dynamic"]
+    assert project["tool"]["hatch"]["version"]["path"] == "src/prontoview/__init__.py"

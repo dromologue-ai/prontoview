@@ -17,16 +17,16 @@ folder and its tests.
 
 | Folder | What it covers |
 |---|---|
-| [003-contract-and-conformance](003-contract-and-conformance/spec.md) | Pronto's viewer contract, pinned and checked, and its conformance kit |
+| [003-contract-and-conformance](003-contract-and-conformance/spec.md) | The viewer contract ProntoView owns, built and checked, and its conformance kit |
 | [004-server-and-index](004-server-and-index/spec.md) | Sources, the on-disk index, search, tree, focus and detail, the loopback server's security, the budgets |
 | [005-views-and-layout](005-views-and-layout/spec.md) | The page: picture, text twin, table, map, radial layout, dragging, the look and its contrast |
 | [006-layers-and-mapping](006-layers-and-mapping/spec.md) | Ontology and data layers; mapping data onto an ontology |
 | [007-shacl-rules-and-conformance](007-shacl-rules-and-conformance/spec.md) | SHACL rules shown in words, defined by form, and data checked against them |
 | [008-editing](008-editing/spec.md) | Pronto records through Pronto, one's own files, drafts in the browser, items of data through their owner |
-| [009-ontology-builder-and-wizard](009-ontology-builder-and-wizard/spec.md) | The builder kit and its sync, archetypes, review, `validate`, the wizard, the shipped skills |
+| [009-ontology-builder-and-wizard](009-ontology-builder-and-wizard/spec.md) | The builder kit and its home, Skill-O through its validator, archetypes, review, `validate`, the wizard, the shipped skills |
 | [010-mcp-server](010-mcp-server/spec.md) | The MCP server for a model harness |
 | [011-hosted-and-published-views](011-hosted-and-published-views/spec.md) | The read-only web build for hosts, the daily site check, `prontoview publish`, ProntoView's own masthead |
-| [012-releases-and-ci](012-releases-and-ci/spec.md) | CI, releases, the contract update job, and the specification checks |
+| [012-releases-and-ci](012-releases-and-ci/spec.md) | CI, releases, building the contract, and the specification checks |
 
 ## Register
 
@@ -41,6 +41,8 @@ first written down by change 031. `SC-NN` numbers a success criterion inside one
 | C-01 | [003-contract-and-conformance](003-contract-and-conformance/spec.md) |
 | C-02 | [003-contract-and-conformance](003-contract-and-conformance/spec.md) |
 | C-03 | [003-contract-and-conformance](003-contract-and-conformance/spec.md) |
+| C-04 | [003-contract-and-conformance](003-contract-and-conformance/spec.md) |
+| C-05 | [003-contract-and-conformance](003-contract-and-conformance/spec.md) |
 | K-01 | [003-contract-and-conformance](003-contract-and-conformance/spec.md) |
 | K-02 | [003-contract-and-conformance](003-contract-and-conformance/spec.md) |
 | K-03 | [003-contract-and-conformance](003-contract-and-conformance/spec.md) |
@@ -112,6 +114,7 @@ first written down by change 031. `SC-NN` numbers a success criterion inside one
 | O-07 | [009-ontology-builder-and-wizard](009-ontology-builder-and-wizard/spec.md) |
 | O-08 | [009-ontology-builder-and-wizard](009-ontology-builder-and-wizard/spec.md) |
 | O-09 | [009-ontology-builder-and-wizard](009-ontology-builder-and-wizard/spec.md) |
+| O-10 | [009-ontology-builder-and-wizard](009-ontology-builder-and-wizard/spec.md) |
 | MCP-01 | [010-mcp-server](010-mcp-server/spec.md) |
 | MCP-02 | [010-mcp-server](010-mcp-server/spec.md) |
 | MCP-03 | [010-mcp-server](010-mcp-server/spec.md) |

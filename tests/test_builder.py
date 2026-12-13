@@ -47,19 +47,12 @@ def test_the_kit_matches_its_lock_and_a_change_to_it_is_caught(tmp_path):
     assert 'kit/archetype-shapes.ttl: differs from KIT-LOCK.json' in found and 'kit/review.ttl: missing from the kit' in found
 
 
-def practices() -> Path | None:
-    for p in (os.environ.get('PRONTOVIEW_KIT_HOME'), ROOT.parent / 'the practices repository'):
-        if p and (Path(p) / 'tools' / 'builder_kit.py').exists():
-            return Path(p)
-    return None
-
-
-@pytest.mark.skipif(practices() is None, reason='needs a the practices repository checkout beside this one or PRONTOVIEW_KIT_HOME')
-def test_the_kit_is_the_skills_kit():
-    """ProntoView and the skill work to one kit: the copy here is byte for byte the skill's."""
-    out = subprocess.run(['python3', str(practices() / 'tools' / 'builder_kit.py'), '--check-against', str(builder.home())],
-                         capture_output=True, text=True)
-    assert out.returncode == 0, out.stdout + out.stderr
+def test_the_kit_lives_here_and_reads_no_other_repository():
+    """Change 034: the kit's home is ProntoView. Its lock names this repository, and nothing in the kit or its tests
+    reads a the practices repository checkout."""
+    lock = json.loads((builder.home() / 'KIT-LOCK.json').read_text())
+    assert lock['home'] == 'https://github.com/dromologue-ai/prontoview'
+    assert builder.drift() == []
 
 
 def test_the_archetypes_are_named_with_their_colours_and_credited():
@@ -277,3 +270,24 @@ def test_the_page_reviews_proposals_and_adds_a_thing_by_archetype(tmp_path):
     text = path.read_text()
     assert 'KeyHolder' not in text and 'closeMatch' in text and 'RoleUsual' in text
     assert seen['errors'] == []
+
+
+def pack_problems(pack_text: str, version: str, skills_dir: Path) -> list[str]:
+    """The skills pack names this release's version and only skills that are here (change 034)."""
+    import yaml
+    pack = yaml.safe_load(pack_text)
+    found = []
+    if pack.get('version') != version:
+        found.append(f"skills/pack.yaml is version {pack.get('version')}, not {version}")
+    for name in pack.get('skills', []):
+        if not (skills_dir / name / 'SKILL.md').is_file():
+            found.append(f'skills/pack.yaml lists {name}, which is not in skills/')
+    return found
+
+
+def test_the_skills_pack_carries_this_release_and_its_skills():
+    from prontoview import __version__
+    text = (ROOT / 'skills/pack.yaml').read_text()
+    assert pack_problems(text, __version__, ROOT / 'skills') == []
+    assert pack_problems(text.replace(__version__, '0.0.1'), __version__, ROOT / 'skills')
+    assert pack_problems(text + '  - no-such-skill\n', __version__, ROOT / 'skills')

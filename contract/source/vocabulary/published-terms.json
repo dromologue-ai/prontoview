@@ -1,0 +1,1497 @@
+{
+  "schema_version": "1.0",
+  "terms": {
+    "https://dromologue.ai/ns/prog#": {
+      "kind": "Ontology",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/prog#Agent": {
+      "kind": "Class",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/prog#AnswerType": {
+      "kind": "Class",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/prog#Connector": {
+      "kind": "Class",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/prog#DataRoute": {
+      "kind": "Class",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/prog#Discipline": {
+      "kind": "Class",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/prog#Evidence": {
+      "kind": "Class",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/prog#Finding": {
+      "kind": "Class",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/prog#Grant": {
+      "kind": "Class",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/prog#OntologyMapping": {
+      "kind": "Class",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/prog#PermissionRequirement": {
+      "kind": "Class",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/prog#Practice": {
+      "kind": "Class",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/prog#QualityCriterion": {
+      "kind": "Class",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/prog#Resolution": {
+      "kind": "Class",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/prog#Resource": {
+      "kind": "Class",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/prog#System": {
+      "kind": "Class",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/prog#TestDefinition": {
+      "kind": "Class",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/prog#TestRun": {
+      "kind": "Class",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/prog#aggregation": {
+      "kind": "DatatypeProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/prog#answerType": {
+      "kind": "ObjectProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/prog#approvedBy": {
+      "kind": "DatatypeProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/prog#assertionJson": {
+      "kind": "DatatypeProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/prog#conformance": {
+      "kind": "DatatypeProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/prog#constraintsJson": {
+      "kind": "DatatypeProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/prog#containsPractice": {
+      "kind": "ObjectProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/prog#coverage": {
+      "kind": "DatatypeProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/prog#definition": {
+      "kind": "DatatypeProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/prog#digest": {
+      "kind": "DatatypeProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/prog#evaluates": {
+      "kind": "ObjectProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/prog#executionMode": {
+      "kind": "DatatypeProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/prog#executionStatus": {
+      "kind": "DatatypeProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/prog#expiresAt": {
+      "kind": "DatatypeProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/prog#field": {
+      "kind": "DatatypeProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/prog#hasEvidence": {
+      "kind": "ObjectProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/prog#hasQualityCriterion": {
+      "kind": "ObjectProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/prog#hasTest": {
+      "kind": "ObjectProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/prog#kind": {
+      "kind": "DatatypeProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/prog#maxAgeSeconds": {
+      "kind": "DatatypeProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/prog#maximum": {
+      "kind": "DatatypeProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/prog#minEvidence": {
+      "kind": "DatatypeProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/prog#minimum": {
+      "kind": "DatatypeProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/prog#monitors": {
+      "kind": "ObjectProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/prog#observedAt": {
+      "kind": "DatatypeProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/prog#operation": {
+      "kind": "DatatypeProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/prog#permittedValue": {
+      "kind": "DatatypeProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/prog#principal": {
+      "kind": "DatatypeProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/prog#qualityJson": {
+      "kind": "DatatypeProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/prog#qualityPassed": {
+      "kind": "DatatypeProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/prog#readsResource": {
+      "kind": "ObjectProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/prog#relation": {
+      "kind": "DatatypeProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/prog#reportsFinding": {
+      "kind": "ObjectProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/prog#requireComplete": {
+      "kind": "DatatypeProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/prog#requiresPermission": {
+      "kind": "ObjectProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/prog#resolvedBy": {
+      "kind": "ObjectProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/prog#resourceId": {
+      "kind": "DatatypeProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/prog#reviewRequired": {
+      "kind": "DatatypeProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/prog#sourceJson": {
+      "kind": "DatatypeProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/prog#sourceTerm": {
+      "kind": "DatatypeProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/prog#sourceTestJson": {
+      "kind": "DatatypeProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/prog#targetTerm": {
+      "kind": "DatatypeProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/prog#tenant": {
+      "kind": "DatatypeProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/prog#unit": {
+      "kind": "DatatypeProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/prog#usesConnector": {
+      "kind": "ObjectProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/prog#usesRoute": {
+      "kind": "ObjectProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/prog#version": {
+      "kind": "DatatypeProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/prog#withinSystem": {
+      "kind": "ObjectProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#": {
+      "kind": "Ontology",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#Action": {
+      "kind": "Class",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#AdHocObservation": {
+      "kind": "Class",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#Agent": {
+      "kind": "Class",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#AnswerType": {
+      "kind": "Class",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#BoardRequirement": {
+      "kind": "Class",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#Change": {
+      "kind": "Class",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#Concern": {
+      "kind": "Class",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#Connector": {
+      "kind": "Class",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#ContractTerm": {
+      "kind": "Class",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#DataRoute": {
+      "kind": "Class",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#Discipline": {
+      "kind": "Class",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#Evidence": {
+      "kind": "Class",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#ExtendedVocabulary": {
+      "kind": "Class",
+      "since": "1.2.0"
+    },
+    "https://dromologue.ai/ns/pronto#Finding": {
+      "kind": "Class",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#Grant": {
+      "kind": "Class",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#Issue": {
+      "kind": "Class",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#MeasureLibrary": {
+      "kind": "Class",
+      "since": "2.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#Objective": {
+      "kind": "Class",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#Obligation": {
+      "kind": "Class",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#OntologyGap": {
+      "kind": "Class",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#OntologyMapping": {
+      "kind": "Class",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#OperatingModelElement": {
+      "kind": "Class",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#OrganisationUnit": {
+      "kind": "Class",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#Party": {
+      "kind": "Class",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#People": {
+      "kind": "Class",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#PermissionRequirement": {
+      "kind": "Class",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#Person": {
+      "kind": "Class",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#Persona": {
+      "kind": "Class",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#Perspective": {
+      "kind": "Class",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#PerspectiveFocus": {
+      "kind": "Class",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#Platform": {
+      "kind": "Class",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#Policy": {
+      "kind": "Class",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#Position": {
+      "kind": "Class",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#Practice": {
+      "kind": "Class",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#PracticeLibrary": {
+      "kind": "Class",
+      "since": "1.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#Procedure": {
+      "kind": "Class",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#Process": {
+      "kind": "Class",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#Product": {
+      "kind": "Class",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#Proof": {
+      "kind": "Class",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#QualityCriterion": {
+      "kind": "Class",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#Question": {
+      "kind": "Class",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#Reading": {
+      "kind": "Class",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#RegulatoryDuty": {
+      "kind": "Class",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#Resolution": {
+      "kind": "Class",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#Resource": {
+      "kind": "Class",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#Risk": {
+      "kind": "Class",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#Standard": {
+      "kind": "Class",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#System": {
+      "kind": "Class",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#TestDefinition": {
+      "kind": "Class",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#TestRun": {
+      "kind": "Class",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#WatchedProperty": {
+      "kind": "Class",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#aboutClass": {
+      "kind": "ObjectProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#aboutPerspective": {
+      "kind": "ObjectProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#acceptedBy": {
+      "kind": "ObjectProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#actsFor": {
+      "kind": "ObjectProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#aggregation": {
+      "kind": "DatatypeProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#answer": {
+      "kind": "DatatypeProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#answerType": {
+      "kind": "ObjectProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#appetite": {
+      "kind": "DatatypeProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#appliesTo": {
+      "kind": "ObjectProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#approvedBy": {
+      "kind": "DatatypeProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#askedAs": {
+      "kind": "ObjectProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#askedOf": {
+      "kind": "ObjectProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#askedOn": {
+      "kind": "DatatypeProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#asker": {
+      "kind": "ObjectProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#asks": {
+      "kind": "ObjectProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#assertionJson": {
+      "kind": "DatatypeProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#attendsTo": {
+      "kind": "ObjectProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#baseline": {
+      "kind": "DatatypeProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#causedBy": {
+      "kind": "ObjectProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#change-kind-added": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#change-kind-changed": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#change-kind-retired": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#change-kind-scheme": {
+      "kind": "ConceptScheme",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#changeKind": {
+      "kind": "ObjectProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#changesTerm": {
+      "kind": "ObjectProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#concern-kind-objectives": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#concern-kind-obligations": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#concern-kind-observations": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#concern-kind-scheme": {
+      "kind": "ConceptScheme",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#concerns": {
+      "kind": "ObjectProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#confirmedFrom": {
+      "kind": "DatatypeProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#confirmedOn": {
+      "kind": "DatatypeProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#conformance": {
+      "kind": "DatatypeProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#consequence": {
+      "kind": "DatatypeProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#constraintsJson": {
+      "kind": "DatatypeProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#containsPractice": {
+      "kind": "ObjectProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#coverage": {
+      "kind": "DatatypeProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#coversTerm": {
+      "kind": "ObjectProperty",
+      "since": "1.2.0"
+    },
+    "https://dromologue.ai/ns/pronto#decidedBy": {
+      "kind": "ObjectProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#definition": {
+      "kind": "DatatypeProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#digest": {
+      "kind": "DatatypeProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#direction-above": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#direction-below": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#direction-scheme": {
+      "kind": "ConceptScheme",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#dueDate": {
+      "kind": "DatatypeProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#effectiveFrom": {
+      "kind": "DatatypeProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#escalateTo": {
+      "kind": "ObjectProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#evaluateWith": {
+      "kind": "ObjectProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#evaluates": {
+      "kind": "ObjectProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#executionMode": {
+      "kind": "DatatypeProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#executionStatus": {
+      "kind": "DatatypeProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#expiresAt": {
+      "kind": "DatatypeProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#extendsVocabulary": {
+      "kind": "ObjectProperty",
+      "since": "1.2.0"
+    },
+    "https://dromologue.ai/ns/pronto#field": {
+      "kind": "DatatypeProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#focusesOn": {
+      "kind": "ObjectProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#frequency": {
+      "kind": "ObjectProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#frequency-annually": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#frequency-continuous": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#frequency-daily": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#frequency-monthly": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#frequency-once": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#frequency-quarterly": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#frequency-scheme": {
+      "kind": "ConceptScheme",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#frequency-weekly": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#fromTerm": {
+      "kind": "ObjectProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#gap-kind-no-class": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#gap-kind-no-link": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#gap-kind-no-property": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#gap-kind-no-route": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#gap-kind-no-value": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#gap-kind-scheme": {
+      "kind": "ConceptScheme",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#gap-status-adopted": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#gap-status-asked": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#gap-status-declined": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#gap-status-open": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#gap-status-proposed": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#gap-status-scheme": {
+      "kind": "ConceptScheme",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#gap-trigger-project": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#gap-trigger-question": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#gap-trigger-review": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#gap-trigger-scheme": {
+      "kind": "ConceptScheme",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#gap-trigger-system": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#gapContext": {
+      "kind": "DatatypeProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#gapKind": {
+      "kind": "ObjectProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#gapStatus": {
+      "kind": "ObjectProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#gapTrigger": {
+      "kind": "ObjectProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#grantCondition": {
+      "kind": "DatatypeProperty",
+      "since": "1.2.0"
+    },
+    "https://dromologue.ai/ns/pronto#grantee": {
+      "kind": "ObjectProperty",
+      "since": "1.2.0"
+    },
+    "https://dromologue.ai/ns/pronto#hasAnswerType": {
+      "kind": "ObjectProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#hasEvidence": {
+      "kind": "ObjectProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#hasOperation": {
+      "kind": "ObjectProperty",
+      "since": "1.2.0"
+    },
+    "https://dromologue.ai/ns/pronto#hasQualityCriterion": {
+      "kind": "ObjectProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#hasTest": {
+      "kind": "ObjectProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#heldFor": {
+      "kind": "ObjectProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#holder": {
+      "kind": "ObjectProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#holdsGrant": {
+      "kind": "ObjectProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#howMet": {
+      "kind": "DatatypeProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#impact": {
+      "kind": "DatatypeProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#indicates": {
+      "kind": "ObjectProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#issuedBy": {
+      "kind": "ObjectProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#kind": {
+      "kind": "DatatypeProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#lacks": {
+      "kind": "DatatypeProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#landedIn": {
+      "kind": "ObjectProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#level": {
+      "kind": "ObjectProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#licence": {
+      "kind": "DatatypeProperty",
+      "since": "1.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#likelihood": {
+      "kind": "DatatypeProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#limit": {
+      "kind": "DatatypeProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#loadedFrom": {
+      "kind": "ObjectProperty",
+      "since": "1.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#maxAgeSeconds": {
+      "kind": "DatatypeProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#maximum": {
+      "kind": "DatatypeProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#measure-kind-count": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#measure-kind-money": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#measure-kind-quality": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#measure-kind-rate": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#measure-kind-scheme": {
+      "kind": "ConceptScheme",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#measure-kind-time": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#measureKind": {
+      "kind": "ObjectProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#measureLoadedFrom": {
+      "kind": "ObjectProperty",
+      "since": "2.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#measuredAs": {
+      "kind": "ObjectProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#measuredBy": {
+      "kind": "ObjectProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#measuredThrough": {
+      "kind": "ObjectProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#metBy": {
+      "kind": "ObjectProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#minEvidence": {
+      "kind": "DatatypeProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#minimum": {
+      "kind": "DatatypeProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#monitors": {
+      "kind": "ObjectProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#nearestTerm": {
+      "kind": "ObjectProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#nextReview": {
+      "kind": "DatatypeProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#notice": {
+      "kind": "DatatypeProperty",
+      "since": "1.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#notify": {
+      "kind": "ObjectProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#objective-state-at-risk": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#objective-state-dropped": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#objective-state-met": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#objective-state-missed": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#objective-state-off-track": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#objective-state-on-track": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#objective-state-scheme": {
+      "kind": "ConceptScheme",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#objective-state-set": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#objectivesOf": {
+      "kind": "ObjectProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#obligation-state-being-met": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#obligation-state-breached": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#obligation-state-closed": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#obligation-state-identified": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#obligation-state-met": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#obligation-state-scheme": {
+      "kind": "ConceptScheme",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#observedAt": {
+      "kind": "DatatypeProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#observedOn": {
+      "kind": "DatatypeProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#operation": {
+      "kind": "DatatypeProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#operation-change": {
+      "kind": "Concept",
+      "since": "1.2.0"
+    },
+    "https://dromologue.ai/ns/pronto#operation-propose": {
+      "kind": "Concept",
+      "since": "1.2.0"
+    },
+    "https://dromologue.ai/ns/pronto#operation-read": {
+      "kind": "Concept",
+      "since": "1.2.0"
+    },
+    "https://dromologue.ai/ns/pronto#operation-scheme": {
+      "kind": "ConceptScheme",
+      "since": "1.2.0"
+    },
+    "https://dromologue.ai/ns/pronto#org-level-enterprise": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#org-level-function": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#org-level-scheme": {
+      "kind": "ConceptScheme",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#org-level-team": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#origin": {
+      "kind": "ObjectProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#origin-adopted": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#origin-arising": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#origin-imposed": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#origin-scheme": {
+      "kind": "ConceptScheme",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#outcome": {
+      "kind": "DatatypeProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#owedBy": {
+      "kind": "ObjectProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#owedTo": {
+      "kind": "ObjectProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#owner": {
+      "kind": "ObjectProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#party-kind-board": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#party-kind-counterparty": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#party-kind-customer": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#party-kind-other": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#party-kind-regulator": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#party-kind-scheme": {
+      "kind": "ConceptScheme",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#party-kind-supplier": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#partyKind": {
+      "kind": "ObjectProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#periodEnd": {
+      "kind": "DatatypeProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#periodStart": {
+      "kind": "DatatypeProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#permittedValue": {
+      "kind": "DatatypeProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#persona-tool-propose": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#persona-tool-read": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#persona-tool-record-gap": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#persona-tool-scheme": {
+      "kind": "ConceptScheme",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#perspective-people": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#perspective-platform": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#perspective-practices": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#perspective-process": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#perspective-product": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#perspective-scheme": {
+      "kind": "ConceptScheme",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#perspectiveClass": {
+      "kind": "ObjectProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#positionIn": {
+      "kind": "ObjectProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#principal": {
+      "kind": "DatatypeProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#priority": {
+      "kind": "DatatypeProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#proposal": {
+      "kind": "ObjectProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#provedBy": {
+      "kind": "ObjectProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#proves": {
+      "kind": "ObjectProperty",
+      "since": "2.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#qualityJson": {
+      "kind": "DatatypeProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#qualityPassed": {
+      "kind": "DatatypeProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#questionText": {
+      "kind": "DatatypeProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#questionToPerson": {
+      "kind": "DatatypeProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#raisedOn": {
+      "kind": "DatatypeProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#readFrom": {
+      "kind": "DatatypeProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#readThrough": {
+      "kind": "ObjectProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#readingOf": {
+      "kind": "ObjectProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#readingValue": {
+      "kind": "DatatypeProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#readsProperty": {
+      "kind": "ObjectProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#readsResource": {
+      "kind": "ObjectProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#readsTerm": {
+      "kind": "ObjectProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#realises": {
+      "kind": "ObjectProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#recurrence": {
+      "kind": "ObjectProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#relation": {
+      "kind": "DatatypeProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#reportsFinding": {
+      "kind": "ObjectProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#requireComplete": {
+      "kind": "DatatypeProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#requirement": {
+      "kind": "DatatypeProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#requiresPermission": {
+      "kind": "ObjectProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#resolvedBy": {
+      "kind": "ObjectProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#resourceId": {
+      "kind": "DatatypeProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#response": {
+      "kind": "ObjectProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#reviewOn": {
+      "kind": "DatatypeProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#reviewRequired": {
+      "kind": "DatatypeProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#risk-response-accept": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#risk-response-avoid": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#risk-response-scheme": {
+      "kind": "ConceptScheme",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#risk-response-transfer": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#risk-response-treat": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#runBy": {
+      "kind": "ObjectProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#seenFrom": {
+      "kind": "ObjectProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#source-kind-person": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#source-kind-record": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#source-kind-scheme": {
+      "kind": "ConceptScheme",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#source-kind-system": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#sourceJson": {
+      "kind": "DatatypeProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#sourceKind": {
+      "kind": "ObjectProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#sourceTerm": {
+      "kind": "DatatypeProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#sourceTestJson": {
+      "kind": "DatatypeProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#state": {
+      "kind": "ObjectProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#subject": {
+      "kind": "ObjectProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#target": {
+      "kind": "DatatypeProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#targetDate": {
+      "kind": "DatatypeProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#targetTerm": {
+      "kind": "DatatypeProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#tenant": {
+      "kind": "DatatypeProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#threatens": {
+      "kind": "ObjectProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#toTerm": {
+      "kind": "ObjectProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#unit": {
+      "kind": "DatatypeProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#usesConnector": {
+      "kind": "ObjectProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#usesData": {
+      "kind": "ObjectProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#usesRoute": {
+      "kind": "ObjectProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#usesTool": {
+      "kind": "ObjectProperty",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#version": {
+      "kind": "DatatypeProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#vocabularyNamespace": {
+      "kind": "DatatypeProperty",
+      "since": "1.2.0"
+    },
+    "https://dromologue.ai/ns/pronto#vocabularyVersion": {
+      "kind": "ObjectProperty",
+      "since": "1.2.0"
+    },
+    "https://dromologue.ai/ns/pronto#watched-property-state-defined": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#watched-property-state-in-breach": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#watched-property-state-reading": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#watched-property-state-retired": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#watched-property-state-scheme": {
+      "kind": "ConceptScheme",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#watched-property-state-stale": {
+      "kind": "Concept",
+      "since": "1.0.0"
+    },
+    "https://dromologue.ai/ns/pronto#withinSystem": {
+      "kind": "ObjectProperty",
+      "since": "0.1.0"
+    },
+    "https://dromologue.ai/ns/pronto#worseWhen": {
+      "kind": "ObjectProperty",
+      "since": "1.0.0"
+    }
+  }
+}
