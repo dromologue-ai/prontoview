@@ -217,7 +217,7 @@ def decision_statements(store, iri: str, decision: str) -> tuple[list[dict], lis
 
 
 class RemoteContextError(RuntimeError, ValueError):
-    """A JSON-LD file whose context would be fetched over the network (change 031)."""
+    """A JSON-LD file whose context would be fetched over the network (change 033)."""
 
 
 def remote_contexts(path: Path) -> list[str]:

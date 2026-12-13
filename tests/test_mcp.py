@@ -15,8 +15,9 @@ from prontoview.server import Session
 
 from test_editing import EX, TEXT, label
 
-PAGE_EDITS = {'change_file', 'undo_file_change', 'apply_pronto_operation', 'create_file', 'add_rule', 'map_data', 'add_thing', 'review_decide'}
-READINGS = {'list_sources', 'search', 'vocabulary_table', 'describe_term', 'neighbours', 'children', 'file_history', 'list_operations', 'pronto_record', 'list_rules', 'rules', 'data_on_ontology', 'check_data', 'archetypes', 'review_list', 'validate', 'wizard_status', 'view_in_browser'}
+PAGE_EDITS = {'change_file', 'undo_file_change', 'apply_pronto_operation', 'create_file', 'add_rule', 'map_data', 'add_thing', 'review_decide',
+              'edit_item', 'add_item', 'forget_pending'}
+READINGS = {'list_sources', 'search', 'vocabulary_table', 'describe_term', 'neighbours', 'children', 'file_history', 'list_operations', 'pronto_record', 'list_rules', 'rules', 'data_on_ontology', 'check_data', 'archetypes', 'review_list', 'validate', 'wizard_status', 'view_in_browser', 'item_form'}
 WIZARD_WRITES = {'wizard_start', 'wizard_answer'}  # the step-by-step builder of change 022; it writes in the workspace
 
 
@@ -156,3 +157,42 @@ def test_a_harness_makes_a_vocabulary_adds_a_term_and_reads_it_as_a_table(tmp_pa
     assert kit['kind'] == 'vocabulary' and kit['title'] == 'Kit terms' and kit['file_editable'] and sources['workspace']
     assert table['rows'] == [{'iri': term, 'label': 'Retention', 'kind': SKOS + 'Concept', 'definition': 'How long records are kept.',
                               'synonyms': ['Keeping period'], 'deprecated': False, 'layer': 'ontology', 'kind_label': 'Concept'}]
+
+
+def _tools_the_spec_names():
+    """The reading tools of MCP-02 and the change tools of MCP-04, as specs/010-mcp-server/spec.md names them."""
+    import re
+    from pathlib import Path
+    text = (Path(__file__).resolve().parents[1] / 'specs/010-mcp-server/spec.md').read_text(encoding='utf-8')
+    named = {}
+    for rid, kind in (('MCP-02', 'read'), ('MCP-04', 'write')):
+        block = re.search(rf'^- {rid}\b.*?(?=^- |^#)', text, re.MULTILINE | re.DOTALL).group(0)
+        block = block.split('Each ', 1)[0]  # the list ends where the requirement says what each tool does
+        named.update({name: kind for name in re.findall(r'`([a-z_]+)`', block)})
+    return named
+
+
+def _disagreements(table, named):
+    served = {name: ('read' if read_only else 'write') for name, (_, _, read_only, _) in table.items()}
+    return sorted(set(served.items()) ^ set(named.items()))
+
+
+def test_the_tools_are_exactly_those_the_spec_names_with_honest_hints(pinned, tmp_path):
+    path = tmp_path / 'onto.ttl'
+    path.write_text(TEXT)
+    tools = mcp_server.Tools(Session({'onto.ttl': path}, tmp_path / 'cache', contract=pinned))
+    named = _tools_the_spec_names()
+    assert len(named) >= 30
+    assert _disagreements(tools.table, named) == []
+    for entry in tools.listing():
+        hints = entry['annotations']
+        assert hints['readOnlyHint'] == (named[entry['name']] == 'read') and hints['destructiveHint'] == (not hints['readOnlyHint'])
+        assert hints['openWorldHint'] is False
+    # Planted defects: a tool the spec does not name, and a change tool marked as reading, are both caught.
+    planted = dict(tools.table)
+    planted['drop_everything'] = ('', {}, False, lambda a: None)
+    assert ('drop_everything', 'write') in _disagreements(planted, named)
+    del planted['drop_everything']
+    description, schema, _, run = tools.table['change_file']
+    planted['change_file'] = (description, schema, True, run)
+    assert ('change_file', 'read') in _disagreements(planted, named)

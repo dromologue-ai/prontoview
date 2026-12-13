@@ -55,6 +55,20 @@ The file is written back in one normal form: Turtle with the file's own prefixes
 
 In a file you can edit, a class, or a shape, offers **Add a rule** in the detail panel. Give the property the rule is about, and say whether it is required, whether it may have more than one value, and what each value is: text, a number, a whole number, a date, yes or no, a web address, a link to a thing of a class, or one of a list of values you type. A pattern and a message to show when the rule is broken are optional. The rule is written to the file as a SHACL property shape on the class's shape (made the first time, named after the class, such as `VesselShape`), with every part named, so it can be read, removed with **Remove this rule** and undone like any other change.
 
+## Editing the items of your data
+
+An item of mapped data can be changed as an item, in the ontology's terms, rather than a statement at a time. Its detail panel offers **Edit this item**, and a class offers **Add an item of** the class, in its detail panel and in the table of its items once you choose the class. The form has one field for each SHACL property shape that applies to the item's classes, with the shape's name, what each value is, whether it is required and whether it takes one value. An allowed list is a choice, and a reference to another item is chosen by search among the items of the right class. Properties no rule describes are listed apart, and can be removed or added as plain statements. Nothing about a field is ProntoView's own: it all comes from the shapes.
+
+Before a change goes anywhere, ProntoView checks the item as it would be after the change against every rule that applies. A broken rule stops the change and is said beside its field in the rule's words, such as "name: is required", and in a summary a screen reader announces. A warning is shown and does not stop it.
+
+Where the change goes depends on who owns the data:
+
+- If your data lives somewhere else, such as a database or a process where someone approves each change, name a **data authoring service** for the source: `--authoring people.ttl=http://127.0.0.1:9000/changes`. ProntoView sends it the change and shows its answer in its own words: applied (the source reopens at its new revision), proposed (the item lists the change as waiting for approval, with who must approve it, and nothing shown changes) or refused (with the reason, and nothing changes). No file is written. [data-authoring.md](data-authoring.md) defines what is sent and what to answer.
+- If the data is your own Turtle or N-Triples file opened with `--edit`, and no service is named, the change is written to the file with its history and undo.
+- ProntoView never writes an N-Quads or TriG file, because that would flatten its graphs. Name a service for it instead.
+
+A hosted or published view never offers an edit.
+
 ## Creating a vocabulary, taxonomy or ontology
 
 Press **Create** at the top of the page and choose what to make:

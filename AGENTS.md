@@ -1,10 +1,14 @@
 # ProntoView working instructions
 
+The full rules are the constitution, [.specify/memory/constitution.md](.specify/memory/constitution.md); this file is
+their short form. Requirements live in one folder per feature area under [specs/](specs/README.md), and every change has
+a record in [changes/](changes/README.md) in the same commit as its code, which CI checks.
+
 ProntoView is a separate, open-source component. It depends on Pronto only through Pronto's published viewer contract, pinned by version and digest; it copies none of Pronto's rules by hand. Pronto depends on nothing here.
 
 ## Git
 
-Every change reaches `main` through a pull request that the owner reviews and merges; this holds for agents and outside contributors alike (change 030). Work on a branch, push it at every verified stopping point, and open a pull request against `main` that follows the template. Only the owner may push to `main` directly. Never force-push a branch someone else is using. Do not store secrets or client data in Git.
+Every change reaches `main` through a pull request that the owner reviews and merges; this holds for agents and outside contributors alike (change 032). Work on a branch, push it at every verified stopping point, and open a pull request against `main` that follows the template. Only the owner may push to `main` directly. Never force-push a branch someone else is using. Do not store secrets or client data in Git.
 
 A release follows from merging a pull request that raises the version in `src/prontoview/__init__.py`; the same pull request moves the install lines in the README and the wizard skill to the new tag.
 

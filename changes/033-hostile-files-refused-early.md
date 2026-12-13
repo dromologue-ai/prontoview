@@ -1,6 +1,6 @@
-# 031 Hostile files refused early
+# 033 Hostile files refused early
 
-Tier: small. 13 December 2026. No version change. Spec 002-first-release (S-10 and S-11 added). From the review of 13 December 2026.
+Tier: small. 13 December 2026. No version change. Spec 004-server-and-index (S-10 and S-11 added). First written as change 031 on a branch; renumbered when merged. From the review of 13 December 2026.
 
 ## Scope
 

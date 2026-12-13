@@ -1,6 +1,6 @@
-# 030 Pull requests and a hardened release
+# 032 Pull requests and a hardened release
 
-Tier: medium. 13 December 2026. No version change. Spec 002-first-release (R-01 amended; R-07 and R-08 added). Owner's rulings of 13 December 2026: "outside contributors should submit PR's and i will approve them and merge the branches", and, on the hardening plan, that his own pushes are exempt from the rule on `main`.
+Tier: medium. 13 December 2026. No version change. Spec 012-releases-and-ci (R-01 amended; R-10 and R-11 added); constitution 2.0.0 (principle X redefined). Owner's rulings of 13 December 2026: "outside contributors should submit PR's and i will approve them and merge the branches", and, on the hardening plan, that his own pushes are exempt from the rule on `main`.
 
 ## Scope
 
@@ -8,9 +8,9 @@ Makes true: the path from a commit to a release no longer rests on one credentia
 
 Would be wrong if: any planted fault listed under Evidence passed; or a release, the site check or the contract update stopped working.
 
-Builds on: changes 005, 006 and 026. Extends: `.github/`, the working rules, the contributor documents, the README and the wizard skill's install line.
+Builds on: changes 005, 006 and 026. Extends: `.github/`, the working rules and the constitution's principle X, the contributor documents, the README and the wizard skill's install line. First written as change 030 on a branch while `main` took changes 030 and 031; renumbered when merged.
 
-Left to the owner, because a session cannot change a repository's settings: secret scanning and push protection; Dependabot alerts and security updates; private vulnerability reporting; and a ruleset on `main` that blocks force-pushes and deletion and asks for a pull request with an approval and the `test` check, with the repository admin role allowed to bypass it. The owner keeps PRONTO_READ_TOKEN and PRONTO_DISPATCH_TOKEN as they are (ruling of 13 December 2026), and gave transform@dromologue.ai as the code of conduct's contact.
+Applied in the owner's browser on 13 December 2026, since a session cannot change a repository's settings through the API: secret scanning and push protection; Dependabot alerts and security updates; private vulnerability reporting; and the ruleset "Protect main", which blocks force-pushes and deletion and asks for a pull request with an approval and the `test` check, with organisation and repository admins allowed to bypass it. The owner keeps PRONTO_READ_TOKEN and PRONTO_DISPATCH_TOKEN as they are, and gave transform@dromologue.ai as the code of conduct's contact.
 
 Note on the exemption: an agent session that pushes with the owner's own GitHub account is, to GitHub, the owner, so the bypass covers it too. The working rules are what keep agents to pull requests.
 
@@ -20,4 +20,4 @@ Note on the exemption: an agent session that pushes with the owner's own GitHub 
 
 ## Ship
 
-The Actions stay on the major versions in use, pinned to their latest patch (checkout 4.4.0, setup-uv 6.8.0, setup-node 4.4.0, upload-artifact 4.6.2, download-artifact 4.3.0), and attest-build-provenance 3.2.0 is new; Dependabot proposes later majors for review. The release notes say how to check an attestation. The workflows' own changes are exercised by the first pull request, the first merge to `main` and the first release after it.
+The Actions stay on the major versions in use, pinned to their latest patch (checkout 4.4.0, setup-uv 6.8.0, setup-node 4.4.0, upload-artifact 4.6.2, download-artifact 4.3.0), and attest-build-provenance 3.2.0 is new; Dependabot proposes later majors for review. The release notes say how to check an attestation. The `specs` job that change 031 added is held to the same rules. The workflows' own changes are exercised by the first pull request, the first merge to `main` and the first release after it.

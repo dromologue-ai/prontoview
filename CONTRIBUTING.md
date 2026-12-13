@@ -24,7 +24,7 @@ If you change anything under `client/src`, run `npm run build` in `client` and c
 
 ## Making the change
 
-Each change follows the four steps in [changes/README.md](changes/README.md): scope, oracle (the tests), the change to the specification in `specs/`, and the code. Add a change record named `changes/NNN-short-name.md`, taking the next number. Keep one change to one idea.
+Each change follows the four steps in [changes/README.md](changes/README.md): scope, oracle (the tests), the change to the specification in the feature's folder under [specs/](specs/README.md), and the code. Add a change record named `changes/NNN-short-name.md`, taking the next free number, in the same commit as the code; CI fails a commit that changes code without one. Keep one change to one idea. The full rules are the [constitution](.specify/memory/constitution.md).
 
 Pin every new dependency to an exact version, and say in the pull request why it is needed. Do not commit secrets, credentials, personal data or anyone's client data.
 
@@ -34,9 +34,9 @@ Write in plain British English, in the simplest words that carry the point, with
 
 GitHub gives no secrets to a pull request from a fork, and the conformance kit needs a checkout of Pronto, which is private. On your pull request, CI therefore runs every other test and says in its summary which steps it left out. Those steps run on `main` after merging, and again before any release, so a pull request that breaks them is caught before anything reaches users.
 
-## Licence
+## Licence and sign-off
 
-ProntoView is licensed under the Apache License 2.0. By opening a pull request you agree that your contribution is licensed under the same terms, as section 5 of the licence says.
+ProntoView is licensed under the Apache License 2.0, and contributions come under the [Developer Certificate of Origin](https://developercertificate.org/). Sign off every commit with `git commit -s`, which adds a `Signed-off-by` line saying you have the right to contribute it under the project's licence.
 
 ## Security
 

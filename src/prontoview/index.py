@@ -114,7 +114,7 @@ def digest_of(files: list[Path], ontology: list[Path] = ()) -> str:
     return total.hexdigest()
 
 
-# A compressed source may unpack to at most this many bytes (change 031), so a small hostile file cannot unpack without
+# A compressed source may unpack to at most this many bytes (change 033), so a small hostile file cannot unpack without
 # end. The default leaves room for ten times the million-statement benchmark; PRONTOVIEW_MAX_UNPACKED raises it.
 MAX_UNPACKED = 4 << 30
 

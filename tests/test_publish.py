@@ -93,6 +93,16 @@ def test_publish_refuses_a_file_that_is_not_turtle(tmp_path):
         publish(tmp_path / 'site', [f'a={bad}'])
 
 
+def test_publish_refuses_more_statements_than_a_page_can_hold(tmp_path, monkeypatch):
+    # Spec 011 H-04: the limit is 50,000 statements; a planted limit below the example's size must be refused.
+    import prontoview.publish as published
+    onto, _ = files(tmp_path)
+    monkeypatch.setattr(published, 'LIMIT', 1)
+    with pytest.raises(PublishError, match='publish no more than 1'):
+        publish(tmp_path / 'site', [f'a={onto}'])
+    assert not (tmp_path / 'site' / 'sources.json').exists()
+
+
 @pytest.mark.skipif(node_playwright() is None, reason='needs Node with Playwright')
 def test_a_plain_file_server_shows_the_published_sources_and_their_faults(tmp_path):
     onto, data = files(tmp_path)
