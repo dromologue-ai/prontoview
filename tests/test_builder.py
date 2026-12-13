@@ -49,7 +49,7 @@ def test_the_kit_matches_its_lock_and_a_change_to_it_is_caught(tmp_path):
 
 def test_the_kit_lives_here_and_reads_no_other_repository():
     """Change 034: the kit's home is ProntoView. Its lock names this repository, and nothing in the kit or its tests
-    reads a the practices repository checkout."""
+    reads another repository's checkout."""
     lock = json.loads((builder.home() / 'KIT-LOCK.json').read_text())
     assert lock['home'] == 'https://github.com/dromologue-ai/prontoview'
     assert builder.drift() == []

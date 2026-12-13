@@ -13,8 +13,8 @@
 # (archetype-shapes.ttl) are attached as warnings.
 #
 # One copy, shared: the ontology builder skill and ProntoView read this same
-# file. Its home is the practices repository; ProntoView holds a copy whose digest
-# a test compares with this one.
+# file. Its home is ProntoView, and a test compares the skill's copy with
+# this one by digest.
 
 @prefix arc: <https://dromologue.ai/ns/archetypes#> .
 @prefix owl: <http://www.w3.org/2002/07/owl#> .

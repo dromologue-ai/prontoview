@@ -42,8 +42,8 @@ locked copy, never a fork.
 ## Design
 
 - The kit's home is here (change 034): edit `builder/` or `skills/build-an-ontology`, run `tools/builder_kit.py --lock`,
-  and release. pronto and the skills repository take the skill from a release. There is one source of the kit,
-  as before; it moved so that ProntoView takes from Skill-O alone, under the dependency rule of 13 December 2026.
+  and release. Anyone who uses the skill takes it from a release. There is one source of the kit,
+  as before; it moved here so that ProntoView takes from Skill-O alone.
 
 ## Complexity tracking
 

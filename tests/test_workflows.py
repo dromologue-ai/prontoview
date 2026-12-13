@@ -2,7 +2,7 @@
 
 Every GitHub Action is pinned to a commit hash, no checkout leaves a token on disk, no value is written into a shell
 script, every workflow starts read-only, only the release's publish job can write, and it runs no project code. Change
-034: no workflow reaches Pronto or holds a token for it, every test and the kit run on every pull request, and a
+034: no workflow reaches another repository or holds a token for Pronto, every test and the kit run on every pull request, and a
 release publishes the viewer contract ProntoView owns. Dependabot proposes updates for every kind of dependency, and
 every change asks for the owner's review."""
 from __future__ import annotations
@@ -50,8 +50,8 @@ def problems(texts: dict[str, str]) -> list[str]:
     if not any(str(step.get("uses", "")).startswith("actions/attest-build-provenance@") for step in _steps(publish)):
         found.append("release.yml: the release carries no provenance")
     for name, text in texts.items():
-        if "pronto" in text or re.search(r"secrets\.PRONTO_(READ|DISPATCH)_TOKEN", text):
-            found.append(f"{name}: a workflow reaches Pronto")
+        if re.search(r"^\s*repository:\s*[\w.-]+/[\w.-]+", text, re.M) or re.search(r"secrets\.PRONTO_(READ|DISPATCH)_TOKEN", text):
+            found.append(f"{name}: a workflow reaches another repository")
     ci = yaml.safe_load(texts["ci.yml"])["jobs"]["test"]
     for needed in ("Conformance kit", "Budgets on the large fixture", "The contract's source, record, archive and lock agree"):
         step = next((st for st in _steps(ci) if st.get("name") == needed), None)
@@ -108,7 +108,7 @@ CHECKOUT = "actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0"
      "release.yml: the release job can write"),
     ("release.yml", lambda t: t.replace("      - name: Tests and the conformance kit\n", "      - name: Tests and the conformance kit\n"
                                         "        env:\n          LEAK: ${{ secrets.PRONTO_DISPATCH_TOKEN }}\n"),
-     "release.yml: a workflow reaches Pronto"),
+     "release.yml: a workflow reaches another repository"),
     ("release.yml", lambda t: t.replace("          python3 tools/contract_build.py write --out dist\n", ""),
      "release.yml: the release does not publish the viewer contract and its large fixture"),
     ("release.yml", lambda t: t.replace("          (cd dist && sha256sum", "          uv run --frozen python tools/web_build.py --notes\n          (cd dist && sha256sum"),
@@ -119,8 +119,8 @@ CHECKOUT = "actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0"
     ("ci.yml", lambda t: t.replace("      - name: Conformance kit\n", "      - name: Conformance kit\n        if: github.event_name == 'push'\n"),
      "ci.yml: Conformance kit does not run on every change"),
     ("ci.yml", lambda t: t.replace("      - name: Tests\n", "      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0\n"
-                                   "        with:\n          repository: example/pronto\n          persist-credentials: false\n      - name: Tests\n"),
-     "ci.yml: a workflow reaches Pronto"),
+                                   "        with:\n          repository: example/implementer\n          persist-credentials: false\n      - name: Tests\n"),
+     "ci.yml: a workflow reaches another repository"),
 ])
 def test_a_planted_fault_in_a_workflow_is_found(flow, plant, reason):
     texts = _texts()

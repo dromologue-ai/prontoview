@@ -2,7 +2,7 @@
 
 **Folder**: `specs/009-ontology-builder-and-wizard/` | **Status**: Active | **Changes**: 020, 021, 022, 024, 029, 034
 
-The **build-an-ontology skill** (authored here since change 034; before that in the practices repository) builds an ontology by the archetypes of modelling in
+The **build-an-ontology skill** (authored here since change 034) builds an ontology by the archetypes of modelling in
 colour, from Peter Coad, Eric Lefebvre and Jeff De Luca, *Java Modeling in Color with UML* (Prentice Hall, 1999): a
 moment-interval (pink), a role (yellow), a description (blue) and a party, place or thing (green). Its **kit** is the
 archetype ontology, the usual rules of each archetype, a review vocabulary, the checks' own shapes, the open terms offered

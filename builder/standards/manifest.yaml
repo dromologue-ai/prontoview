@@ -130,8 +130,7 @@ vocabularies:
     format: turtle
     licence: CC BY-SA 3.0 (schema.org)
 
-# The Agent Skills standard (the owner, 11 December 2026): every skill Dromologue
-# publishes meets it, and Dromopronto refuses an upload that does not. The
+# The Agent Skills standard: every skill published here meets it. The
 # specification has no version number, so the page itself is locked by its
 # digest and the watch reports any change; the reference validator is pinned
 # by version, the same pin as free_skills.SKILL_VALIDATOR. tools/agent_skills.py

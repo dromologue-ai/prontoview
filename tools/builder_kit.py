@@ -7,9 +7,8 @@ standards and checks, shared by the build-an-ontology skill and ProntoView's bui
     python3 tools/builder_kit.py --verify     # exit 1 if a kit file differs from builder/KIT-LOCK.json
 
 The kit is edited here: builder/kit, builder/standards, builder/ontology_check.py, builder/standards.py and the
-skill in skills/build-an-ontology. It came from the practices repository on 13 December 2026, under the owner's dependency
-rule: ProntoView takes from Skill-O alone, and pronto and the skills repository take the kit and the skill from
-a ProntoView release. KIT-LOCK.json is the kit's own record of its files, read by `prontoview kit`; it pins nothing
+skill in skills/build-an-ontology. Anyone who uses the kit or the skill takes it from a
+ProntoView release. KIT-LOCK.json is the kit's own record of its files, read by `prontoview kit`; it pins nothing
 outside this repository.
 """
 from __future__ import annotations

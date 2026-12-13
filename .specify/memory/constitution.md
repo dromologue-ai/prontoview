@@ -48,7 +48,7 @@ turns the tests green.
 
 ### II. The contract is ours, and nothing is copied by hand
 
-ProntoView owns and publishes the viewer contract (change 034, under the dependency rule of 13 December 2026). Its
+ProntoView owns and publishes the viewer contract (change 034). Its
 source is `contract/source/`; `tools/contract_build.py` packs it into the archive named with its SHA-256 digest in
 `contract/lock.json`, every file is checked before it is read, and a release publishes the archive. Pronto implements
 the contract, pins the version it conforms to and runs its conformance kit in its own checks; ProntoView reaches
