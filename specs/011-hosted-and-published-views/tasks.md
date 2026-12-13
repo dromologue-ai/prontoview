@@ -1,0 +1,27 @@
+# Tasks: hosted and published views
+
+**Spec**: [spec.md](spec.md) | **Plan**: [plan.md](plan.md)
+
+## Phase 1: tests first
+
+- [x] T001 [US1] The reproducible web build and `ReadOnlyViewer` (change 005)
+- [x] T002 [US1] The site check with planted defects (changes 010, 011, 012, 014, 015, 016)
+- [x] T003 [US1] The site check fails loudly (change 017) and holds the served release (change 019)
+- [x] T004 [US2] `tests/test_publish.py` with planted settings (change 027)
+- [x] T005 [US2] The 50,000-statement limit with a planted limit (change 031)
+- [x] T006 [US3] The three sites and no host frame (change 028)
+
+## Phase 2: behaviour
+
+- [x] T007 [US1] `prontoview.hosted.ReadOnlyViewer` and `tools/web_build.py` (change 005)
+- [x] T008 [US1] The host's frame and look (change 014), then the brand's menus (change 025)
+- [x] T009 [US2] `prontoview publish` (change 027)
+- [x] T010 [US3] ProntoView's own menu (change 028)
+
+## Phase 3: specification and release
+
+- [x] T011 This folder; H-01 to H-04 written (change 031)
+
+## Open
+
+- [ ] Hosted sources from the Pronto hub's API with the person's own sign-in (design stage 5).

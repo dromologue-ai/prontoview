@@ -1,5 +1,9 @@
 # ProntoView working instructions
 
+The full rules are the constitution, [.specify/memory/constitution.md](.specify/memory/constitution.md); this file is
+their short form. Requirements live in one folder per feature area under [specs/](specs/README.md), and every change has
+a record in [changes/](changes/README.md) in the same commit as its code, which CI checks.
+
 ProntoView is a separate, open-source component. It depends on Pronto only through Pronto's published viewer contract, pinned by version and digest; it copies none of Pronto's rules by hand. Pronto depends on nothing here.
 
 ## Git
