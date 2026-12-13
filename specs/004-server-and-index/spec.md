@@ -1,6 +1,6 @@
 # Feature specification: the local server, sources and the index
 
-**Folder**: `specs/004-server-and-index/` | **Status**: Active | **Changes**: 002, 004, 012, 018
+**Folder**: `specs/004-server-and-index/` | **Status**: Active | **Changes**: 002, 004, 012, 018, 033
 
 A **source** is what ProntoView opens: RDF files, a folder of them or a Pronto framework folder. The **index** is what
 ProntoView builds from a source once, on disk, so that very large sources open fast: an Oxigraph store of the statements,
@@ -61,6 +61,8 @@ files.
 - S-06: The tree starts at the terms with children and no parent and opens a page at a time, with each child's own count.
 - S-07: The focus view shows the term with its parents, children, outgoing and incoming relations, one group per relation. A group of more than ten opens into at most ten ranges named by their first and last labels, at most three levels deep, and then lists its members a page at a time.
 - S-08: The detail panel shows every statement about the term, the shapes that target its types (the contract's and the source's own) and its provenance.
+- S-10 (added by change 033): A gzip-compressed source may unpack to at most 4 GiB, or the number of bytes in `PRONTOVIEW_MAX_UNPACKED`. A source past the limit is refused with the setting named, and leaves no index behind.
+- S-11 (added by change 033): No file makes ProntoView reach another machine. A JSON-LD file that names a context or an import by address is refused by `validate` before the file is read, because the validator's reader would fetch it; the index's own reader fetches nothing.
 - V-01: Each source says what it is: its title and description, from the header it declares (an `owl:Ontology` or `skos:ConceptScheme`) or from the host or command line, which win; and its kind. A source that declares SKOS concepts or a concept scheme and no class is a vocabulary; anything else is an ontology. A host or `--about NAME=KIND` may say otherwise.
 - V-08: Search finds terms by their synonyms and definitions as well as their labels (corrected by change 012: before it, each term's definition was indexed where its synonyms belonged).
 - B-01: `prontoview bench SOURCE` measures the first index build, opening an indexed source, the 95th percentile of navigation steps and of searches, and serving memory, and exits non-zero when any exceeds the design's budget.
@@ -90,6 +92,8 @@ files.
 | S-06 | `tests/test_views.py::test_the_tree_starts_at_the_disciplines_and_opens_a_page_at_a_time` |
 | S-07 | `tests/test_views.py::test_the_focus_view_groups_relations_and_reads_literals_as_text`, `::test_a_group_larger_than_ten_opens_into_at_most_ten_ranges_and_never_more_than_three_levels` and `::test_members_are_in_natural_order` |
 | S-08 | `tests/test_views.py::test_the_detail_panel_shows_shapes_and_provenance` |
+| S-10 | `tests/test_input_limits.py::test_a_compressed_source_that_unpacks_past_the_limit_is_refused_and_leaves_nothing` and `::test_the_default_limit_leaves_room_for_the_benchmark` |
+| S-11 | `tests/test_input_limits.py::test_a_json_ld_file_with_a_remote_context_is_refused_before_anything_is_fetched` (rdflib shown to fetch from a local listener, then nothing fetched) and `::test_every_place_a_context_can_be_fetched_from_is_found` |
 | V-01 | `tests/test_sources.py::test_a_source_says_whether_it_is_an_ontology_or_a_vocabulary`, with bad kinds refused |
 | V-08 | `tests/test_sources.py::test_the_table_lists_terms_in_order_with_definitions_and_synonyms` |
 | B-01, B-02 | `tests/test_bench.py::test_the_example_is_within_every_budget`, `::test_a_budget_that_cannot_be_met_is_reported` (a planted budget caught) and `::test_the_large_fixture_is_within_every_budget`; `.github/workflows/ci.yml` runs `prontoview bench` on the large fixture |

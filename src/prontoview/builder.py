@@ -216,6 +216,46 @@ def decision_statements(store, iri: str, decision: str) -> tuple[list[dict], lis
     return [], remove
 
 
+class RemoteContextError(RuntimeError, ValueError):
+    """A JSON-LD file whose context would be fetched over the network (change 033)."""
+
+
+def remote_contexts(path: Path) -> list[str]:
+    """What a JSON-LD file would fetch to be read: every @context or @import given as an address rather than inline.
+    The validator's reader (rdflib) fetches these, so ProntoView refuses such a file before reading it; nothing a file
+    says makes ProntoView reach another machine. Files of other formats fetch nothing and give an empty list."""
+    if path.suffix.lower() not in ('.jsonld', '.json'):
+        return []
+    try:
+        document = json.loads(path.read_text(encoding='utf-8'))
+    except (ValueError, OSError):
+        return []  # the validator reports it as unreadable
+    found: list[str] = []
+
+    def context(value):
+        for item in value if isinstance(value, list) else [value]:
+            if isinstance(item, str):
+                found.append(item)
+            elif isinstance(item, dict):
+                if isinstance(item.get('@import'), str):
+                    found.append(item['@import'])
+                walk(item)
+
+    def walk(node):
+        if isinstance(node, dict):
+            for key, value in node.items():
+                if key == '@context':
+                    context(value)
+                else:
+                    walk(value)
+        elif isinstance(node, list):
+            for item in node:
+                walk(item)
+
+    walk(document)
+    return found
+
+
 def validate(files: list[Path], robot: str | None = None, questions: Path | None = None) -> dict:
     """Every check of the skill's validator on the files: syntax, standard terms, SHACL, the builder's own rules, records
     broken on purpose, round trips and, with Java and ROBOT, OWL 2 DL and a reasoner. Needs the validate extra."""
@@ -224,6 +264,11 @@ def validate(files: list[Path], robot: str | None = None, questions: Path | None
         import rdflib  # noqa: F401
     except ImportError as exc:
         raise RuntimeError('prontoview validate needs rdflib and pySHACL: pip install "prontoview[validate]"') from exc
+    for f in files:
+        remote = remote_contexts(Path(f))
+        if remote:
+            raise RemoteContextError(f'{Path(f).name} names a JSON-LD context to fetch from elsewhere ({remote[0]}); '
+                                     'ProntoView reaches no other machine, so give the context inline')
     spec = importlib.util.spec_from_file_location('prontoview_ontology_check', home() / 'ontology_check.py')
     module = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = module

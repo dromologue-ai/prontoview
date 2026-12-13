@@ -1,5 +1,9 @@
 <!--
 Sync impact report
+Version: 2.0.0. 13 December 2026, change 032, on the owner's ruling of that day: "outside contributors should submit
+PR's and i will approve them and merge the branches", with his own pushes exempt from the rule on main. Principle X is
+redefined (a major change): every change now reaches main through a pull request the owner reviews; the development
+workflow's last step follows it. AGENTS.md, CONTRIBUTING.md and the pull request template are brought into line.
 Version: 1.0.0 (first ratified text). 13 December 2026, change 031.
 Principles: I to X, written down from rules already in force in AGENTS.md, specs/001-design and specs/002-first-release
 and the owner's rulings recorded in changes/001 to 029. No rule is new except the two checks of principle I, which
@@ -104,13 +108,15 @@ kept by their owner. The archetypes of the ontology builder are credited to Pete
 wherever they appear. Every dependency, action and tool is pinned to an exact version, and an upgrade is verified before
 it is adopted. No secret or client data is ever committed.
 
-### X. Small, reversible and released from main
+### X. Small, reversible, reviewed and released from main
 
-Work is committed straight to `main` and pushed at every verified stopping point, with no branches or pull requests
-unless the owner asks, and never force-pushed. A change runs the tests it can affect before it is pushed. A release is
-made by raising the package version in `src/prontoview/__init__.py`: when `ci` passes on that commit, the release
-workflow publishes the wheel, the reproducible web build, the skills, the conformance report and their digests, and
-tells Pronto. A change that touches no code needs no release.
+Every change reaches `main` through a pull request that the owner reviews and merges, whether an agent or an outside
+contributor made it; only the owner may push to `main` directly, and the ruleset on `main` holds this. Work is done on a
+branch and pushed at every verified stopping point, and nothing shared is ever force-pushed. A change runs the tests it
+can affect before it is pushed. A release is made by merging a pull request that raises the package version in
+`src/prontoview/__init__.py`: when `ci` passes on that commit, the release workflow publishes the wheel, the
+reproducible web build, the skills, the conformance report, their digests and their provenance attestations, and tells
+Pronto. A change that touches no code needs no release.
 
 ## Constraints
 
@@ -129,8 +135,8 @@ tells Pronto. A change that touches no code needs no release.
    moves, `tasks.md` with the change's tasks, and the register in `specs/README.md` for any new ID. A new feature area
    gets a new folder, made from `.specify/templates/`.
 4. **Ship.** Write the least code that turns the tests green; run the affected tests, `tools/spec_trace.py` and the
-   change's own checks; commit signed off with the record in the same commit; push to `main`; raise the version if a
-   release is wanted.
+   change's own checks; commit signed off with the record in the same commit; push the branch and open a pull request
+   for the owner to review and merge; raise the version in it if a release is wanted.
 
 ## Governance
 
@@ -141,4 +147,4 @@ names each principle the change touches and how it is kept; a principle that mus
 Tracking with the simpler way that was refused. `AGENTS.md` and `CLAUDE.md` give the short form of these rules for coding
 agents and must not contradict them.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-13 | **Last amended**: 2026-12-13
+**Version**: 2.0.0 | **Ratified**: 2026-12-13 | **Last amended**: 2026-12-13

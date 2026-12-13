@@ -1,6 +1,6 @@
 # Feature specification: continuous integration, releases and the specification checks
 
-**Folder**: `specs/012-releases-and-ci/` | **Status**: Active | **Changes**: 005, 006, 026, 031
+**Folder**: `specs/012-releases-and-ci/` | **Status**: Active | **Changes**: 005, 006, 026, 031, 032
 
 Every push to `main` runs the whole suite, the browser tests, the conformance kit, the budgets and the specification
 checks. A **release** publishes the wheel, the reproducible web build, the skill zips, the kit's report and their
@@ -50,7 +50,7 @@ to tests that exist, and no change to behaviour lands without a specification or
 
 ## Requirements
 
-- R-01: Every push runs the tests, the browser tests, the conformance kit and the budgets, and fails if the committed client build differs from a fresh one.
+- R-01: Every push runs the tests, the browser tests, the conformance kit and the budgets, and fails if the committed client build differs from a fresh one. From change 032, a pull request that cannot read Pronto (one from a fork) runs every other test, leaves out the conformance kit, the edits through Pronto and the budgets, and says so in its summary; a run on `main` or by hand without Pronto fails.
 - R-02: A daily job reads Pronto's published releases and, when one carries a viewer contract newer than the pin, opens a pull request with the new pin and the kit's result. Drafts and pre-releases are ignored.
 - R-03: A version tag publishes the wheel, the read-only web build, the kit's report and `SHA256SUMS`, after the whole suite and the kit pass.
 - R-05: After publishing, the release sends Pronto a `viewer-released` repository dispatch event with the version, the web build's address and digest, and the contract version.
@@ -67,6 +67,15 @@ to tests that exist, and no change to behaviour lands without a specification or
   `tools/`, `.github/workflows/`, `pyproject.toml` or `uv.lock` without, in the same commit, a change record in
   `changes/`, a specification in `specs/` or the constitution, and without a `Spec-exempt: <reason>` trailer. Merge
   commits are not judged, and a base the checkout does not hold judges the head commit alone.
+- R-10 (added by change 032): Every workflow starts with a read-only token, pins every GitHub Action to a commit hash,
+  leaves no token on disk after a checkout, and writes no value into a shell script. A release is built and tested by a
+  job that cannot write; a separate publish job, which runs no project code, records a provenance attestation for each
+  wheel, web build and skill, makes the release and alone holds the token that tells Pronto.
+- R-11 (added by change 032): Every change reaches `main` through a pull request that the owner reviews, named in
+  `CODEOWNERS`; only the owner may push to `main` directly. Dependabot proposes updates for the Actions, the Python
+  packages and the client's packages. The install lines in the README and the wizard skill name the current release, not
+  `main`. The repository carries a contributing guide, a security policy, a code of conduct and templates for issues
+  and pull requests.
 
 ### Key entities
 
@@ -88,3 +97,4 @@ to tests that exist, and no change to behaviour lands without a specification or
 | R-07 | `tests/test_release_workflow.py::test_the_release_workflow_releases_on_its_own` and `::test_a_planted_fault_is_found` (five planted faults) |
 | R-08 | `tests/test_spec_tools.py::test_the_specifications_trace_every_requirement_to_tests_that_exist` and `::test_the_trace_catches_each_planted_fault` |
 | R-09 | `tests/test_spec_tools.py::test_the_gate_passes_a_change_with_its_record_and_fails_one_without` and `::test_the_gate_judges_a_new_branch_by_its_head`; `.github/workflows/ci.yml` |
+| R-10, R-11 | `tests/test_workflows.py::test_the_workflows_are_hardened`, `::test_a_planted_fault_in_a_workflow_is_found` (an Action pinned by tag, a checkout that keeps its token, a value written into a script, a workflow that starts with write access, a build job that can write or holds Pronto's token, a publish job that runs project code or makes no attestation, a `main` that passes without Pronto, a fork's pull request that always fails), `::test_dependabot_and_the_owners_are_set`, `::test_a_planted_fault_in_the_settings_is_found`, `::test_the_install_line_names_this_release_not_main` and `::test_an_install_line_that_follows_main_is_found`; `tests/test_release_workflow.py::test_a_planted_fault_is_found` for a skipped run that still publishes |

@@ -18,6 +18,8 @@
 
 - [x] T007 The constitution, the templates, the register and folders 003 to 012 (change 031)
 
+- [x] T008 [US1] [US2] Hardened workflows, a reviewed path to `main`, contributor documents and Dependabot (change 032)
+
 ## Open
 
 - [ ] Publish to PyPI (today the install is from Git).
