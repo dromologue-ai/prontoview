@@ -1,23 +1,21 @@
-"""Run the pinned contract's conformance kit against ProntoView (Pronto spec 023 V2-03).
+"""Run the pinned contract's conformance kit against ProntoView, and an implementer's edit cases through it (change 036).
 
 The kit says what a conforming viewer must show for each fixture (counts, the hierarchy, one record's relations, the
-shapes that apply to it and its provenance) and which edits the authoring interface must accept or refuse. This module
-opens each fixture with ProntoView's own index and views and reads the facts back from what the views answer, then
-sends each edit through ProntoView's own server to an implementer's authoring service and compares the outcome.
-ProntoView owns the contract (change 034): the expectations come from its archive, and the edits are judged by the
-service of whoever implements it, which Pronto does by running this with --pronto against its own checkout.
+shapes that apply to it and its provenance), read with the kit's example vocabulary, Shelf, and which declarations a
+viewer must accept or refuse. This module opens each fixture with ProntoView's own index and views and reads the facts
+back from what the views answer.
+
+An implementer's own vocabulary and edits are its own, so the kit holds none of them. Given a running authoring
+service, this module checks the declaration the service serves, and given the implementer's edit cases
+(`edits.schema.json`) and the records folder the service writes, it sends each edit through ProntoView's own server
+and compares the outcome, refusals word for word.
 """
 from __future__ import annotations
 
-from collections import Counter
 import gzip
 import hashlib
 import json
-import os
 from pathlib import Path
-import secrets
-import shutil
-import subprocess
 import tempfile
 import threading
 import time
@@ -25,20 +23,20 @@ from urllib.request import Request, urlopen
 from urllib.error import HTTPError
 
 from . import contract as contract_module, index as index_module, views
-from .index import OWL, PRONTO, TYPE
+from .index import OWL, TYPE
 
-# The prefixes the kit writes names with; the ontology's own base is written cat:.
-PREFIXES = {'pronto': PRONTO, 'rdf': 'http://www.w3.org/1999/02/22-rdf-syntax-ns#', 'rdfs': 'http://www.w3.org/2000/01/rdf-schema#',
+STANDARD = {'rdf': 'http://www.w3.org/1999/02/22-rdf-syntax-ns#', 'rdfs': 'http://www.w3.org/2000/01/rdf-schema#',
             'owl': OWL, 'skos': 'http://www.w3.org/2004/02/skos/core#', 'dcterms': 'http://purl.org/dc/terms/',
-            'prov': 'http://www.w3.org/ns/prov#', 'sh': 'http://www.w3.org/ns/shacl#'}
-RECORD_PROVENANCE = ('sourceJson', 'sourceKind', 'source')
+            'prov': 'http://www.w3.org/ns/prov#', 'sh': 'http://www.w3.org/ns/shacl#', 'xsd': 'http://www.w3.org/2001/XMLSchema#'}
 
 
-def _namer(base: str):
+def _namer(base: str, vocabulary):
+    prefixes = dict(STANDARD, **{vocabulary.prefix: vocabulary.namespace})
+
     def name(iri: str) -> str:
         if base and iri.startswith(base):
             return 'cat:' + iri[len(base):]
-        for prefix, namespace in PREFIXES.items():
+        for prefix, namespace in prefixes.items():
             if iri.startswith(namespace):
                 return prefix + ':' + iri[len(namespace):]
         return '<' + iri + '>'
@@ -55,16 +53,13 @@ def _ontology(ix) -> tuple[str, dict]:
                     'imports': sorted(s['iri'] for s in shown['statements'] if s['predicate'] == OWL + 'imports' and 'iri' in s)}
 
 
-def _class_counts(ix, name, pronto_only=True) -> dict:
-    """How many terms the overview shows for each class: the Pronto classes for a fixture, every class for the large one."""
-    counts = {}
-    for kind in views.type_counts(ix):
-        if kind['iri'].startswith(PRONTO) or not pronto_only:
-            counts[name(kind['iri'])] = kind['count']
-    return dict(sorted(counts.items()))
+def _class_counts(ix, name, namespace: str | None) -> dict:
+    """How many terms the overview shows for each class: the vocabulary's classes for a fixture, every class for the large one."""
+    return dict(sorted((name(kind['iri']), kind['count']) for kind in views.type_counts(ix)
+                       if namespace is None or kind['iri'].startswith(namespace)))
 
 
-def _relations(ix, iri, name) -> dict:
+def _relations(ix, iri, name) -> tuple[dict, dict]:
     shown = views.detail(ix, iri)
     relations = {}
     for statement in shown['statements']:
@@ -73,31 +68,37 @@ def _relations(ix, iri, name) -> dict:
     return {key: sorted(value) for key, value in sorted(relations.items())}, shown
 
 
-def facts(ix) -> dict:
-    """The facts the kit asks for, read from what ProntoView's views show."""
+def facts(ix, vocabulary) -> dict:
+    """The facts the kit asks for, read from what ProntoView's views show, with the vocabulary's declared roles."""
     base, ontology = _ontology(ix)
-    name = _namer(base)
-    result = {'triples': ix.info['triples'], 'classes': _class_counts(ix, name)}
+    name = _namer(base, vocabulary)
+    result = {'triples': ix.info['triples'], 'classes': _class_counts(ix, name, vocabulary.namespace)}
     hierarchy = {}
-    contains = ix.term_id(PRONTO + 'containsPractice')
-    if contains is not None:
-        holders = [r[0] for r in ix.db.execute('SELECT DISTINCT t.iri FROM edges e JOIN terms t ON t.id = e.s WHERE e.p = ?', (contains,))]
+    for prop, child_is_subject in vocabulary.hierarchy:
+        pid = ix.term_id(prop)
+        if pid is None:
+            continue
+        holder_end = 'o' if child_is_subject else 's'
+        holders = [r[0] for r in ix.db.execute(f'SELECT DISTINCT t.iri FROM edges e JOIN terms t ON t.id = e.{holder_end} WHERE e.p = ?', (pid,))]
+        within = {}
         for holder in holders:
-            shown = views.groups(ix, holder, PRONTO + 'containsPractice', 'out', 0, None, views.DEPTH_LIMIT)
-            hierarchy[name(holder)] = sorted(name(m['iri']) for m in shown['members'])
-    result['hierarchy'] = dict(sorted(hierarchy.items()))
-    practice_class = ix.term_id(PRONTO + 'Practice')
+            shown = views.groups(ix, holder, prop, 'in' if child_is_subject else 'out', 0, None, views.DEPTH_LIMIT)
+            within[name(holder)] = sorted(name(m['iri']) for m in shown['members'])
+        hierarchy[name(prop)] = dict(sorted(within.items()))
+    result['hierarchy'] = hierarchy
     type_id = ix.term_id(TYPE)
-    if practice_class is not None and type_id is not None:
-        first = ix.db.execute('SELECT min(t.iri) FROM edges e JOIN terms t ON t.id = e.s WHERE e.p = ? AND e.o = ?',
-                              (type_id, practice_class)).fetchone()[0]
+    record_ids = [i for i in (ix.term_id(c) for c in vocabulary.record) if i is not None]
+    if record_ids and type_id is not None:
+        marks = ','.join('?' * len(record_ids))
+        first = ix.db.execute(f'SELECT min(t.iri) FROM edges e JOIN terms t ON t.id = e.s WHERE e.p = ? AND e.o IN ({marks})',
+                              (type_id, *record_ids)).fetchone()[0]
         if first:
             relations, shown = _relations(ix, first, name)
+            declared = set(vocabulary.provenance)
             provenance = {}
             for statement in shown['provenance']:
-                local = statement['predicate'][len(PRONTO):] if statement['predicate'].startswith(PRONTO) else None
-                if local in RECORD_PROVENANCE:
-                    provenance.setdefault(local, []).append(statement.get('value') or statement.get('iri'))
+                if statement['predicate'] in declared:
+                    provenance.setdefault(name(statement['predicate']), []).append(statement.get('value') or statement.get('iri'))
             result['node'] = {'id': name(first), 'relations': relations, 'shapes': sorted(name(s) for s in shown['shapes']),
                               'provenance': {k: sorted(v) for k, v in sorted(provenance.items())}}
     if ontology:
@@ -105,13 +106,26 @@ def facts(ix) -> dict:
     return result
 
 
-def large_facts(ix, recipe: dict) -> dict:
-    name = _namer(recipe['base'])
-    node_iri = recipe['base'] + 'd017-p042'
-    relations, _ = _relations(ix, node_iri, name)
-    practices = views.groups(ix, recipe['base'] + 'd017', PRONTO + 'containsPractice', 'out')
-    return {'triples': ix.info['triples'], 'classes': _class_counts(ix, name, False),
-            'practices_in': {'cat:d017': practices['count']}, 'node': {'id': 'cat:d017-p042', 'relations': relations}}
+def large_facts(ix, recipe: dict, vocabulary) -> dict:
+    name = _namer(recipe['base'], vocabulary)
+    relations, _ = _relations(ix, recipe['base'] + recipe['node'], name)
+    holds = vocabulary.hierarchy[0][0]
+    within = views.groups(ix, recipe['base'] + recipe['holder'], holds, 'out')
+    return {'triples': ix.info['triples'], 'classes': _class_counts(ix, name, None),
+            'members': {'cat:' + recipe['holder']: within['count']}, 'node': {'id': 'cat:' + recipe['node'], 'relations': relations}}
+
+
+def declarations(pinned) -> dict:
+    """Every declaration the kit holds, as ProntoView reads it: valid, or refused with the reason."""
+    shown = {}
+    for name in sorted(n for n in pinned.files if n == 'kit/declaration.json' or n.startswith('kit/declarations/')):
+        key = name.removeprefix('kit/').removesuffix('.json')
+        try:
+            contract_module.declaration(json.loads(pinned.files[name]))
+            shown[key] = {'valid': True}
+        except contract_module.DeclarationError as exc:
+            shown[key] = {'valid': False, 'reason': str(exc)}
+    return shown
 
 
 def _compare(label: str, expected, shown, failures: list):
@@ -127,96 +141,38 @@ def _large_digest(path: Path) -> str:
     return digest.hexdigest()
 
 
-def _pack_files(pinned, name: str) -> tuple[str, str | None]:
-    """The text of one kit pack's manifest and content file, as a viewer would read them from a folder."""
-    prefix = f'kit/fixtures/library/{name}/'
-    manifest = pinned.files[prefix + 'manifest.json'].decode('utf-8')
-    try:
-        content_name = json.loads(manifest).get('content')
-    except (ValueError, AttributeError):
-        content_name = None
-    content = pinned.files.get(prefix + content_name) if isinstance(content_name, str) and content_name else None
-    return manifest, None if content is None else content.decode('utf-8')
+def read_edits(path: Path) -> dict:
+    """An implementer's edit cases, checked against the contract's format (edits.schema.json) before any is sent."""
+    cases = json.loads(Path(path).read_text(encoding='utf-8'))
+    if not isinstance(cases, dict) or not isinstance(cases.get('resource'), str) or not isinstance(cases.get('edits'), list) or not cases['edits']:
+        raise ValueError('The edit cases name a resource and list at least one edit')
+    for edit in cases['edits']:
+        missing = {'name', 'operation', 'new', 'values', 'repeated', 'outcome'} - set(edit if isinstance(edit, dict) else {})
+        if missing:
+            raise ValueError(f'An edit case has no {", ".join(sorted(missing))}')
+        outcome = edit['outcome']
+        if not isinstance(outcome, dict) or not isinstance(outcome.get('accepted'), bool) or \
+                (not outcome['accepted'] and not isinstance(outcome.get('refusal'), str)):
+            raise ValueError(f'The outcome of {edit["name"]} says whether it is accepted, and if not, the refusal')
+    return cases
 
 
-def _packs(pinned, checkout: Path | None = None) -> dict:
-    """Every kit pack, as ProntoView shows it. Whether a pack loads, and why not, is Pronto's decision, so with a
-    Pronto checkout each pack is checked through Pronto's authoring interface (contract 1.2.0, V2-11). Without one,
-    green packs are shown from their manifests and red ones are reported as pending, not judged."""
-    expected = pinned.expectations.get('packs', {})
-    if checkout is not None:
-        from .server import Authoring
-        work = Path(tempfile.mkdtemp(prefix='prontoview-kit-'))
-        service = _ProntoService(checkout, pinned.files['kit/fixtures/example.json'], work)
-        try:
-            os.environ['PRONTOVIEW_KIT_TOKEN'] = service.token
-            authoring = Authoring(service.url, 'PRONTOVIEW_KIT_TOKEN')
-            shown = {}
-            for name in expected:
-                status, answer = authoring.check_pack(*_pack_files(pinned, name))
-                shown[name] = answer if status == 200 else {'error': answer.get('error'), 'status': status}
-            return {'shown': shown, 'pending': []}
-        finally:
-            service.stop()
-            shutil.rmtree(work, ignore_errors=True)
-    shown, pending = {}, []
-    for name, wanted in expected.items():
-        if not wanted.get('loads'):
-            pending.append(name)
-            continue
-        manifest = json.loads(_pack_files(pinned, name)[0])
-        kind = manifest.get('kind', 'practices')
-        items = json.loads(pinned.files[f'kit/fixtures/library/{name}/' + manifest['content']])
-        key = 'measures' if kind == 'measures' else 'practices'
-        count = len(items.get(key, items) if isinstance(items, dict) else items)
-        shown[name] = {'loads': True, 'kind': kind, 'id': manifest['id'], 'version': manifest['version'], 'items': count}
-    return {'shown': shown, 'pending': sorted(pending)}
-
-
-class _ProntoService:
-    """Pronto's local authoring service holding one kit fixture, started from a Pronto checkout for the kit's edits."""
-
-    def __init__(self, checkout: Path, catalogue: bytes, work: Path):
-        self.root = work / 'model'
-        shutil.copytree(Path(checkout) / 'framework', self.root / 'framework', ignore=shutil.ignore_patterns('__pycache__', 'runtime'))
-        (self.root / 'framework/ontology/catalogue.json').write_bytes(catalogue)
-        self.token = secrets.token_urlsafe(24)
-        env = dict(os.environ, PRONTO_AUTHOR_TOKEN=self.token)
-        self.process = subprocess.Popen(['uv', 'run', '--frozen', '--project', str(checkout), 'pronto', '--root', str(self.root),
-                                         'authoring', 'serve', '--mode', 'local', '--port', '0'],
-                                        stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=env, text=True)
-        line = self.process.stdout.readline()
-        if not line:
-            raise RuntimeError('Pronto\'s authoring service did not start')
-        self.url = json.loads(line)['authoring']
-
-    def catalogue(self) -> dict:
-        with urlopen(self.url + '/v1/resources/catalogue', timeout=30) as response:
-            return json.load(response)
-
-    def stop(self):
-        self.process.terminate()
-        self.process.wait(timeout=10)
-
-
-def _edits(pinned, checkout: Path, cache: Path, failures: list) -> list[dict]:
-    from .server import Authoring, Session, make_server
+def _edits(service: str, records: Path, cases: dict, cache: Path, failures: list) -> list[dict]:
+    """Each edit case in order, sent through ProntoView's own server to the implementer's authoring service."""
+    from .server import TOKEN_ENV, Authoring, Session, make_server
+    authoring = Authoring(service, TOKEN_ENV)
+    session = Session({}, cache, authoring, {'records:service': Path(records)})
+    server = make_server(session)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    address = f'http://127.0.0.1:{server.server_port}'
+    resource = '/v1/resources/' + cases['resource']
     results = []
-    for edit in pinned.expectations['edits']:
-        work = Path(tempfile.mkdtemp(prefix='prontoview-kit-'))
-        service = _ProntoService(checkout, pinned.files[f'kit/fixtures/{edit["fixture"]}.json'], work)
-        server = None
-        try:
-            os.environ['PRONTOVIEW_KIT_TOKEN'] = service.token
-            session = Session({}, cache, Authoring(service.url, 'PRONTOVIEW_KIT_TOKEN'), {'pronto:fixture': service.root}, contract=pinned)
-            server = make_server(session)
-            thread = threading.Thread(target=server.serve_forever, daemon=True)
-            thread.start()
-            address = f'http://127.0.0.1:{server.server_port}'
-            before = service.catalogue()
-            shown_before = session.indexes['pronto:fixture'].info['digest']
-            body = json.dumps({'source': 'pronto:fixture', 'operation': edit['operation'], 'values': edit['values'],
-                               'repeated': edit['repeated'], 'new': edit['new'], 'base_revision': before['revision']}).encode()
+    try:
+        for edit in cases['edits']:
+            _, before = authoring.call(resource)
+            shown_before = session.indexes['records:service'].info['digest']
+            body = json.dumps({'source': 'records:service', 'operation': edit['operation'], 'values': edit['values'],
+                               'repeated': edit['repeated'], 'new': edit['new'], 'base_revision': before.get('revision', '')}).encode()
             request = Request(address + '/api/edit', data=body, method='POST', headers={
                 'Content-Type': 'application/json', 'Origin': address, 'X-ProntoView-Token': session.token})
             try:
@@ -224,28 +180,29 @@ def _edits(pinned, checkout: Path, cache: Path, failures: list) -> list[dict]:
                     answer = json.load(response)
             except HTTPError as exc:
                 answer = json.load(exc)
-            after = service.catalogue()
+            _, after = authoring.call(resource)
             if answer.get('accepted'):
-                outcome = {'accepted': True, 'counts': {key: len(after['document'].get(key, [])) for key in ('disciplines', 'practices', 'tests', 'proof')}}
-                if session.indexes['pronto:fixture'].info['digest'] == shown_before or after['revision'] == before['revision']:
+                outcome = {'accepted': True}
+                if 'counts' in edit['outcome']:
+                    outcome['counts'] = {key: len(after.get('document', {}).get(key, [])) for key in edit['outcome']['counts']}
+                if session.indexes['records:service'].info['digest'] == shown_before or after.get('revision') == before.get('revision'):
                     failures.append({'check': f'edit {edit["name"]}', 'kit': 'the new revision shown', 'shown': 'the old revision still shown'})
             else:
-                outcome = {'accepted': False, 'refusal': answer.get('refusal')}
-                if after['revision'] != before['revision']:
+                outcome = {'accepted': False, 'refusal': answer.get('refusal') or answer.get('error')}
+                if after.get('revision') != before.get('revision'):
                     failures.append({'check': f'edit {edit["name"]}', 'kit': 'refusal changes nothing', 'shown': 'the revision changed'})
             _compare(f'edit {edit["name"]}', edit['outcome'], outcome, failures)
             results.append({'name': edit['name'], 'outcome': outcome})
-        finally:
-            if server is not None:
-                server.shutdown(); server.server_close()
-            service.stop()
-            shutil.rmtree(work, ignore_errors=True)
+    finally:
+        server.shutdown(); server.server_close()
     return results
 
 
-def run(large: Path | None = None, pronto: Path | None = None, cache: Path | None = None, pinned=None) -> dict:
+def run(large: Path | None = None, service: str | None = None, records: Path | None = None, edits: Path | None = None,
+        cache: Path | None = None, pinned=None) -> dict:
     pinned = pinned or contract_module.load()
     expected = pinned.expectations
+    example = pinned.example
     cache = Path(cache) if cache else Path(tempfile.mkdtemp(prefix='prontoview-kit-index-'))
     failures, timings, skipped = [], {}, []
     for fixture in sorted(expected['fixtures']):
@@ -254,34 +211,41 @@ def run(large: Path | None = None, pronto: Path | None = None, cache: Path | Non
         path = folder / f'{fixture}.ttl'
         path.write_bytes(pinned.files[f'kit/fixtures/{fixture}.ttl'])
         started = time.perf_counter()
-        ix = index_module.open_source(path, cache, pinned.shapes_turtle())
+        ix = index_module.open_source(path, cache, example.shapes_turtle(), roles=example.roles)
         timings[f'index {fixture}'] = round(time.perf_counter() - started, 3)
-        shown = facts(ix)
+        shown = facts(ix, example)
         for key in sorted(set(expected['fixtures'][fixture]) | set(shown)):
             _compare(f'fixture {fixture} {key}', expected['fixtures'][fixture].get(key), shown.get(key), failures)
         ix.close()
-    packs = _packs(pinned, Path(pronto) if pronto is not None else None)
-    for name, shown in packs['shown'].items():
-        _compare(f'pack {name}', expected['packs'][name], shown, failures)
+    read = declarations(pinned)
+    for key in sorted(set(expected['declarations']) | set(read)):
+        _compare(f'declaration {key}', expected['declarations'].get(key), read.get(key), failures)
     if large is not None:
         recipe = expected['large']
-        digest = _large_digest(Path(large))
-        _compare('large fixture digest', recipe['sha256'], digest, failures)
+        _compare('large fixture digest', recipe['sha256'], _large_digest(Path(large)), failures)
         started = time.perf_counter()
-        ix = index_module.open_source(Path(large), cache, pinned.shapes_turtle())
+        ix = index_module.open_source(Path(large), cache, example.shapes_turtle(), roles=example.roles)
         timings['index large'] = round(time.perf_counter() - started, 3)
-        shown = large_facts(ix, recipe['recipe'])
-        for key in ('triples', 'classes', 'practices_in', 'node'):
+        shown = large_facts(ix, recipe['recipe'], example)
+        for key in ('triples', 'classes', 'members', 'node'):
             _compare(f'large {key}', recipe[key], shown[key], failures)
         ix.close()
     else:
         skipped.append('large fixture: give --large with the large.nt.gz published beside the contract')
-    edits, implementer = [], []
-    if pronto is not None:
-        edits = _edits(pinned, Path(pronto), cache, failures)
-    else:
-        # Change 034: ProntoView owns the contract, so the kit's edits are judged where they are implemented. Pronto
-        # runs this command with --pronto against its own checkout; ProntoView's own run leaves them to it.
-        implementer.append('edits: judged by an implementer\'s authoring service; run with --pronto from that checkout')
-    return {'contract': pinned.version, 'passed': not failures and not skipped, 'failures': failures, 'skipped': skipped,
-            'implementer': implementer, 'packs_pending': packs['pending'], 'edits': edits, 'timings_seconds': timings}
+    report = {'contract': pinned.version}
+    implementer, results = [], []
+    if service:
+        from .server import TOKEN_ENV, Authoring
+        status, body = Authoring(service, TOKEN_ENV).call('/v1/vocabulary')
+        try:
+            if status != 200:
+                raise contract_module.DeclarationError(f'GET /v1/vocabulary answered {status}')
+            report['vocabulary'] = contract_module.declaration(body).describe()
+        except contract_module.DeclarationError as exc:
+            failures.append({'check': 'service declaration', 'kit': f'a declaration in format {contract_module.FORMAT}', 'shown': str(exc)})
+        if edits is not None and 'vocabulary' in report:
+            results = _edits(service, Path(records), read_edits(edits), cache, failures)
+    if not results:
+        implementer.append('edits: an implementer runs its own edit cases with --service, --records and --edits')
+    return dict(report, passed=not failures and not skipped, failures=failures, skipped=skipped, implementer=implementer,
+                edits=results, timings_seconds=timings)

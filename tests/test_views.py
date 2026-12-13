@@ -6,38 +6,40 @@ import pytest
 
 from prontoview import index, views
 
-CAT = 'https://dromologue.ai/ns/examples/catalogue#'
-PRONTO = 'https://dromologue.ai/ns/pronto#'
+CAT = 'https://example.org/riverside#'
+SHELF = 'https://example.org/ns/shelf#'
 
 
 def test_search_finds_by_label_prefix_and_ranks_the_exact_label_first(example):
-    found = views.search(example, 'deliv')['results']
-    assert found[0]['iri'] == CAT + 'discipline-delivery'
-    assert views.search(example, 'Delivery')['results'][0]['label'] == 'Delivery'
+    found = views.search(example, 'hist')['results']
+    assert found[0]['iri'] == CAT + 'section-history'
+    assert views.search(example, 'History')['results'][0]['label'] == 'History'
     assert views.search(example, '')['results'] == []
     assert views.search(example, '"); DROP TABLE terms; --')['results'] == []
 
 
-def test_the_tree_starts_at_the_disciplines_and_opens_a_page_at_a_time(example):
+def test_the_tree_starts_at_the_sections_and_opens_a_page_at_a_time(example):
+    """The hierarchy the declaration's roles name (change 036): sections hold books, and books have chapters."""
     tops = views.roots(example)
-    assert {item['iri'] for item in tops['items']} >= {CAT + 'discipline-data', CAT + 'discipline-delivery', CAT + 'discipline-security'}
-    opened = views.children(example, CAT + 'discipline-data')
-    assert [item['iri'] for item in opened['items']] == [CAT + 'data-01', CAT + 'data-02'] or opened['total'] == 2
+    assert {item['iri'] for item in tops['items']} >= {CAT + 'section-fiction', CAT + 'section-history', CAT + 'section-science'}
+    opened = views.children(example, CAT + 'section-history')
+    assert [item['iri'] for item in opened['items']] == [CAT + 'history-01', CAT + 'history-02'] or opened['total'] == 2
 
 
 def test_the_focus_view_groups_relations_and_reads_literals_as_text(example):
-    shown = views.focus(example, CAT + 'data-01')
-    assert shown['focus']['label'] == 'Each data source records its owner and retention period'
-    assert [p['iri'] for p in shown['parents']] == [CAT + 'discipline-data']
+    shown = views.focus(example, CAT + 'history-01')
+    assert shown['focus']['label'] == 'Bridges of the Northern Canal'
+    assert [p['iri'] for p in shown['parents']] == [CAT + 'section-history']
     out = {group['predicate']: group for group in shown['out']}
-    assert out[PRONTO + 'hasTest']['members'][0]['iri'] == CAT + 'data-01-record'
-    assert any(literal['predicate'] == PRONTO + 'sourceJson' for literal in shown['literals'])
+    assert out[SHELF + 'hasChapter']['members'][0]['iri'] == CAT + 'history-01-chapter-1'
+    assert any(literal['predicate'] == SHELF + 'catalogueNote' for literal in shown['literals'])
 
 
 def test_the_detail_panel_shows_shapes_and_provenance(example):
-    shown = views.detail(example, CAT + 'data-01')
-    assert PRONTO + 'PracticeShape' in shown['shapes']
-    assert [p['predicate'] for p in shown['provenance']] == [PRONTO + 'sourceJson']
+    shown = views.detail(example, CAT + 'history-01')
+    assert SHELF + 'BookShape' in shown['shapes']
+    assert [p['predicate'] for p in shown['provenance']] == [SHELF + 'catalogueNote']
+    assert shown['definition'] == 'How a canal and its forty bridges were built and kept.'
     with pytest.raises(KeyError):
         views.detail(example, CAT + 'no-such-term')
 
@@ -104,11 +106,11 @@ def test_a_source_that_does_not_parse_leaves_no_index(tmp_path):
 
 def test_the_map_sizes_each_cluster_by_what_lies_under_it_and_counts_what_lies_outside(example, wide):
     top = views.map_view(example)
-    data = next(item for item in top['items'] if item['iri'] == CAT + 'discipline-data')
-    # The discipline, its two practices and each practice's test.
-    assert data['size'] == 5
-    inside = views.map_view(example, CAT + 'discipline-data')
-    assert {item['iri'] for item in inside['items']} == {CAT + 'data-01', CAT + 'data-02'}
+    history = next(item for item in top['items'] if item['iri'] == CAT + 'section-history')
+    # The section, its two books and each book's chapter.
+    assert history['size'] == 5
+    inside = views.map_view(example, CAT + 'section-history')
+    assert {item['iri'] for item in inside['items']} == {CAT + 'history-01', CAT + 'history-02'}
     assert views.map_view(wide)['outside'][0]['count'] >= 1
 
 

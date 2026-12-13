@@ -1,32 +1,48 @@
-# Worked example: Pronto's ontology, viewed and edited
+# Worked example: an implementer's records, viewed and edited
 
-This example opens the ontology that the Pronto site shows and makes two edits through Pronto: one that Pronto refuses and one that it accepts.
+An **implementer** is any service that serves the authoring interface the viewer contract defines. It keeps its own
+records and its own rules, and it declares its vocabulary at `GET /v1/vocabulary`: its namespace and version, which of
+its properties define a term, which make a hierarchy and which say where a record came from, the operations it accepts,
+where its record files are and its SHACL shapes. ProntoView reads all of that from the declaration and holds none of it.
+
+This example uses the conformance kit's fictional vocabulary, Shelf, in which a library's sections hold books and each
+book has chapters. ProntoView's tests run a small reference implementer of it, `tests/reference_service.py`.
 
 ## Open it
 
 ```sh
-export PRONTO_AUTHOR_TOKEN=...                       # from your own secret store
-pronto authoring serve --mode local                  # in the framework folder
-prontoview serve --pronto . --authoring http://127.0.0.1:8092
+export PRONTOVIEW_AUTHORING_TOKEN=...                # the token the implementer issued you, from your own secret store
+prontoview serve --records /path/to/records --authoring http://127.0.0.1:8092
 ```
 
-Search for `Practice`. The Practice class is the focus. Its domain and range groups are on the left, and the detail panel gives its definition.
+ProntoView reads the declaration from the service, then opens the record files the declaration names, from the revision
+the records folder says is current. The tree starts at the sections, because the declaration says `shelf:holds` makes a
+hierarchy, and each book's summary is shown as its definition, because the declaration says `shelf:summary` defines a
+term.
 
-![Pronto's Practice class](images/pronto-practice-focus.png)
+Press **Show as text** for the same view as a list that a keyboard or a screen reader can use, and **Map** for the
+whole source as tiles.
 
-Press **Show as text**. The same view becomes a list that a keyboard or a screen reader can use.
+## Edit a book
 
-![The same view as text](images/pronto-practice-text.png)
+Search for a book and open it. The detail panel offers **save book** and **remove book**, the declared operations whose
+classes include `shelf:Book`, with the form filled from the inputs the service gives for that record. Inputs the
+service gives no value for are kept apart.
 
-Press **Map** for the whole ontology as tiles.
+1. Put `person-nobody` in **author** and save. The service refuses: "Unknown person: person-nobody". Nothing changes.
+2. Change the summary and save. The service accepts the change as a new revision, and the view shows the new summary
+   straight away.
 
-![The map](images/pronto-map.png)
+ProntoView passed both requests to the authoring interface as the operation `save-book`, and the implementer made both
+decisions.
 
-## Edit a practice
+## Prove it
 
-Search for a practice in your framework, such as `data-01` in the worked example. The detail panel offers **save practice**, with the form filled from the record. It names any field it could not fill, so you can check those fields before saving.
+An implementer runs its own edit cases through ProntoView, so that it knows ProntoView shows and sends its records as
+it expects:
 
-1. Put `invented-measure` in **measure** and save. Pronto refuses: "Unknown measure: invented-measure". Nothing changes.
-2. Put `practice-conformance` in **measure**, change the label and save. Pronto accepts the change as a new revision, and the view shows the new label straight away.
+```sh
+prontoview conformance --service http://127.0.0.1:8092 --records /path/to/records --edits /path/to/edits.json
+```
 
-ProntoView passed both requests to Pronto's authoring interface as the operation `save-practice`, and Pronto made both decisions.
+The edit cases follow `edits.schema.json` in the contract; `tests/reference/edits.json` is the reference implementer's.

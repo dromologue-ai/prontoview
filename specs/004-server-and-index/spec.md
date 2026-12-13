@@ -89,7 +89,7 @@ files.
 | S-03 | `tests/test_server.py::test_every_answer_carries_a_strict_content_security_policy` and `::test_static_files_stay_inside_the_static_folder` |
 | S-04 | `tests/test_views.py::test_an_unchanged_source_reuses_its_index_and_a_changed_one_is_rebuilt`, `::test_a_source_that_does_not_parse_leaves_no_index` and `::test_a_hierarchy_cycle_does_not_hang_the_index` |
 | S-05 | `tests/test_views.py::test_search_finds_by_label_prefix_and_ranks_the_exact_label_first` |
-| S-06 | `tests/test_views.py::test_the_tree_starts_at_the_disciplines_and_opens_a_page_at_a_time` |
+| S-06 | `tests/test_views.py::test_the_tree_starts_at_the_sections_and_opens_a_page_at_a_time` |
 | S-07 | `tests/test_views.py::test_the_focus_view_groups_relations_and_reads_literals_as_text`, `::test_a_group_larger_than_ten_opens_into_at_most_ten_ranges_and_never_more_than_three_levels` and `::test_members_are_in_natural_order` |
 | S-08 | `tests/test_views.py::test_the_detail_panel_shows_shapes_and_provenance` |
 | S-10 | `tests/test_input_limits.py::test_a_compressed_source_that_unpacks_past_the_limit_is_refused_and_leaves_nothing` and `::test_the_default_limit_leaves_room_for_the_benchmark` |

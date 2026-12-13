@@ -1,167 +1,50 @@
-@prefix pronto: <https://dromologue.ai/ns/pronto#> .
+@prefix shelf: <https://example.org/ns/shelf#> .
 @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
-@prefix sh: <http://www.w3.org/ns/shacl#> .
-@prefix dcterms: <http://purl.org/dc/terms/> .
-@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
-@prefix prov: <http://www.w3.org/ns/prov#> .
-@prefix sosa: <http://www.w3.org/ns/sosa/> .
-@prefix org: <http://www.w3.org/ns/org#> .
-@prefix cat: <https://dromologue.ai/ns/examples/catalogue#> .
+@prefix cat: <https://example.org/riverside#> .
 
-<https://dromologue.ai/ns/examples/catalogue#> a owl:Ontology ; rdfs:label "Kestrel Logistics worked example" ; owl:versionInfo "1.0.0" ; owl:imports <https://raw.githubusercontent.com/dromologue/dromologue-pronto/v2.1.0/framework/ontology/pronto.ttl> .
-cat:type-boolean a pronto:AnswerType ; rdfs:label "boolean" ; pronto:kind "boolean" ; pronto:constraintsJson "{\"description\": \"An explicit proposition supported or refuted by evidence.\", \"kind\": \"boolean\"}" .
-cat:type-stage-status a pronto:AnswerType ; rdfs:label "stage-status" ; pronto:kind "enum" ; pronto:constraintsJson "{\"description\": \"How completely a release records the pipeline stage it reached.\", \"kind\": \"enum\", \"values\": [\"recorded\", \"partial\", \"missing\"]}" .
-cat:type-stage-status pronto:permittedValue "recorded" .
-cat:type-stage-status pronto:permittedValue "partial" .
-cat:type-stage-status pronto:permittedValue "missing" .
-cat:type-percentage a pronto:AnswerType ; rdfs:label "percentage" ; pronto:kind "number" ; pronto:constraintsJson "{\"description\": \"Satisfied records divided by the complete population, multiplied by 100.\", \"kind\": \"number\", \"maximum\": 100, \"minimum\": 0, \"unit\": \"percent\"}" .
-cat:type-percentage pronto:unit "percent" .
-cat:type-percentage pronto:minimum 0 .
-cat:type-percentage pronto:maximum 100 .
-cat:type-duration-days a pronto:AnswerType ; rdfs:label "duration-days" ; pronto:kind "number" ; pronto:constraintsJson "{\"description\": \"An elapsed time in days.\", \"kind\": \"number\", \"minimum\": 0, \"unit\": \"days\"}" .
-cat:type-duration-days pronto:unit "days" .
-cat:type-duration-days pronto:minimum 0 .
-cat:type-source-record a pronto:AnswerType ; rdfs:label "source-record" ; pronto:kind "object" ; pronto:constraintsJson "{\"description\": \"The owner and retention period one data source records.\", \"fields\": {\"owner\": {\"kind\": \"string\"}, \"retention_days\": {\"kind\": \"integer\", \"minimum\": 0}}, \"kind\": \"object\", \"required\": [\"owner\", \"retention_days\"]}" .
-cat:discipline-delivery a pronto:Discipline ; rdfs:label "Delivery" .
-cat:agent-delivery a pronto:Agent ; pronto:monitors cat:discipline-delivery .
-cat:discipline-security a pronto:Discipline ; rdfs:label "Security" .
-cat:agent-security a pronto:Agent ; pronto:monitors cat:discipline-security .
-cat:discipline-data a pronto:Discipline ; rdfs:label "Data" .
-cat:agent-data a pronto:Agent ; pronto:monitors cat:discipline-data .
-cat:agent-proof a pronto:Agent ; rdfs:label "Proof" .
-cat:delivery-01 a pronto:Practice ; rdfs:label "Every production release is reviewed by someone other than its author" ; pronto:definition "Every production release is reviewed by someone other than its author." ; pronto:sourceJson "{\"kind\": \"fictional\", \"path\": \"examples/kestrel/README.md\"}" .
-cat:discipline-delivery pronto:containsPractice cat:delivery-01 .
-cat:delivery-01 pronto:hasTest cat:delivery-01-reviewed .
-cat:delivery-01 pronto:concerns cat:element-parcel-tracking .
-cat:delivery-01 pronto:concerns cat:element-release .
-cat:delivery-01 pronto:concerns cat:element-platform-team .
-cat:delivery-01 pronto:provedBy cat:proof-practice-conformance .
-cat:delivery-01 pronto:provedBy cat:proof-lead-time .
-cat:delivery-02 a pronto:Practice ; rdfs:label "Each release records the pipeline stage it reached" ; pronto:definition "Each release records the pipeline stage it reached." ; pronto:sourceJson "{\"kind\": \"fictional\", \"path\": \"examples/kestrel/README.md\"}" .
-cat:discipline-delivery pronto:containsPractice cat:delivery-02 .
-cat:delivery-02 pronto:hasTest cat:delivery-02-stage .
-cat:delivery-02 pronto:concerns cat:element-release .
-cat:delivery-02 pronto:concerns cat:element-delivery-pipeline .
-cat:delivery-02 pronto:provedBy cat:proof-practice-conformance .
-cat:delivery-02 pronto:provedBy cat:proof-lead-time .
-cat:security-01 a pronto:Practice ; rdfs:label "Every production service has an accountable owner" ; pronto:definition "Every production service has an accountable owner." ; pronto:sourceJson "{\"kind\": \"fictional\", \"path\": \"examples/kestrel/README.md\"}" .
-cat:discipline-security pronto:containsPractice cat:security-01 .
-cat:security-01 pronto:hasTest cat:security-01-owned .
-cat:security-01 pronto:concerns cat:element-parcel-tracking .
-cat:security-01 pronto:concerns cat:element-platform-team .
-cat:security-01 pronto:provedBy cat:proof-practice-conformance .
-cat:security-02 a pronto:Practice ; rdfs:label "Critical vulnerabilities are fixed within 14 days" ; pronto:definition "Critical vulnerabilities are fixed within 14 days." ; pronto:sourceJson "{\"kind\": \"fictional\", \"path\": \"examples/kestrel/README.md\"}" .
-cat:discipline-security pronto:containsPractice cat:security-02 .
-cat:security-02 pronto:hasTest cat:security-02-age .
-cat:security-02 pronto:concerns cat:element-delivery-pipeline .
-cat:security-02 pronto:provedBy cat:proof-practice-conformance .
-cat:data-01 a pronto:Practice ; rdfs:label "Each data source records its owner and retention period" ; pronto:definition "Each data source records its owner and retention period." ; pronto:sourceJson "{\"kind\": \"fictional\", \"path\": \"examples/kestrel/README.md\"}" .
-cat:discipline-data pronto:containsPractice cat:data-01 .
-cat:data-01 pronto:hasTest cat:data-01-record .
-cat:data-01 pronto:concerns cat:element-parcel-tracking .
-cat:data-01 pronto:provedBy cat:proof-practice-conformance .
-cat:data-02 a pronto:Practice ; rdfs:label "Personal data has an approved lawful basis" ; pronto:definition "Personal data has an approved lawful basis." ; pronto:sourceJson "{\"kind\": \"fictional\", \"path\": \"examples/kestrel/README.md\"}" .
-cat:discipline-data pronto:containsPractice cat:data-02 .
-cat:data-02 pronto:hasTest cat:data-02-basis .
-cat:data-02 pronto:concerns cat:element-parcel-tracking .
-cat:data-02 pronto:provedBy cat:proof-practice-conformance .
-cat:element-parcel-tracking a pronto:Product ; rdfs:label "Parcel tracking" ; pronto:definition "The fictional service customers use to follow a parcel." .
-cat:element-release a pronto:Process ; rdfs:label "Release" ; pronto:definition "The fictional process that takes a change from review to production." .
-cat:element-delivery-pipeline a pronto:Platform ; rdfs:label "Delivery pipeline" ; pronto:definition "The fictional build and deployment pipeline every team uses." .
-cat:element-platform-team a pronto:People ; rdfs:label "Platform team" ; pronto:definition "The fictional team that runs the delivery pipeline and the tracking service." .
-cat:proof-practice-conformance a pronto:Proof ; rdfs:label "Practice conformance" ; pronto:definition "The percentage of adopted practice tests whose latest assessment conforms, from one record per test. A test whose conformance is unestablished counts as not conforming." ; pronto:measuredAs cat:type-percentage ; pronto:measuredThrough cat:route-proof-practice-conformance ; pronto:readThrough cat:route-proof-practice-conformance ; pronto:qualityJson "{\"max_age_seconds\": 2678400, \"min_evidence\": 1, \"require_complete\": true}" .
-cat:proof-practice-conformance pronto:owner cat:position-head-of-delivery ; pronto:seenFrom pronto:perspective-practices ; pronto:state pronto:watched-property-state-reading ; pronto:confirmedOn "2026-11-27"^^xsd:date ; pronto:confirmedFrom "Fictional: agreed at the platform team review of 27 November 2026." ; pronto:measureKind pronto:measure-kind-rate ; pronto:frequency pronto:frequency-monthly ; pronto:unit "percent" ; pronto:subject cat:element-platform-team .
-cat:proof-practice-conformance pronto:appliesTo cat:unit-platform .
-cat:proof-lead-time a pronto:Proof ; rdfs:label "Release lead time" ; pronto:definition "The median days from a change being reviewed to its release to production, supplied as one figure for the period." ; pronto:measuredAs cat:type-duration-days ; pronto:measuredThrough cat:route-proof-lead-time ; pronto:readThrough cat:route-proof-lead-time ; pronto:qualityJson "{\"max_age_seconds\": 2678400, \"min_evidence\": 1, \"require_complete\": true}" .
-cat:proof-lead-time pronto:owner cat:position-head-of-delivery ; pronto:seenFrom pronto:perspective-process ; pronto:state pronto:watched-property-state-reading ; pronto:confirmedOn "2026-11-27"^^xsd:date ; pronto:confirmedFrom "Fictional: agreed at the platform team review of 27 November 2026." ; pronto:measureKind pronto:measure-kind-time ; pronto:frequency pronto:frequency-monthly ; pronto:unit "days" ; pronto:subject cat:element-release .
-cat:proof-lead-time pronto:appliesTo cat:unit-platform .
-cat:delivery-01-reviewed a pronto:TestDefinition ; rdfs:label "delivery-01-reviewed" ; pronto:definition "Whether every release in the period was reviewed by someone other than its author." ; pronto:hasAnswerType cat:type-boolean ; pronto:usesRoute cat:route-delivery-01-reviewed ; pronto:hasQualityCriterion cat:quality-delivery-01-reviewed ; pronto:assertionJson "{\"expected\": true, \"operator\": \"eq\"}" ; pronto:executionMode "deterministic" .
-cat:quality-delivery-01-reviewed a pronto:QualityCriterion ; pronto:minEvidence 1 ; pronto:maxAgeSeconds 86400 ; pronto:requireComplete true ; pronto:reviewRequired false ; pronto:qualityJson "{\"max_age_seconds\": 86400, \"min_evidence\": 1, \"require_complete\": true}" .
-cat:delivery-01-reviewed pronto:questionText "Whether every release in the period was reviewed by someone other than its author." .
-cat:delivery-02-stage a pronto:TestDefinition ; rdfs:label "delivery-02-stage" ; pronto:definition "How completely the latest release records the pipeline stage it reached." ; pronto:hasAnswerType cat:type-stage-status ; pronto:usesRoute cat:route-delivery-02-stage ; pronto:hasQualityCriterion cat:quality-delivery-02-stage ; pronto:assertionJson "{\"expected\": \"recorded\", \"operator\": \"eq\"}" ; pronto:executionMode "deterministic" .
-cat:quality-delivery-02-stage a pronto:QualityCriterion ; pronto:minEvidence 1 ; pronto:maxAgeSeconds 86400 ; pronto:requireComplete true ; pronto:reviewRequired false ; pronto:qualityJson "{\"max_age_seconds\": 86400, \"min_evidence\": 1, \"require_complete\": true}" .
-cat:delivery-02-stage pronto:questionText "How completely the latest release records the pipeline stage it reached." .
-cat:security-01-owned a pronto:TestDefinition ; rdfs:label "security-01-owned" ; pronto:definition "The percentage of production services with an accountable owner." ; pronto:hasAnswerType cat:type-percentage ; pronto:usesRoute cat:route-security-01-owned ; pronto:hasQualityCriterion cat:quality-security-01-owned ; pronto:assertionJson "{\"expected\": 100, \"operator\": \"ge\"}" ; pronto:executionMode "deterministic" .
-cat:quality-security-01-owned a pronto:QualityCriterion ; pronto:minEvidence 1 ; pronto:maxAgeSeconds 86400 ; pronto:requireComplete true ; pronto:reviewRequired false ; pronto:qualityJson "{\"max_age_seconds\": 86400, \"min_evidence\": 1, \"require_complete\": true}" .
-cat:security-01-owned pronto:questionText "The percentage of production services with an accountable owner." .
-cat:security-02-age a pronto:TestDefinition ; rdfs:label "security-02-age" ; pronto:definition "The age in days of the oldest open critical vulnerability." ; pronto:hasAnswerType cat:type-duration-days ; pronto:usesRoute cat:route-security-02-age ; pronto:hasQualityCriterion cat:quality-security-02-age ; pronto:assertionJson "{\"expected\": 14, \"operator\": \"le\"}" ; pronto:executionMode "deterministic" .
-cat:quality-security-02-age a pronto:QualityCriterion ; pronto:minEvidence 1 ; pronto:maxAgeSeconds 86400 ; pronto:requireComplete true ; pronto:reviewRequired false ; pronto:qualityJson "{\"max_age_seconds\": 86400, \"min_evidence\": 1, \"require_complete\": true}" .
-cat:security-02-age pronto:questionText "The age in days of the oldest open critical vulnerability." .
-cat:data-01-record a pronto:TestDefinition ; rdfs:label "data-01-record" ; pronto:definition "The owner and retention period recorded for the shipment data source." ; pronto:hasAnswerType cat:type-source-record ; pronto:usesRoute cat:route-data-01-record ; pronto:hasQualityCriterion cat:quality-data-01-record ; pronto:assertionJson "{\"expected\": {\"owner\": \"fictional-data-steward\", \"retention_days\": 365}, \"operator\": \"eq\"}" ; pronto:executionMode "deterministic" .
-cat:quality-data-01-record a pronto:QualityCriterion ; pronto:minEvidence 1 ; pronto:maxAgeSeconds 86400 ; pronto:requireComplete true ; pronto:reviewRequired false ; pronto:qualityJson "{\"max_age_seconds\": 86400, \"min_evidence\": 1, \"require_complete\": true}" .
-cat:data-01-record pronto:questionText "The owner and retention period recorded for the shipment data source." .
-cat:data-02-basis a pronto:TestDefinition ; rdfs:label "data-02-basis" ; pronto:definition "The percentage of personal data stores with an approved lawful basis." ; pronto:hasAnswerType cat:type-percentage ; pronto:usesRoute cat:route-data-02-basis ; pronto:hasQualityCriterion cat:quality-data-02-basis ; pronto:assertionJson "{\"expected\": 100, \"operator\": \"ge\"}" ; pronto:executionMode "deterministic" .
-cat:quality-data-02-basis a pronto:QualityCriterion ; pronto:minEvidence 1 ; pronto:maxAgeSeconds 86400 ; pronto:requireComplete true ; pronto:reviewRequired false ; pronto:qualityJson "{\"max_age_seconds\": 86400, \"min_evidence\": 1, \"require_complete\": true}" .
-cat:data-02-basis pronto:questionText "The percentage of personal data stores with an approved lawful basis." .
-cat:unit-kestrel a pronto:OrganisationUnit ; rdfs:label "Kestrel Logistics" ; pronto:level pronto:org-level-enterprise .
-cat:unit-platform a pronto:OrganisationUnit ; rdfs:label "Platform team" ; pronto:level pronto:org-level-team .
-cat:position-head-of-delivery a pronto:Position ; rdfs:label "Head of Delivery" ; pronto:positionIn cat:unit-platform .
-cat:position-head-of-security a pronto:Position ; rdfs:label "Head of Security" ; pronto:positionIn cat:unit-kestrel .
-cat:position-data-steward a pronto:Position ; rdfs:label "Data Steward" ; pronto:positionIn cat:unit-kestrel .
-cat:system-release-register a pronto:System ; rdfs:label "Release register" .
-cat:system-delivery-pipeline-log a pronto:System ; rdfs:label "Delivery pipeline log" .
-cat:system-service-catalogue a pronto:System ; rdfs:label "Service catalogue" .
-cat:system-vulnerability-scanner a pronto:System ; rdfs:label "Vulnerability scanner" .
-cat:system-data-inventory a pronto:System ; rdfs:label "Data inventory" .
-cat:system-proof-source a pronto:System ; rdfs:label "Proof data source" .
-cat:connector-record-file a pronto:Connector ; rdfs:label "A read-only JSON snapshot exported by a trusted source connector." .
-cat:route-delivery-01-reviewed pronto:usesConnector cat:connector-record-file .
-cat:resource-delivery-release-reviews pronto:withinSystem cat:system-release-register .
-cat:route-delivery-01-reviewed a pronto:DataRoute ; pronto:readsResource cat:resource-delivery-release-reviews ; pronto:requiresPermission cat:permission-route-delivery-01-reviewed ; pronto:hasOperation pronto:operation-read ; pronto:operation "read" ; pronto:field "reviewed" ; pronto:aggregation "all" ; pronto:readsTerm <https://dromologue.ai/ns/examples/catalogue#Delivery01Reviewed> .
-cat:route-delivery-01-reviewed pronto:sourceKind pronto:source-kind-system .
-cat:resource-delivery-release-reviews a pronto:Resource ; pronto:resourceId "delivery-release-reviews" .
-cat:permission-route-delivery-01-reviewed a pronto:PermissionRequirement ; pronto:hasOperation pronto:operation-read ; pronto:operation "read" ; pronto:resourceId "delivery-release-reviews" .
-cat:route-delivery-02-stage pronto:usesConnector cat:connector-record-file .
-cat:resource-delivery-release-stages pronto:withinSystem cat:system-delivery-pipeline-log .
-cat:route-delivery-02-stage a pronto:DataRoute ; pronto:readsResource cat:resource-delivery-release-stages ; pronto:requiresPermission cat:permission-route-delivery-02-stage ; pronto:hasOperation pronto:operation-read ; pronto:operation "read" ; pronto:field "stage_status" ; pronto:aggregation "value" ; pronto:readsTerm <https://dromologue.ai/ns/examples/catalogue#Delivery02Stage> .
-cat:route-delivery-02-stage pronto:sourceKind pronto:source-kind-system .
-cat:resource-delivery-release-stages a pronto:Resource ; pronto:resourceId "delivery-release-stages" .
-cat:permission-route-delivery-02-stage a pronto:PermissionRequirement ; pronto:hasOperation pronto:operation-read ; pronto:operation "read" ; pronto:resourceId "delivery-release-stages" .
-cat:route-security-01-owned pronto:usesConnector cat:connector-record-file .
-cat:resource-security-service-owners pronto:withinSystem cat:system-service-catalogue .
-cat:route-security-01-owned a pronto:DataRoute ; pronto:readsResource cat:resource-security-service-owners ; pronto:requiresPermission cat:permission-route-security-01-owned ; pronto:hasOperation pronto:operation-read ; pronto:operation "read" ; pronto:field "owner_recorded" ; pronto:aggregation "percentage" ; pronto:readsTerm <https://dromologue.ai/ns/examples/catalogue#ServiceOwned> .
-cat:route-security-01-owned pronto:sourceKind pronto:source-kind-system .
-cat:resource-security-service-owners a pronto:Resource ; pronto:resourceId "security-service-owners" .
-cat:permission-route-security-01-owned a pronto:PermissionRequirement ; pronto:hasOperation pronto:operation-read ; pronto:operation "read" ; pronto:resourceId "security-service-owners" .
-cat:route-security-02-age pronto:usesConnector cat:connector-record-file .
-cat:resource-security-critical-vulnerabilities pronto:withinSystem cat:system-vulnerability-scanner .
-cat:route-security-02-age a pronto:DataRoute ; pronto:readsResource cat:resource-security-critical-vulnerabilities ; pronto:requiresPermission cat:permission-route-security-02-age ; pronto:hasOperation pronto:operation-read ; pronto:operation "read" ; pronto:field "oldest_open_days" ; pronto:aggregation "value" ; pronto:readsTerm <https://dromologue.ai/ns/examples/catalogue#Security02Age> .
-cat:route-security-02-age pronto:sourceKind pronto:source-kind-system .
-cat:resource-security-critical-vulnerabilities a pronto:Resource ; pronto:resourceId "security-critical-vulnerabilities" .
-cat:permission-route-security-02-age a pronto:PermissionRequirement ; pronto:hasOperation pronto:operation-read ; pronto:operation "read" ; pronto:resourceId "security-critical-vulnerabilities" .
-cat:route-data-01-record pronto:usesConnector cat:connector-record-file .
-cat:resource-data-shipment-source-record pronto:withinSystem cat:system-data-inventory .
-cat:route-data-01-record a pronto:DataRoute ; pronto:readsResource cat:resource-data-shipment-source-record ; pronto:requiresPermission cat:permission-route-data-01-record ; pronto:hasOperation pronto:operation-read ; pronto:operation "read" ; pronto:field "record" ; pronto:aggregation "value" ; pronto:readsTerm <https://dromologue.ai/ns/examples/catalogue#Data01Record> .
-cat:route-data-01-record pronto:sourceKind pronto:source-kind-system .
-cat:resource-data-shipment-source-record a pronto:Resource ; pronto:resourceId "data-shipment-source-record" .
-cat:permission-route-data-01-record a pronto:PermissionRequirement ; pronto:hasOperation pronto:operation-read ; pronto:operation "read" ; pronto:resourceId "data-shipment-source-record" .
-cat:route-data-02-basis pronto:usesConnector cat:connector-record-file .
-cat:resource-data-lawful-basis pronto:withinSystem cat:system-data-inventory .
-cat:route-data-02-basis a pronto:DataRoute ; pronto:readsResource cat:resource-data-lawful-basis ; pronto:requiresPermission cat:permission-route-data-02-basis ; pronto:hasOperation pronto:operation-read ; pronto:operation "read" ; pronto:field "basis_approved" ; pronto:aggregation "percentage" ; pronto:readsTerm <https://dromologue.ai/ns/examples/catalogue#Data02Basis> .
-cat:route-data-02-basis pronto:sourceKind pronto:source-kind-system .
-cat:route-data-02-basis pronto:owedBy cat:position-data-steward .
-cat:resource-data-lawful-basis a pronto:Resource ; pronto:resourceId "data-lawful-basis" .
-cat:permission-route-data-02-basis a pronto:PermissionRequirement ; pronto:hasOperation pronto:operation-read ; pronto:operation "read" ; pronto:resourceId "data-lawful-basis" .
-cat:route-proof-practice-conformance pronto:usesConnector cat:connector-record-file .
-cat:resource-proof-practice-conformance pronto:withinSystem cat:system-proof-source .
-cat:route-proof-practice-conformance a pronto:DataRoute ; pronto:readsResource cat:resource-proof-practice-conformance ; pronto:requiresPermission cat:permission-route-proof-practice-conformance ; pronto:hasOperation pronto:operation-read ; pronto:operation "read" ; pronto:field "conforming" ; pronto:aggregation "percentage" ; pronto:readsTerm <https://dromologue.ai/ns/examples/catalogue#PracticeConformance> .
-cat:resource-proof-practice-conformance a pronto:Resource ; pronto:resourceId "proof-practice-conformance" .
-cat:permission-route-proof-practice-conformance a pronto:PermissionRequirement ; pronto:hasOperation pronto:operation-read ; pronto:operation "read" ; pronto:resourceId "proof-practice-conformance" .
-cat:route-proof-lead-time pronto:usesConnector cat:connector-record-file .
-cat:resource-proof-lead-time pronto:withinSystem cat:system-proof-source .
-cat:route-proof-lead-time a pronto:DataRoute ; pronto:readsResource cat:resource-proof-lead-time ; pronto:requiresPermission cat:permission-route-proof-lead-time ; pronto:hasOperation pronto:operation-read ; pronto:operation "read" ; pronto:field "median_days" ; pronto:aggregation "value" ; pronto:readsTerm <https://dromologue.ai/ns/examples/catalogue#LeadTime> .
-cat:resource-proof-lead-time a pronto:Resource ; pronto:resourceId "proof-lead-time" .
-cat:permission-route-proof-lead-time a pronto:PermissionRequirement ; pronto:hasOperation pronto:operation-read ; pronto:operation "read" ; pronto:resourceId "proof-lead-time" .
-<https://dromologue.ai/ns/examples/catalogue#> owl:imports <https://dromologue.ai/ns/examples/kestrel/1.0.0> ; pronto:extendsVocabulary cat:vocabulary-1 .
-cat:vocabulary-1 a pronto:ExtendedVocabulary ; pronto:vocabularyNamespace "https://dromologue.ai/ns/examples/kestrel#" ; pronto:vocabularyVersion <https://dromologue.ai/ns/examples/kestrel/1.0.0> .
-cat:grant-head-of-delivery-changes-practices a pronto:Grant ; pronto:grantee <https://dromologue.ai/ns/examples/catalogue#position-head-of-delivery> ; pronto:coversTerm <https://dromologue.ai/ns/pronto#Practice> ; pronto:hasOperation <https://dromologue.ai/ns/pronto#operation-change> ; pronto:grantCondition "Practices of the delivery discipline only." ; pronto:tenant "pronto-example" ; pronto:expiresAt "2030-01-01T00:00:00Z"^^xsd:dateTime .
-cat:grant-data-steward-proposes-routes a pronto:Grant ; pronto:grantee <https://dromologue.ai/ns/examples/catalogue#position-data-steward> ; pronto:coversTerm <https://dromologue.ai/ns/pronto#DataRoute> ; pronto:hasOperation <https://dromologue.ai/ns/pronto#operation-propose> ; pronto:tenant "pronto-example" ; pronto:expiresAt "2030-01-01T00:00:00Z"^^xsd:dateTime .
-cat:grant-head-of-security-reads-grants a pronto:Grant ; pronto:grantee <https://dromologue.ai/ns/examples/catalogue#position-head-of-security> ; pronto:coversTerm <https://dromologue.ai/ns/pronto#Grant> ; pronto:hasOperation <https://dromologue.ai/ns/pronto#operation-read> ; pronto:tenant "pronto-example" ; pronto:expiresAt "2030-01-01T00:00:00Z"^^xsd:dateTime .
-cat:grant-delivery-agent-reads-tests a pronto:Grant ; pronto:grantee <https://dromologue.ai/ns/examples/catalogue#agent-delivery> ; pronto:coversTerm <https://dromologue.ai/ns/pronto#TestDefinition> ; pronto:hasOperation <https://dromologue.ai/ns/pronto#operation-read> ; pronto:tenant "pronto-example" ; pronto:expiresAt "2030-01-01T00:00:00Z"^^xsd:dateTime .
-cat:grant-security-agent-reads-tests a pronto:Grant ; pronto:grantee <https://dromologue.ai/ns/examples/catalogue#agent-security> ; pronto:coversTerm <https://dromologue.ai/ns/pronto#TestDefinition> ; pronto:hasOperation <https://dromologue.ai/ns/pronto#operation-read> ; pronto:tenant "pronto-example" ; pronto:expiresAt "2030-01-01T00:00:00Z"^^xsd:dateTime .
-cat:grant-data-agent-reads-tests a pronto:Grant ; pronto:grantee <https://dromologue.ai/ns/examples/catalogue#agent-data> ; pronto:coversTerm <https://dromologue.ai/ns/pronto#TestDefinition> ; pronto:hasOperation <https://dromologue.ai/ns/pronto#operation-read> ; pronto:tenant "pronto-example" ; pronto:expiresAt "2030-01-01T00:00:00Z"^^xsd:dateTime .
-cat:grant-proof-agent-reads-measures a pronto:Grant ; pronto:grantee <https://dromologue.ai/ns/examples/catalogue#agent-proof> ; pronto:coversTerm <https://dromologue.ai/ns/pronto#Proof> ; pronto:hasOperation <https://dromologue.ai/ns/pronto#operation-read> ; pronto:tenant "pronto-example" ; pronto:expiresAt "2030-01-01T00:00:00Z"^^xsd:dateTime .
-cat:grant-data-steward-reads-owner-present a pronto:Grant ; pronto:grantee <https://dromologue.ai/ns/examples/catalogue#position-data-steward> ; pronto:coversTerm <https://dromologue.ai/ns/examples/kestrel#ownerPresent> ; pronto:hasOperation <https://dromologue.ai/ns/pronto#operation-read> ; pronto:grantCondition "Kestrel's own service catalogue term, which the approved mapping reads." ; pronto:tenant "pronto-example" ; pronto:expiresAt "2030-01-01T00:00:00Z"^^xsd:dateTime .
+<https://example.org/riverside#> a owl:Ontology ; rdfs:label "Riverside Library worked example" ; owl:versionInfo "1.0.0" ; owl:imports <https://example.org/ns/shelf/1.0.0> .
+cat:person-ada-moor a shelf:Person ; rdfs:label "Ada Moor" .
+cat:person-tom-hale a shelf:Person ; rdfs:label "Tom Hale" .
+cat:person-ines-vale a shelf:Person ; rdfs:label "Ines Vale" .
+cat:person-rui-costa a shelf:Person ; rdfs:label "Rui Costa" .
+cat:publisher-weir a shelf:Publisher ; rdfs:label "Weir Press" .
+cat:publisher-kestrel a shelf:Publisher ; rdfs:label "Kestrel Books" .
+cat:format-hardback a shelf:Format ; rdfs:label "hardback" .
+cat:format-paperback a shelf:Format ; rdfs:label "paperback" .
+cat:format-ebook a shelf:Format ; rdfs:label "ebook" .
+cat:section-fiction a shelf:Section ; rdfs:label "Fiction" .
+cat:section-fiction shelf:holds cat:fiction-01 .
+cat:fiction-01 a shelf:Book ; rdfs:label "The Lighthouse Keeper's Year" ; shelf:summary "A keeper records a year of storms, ships and visitors." ; shelf:catalogueNote "Fictional: catalogued for the Riverside example." .
+cat:fiction-01 shelf:writtenBy cat:person-ada-moor ; shelf:publishedBy cat:publisher-weir ; shelf:inFormat cat:format-hardback ; shelf:pages "312"^^xsd:integer .
+cat:fiction-01 shelf:hasChapter cat:fiction-01-chapter-1 .
+cat:fiction-01-chapter-1 a shelf:Chapter ; rdfs:label "Chapter 1" ; shelf:openingLine "The lamp was lit at four, as it had been for ninety years." .
+cat:section-fiction shelf:holds cat:fiction-02 .
+cat:fiction-02 a shelf:Book ; rdfs:label "Salt and Signal" ; shelf:summary "Two radio operators keep a coastal station running through one winter." ; shelf:catalogueNote "Fictional: catalogued for the Riverside example." .
+cat:fiction-02 shelf:writtenBy cat:person-tom-hale ; shelf:publishedBy cat:publisher-kestrel ; shelf:inFormat cat:format-paperback ; shelf:pages "248"^^xsd:integer .
+cat:fiction-02 shelf:hasChapter cat:fiction-02-chapter-1 .
+cat:fiction-02-chapter-1 a shelf:Chapter ; rdfs:label "Chapter 1" ; shelf:openingLine "Nobody answered the first call." .
+cat:section-history a shelf:Section ; rdfs:label "History" .
+cat:section-history shelf:holds cat:history-01 .
+cat:history-01 a shelf:Book ; rdfs:label "Bridges of the Northern Canal" ; shelf:summary "How a canal and its forty bridges were built and kept." ; shelf:catalogueNote "Fictional: catalogued for the Riverside example." .
+cat:history-01 shelf:writtenBy cat:person-ines-vale ; shelf:publishedBy cat:publisher-weir ; shelf:inFormat cat:format-hardback ; shelf:pages "401"^^xsd:integer .
+cat:history-01 shelf:hasChapter cat:history-01-chapter-1 .
+cat:history-01-chapter-1 a shelf:Chapter ; rdfs:label "Chapter 1" ; shelf:openingLine "The survey began in a wet spring." .
+cat:section-history shelf:holds cat:history-02 .
+cat:history-02 a shelf:Book ; rdfs:label "A Ledger of the Corn Exchange" ; shelf:summary "A market town told through one merchant's accounts." ; shelf:catalogueNote "Fictional: catalogued for the Riverside example." .
+cat:history-02 shelf:writtenBy cat:person-ines-vale ; shelf:publishedBy cat:publisher-kestrel ; shelf:inFormat cat:format-ebook ; shelf:pages "276"^^xsd:integer .
+cat:history-02 shelf:hasChapter cat:history-02-chapter-1 .
+cat:history-02-chapter-1 a shelf:Chapter ; rdfs:label "Chapter 1" ; shelf:openingLine "Every page of the ledger begins with the weather." .
+cat:section-science a shelf:Section ; rdfs:label "Science" .
+cat:section-science shelf:holds cat:science-01 .
+cat:science-01 a shelf:Book ; rdfs:label "Rivers Under the City" ; shelf:summary "The buried rivers of a city, and the records kept on their retention of flood water." ; shelf:catalogueNote "Fictional: catalogued for the Riverside example." .
+cat:science-01 shelf:writtenBy cat:person-rui-costa ; shelf:publishedBy cat:publisher-kestrel ; shelf:inFormat cat:format-paperback ; shelf:pages "220"^^xsd:integer .
+cat:science-01 shelf:hasChapter cat:science-01-chapter-1 .
+cat:science-01-chapter-1 a shelf:Chapter ; rdfs:label "Chapter 1" ; shelf:openingLine "Lift any drain cover and listen." .
+cat:section-science shelf:holds cat:science-02 .
+cat:science-02 a shelf:Book ; rdfs:label "The Patient Orchard" ; shelf:summary "What a century-old orchard shows about soil, weather and time." ; shelf:catalogueNote "Fictional: catalogued for the Riverside example." .
+cat:science-02 shelf:writtenBy cat:person-ada-moor ; shelf:publishedBy cat:publisher-weir ; shelf:inFormat cat:format-hardback ; shelf:pages "288"^^xsd:integer .
+cat:science-02 shelf:hasChapter cat:science-02-chapter-1 .
+cat:science-02-chapter-1 a shelf:Chapter ; rdfs:label "Chapter 1" ; shelf:openingLine "The oldest tree was planted before the house." .

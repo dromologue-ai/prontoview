@@ -49,7 +49,7 @@ def test_a_planted_change_to_the_contract_source_is_caught(tmp_path):
     build = tool('contract_build')
     folder = tmp_path / 'contract'
     shutil.copytree(ROOT / 'contract', folder)
-    target = folder / 'source/vocabulary/questions.rq'
+    target = folder / 'source/kit/vocabulary.ttl'
     target.write_bytes(target.read_bytes() + b'\n# planted\n')
     assert any('contract/source has changed' in p for p in build.check(folder))
     told = build.record(folder)
@@ -58,15 +58,15 @@ def test_a_planted_change_to_the_contract_source_is_caught(tmp_path):
     assert told['version'] == f'{major}.{minor}.{patch + 1}'
 
 
-def test_a_removed_operation_moves_the_major_version():
+def test_a_removed_path_moves_the_major_version():
     build = tool('contract_build')
     previous = json.loads((ROOT / 'contract/record.json').read_text())
     current = json.loads(json.dumps(previous['summary']))
-    current['operations'].pop(sorted(current['operations'])[0])
+    current['paths'].remove('/v1/records')
     major = int(previous['version'].split('.')[0])
     assert build.next_version(previous, current, 'x') == f'{major + 1}.0.0'
     current = json.loads(json.dumps(previous['summary']))
-    current['terms'].append('pronto:Invented')
+    current['terms'].append('declaration.invented')
     assert build.next_version(previous, current, 'x').split('.')[1] == str(int(previous['version'].split('.')[1]) + 1)
 
 def test_the_kit_lives_here_and_a_planted_change_is_named(monkeypatch, tmp_path):

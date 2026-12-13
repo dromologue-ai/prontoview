@@ -352,7 +352,7 @@ function revealInTree(iri: string) {
   else announce('Open this term from the hierarchy or search to list all its children.');
 }
 
-// The detail panel, with the edit form for a Pronto record when the source can be edited.
+// The detail panel, with the edit form for an implementer's record when the source can be edited.
 function showDetail(term: Detail) {
   clear(detail);
   detail.append(layerLine(term), el('h2', {}, term.label), el('p', { class: 'iri' }, term.iri));
@@ -395,15 +395,15 @@ function showDetail(term: Detail) {
     detail.append(el('details', { class: 'add-rule' }, el('summary', {}, 'Add a rule'), ruleForm(term, isShape)));
   if (term.provenance.length) detail.append(el('h3', {}, 'Provenance'),
     el('ul', {}, ...term.provenance.map(p => el('li', {}, `${p.predicate_label}: ${p.value ?? p.label ?? p.iri ?? ''}`))));
-  // Which operations edit this record comes from the contract: each operation names the classes it edits.
+  // Which operations edit this record comes from the vocabulary declaration: each operation names the classes it edits.
   const types = new Set(term.types);
-  const forms = state.operations.filter(op => op.kind !== 'framework' && (op.classes || []).some(c => types.has(c)));
+  const forms = state.operations.filter(op => (op.classes || []).some(c => types.has(c)));
   if (forms.length) {
     detail.append(el('h3', {}, 'Change this record'));
-    if (!state.editable) detail.append(el('p', { class: 'note' }, 'This source is read-only here. Start ProntoView with --pronto and --authoring to edit it through Pronto.'));
+    if (!state.editable) detail.append(el('p', { class: 'note' }, 'This source is read-only here. Start ProntoView with --records and --authoring to edit it through its authoring service.'));
     else void api.record(term.iri).then(record => {
       if (!record.found || !record.operations || !record.revision) {
-        detail.append(el('p', { class: 'note' }, 'Pronto has no record an operation edits at this address.'));
+        detail.append(el('p', { class: 'note' }, 'The authoring service has no record an operation edits at this address.'));
         return;
       }
       const revision = record.revision;
@@ -797,13 +797,13 @@ function fileForms(term: { iri: string; types: string[] }): HTMLElement[] {
     predicates, el('details', {}, el('summary', {}, 'Add a statement'), add), el('details', {}, el('summary', {}, 'Add a new term'), create), undo];
 }
 
-// One operation's form, filled from the inputs Pronto gives for the record, so saving changes only what the person
-// changes. ProntoView keeps no copy of Pronto's field rules; where Pronto says the form cannot keep the record as it
-// stands, it says why.
+// One operation's form, filled from the inputs the authoring service gives for the record, so saving changes only what
+// the person changes. ProntoView keeps no copy of the implementer's field rules; where the service says the form cannot
+// keep the record as it stands, it says why.
 function operationForm(op: Operation, inputs: Inputs, revision: string): HTMLElement {
   const form = el('form', { class: 'operation', 'aria-label': op.name });
   const fields = Object.entries(op.input.properties);
-  // Inputs Pronto gives no value for, such as a new practice's first test, are kept apart so the record's own come first.
+  // Inputs the service gives no value for are kept apart, so the record's own come first.
   const others = el('details', { class: 'other-inputs' }, el('summary', {}, 'Other inputs, empty for this record'));
   for (const [name, schema] of fields) {
     const given = name in inputs.values || name in inputs.repeated;
@@ -820,7 +820,7 @@ function operationForm(op: Operation, inputs: Inputs, revision: string): HTMLEle
     if (schema.type === 'array') holder.append(el('span', { class: 'hint', id: `${op.name}-${name}-hint` }, 'One per line'));
   }
   if (others.children.length > 1) form.append(others);
-  if (inputs.refusal) form.prepend(el('p', { class: 'note' }, `Pronto cannot save this record as it stands: ${inputs.refusal}`));
+  if (inputs.refusal) form.prepend(el('p', { class: 'note' }, `The authoring service cannot save this record as it stands: ${inputs.refusal}`));
   const message = el('p', { class: 'message', role: 'status' });
   form.append(el('button', { type: 'submit' }, op.name.replace(/-/g, ' ')), message);
   form.addEventListener('submit', async event => {
@@ -832,10 +832,10 @@ function operationForm(op: Operation, inputs: Inputs, revision: string): HTMLEle
       if (schema.type === 'array') { const list = raw.split('\n').map(s => s.trim()).filter(Boolean); if (list.length) repeated[name] = list; }
       else if (raw.trim()) values[name] = raw.trim();
     }
-    message.textContent = 'Sending to Pronto…';
+    message.textContent = 'Sending to the authoring service…';
     const answer = await edit(state.token, { operation: op.name, values, repeated, new: inputs.new, base_revision: revision });
-    message.textContent = answer.accepted ? `Pronto accepted ${op.name.replace(/-/g, ' ')} as revision ${answer.revision?.slice(0, 12)}.`
-                                          : `Pronto refused it: ${answer.refusal}`;
+    message.textContent = answer.accepted ? `Accepted ${op.name.replace(/-/g, ' ')} as revision ${answer.revision?.slice(0, 12)}.`
+                                          : `Refused: ${answer.refusal}`;
     announce(message.textContent);
     if (answer.accepted && state.focus) { state.notice = message.textContent; void focusOn(state.focus.focus.iri, false); }
   });
@@ -1086,7 +1086,7 @@ function showBanner(source?: SourceInfo) {
   const onto = source?.ontology ? state.session?.sources.find(s => s.name === source.ontology) : undefined;
   bannerTitle.textContent = source ? source.title || source.name : 'Nothing is open yet';
   banner.append(el('p', { class: 'eyebrow' }, kind, onto ? ` · mapped onto ${onto.title || onto.name}` : source?.ontology ? ' · its ontology is not open' : '',
-                   source?.file_editable && !source.draft ? ' · editable file' : '', source?.editable ? ' · edited through Pronto' : '',
+                   source?.file_editable && !source.draft ? ' · editable file' : '', source?.editable ? ' · edited through its authoring service' : '',
                    source?.draft ? ' · draft in this browser' : ''),
                 el('div', { class: 'title-row' }, bannerTitle, actions));
   if (source?.description) banner.append(el('p', { class: 'lead' }, source.description));

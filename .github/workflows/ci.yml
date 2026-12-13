@@ -47,7 +47,7 @@ jobs:
           npx -y playwright@1.55.0 install --with-deps chromium
       # Change 034: ProntoView owns the viewer contract and reaches nothing below it. The contract's source, record,
       # archive and lock must agree, and the large fixture is written here from the kit's own recipe. The kit's edits
-      # are judged by an implementer's authoring service, so Pronto runs them in its own checks against this contract.
+      # Change 036: an implementer's edit cases are its own; it runs them through ProntoView against its own service.
       - name: The contract's source, record, archive and lock agree
         run: python3 tools/contract_build.py check
       - name: Write the large fixture

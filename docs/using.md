@@ -5,9 +5,9 @@
 A source is what ProntoView opens. It can be any of these:
 - an RDF file in Turtle, N-Triples, N-Quads, TriG, RDF/XML, JSON-LD or N3, optionally gzip-compressed;
 - a folder of such files;
-- a Pronto framework folder, given with `--pronto`.
+- an implementer's records folder, given with `--records` and read as the implementer's vocabulary declaration says (see [worked-example.md](worked-example.md)).
 
-Give several sources at once and pick between them at the top of the page. Each source is either an **ontology**, which names classes of things and how they relate, or a **vocabulary**, which is a list of terms with their definitions and synonyms. ProntoView reads which from the source: a file of SKOS concepts with no classes is a vocabulary, and anything else is an ontology. Say otherwise with `--about NAME=vocabulary` (or `ontology`, `taxonomy` or `data`). The page shows the source's kind, title and description at the top, taken from the `owl:Ontology` or `skos:ConceptScheme` it declares. A Pronto framework folder shows its active authoring revision, so after an edit you see the record as Pronto saved it.
+Give several sources at once and pick between them at the top of the page. Each source is either an **ontology**, which names classes of things and how they relate, or a **vocabulary**, which is a list of terms with their definitions and synonyms. ProntoView reads which from the source: a file of SKOS concepts with no classes is a vocabulary, and anything else is an ontology. Say otherwise with `--about NAME=vocabulary` (or `ontology`, `taxonomy` or `data`). The page shows the source's kind, title and description at the top, taken from the `owl:Ontology` or `skos:ConceptScheme` it declares. A records folder shows the revision its declaration says is current, so after an edit you see the record as the implementer saved it.
 
 ### The ontology and its data
 
@@ -23,7 +23,7 @@ The index of each source is kept in `~/.cache/prontoview`, or in the folder name
 
 **Search** matches labels, synonyms, local names and definitions as you type. Use the arrow keys to move through the results and Enter to open one.
 
-**The hierarchy** is the class, property or concept tree. It covers subclasses, subproperties, broader and narrower concepts, and Pronto's disciplines, practices and tests. Children load a page at a time. A term with more than one parent shows how many other parents it has.
+**The hierarchy** is the class, property or concept tree. It covers subclasses, subproperties, broader and narrower concepts, and any hierarchy a vocabulary declaration names. Children load a page at a time. A term with more than one parent shows how many other parents it has.
 
 Five views are offered for every source, chosen at the top of the page: Picture, Table, Map, Text and Rules. An ontology opens as the picture, a vocabulary as the table.
 
@@ -35,7 +35,7 @@ Five views are offered for every source, chosen at the top of the page: Picture,
 
 **Rules** lists the SHACL shapes the source declares. A shape is a set of rules a kind of thing must meet, such as "every vessel has exactly one name, and it is text". Open a shape to read its rules in plain words: what is required, how many values are allowed, what each value must be (text, a number, a date, a thing of some class, one of a list), patterns, limits, and rules that combine others ("meets at least one of these", "does not match this"). A rule that runs a query shows the query. Every name in a rule opens that term.
 
-**The detail panel** shows every statement about the focus, its rules (from every shape that targets it, Pronto's own shapes included for a Pronto record), and its provenance, meaning where it came from. For a Pronto record in an editable source, the panel also offers a form for each operation Pronto allows on that kind of record.
+**The detail panel** shows every statement about the focus, its rules (from every shape that targets it, the declared vocabulary's shapes included), and its provenance, meaning where it came from. For an implementer's record in an editable source, the panel also offers a form for each operation its declaration allows on that kind of record.
 
 **Text** shows the picture as a list of the same entries, as buttons; the map has its own **Show the map as text**. **High contrast** raises the contrast of the whole page.
 
@@ -79,13 +79,13 @@ Press **Create** at the top of the page and choose what to make:
 
 Give it a title and a namespace, the address every term in it starts with, such as `https://example.org/my-terms#` (one is suggested from the title). Then add terms from the table or the detail panel: **Add a term** or **Add a class** for a first one, **Add a narrower term** or **Add a subclass** from any term, and **Add a rule** on any class. Every change can be undone.
 
-Where it is kept depends on how ProntoView was started. With a workspace, a folder where your own files live (`prontoview serve --workspace ~/ontologies`), it is a Turtle file there by default, and every Turtle file in the folder opens for editing. Otherwise, and always on a hosted site such as the Pronto site, it is a **draft kept in this browser**: it appears under "Your drafts in this browser" in the source picker, stays there when you come back, and is never sent anywhere. Press **Download as Turtle** to keep it as a file, which you can open with ProntoView on your computer, and **Delete this draft** (press twice) to remove it. A browser keeps a few megabytes, so drafts suit thousands of statements, not millions.
+Where it is kept depends on how ProntoView was started. With a workspace, a folder where your own files live (`prontoview serve --workspace ~/ontologies`), it is a Turtle file there by default, and every Turtle file in the folder opens for editing. Otherwise, and always on a hosted site, it is a **draft kept in this browser**: it appears under "Your drafts in this browser" in the source picker, stays there when you come back, and is never sent anywhere. Press **Download as Turtle** to keep it as a file, which you can open with ProntoView on your computer, and **Delete this draft** (press twice) to remove it. A browser keeps a few megabytes, so drafts suit thousands of statements, not millions.
 
 **Open a file** opens a Turtle or N-Triples file from your computer as a draft in the same way, so you can read and change it in the page, on the site as well as locally, and download the result.
 
 `prontoview new my-terms.ttl --kind taxonomy --title "My terms" --namespace https://example.org/my-terms#` makes a file from the command line. A file is never made over another.
 
-Statements about anonymous (blank) nodes are shown but not edited. Other RDF formats open read-only. Pronto records are never edited this way: they go through Pronto's own authoring service, as described above.
+Statements about anonymous (blank) nodes are shown but not edited. Other RDF formats open read-only. An implementer's records are never edited this way: they go through its own authoring service, as described above.
 
 ## From a model harness, over MCP
 
@@ -102,7 +102,7 @@ Every reading and every edit the page offers, rules included (`list_rules`, `rul
 }
 ```
 
-For a Pronto framework, add `"--pronto", "/path/to/framework", "--authoring", "http://127.0.0.1:8092"` and set `PRONTO_AUTHOR_TOKEN` in the server's environment.
+For an implementer's records, add `"--records", "/path/to/records", "--authoring", "http://127.0.0.1:8092"` and set `PRONTOVIEW_AUTHORING_TOKEN` in the server's environment.
 
 The tools are as follows.
 
@@ -118,9 +118,9 @@ The tools are as follows.
 | `file_history` | A file's revision and its changes |
 | `change_file` | Add and remove statements as one change against a revision |
 | `undo_file_change` | Undo the last change |
-| `list_operations` | The operations Pronto's contract offers on Pronto records |
-| `pronto_record` | A Pronto record's inputs for each operation |
-| `apply_pronto_operation` | Apply one operation through Pronto's authoring service |
+| `list_operations` | The operations the implementer's vocabulary declaration offers on its records |
+| `record_inputs` | An implementer's record's inputs for each operation |
+| `apply_operation` | Apply one operation through the implementer's authoring service |
 | `map_data`, `data_on_ontology`, `check_data` | Map a data source onto an ontology, see how it lies on it, and check it against the rules |
 | `list_rules`, `rules`, `add_rule` | The rules a source declares, the rules on one term, and a new rule on a class |
 | `archetypes`, `add_thing` | The four archetypes with their usual rules and open terms; add a class that follows one |
@@ -135,12 +135,12 @@ Read-only tools are marked as such, so a harness can ask before running the othe
 
 | Command | What it does |
 |---|---|
-| `prontoview serve SOURCE... [--workspace DIR] [--pronto FOLDER] [--authoring URL] [--edit] [--read-only] [--about NAME=KIND]` | Open sources and serve the page on the loopback address |
-| `prontoview mcp SOURCE... [--workspace DIR] [--pronto FOLDER] [--authoring URL] [--edit] [--read-only] [--about NAME=KIND]` | Serve the same readings and edits to a model harness over MCP, on standard input and output |
+| `prontoview serve SOURCE... [--workspace DIR] [--records FOLDER] [--authoring URL] [--vocabulary FILE] [--edit] [--read-only] [--about NAME=KIND]` | Open sources and serve the page on the loopback address |
+| `prontoview mcp SOURCE... [--workspace DIR] [--records FOLDER] [--authoring URL] [--vocabulary FILE] [--edit] [--read-only] [--about NAME=KIND]` | Serve the same readings and edits to a model harness over MCP, on standard input and output |
 | `prontoview new FILE --title T --namespace IRI [--kind ontology\|vocabulary]` | Make a new, empty ontology or vocabulary file |
 | `prontoview index SOURCE` | Build or check a source's index and print its size and timings |
 | `prontoview bench SOURCE` | Measure the budgets on a source; exits non-zero when one is exceeded |
-| `prontoview conformance [--pronto CHECKOUT] [--large FILE]` | Run the pinned contract's conformance kit |
+| `prontoview conformance [--large FILE] [--service URL --records FOLDER --edits FILE]` | Run the pinned contract's conformance kit, and an implementer's own edit cases through this viewer |
 | `prontoview contract` | Show the pinned contract |
 | `prontoview wizard NAME [--workspace DIR] [--answers FILE] [--open]` | Build an ontology step by step; see [the wizard](wizard.md) |
 | `prontoview validate FILE... [--robot JAR] [--json]` | Run every check of the stored standards on the files; needs the `validate` extra |
@@ -149,4 +149,4 @@ Read-only tools are marked as such, so a harness can ask before running the othe
 
 ## Security
 
-The server listens only on 127.0.0.1. It needs the session token from the address it printed, which the page then keeps in a same-site cookie. A change must come from ProntoView's own page. The page loads scripts only from the server, and it shows source text as text, never as markup. Credentials for Pronto's authoring service are read from your environment and never stored. A file is changed only when you start ProntoView with `--edit` or `--workspace`, and new files are made only inside the workspace. The MCP server has no network port.
+The server listens only on 127.0.0.1. It needs the session token from the address it printed, which the page then keeps in a same-site cookie. A change must come from ProntoView's own page. The page loads scripts only from the server, and it shows source text as text, never as markup. Credentials for an authoring service are read from your environment and never stored. A file is changed only when you start ProntoView with `--edit` or `--workspace`, and new files are made only inside the workspace. The MCP server has no network port.

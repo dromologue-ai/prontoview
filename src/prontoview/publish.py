@@ -100,7 +100,7 @@ def publish(out: Path, sources: list[str], about: list[str] = (), titles: list[s
     from . import builder
     from .contract import load
     pinned = load()
-    told = {'prontoview': __version__, 'contract': {'version': pinned.version, 'vocabulary': {'version': pinned.manifest['vocabulary']['version']}},
+    told = {'prontoview': __version__, 'contract': {'version': pinned.version},
             'home': {'href': home, 'label': home_label} if home else None, 'kit': builder.kit(), 'sources': listed}
     (out / PUBLISHED).write_text(json.dumps(told, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
 

@@ -1,0 +1,100 @@
+{
+  "$id": "https://github.com/dromologue-ai/prontoview/contract/edits.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The edits an implementer says its authoring service makes or refuses, and the outcome of each, run in order by prontoview conformance --service. The implementer writes them; the viewer sends each through its own server and compares the outcome.",
+  "properties": {
+    "edits": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "new": {
+            "type": "boolean"
+          },
+          "operation": {
+            "pattern": "^[a-z][a-z0-9-]*$",
+            "type": "string"
+          },
+          "outcome": {
+            "oneOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "accepted": {
+                    "const": true
+                  },
+                  "counts": {
+                    "additionalProperties": {
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "accepted"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "accepted": {
+                    "const": false
+                  },
+                  "refusal": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "accepted",
+                  "refusal"
+                ],
+                "type": "object"
+              }
+            ]
+          },
+          "repeated": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "type": "object"
+          },
+          "values": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          }
+        },
+        "required": [
+          "name",
+          "operation",
+          "new",
+          "values",
+          "repeated",
+          "outcome"
+        ],
+        "type": "object"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "resource": {
+      "description": "The resource (GET /v1/resources/{resource}) whose revision an edit is based on and whose document lists are counted.",
+      "type": "string"
+    }
+  },
+  "required": [
+    "resource",
+    "edits"
+  ],
+  "title": "Edit cases",
+  "type": "object"
+}

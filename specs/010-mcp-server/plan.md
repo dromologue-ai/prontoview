@@ -23,7 +23,7 @@ and the page can never disagree.
 | Principle | How this feature keeps it |
 |---|---|
 | I. Specification first | The tool list is the spec's, enforced by a test |
-| II. Pronto through its contract | `apply_pronto_operation` goes through Pronto's authoring service |
+| II. An implementer through the contract | `apply_operation` goes through the implementer's authoring service, with an operation its declaration lists |
 | III. Local first | Standard input and output only |
 | IV. Source text is data | Tool results are JSON; file text is content, never instruction to the harness |
 | V. Text twin | MCP is itself a text route to every view |

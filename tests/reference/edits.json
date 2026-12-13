@@ -1,0 +1,23 @@
+{
+  "resource": "library",
+  "edits": [
+    {"name": "add a section", "operation": "save-section", "new": true, "values": {"id": "poetry", "label": "Poetry"}, "repeated": {},
+     "outcome": {"accepted": true, "counts": {"sections": 4, "books": 6}}},
+    {"name": "add a section under an identifier already in use", "operation": "save-section", "new": true,
+     "values": {"id": "fiction", "label": "Fiction again"}, "repeated": {},
+     "outcome": {"accepted": false, "refusal": "The identifier fiction is already in use"}},
+    {"name": "add a section with an identifier that is not one", "operation": "save-section", "new": true,
+     "values": {"id": "Not An Id", "label": "Bad"}, "repeated": {},
+     "outcome": {"accepted": false, "refusal": "An identifier uses lowercase letters, digits and hyphens, starting with a letter"}},
+    {"name": "change a book's summary", "operation": "save-book", "new": false,
+     "values": {"id": "fiction-01", "section": "fiction", "label": "The Lighthouse Keeper's Year", "summary": "A keeper's year, told in storms."},
+     "repeated": {"author": ["person-ada-moor"]}, "outcome": {"accepted": true, "counts": {"sections": 4, "books": 6}}},
+    {"name": "change a book to an author who does not exist", "operation": "save-book", "new": false,
+     "values": {"id": "fiction-01", "section": "fiction", "label": "The Lighthouse Keeper's Year"},
+     "repeated": {"author": ["person-nobody"]}, "outcome": {"accepted": false, "refusal": "Unknown person: person-nobody"}},
+    {"name": "remove a book", "operation": "remove-book", "new": false, "values": {"id": "history-02"}, "repeated": {},
+     "outcome": {"accepted": true, "counts": {"sections": 4, "books": 5}}},
+    {"name": "remove a book that does not exist", "operation": "remove-book", "new": false, "values": {"id": "no-such-book"}, "repeated": {},
+     "outcome": {"accepted": false, "refusal": "Unknown book: no-such-book"}}
+  ]
+}

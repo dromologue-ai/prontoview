@@ -3,8 +3,8 @@ output on the person's own machine (spec 002 M-01 to M-05).
 
 It speaks the Model Context Protocol's JSON-RPC handshake (initialize, tools/list, tools/call, ping) with no network
 listener, so only the process that started it can reach it. It calls the same session as the page: a file of the
-person's own is changed only when started with --edit, and a Pronto record only through Pronto's authoring interface,
-which holds Pronto's rules. Source text is returned as data and never as instruction.
+person's own is changed only when started with --edit, and an implementer's record only through its authoring
+interface, which holds its rules. Source text is returned as data and never as instruction.
 """
 from __future__ import annotations
 
@@ -20,8 +20,8 @@ INSTRUCTIONS = ('ProntoView shows ontologies and vocabularies and edits them. Ea
                 'map_data, see how it lies on the ontology with data_on_ontology and check it against the rules with check_data. '
                 'Read with search, describe_term, neighbours and '
                 'vocabulary_table, and the SHACL rules with list_rules and rules. Make a new file with create_file; define a rule with add_rule. Change a file '
-                'with change_file, after reading its revision with file_history; undo with undo_file_change. Change a Pronto '
-                'record with apply_pronto_operation, after reading its inputs with pronto_record. Build an ontology with the '
+                'with change_file, after reading its revision with file_history; undo with undo_file_change. Change a record '
+                'an implementer owns with apply_operation, after reading its inputs with record_inputs. Build an ontology with the '
                 'archetypes of modelling in colour (Coad, Lefebvre and De Luca, 1999): list them with archetypes, add a class that '
                 'follows one with add_thing, review a draft\'s proposals with review_list and review_decide, and run every check of '
                 'the stored standards with validate. To build a new ontology with a person step by step, call wizard_start, then '
@@ -62,7 +62,7 @@ class Tools:
             'describe_term': ('One term: its label, definition, layer (ontology or data), statements, shapes and provenance; for an item of '
                               'data, the classes it belongs to and whether it meets every rule that applies to it.',
                               _schema({'source': SOURCE, 'iri': {'type': 'string'}}, ['iri']),
-                              read, lambda a: views.detail(s.index(a.get('source')), a['iri'], s.contract, s.shape_store())),
+                              read, lambda a: views.detail(s.index(a.get('source')), a['iri'], s.vocabulary, s.shape_store())),
             'map_data': ('Map a data source onto an ontology source, so its items are read against that ontology\'s classes, properties '
                          'and rules; an empty ontology takes the mapping away.',
                          _schema({'source': SOURCE, 'ontology': {'type': 'string', 'description': 'The name of the ontology source'}}, ['source', 'ontology']),
@@ -124,7 +124,7 @@ class Tools:
             'rules': ('The SHACL rules that bear on a term: the term itself when it is a shape, otherwise every shape that targets it or '
                       'one of its types. Given as the shapes, every statement they are made of, and the labels of the terms they name.',
                       _schema({'source': SOURCE, 'iri': {'type': 'string'}}, ['iri']),
-                      read, lambda a: views.detail(s.index(a.get('source')), a['iri'], s.contract, s.shape_store())['rules']),
+                      read, lambda a: views.detail(s.index(a.get('source')), a['iri'], s.vocabulary, s.shape_store())['rules']),
             'add_rule': ('Define one rule on a class (or shape) of a file opened with --edit, as the page\'s Add a rule form does: a '
                          'named property shape on the class\'s shape. kind is what each value is: any, text, number, whole, date, '
                          'boolean, web, link (to a thing of the class given as of_class) or list (one of values). Remove a rule with '
@@ -155,13 +155,13 @@ class Tools:
             'undo_file_change': ('Undo the last change to a file, while the file is still as that change left it.',
                                  _schema({'source': SOURCE, 'base_revision': {'type': 'string'}}, ['base_revision']),
                                  write, lambda a: s.undo(a.get('source'), a['base_revision'])),
-            'list_operations': ('The operations Pronto\'s contract offers on Pronto records: name, kind, the classes of record each edits, '
+            'list_operations': ('The operations the implementer\'s vocabulary declaration offers on its records: name, kind, the classes of record each edits, '
                                 'its inputs and its refusals, and whether this source can be edited.',
                                 _schema({'source': SOURCE}), read, lambda a: s.answer('operations', {'source': a.get('source')} if a.get('source') else {})),
-            'pronto_record': ('The Pronto record an IRI names and, for each operation on it, the inputs that keep it as it is.',
+            'record_inputs': ('The implementer\'s record an IRI names and, for each operation on it, the inputs that keep it as it is.',
                               _schema({'source': SOURCE, 'iri': {'type': 'string'}}, ['iri']), read, lambda a: s.record(a.get('source'), a['iri'])),
-            'apply_pronto_operation': ('Apply one operation of Pronto\'s operation table through Pronto\'s authoring service. Start from '
-                                       'pronto_record\'s inputs and change only what should change.',
+            'apply_operation': ('Apply one operation of the declared operation table through the implementer\'s authoring service. Start from '
+                                       'record_inputs\' answer and change only what should change.',
                                        _schema({'source': SOURCE, 'operation': {'type': 'string'},
                                                 'values': {'type': 'object', 'additionalProperties': {'type': 'string'}},
                                                 'repeated': {'type': 'object', 'additionalProperties': {'type': 'array', 'items': {'type': 'string'}}},
@@ -235,7 +235,7 @@ class Tools:
         status, answer = self.session.operate(a.get('source'), a['operation'], a.get('values', {}), a.get('repeated', {}),
                                               a.get('new', False), a['base_revision'])
         if status != 200:
-            raise editing.EditError(answer.get('refusal') or 'Pronto refused the operation')
+            raise editing.EditError(answer.get('refusal') or 'The authoring service refused the operation')
         return answer
 
     def listing(self) -> list[dict]:

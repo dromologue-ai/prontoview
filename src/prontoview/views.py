@@ -255,14 +255,14 @@ def shape_list(index: Index, limit: int = SHAPE_LIMIT) -> dict:
     return {'total': total, 'items': [{'iri': r[1], 'label': r[2], 'targets': targets[r[0]]} for r in rows]}
 
 
-def detail(index: Index, iri: str, contract=None, shape_store=None) -> dict:
+def detail(index: Index, iri: str, vocabulary=None, shape_store=None) -> dict:
     """The detail panel: labels, definition, every statement about the term, its shapes and its provenance."""
     brief = term_brief(index, iri)
     if brief is None:
         raise KeyError(iri)
     tid = index.term_id(iri)
     statements, provenance = [], []
-    labels = {}
+    declared = set(index.info.get('roles', {}).get('provenance', []))
     for quad in index.store.quads_for_pattern(ox.NamedNode(iri), None, None, None):
         predicate, obj = quad.predicate.value, quad.object
         entry = {'predicate': predicate, 'predicate_label': local_name(predicate)}
@@ -273,7 +273,7 @@ def detail(index: Index, iri: str, contract=None, shape_store=None) -> dict:
         else:
             entry.update(blank=str(obj))
         statements.append(entry)
-        if predicate.startswith(PROVENANCE[0]) or predicate in PROVENANCE:
+        if predicate.startswith(PROVENANCE[0]) or predicate in PROVENANCE or predicate in declared:
             provenance.append(entry)
     named = _term_rows(index, [index.term_id(s['iri']) for s in statements if 'iri' in s])
     by_iri = {v['iri']: v['label'] for v in named.values()}
@@ -295,8 +295,8 @@ def detail(index: Index, iri: str, contract=None, shape_store=None) -> dict:
         result['conformance'] = conform.check(index, iri, shape_store)
         named_types = _term_rows(index, [t for t in type_ids if t is not None])
         result['classes'] = [{'iri': v['iri'], 'label': v['label']} for v in named_types.values()]
-    if contract is not None and namespace_of(iri) != contract.namespace and any(k.startswith(contract.namespace) for k in kinds):
-        result['pronto_record'] = True
+    if vocabulary is not None and namespace_of(iri) != vocabulary.namespace and any(k.startswith(vocabulary.namespace) for k in kinds):
+        result['authored_record'] = True
     return result
 
 

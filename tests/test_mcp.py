@@ -15,9 +15,9 @@ from prontoview.server import Session
 
 from test_editing import EX, TEXT, label
 
-PAGE_EDITS = {'change_file', 'undo_file_change', 'apply_pronto_operation', 'create_file', 'add_rule', 'map_data', 'add_thing', 'review_decide',
+PAGE_EDITS = {'change_file', 'undo_file_change', 'apply_operation', 'create_file', 'add_rule', 'map_data', 'add_thing', 'review_decide',
               'edit_item', 'add_item', 'forget_pending'}
-READINGS = {'list_sources', 'search', 'vocabulary_table', 'describe_term', 'neighbours', 'children', 'file_history', 'list_operations', 'pronto_record', 'list_rules', 'rules', 'data_on_ontology', 'check_data', 'archetypes', 'review_list', 'validate', 'wizard_status', 'view_in_browser', 'item_form'}
+READINGS = {'list_sources', 'search', 'vocabulary_table', 'describe_term', 'neighbours', 'children', 'file_history', 'list_operations', 'record_inputs', 'list_rules', 'rules', 'data_on_ontology', 'check_data', 'archetypes', 'review_list', 'validate', 'wizard_status', 'view_in_browser', 'item_form'}
 WIZARD_WRITES = {'wizard_start', 'wizard_answer'}  # the step-by-step builder of change 022; it writes in the workspace
 
 
@@ -83,40 +83,27 @@ def test_without_edit_a_harness_can_read_but_not_change_a_file(tmp_path):
     assert refused.is_error and '--edit' in refused.content[0].text and path.read_bytes() == before
 
 
-@pytest.mark.pronto
-def test_a_harness_edits_a_pronto_record_through_prontos_authoring_service(pinned, tmp_path):
-    """The harness reads a record's inputs from Pronto, changes one, and Pronto applies it; a refusal comes back
-    in Pronto's words."""
-    from conftest import PRONTO, pronto_available
-    from prontoview.conformance import _ProntoService
-    if not pronto_available():
-        pytest.skip('needs a Pronto checkout (PRONTO_CHECKOUT)')
-    service = _ProntoService(PRONTO, pinned.files['kit/fixtures/example.json'], tmp_path)
-    (service.root / 'framework/ontology/catalogue.ttl').write_bytes(pinned.files['kit/fixtures/example.ttl'])
-    try:
-        catalogue = service.catalogue()['document']
-        practice = catalogue['practices'][0]
-        iri = catalogue['base_iri'] + practice['id']
+def test_a_harness_edits_an_implementers_record_through_its_authoring_service(reference, tmp_path):
+    """The harness reads a record's inputs from the implementer, changes one, and the implementer applies it; a refusal
+    comes back in the implementer's words (change 036: the reference implementer, so this runs everywhere)."""
+    iri = 'https://example.org/riverside#fiction-01'
 
-        async def steps(client):
-            sources = data(await client.call_tool('list_sources', {}))
-            record = data(await client.call_tool('pronto_record', {'iri': iri}))
-            save = record['operations']['save-practice']
-            values = dict(save['values'], statement='Restated by a harness.')
-            applied = data(await client.call_tool('apply_pronto_operation', {'operation': 'save-practice', 'values': values,
-                                                                             'repeated': save['repeated'], 'new': False,
-                                                                             'base_revision': record['revision']}))
-            refused = await client.call_tool('apply_pronto_operation', {'operation': 'remove-measure', 'values': {'id': 'invented-measure'},
-                                                                        'base_revision': applied['revision']})
-            return sources, applied, refused
-        sources, applied, refused = anyio.run(harness, params('--pronto', str(service.root), '--authoring', service.url, '--cache', str(tmp_path / 'cache'),
-                                                              env={'PRONTO_AUTHOR_TOKEN': service.token}), steps)
-        after = service.catalogue()['document']
-    finally:
-        service.stop()
+    async def steps(client):
+        sources = data(await client.call_tool('list_sources', {}))
+        record = data(await client.call_tool('record_inputs', {'iri': iri}))
+        save = record['operations']['save-book']
+        values = dict(save['values'], summary='Restated by a harness.')
+        applied = data(await client.call_tool('apply_operation', {'operation': 'save-book', 'values': values,
+                                                                  'repeated': save['repeated'], 'new': False,
+                                                                  'base_revision': record['revision']}))
+        refused = await client.call_tool('apply_operation', {'operation': 'remove-book', 'values': {'id': 'no-such-book'},
+                                                             'base_revision': applied['revision']})
+        return sources, applied, refused
+    sources, applied, refused = anyio.run(harness, params('--records', str(reference.root), '--authoring', reference.url,
+                                                          '--cache', str(tmp_path / 'cache')), steps)
     assert sources['sources'][0]['editable'] is True and applied['accepted']
-    assert next(p for p in after['practices'] if p['id'] == practice['id'])['statement'] == 'Restated by a harness.'
-    assert refused.is_error and 'Unknown measure: invented-measure' in refused.content[0].text
+    assert next(b for b in reference.library['books'] if b['id'] == 'fiction-01')['summary'] == 'Restated by a harness.'
+    assert refused.is_error and 'Unknown book: no-such-book' in refused.content[0].text
 
 
 def test_protocol_errors_and_version_negotiation(pinned, tmp_path):
