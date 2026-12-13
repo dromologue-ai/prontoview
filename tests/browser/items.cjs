@@ -8,6 +8,8 @@ const { chromium } = require('playwright');
   const mode = async m => (await fetch(control + m)).json();
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1400, height: 1000 } });
+  // Each step reindexes or reopens a source; under the full suite's load the default 30 seconds was once too short.
+  page.setDefaultTimeout(90000);
   const errors = [], seen = {};
   page.on('pageerror', e => errors.push(String(e)));
   page.on('console', m => { if (m.type() === 'error' && !/status of (409|422)/.test(m.text())) errors.push(m.text()); });
@@ -102,6 +104,7 @@ const { chromium } = require('playwright');
   const offered = async (target, headers) => {
     const context = await browser.newContext({ viewport: { width: 1400, height: 1000 }, extraHTTPHeaders: headers });
     const p = await context.newPage();
+    p.setDefaultTimeout(90000);
     p.on('pageerror', e => errors.push(String(e)));
     await p.goto(target);
     // A published source's name carries the drafts' prefix; its value still ends with the source's own name.
