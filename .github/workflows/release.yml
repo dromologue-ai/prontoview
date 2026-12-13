@@ -2,8 +2,8 @@
 # version has no release yet (change 026: nobody's computer or hand is needed to release): run the whole suite and
 # the kit, and publish the wheel, the read-only web build, the skills, the viewer contract and its large fixture with
 # their digests. The release and its tag are made through GitHub's API at the commit run on, so no tag needs pushing.
-# Change 034: ProntoView owns the viewer contract and tells nobody of a release. Pronto and dromologue-skills check
-# for the latest release themselves and pin what they take from it.
+# Change 034: ProntoView owns the viewer contract and tells nobody of a release. Anyone who uses a
+# release checks for the latest one themselves and pin what they take from it.
 #
 # Change 032: the work is split in two. The release job builds and tests with a read-only token, and no token is left
 # on disk while third-party code runs. The publish job runs no project code: it takes the built files, records where

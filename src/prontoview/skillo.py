@@ -2,7 +2,7 @@
 
 ProntoView takes Skill-O from its reference validator, the skill-o package on PyPI, pinned by version in the validate
 extra (change 034). This module is the one door to it, for `prontoview skill-o` and for any repository that takes its
-Skill-O checks from ProntoView rather than from Skill-O directly, as Pronto does under the one-route rule. It adds no
+Skill-O checks from ProntoView rather than from Skill-O directly. It adds no
 rule of its own: every finding is the validator's.
 """
 from __future__ import annotations

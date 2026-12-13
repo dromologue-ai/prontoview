@@ -40,7 +40,7 @@ STANDARDS = REPO / "standards"
 W3C_API = "https://api.w3.org/specifications/"
 PYPI = "https://pypi.org/pypi/{}/json"
 ACCEPT = {"turtle": "text/turtle", "xml": "application/rdf+xml"}
-AGENT = "dromologue-practices standards watch"
+AGENT = "prontoview standards watch"
 
 
 def manifest(root=STANDARDS):
