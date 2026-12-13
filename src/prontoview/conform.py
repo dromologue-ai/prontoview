@@ -147,9 +147,14 @@ class Rules:
         message = self._one(prop, SH + 'message')
         if path is None:
             unknown = ['path'] + unknown
+        name, description, order = self._one(prop, SH + 'name'), self._one(prop, SH + 'description'), self._one(prop, SH + 'order')
         return {'node': _key(prop), 'path': path.value if path is not None else None, 'inverse': inverse,
                 'constraints': constraints, 'unchecked': unknown, 'severity': self._severity(prop),
-                'message': message.value if isinstance(message, ox.Literal) else None}
+                'message': message.value if isinstance(message, ox.Literal) else None,
+                # How a form names and orders the field this shape describes (spec 002 I-01); not rules.
+                'name': name.value if isinstance(name, ox.Literal) else None,
+                'description': description.value if isinstance(description, ox.Literal) else None,
+                'order': _number(order)}
 
     def _any(self, node) -> dict:
         """Any shape, named or nested, read once: a property shape when it has a path, else a node shape."""

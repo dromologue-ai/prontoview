@@ -134,6 +134,7 @@ The wizard writes two files in the workspace: `pantry-rota.ttl`, the ontology an
 
 - `prontoview serve FILES` opens Turtle, N-Triples, RDF/XML and JSON-LD files, or folders of them.
 - Add `--edit` to change your own Turtle or N-Triples files from the page, with a history and undo.
+- Change the items of your data with forms built from the ontology's rules. Each change is checked against the rules first, then written to your own file, or sent to whatever owns the data with `--authoring NAME=URL` ([docs/data-authoring.md](docs/data-authoring.md)).
 - Add `--workspace FOLDER` to make new files there. **Create** on the page starts a vocabulary, a taxonomy or an ontology.
 - **Table** lists every term with its definition. **Text** turns the picture into lists a keyboard and a screen reader can use. **Map** shows a large ontology as tiles.
 

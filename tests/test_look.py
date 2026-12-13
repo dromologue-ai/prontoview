@@ -10,7 +10,8 @@ ROOT = Path(__file__).resolve().parents[1]
 # Text on ground, as the stylesheet pairs them.
 PAIRS = [('ink', 'bg'), ('muted', 'bg'), ('faint', 'bg'), ('muted', 'rail'), ('faint', 'rail'), ('ink', 'raised'),
          ('faint', 'raised'), ('gold-ink', 'bg'), ('gold-ink', 'gold-soft'), ('on-gold', 'gold'), ('plum', 'bg'),
-         ('plum', 'plum-soft'), ('on-band', 'band'), ('on-band-muted', 'band'), ('red', 'bg'), ('green', 'bg'), ('term', 'bg')]
+         ('plum', 'plum-soft'), ('on-band', 'band'), ('on-band-muted', 'band'), ('red', 'bg'), ('green', 'bg'), ('term', 'bg'),
+         ('ink', 'plum-soft')]  # change 030: the list of changes waiting for approval
 
 
 def tokens(block: str) -> dict[str, str]:

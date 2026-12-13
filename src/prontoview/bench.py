@@ -15,9 +15,13 @@ import sys
 import time
 from pathlib import Path
 
-from . import contract, index as index_module, views
+import pyoxigraph as ox
 
-BUDGETS = {'open_seconds': 2.0, 'navigation_p95_ms': 100.0, 'search_p95_ms': 200.0, 'build_seconds': 600.0, 'memory_mb': 2048.0}
+from . import conform, contract, index as index_module, items, views
+
+BUDGETS = {'open_seconds': 2.0, 'navigation_p95_ms': 100.0, 'search_p95_ms': 200.0, 'build_seconds': 600.0, 'memory_mb': 2048.0,
+           # An item's form and its check before a change is sent (spec 002 I-09): held to the navigation and search budgets.
+           'form_p95_ms': 100.0, 'item_check_p95_ms': 200.0}
 
 
 def _p95(samples: list[float]) -> float:
@@ -59,7 +63,27 @@ def measure(source: Path, cache: Path | None = None, samples: int = 200, seed: i
         started = time.perf_counter()
         views.search(ix, query)
         searches.append((time.perf_counter() - started) * 1000)
+    # Building an item's form and checking an item, on the items that have rules first (spec 002 I-09).
+    shape_store = ox.Store()
+    for _, data in shapes:
+        shape_store.load(data, ox.RdfFormat.TURTLE)
+    typed = [r[0] for r in ix.db.execute("SELECT iri FROM terms WHERE layer = 'data' AND out_degree > 0 ORDER BY rank LIMIT ?", (samples * 5,))]
+    typed = typed or [p[0] for p in picks]
+    ix._rules = None  # the navigation above read the rules without the contract's shapes; read them again with them
+    rules = conform.rules_for(ix, shape_store)
+    with_rules = [i for i in typed if any(rules.by_class.get(c) for c in rules.above(rules.types(ox.NamedNode(i))))]
+    chosen = (with_rules + [i for i in typed if i not in set(with_rules)])[:samples]
+    forms, checks, fields = [], [], 0
+    for iri in chosen:
+        started = time.perf_counter()
+        fields += len(items.form(ix, shape_store, iri)['fields'])
+        forms.append((time.perf_counter() - started) * 1000)
+        started = time.perf_counter()
+        items.check(ix, shape_store, iri, [], [])
+        checks.append((time.perf_counter() - started) * 1000)
     result = {'source': [str(p) for p in files], 'triples': ix.info['triples'], 'terms': ix.info['terms'],
+              'form_p95_ms': _p95(forms) if forms else None, 'item_check_p95_ms': _p95(checks) if checks else None,
+              'items_measured': len(chosen), 'items_with_rules': len(with_rules[:samples]), 'form_fields': fields,
               'build_seconds': built if built is not None else json.loads((folder / 'ready.json').read_text()).get('build_seconds'),
               'open_seconds': opened, 'navigation_p95_ms': _p95(navigation), 'navigation_median_ms': round(statistics.median(navigation), 2),
               'search_p95_ms': _p95(searches), 'search_median_ms': round(statistics.median(searches), 2),

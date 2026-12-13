@@ -35,6 +35,10 @@ STATEMENT = {'type': 'object', 'required': ['subject', 'predicate', 'object'], '
              'properties': {'subject': PART, 'predicate': PART, 'object': PART}}
 
 
+ITEM_VALUES = {'type': 'object', 'additionalProperties': {'type': 'array', 'items': {'type': 'string'}},
+               'description': 'Each field\'s property IRI and the whole list of values it should have, as text'}
+
+
 def _schema(properties: dict, required=()) -> dict:
     return {'type': 'object', 'properties': properties, 'required': list(required), 'additionalProperties': False}
 
@@ -63,6 +67,38 @@ class Tools:
                          'and rules; an empty ontology takes the mapping away.',
                          _schema({'source': SOURCE, 'ontology': {'type': 'string', 'description': 'The name of the ontology source'}}, ['source', 'ontology']),
                          write, lambda a: s.map(a['source'], a['ontology'])),
+            'item_form': ('The form for an item of data, built from the SHACL property shapes that apply to its classes: each field\'s '
+                          'property (path), label, kind (text, number, whole, date, datetime, boolean, web, link, choice), datatype or '
+                          'class, whether it is required and whether it takes one value, the allowed choices and the present values; '
+                          'the item\'s other statements; who owns the data (a data authoring service or the file); the revision to '
+                          'state; and the changes waiting for approval. With class instead of iri, the empty form for a new item.',
+                          _schema({'source': SOURCE, 'iri': {'type': 'string', 'description': 'The item'},
+                                   'class': {'type': 'string', 'description': 'A class, for the form of a new item of it'}}),
+                          read, lambda a: s.item_form(a.get('source'), a.get('iri', ''), a.get('class', ''))),
+            'edit_item': ('Change an item of data as the page\'s Edit form does: values maps a field\'s property (path, from item_form) '
+                          'to the whole list of values it should have, as text (an IRI for a link, the key for a choice); fields left '
+                          'out stay as they are. add and remove are plain statements about the item for properties no rule describes. '
+                          'The item as it would be after the change is checked against every rule first: a violation is refused with '
+                          'the rule\'s words and nothing is sent. Otherwise the change goes to the data\'s owner and its answer comes '
+                          'back unchanged: applied (with the new revision), proposed (with a reference and who must approve it) or '
+                          'refused (with the reason). check_only checks without sending.',
+                          _schema({'source': SOURCE, 'iri': {'type': 'string'}, 'base_revision': {'type': 'string'},
+                                   'values': ITEM_VALUES, 'add': {'type': 'array', 'items': STATEMENT}, 'remove': {'type': 'array', 'items': STATEMENT},
+                                   'note': {'type': 'string', 'description': 'What the change is for, for whoever owns the data'},
+                                   'check_only': {'type': 'boolean'}}, ['iri', 'base_revision', 'values']),
+                          write, lambda a: s.item_change(a.get('source'), a['iri'], a['base_revision'], a['values'], a.get('add', []),
+                                                         a.get('remove', []), a.get('note', ''), check_only=bool(a.get('check_only')))),
+            'add_item': ('Make a new item of a class as the page\'s Add an item form does: its IRI, its class and values for the fields '
+                         'item_form gives for the class. Checked and sent exactly as edit_item.',
+                         _schema({'source': SOURCE, 'iri': {'type': 'string', 'description': 'The new item\'s IRI, not used in the source yet'},
+                                  'class': {'type': 'string'}, 'base_revision': {'type': 'string'}, 'values': ITEM_VALUES,
+                                  'add': {'type': 'array', 'items': STATEMENT}, 'note': {'type': 'string'}, 'check_only': {'type': 'boolean'}},
+                                 ['iri', 'class', 'base_revision', 'values']),
+                         write, lambda a: s.item_change(a.get('source'), a['iri'], a['base_revision'], a['values'], a.get('add', []), [],
+                                                        a.get('note', ''), a['class'], bool(a.get('check_only')))),
+            'forget_pending': ('Stop listing a change the data\'s owner was asked to approve, once it is decided, by its reference.',
+                               _schema({'source': SOURCE, 'reference': {'type': 'string'}}, ['reference']),
+                               write, lambda a: s.forget_pending(a.get('source'), a['reference'])),
             'data_on_ontology': ('How a source\'s data lies on its ontology: each class its items belong to with how many and whether the '
                                  'ontology defines it, and the properties the data uses that the ontology does not define.',
                                  _schema({'source': SOURCE}), read, lambda a: views.mapping(s.index(a.get('source')))),
