@@ -447,7 +447,6 @@ wheels = [
 
 [[package]]
 name = "prontoview"
-version = "0.13.1"
 source = { editable = "." }
 dependencies = [
     { name = "pyoxigraph" },

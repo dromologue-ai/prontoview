@@ -1,6 +1,6 @@
 [project]
 name = "prontoview"
-version = "0.13.1"
+dynamic = ["version"]
 description = "A local viewer and editor for ontologies, taxonomies, rules and provenance, built to Pronto's viewer contract"
 readme = "README.md"
 license = "Apache-2.0"
@@ -19,6 +19,10 @@ prontoview = "prontoview.cli:main"
 [build-system]
 requires = ["hatchling==1.27.0"]
 build-backend = "hatchling.build"
+
+[tool.hatch.version]
+# One version, in src/prontoview/__init__.py, so the wheel a release publishes carries the release's number.
+path = "src/prontoview/__init__.py"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/prontoview"]
