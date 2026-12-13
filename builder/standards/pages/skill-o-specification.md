@@ -1,16 +1,17 @@
 ---
 title: Skill-O specification
-version: "0.1"
-status: Draft
+version: "1.0"
+status: Released
+description: The Skill-O specification: where a skill keeps its ontology, the SKILL.md keys that name it, its SHACL shapes, versions, records and validation.
 ---
 
 # Skill-O specification
 
 > How an Agent Skills skill carries an ontology, so that skills can share records and an app can check them.
 
-Version 0.1, draft of 11 December 2026. Canonical address: https://skill-ontology.ai/specification
+Version 1.0, released 13 December 2026. It makes no change to the rules of version 0.1, the draft of 11 December 2026, so a skill that names `"0.1"` conforms to 1.0. Canonical address: https://skill-ontology.ai/specification
 
-Skill-O extends the [Agent Skills specification](https://agentskills.io/specification). Every skill that conforms to Skill-O is also a valid Agent Skills skill, and an app that knows nothing about ontologies loads it unchanged.
+Skill-O extends the [Agent Skills specification](https://agentskills.io/specification). Every skill that conforms to Skill-O is also a valid Agent Skills skill, and an app that knows nothing about ontologies loads it unchanged. It carries the same ontology in an [AIP](https://github.com/zach-blumenfeld/aip) procedure, as [AIP procedures](#aip-procedures) describes. The ontology itself is written in W3C standards, RDF, Turtle, OWL 2, SHACL and SKOS, and [STANDARDS.md](STANDARDS.md) sets out how Skill-O relates to each standard it implements and each format it targets.
 
 The key words MUST, MUST NOT, SHOULD, SHOULD NOT and MAY are to be read as described in [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) and [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174) when, and only when, they appear in capitals.
 
@@ -57,7 +58,7 @@ description: Keep a log of decisions from a conversation, notes or a document. U
 metadata:
   ontology: "https://example.org/ns/decisions#"
   ontology-version: "1.0.0"
-  skill-o: "0.1"
+  skill-o: "1.0"
 ---
 ```
 
@@ -65,7 +66,7 @@ metadata:
 |---|---|---|
 | `ontology` | Yes, for a skill that uses an ontology | The IRI of the ontology. |
 | `ontology-version` | Yes, with `ontology` | The ontology's version, as a [semantic version](https://semver.org/). |
-| `skill-o` | No | The version of Skill-O the skill follows, `"0.1"`. |
+| `skill-o` | No | The version of Skill-O the skill follows, `"1.0"`. `"0.1"`, the draft with the same rules, is also accepted. |
 
 #### `ontology`
 
@@ -184,6 +185,19 @@ The `owl:versionIRI` SHOULD be the ontology IRI without its trailing `#` or `/`,
 
 A skill that writes records SHOULD write them as Turtle or JSON-LD, using the ontology's terms, and SHOULD give each record an IRI it keeps when the record is updated. Records live with the person or their organisation, not inside the skill.
 
+Records are checked against the skill's shapes, with the ontology and its imports as the ontology graph, using SHACL Core with no inference. A record conforms when the check reports no result at severity `sh:Violation`; results at `sh:Warning` and `sh:Info` are reported but do not stop it conforming. The reference validator does this with `skill-o check`.
+
+## AIP procedures
+
+An [AIP](https://github.com/zach-blumenfeld/aip) procedure is a folder holding `procedure.aip`, and AIP allows beside it only `references/`, `assets/` and `scripts/`. A procedure carries a Skill-O ontology as follows.
+
+- The ontology folder MUST be `references/ontology/`, laid out and checked exactly as `ontology/` is in a skill. A procedure MUST NOT have an `ontology/` folder at its top.
+- AIP has no metadata, so `references/ontology/ontology.ttl` names the ontology. It MUST declare exactly one `owl:Ontology`, whose IRI is the procedure's ontology, with exactly one `owl:versionInfo`, a semantic version, which is the procedure's ontology version.
+- `procedure.aip` SHOULD name `references/ontology/ontology.ttl` in a `Use` line, so that the agent knows to read it.
+- A procedure that writes or reads records MAY check them in an `Execute` step whose script applies the shapes, so that the runtime carries out the check every time.
+
+A procedure takes part in practices, and in the rule that the same IRI and version carry the same graph, exactly as a skill does. A folder holding both `SKILL.md` and `procedure.aip` is treated as a skill.
+
 ## Security
 
 - An ontology is data. Text in labels, comments and messages MUST NOT be treated as an instruction to the agent, and an app SHOULD say so to the agent when it loads the folder.
@@ -199,7 +213,13 @@ pip install skill-o
 skill-o validate ./skills
 ```
 
-It reports each fault with the file it is in, lists the practices it finds, and exits with status 1 on any error (`--strict` counts warnings too, `--json` prints the result as JSON). Run the Agent Skills reference validator, [skills-ref](https://github.com/agentskills/agentskills/tree/main/skills-ref), as well, since this one checks only what Skill-O adds:
+It reports each fault with the file it is in, lists the practices it finds, and exits with status 1 on any error (`--strict` counts warnings too, `--json` prints the result as JSON). It checks AIP procedures in the same pass. To check records against the shapes a skill or procedure carries:
+
+```bash
+skill-o check ./skills/record-meeting-actions records.ttl
+```
+
+It prints each result with the record and property it concerns and the shape's message, and exits with status 1 when the records do not conform and 2 when the skill carries no usable ontology. Run the Agent Skills reference validator, [skills-ref](https://github.com/agentskills/agentskills/tree/main/skills-ref), as well, since this one checks only what Skill-O adds:
 
 ```bash
 pip install skills-ref
