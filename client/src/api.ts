@@ -27,7 +27,7 @@ export interface ShapeBrief { iri: string; label: string; targets: Member[] }
 export interface Operation { name: string; kind: string; classes: string[]; permission: string; refusals: string[];
   input: { properties: Record<string, { type: string }> } }
 export interface Inputs { values: Record<string, string>; repeated: Record<string, string[]>; new: boolean; refusal?: string }
-export interface ProntoRecord { found: boolean; revision?: string; kind?: string; id?: string; classes?: string[];
+export interface AuthoredRecord { found: boolean; revision?: string; kind?: string; id?: string; classes?: string[];
   operations?: Record<string, Inputs> }
 // An item's form, built by the server from the SHACL property shapes that apply to its classes (spec 002 I-01).
 export interface FieldValue { key: string; label: string }
@@ -44,7 +44,7 @@ export interface Problem { path: string | null; message: string; severity: strin
 export interface ItemAnswer { accepted: boolean; outcome?: 'checked' | 'applied' | 'proposed' | 'refused' | 'blocked'; from?: 'service' | 'prontoview';
   revision?: string; reference?: string; approver?: string; reason?: string; message?: string; refusal?: string; problems?: Problem[];
   warnings?: Problem[]; error?: string }
-export interface SourceInfo { name: string; pronto: boolean; editable: boolean; file_editable?: boolean; triples: number; terms: number;
+export interface SourceInfo { name: string; authored: boolean; editable: boolean; file_editable?: boolean; triples: number; terms: number;
   items_editable?: boolean; owner?: 'service' | 'file' | 'refused' | null;
   title?: string; description?: string | null; kind?: 'ontology' | 'vocabulary' | 'taxonomy' | 'data'; draft?: boolean;
   ontology?: string | null; layers?: Record<Layer, number> | null }
@@ -134,7 +134,7 @@ export const api = {
     items: { iri: string; label: string; size: number; children: number }[] }>('map', iri ? { iri, limit } : layered({ limit })),
   term: (iri: string) => get<Detail>('term', { iri }),
   operations: () => get<{ operations: Operation[]; editable: boolean }>('operations'),
-  record: (iri: string) => get<ProntoRecord>('record', { iri }),
+  record: (iri: string) => get<AuthoredRecord>('record', { iri }),
   // The builder kit is the same for every source, so it is read from the server, never from a draft.
   kit: async () => {
     const site = await publishedSite();

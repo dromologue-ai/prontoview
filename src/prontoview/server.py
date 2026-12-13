@@ -2,8 +2,8 @@
 
 It listens on 127.0.0.1 only and needs the session's token on every API request, given once in the address the
 command prints and then held in a same-site cookie. State-changing requests must also come from the server's own
-origin and carry the token in a header. Edits to Pronto records are passed to Pronto's authoring interface as
-operations from the contract's operation table; ProntoView writes no Pronto file itself.
+origin and carry the token in a header. Edits to an implementer's records are passed to its authoring interface as
+operations from the operation table its vocabulary declaration lists; ProntoView writes none of its files itself.
 """
 from __future__ import annotations
 
@@ -38,27 +38,13 @@ class _NoRedirect(HTTPRedirectHandler):
         raise URLError('Authoring redirects are refused')
 
 
-def pronto_source(folder: Path) -> list[Path]:
-    """The generated ontology of a Pronto framework folder, from its active authoring revision when there is one:
-    the catalogue and the vocabulary it is written in. Pronto generates both; ProntoView only reads them."""
-    folder = Path(folder)
-    ontology = folder / 'framework/ontology'
-    pointer = folder / 'runtime/authoring/current.json'
-    if pointer.exists():
-        revision = json.loads(pointer.read_text()).get('revision', '')
-        active = folder / 'runtime/authoring/revisions' / revision / 'framework/ontology'
-        if len(revision) == 64 and active.is_dir():
-            ontology = active
-    files = [ontology / name for name in ('catalogue.ttl', 'pronto.ttl') if (ontology / name).is_file()]
-    if not files:
-        raise ValueError(f'{folder} holds no generated Pronto ontology (framework/ontology/catalogue.ttl)')
-    return files
+TOKEN_ENV = 'PRONTOVIEW_AUTHORING_TOKEN'
 
 
 class Authoring:
-    """Pronto's authoring interface, reached over HTTP with the person's own token from the environment."""
+    """An implementer's authoring interface, reached over HTTP with the person's own token from the environment."""
 
-    def __init__(self, endpoint: str, token_env: str = 'PRONTO_AUTHOR_TOKEN'):
+    def __init__(self, endpoint: str, token_env: str = TOKEN_ENV):
         url = urlsplit(endpoint)
         if url.scheme not in ('http', 'https') or url.username or url.password or url.query or url.fragment:
             raise ValueError('Give the authoring service as an http or https address without credentials')
@@ -68,7 +54,7 @@ class Authoring:
 
     def call(self, path: str, body=None, method='GET'):
         token = os.environ.get(self.token_env, '')
-        headers = {'Content-Type': 'application/json', 'X-Pronto-Agent': 'prontoview'}
+        headers = {'Content-Type': 'application/json', 'X-Authoring-Agent': 'prontoview'}
         if token:
             headers['Authorization'] = 'Bearer ' + token
         request = Request(self.endpoint + path, method=method, headers=headers,
@@ -84,26 +70,35 @@ class Authoring:
         except (URLError, OSError) as exc:
             return 503, {'error': f'The authoring service cannot be reached: {exc}'}
 
-
     def record(self, iri: str):
-        """The record an IRI names, with the inputs that keep it as it is (Pronto contract 1.2.0, V2-10)."""
+        """The record an IRI names, with the inputs that keep it as it is (`GET /v1/records`)."""
         return self.call('/v1/records?iri=' + quote(iri, safe=''))
 
-    def check_pack(self, manifest: str, content: str | None):
-        """Whether a pack loads, and if not why, in Pronto's words (Pronto contract 1.2.0, V2-11)."""
-        return self.call('/v1/packs/check', {'manifest': manifest, 'content': content}, 'POST')
+    def vocabulary(self):
+        """The implementer's vocabulary declaration (`GET /v1/vocabulary`), checked against the contract's format."""
+        status, body = self.call('/v1/vocabulary')
+        if status != 200:
+            raise ValueError(f'The authoring service gave no vocabulary declaration: {body.get("error", status)}')
+        return contract_module.declaration(body)
 
 
 class Session:
     """What one running server holds: the contract, the open sources and the authoring link."""
 
     def __init__(self, sources: dict[str, Path], cache: Path | None = None, authoring: Authoring | None = None,
-                 pronto: dict[str, Path] | None = None, read_only: bool = False, contract=None, edit: bool = False,
+                 records: dict[str, Path] | None = None, read_only: bool = False, contract=None, edit: bool = False,
                  about: dict[str, dict] | None = None, workspace: Path | None = None, home: dict | None = None,
-                 frame: dict | None = None):
+                 frame: dict | None = None, vocabulary: contract_module.Vocabulary | None = None):
         self.contract = contract or contract_module.load()
         self.cache, self.authoring, self.read_only = cache, authoring, read_only
-        self.pronto = dict(pronto or {})
+        # An implementer's records folders, read as its vocabulary declaration names them (change 036). The declaration
+        # is the one given, or else the one the authoring service serves; with neither, no folder can be read.
+        self.records = dict(records or {})
+        if vocabulary is None and authoring is not None:
+            vocabulary = authoring.vocabulary()
+        if self.records and vocabulary is None:
+            raise ValueError('A records folder is read as its vocabulary declaration says: give an authoring service or a declaration')
+        self.vocabulary = vocabulary
         self.paths = dict(sources)
         # What the host or the command line says about a source: title, description and kind (ontology, taxonomy,
         # vocabulary or data), and for data, the source that is its ontology: the data is mapped onto that ontology.
@@ -118,11 +113,11 @@ class Session:
                 raise ValueError(f'A data authoring service is named for {name}, which is not one of the sources')
         self.edit_allowed = bool(edit) and not read_only
         for name, given in self.about.items():
-            if 'ontology' in given and given['ontology'] not in self.paths and given['ontology'] not in (pronto or {}):
+            if 'ontology' in given and given['ontology'] not in self.paths and given['ontology'] not in self.records:
                 raise ValueError(f'{name} is mapped onto {given["ontology"]}, which is not one of the sources')
             if 'ontology' in given:
                 given['kind'] = 'data'
-        # A link back to the site that hosts the page, such as {'href': '../', 'label': 'Back to Pronto'}.
+        # A link back to the site that hosts the page, such as {'href': '../', 'label': 'Back to the library'}.
         self.home = {'href': str(home['href']), 'label': str(home.get('label') or 'Back to the site')} if home and home.get('href') else None
         # How the host draws its own site round the page: its brand, product, sections and the section's pages.
         self.frame = None  # change 028: a host's frame is accepted and not drawn; the page shows ProntoView's own menu
@@ -140,7 +135,7 @@ class Session:
         self.pending_folder = Path(cache or index_module.default_cache()) / 'pending'
         self.lock = threading.Lock()
         self.token = secrets.token_urlsafe(32)
-        for name in list(self.paths) + list(self.pronto):
+        for name in list(self.paths) + list(self.records):
             self.reload(name)
 
     def map(self, name: str, ontology: str) -> dict:
@@ -160,12 +155,14 @@ class Session:
         return next(s for s in self.describe()['sources'] if s['name'] == name)
 
     def location(self, name: str):
-        return pronto_source(self.pronto[name]) if name in self.pronto else self.paths[name]
+        return contract_module.record_files(self.records[name], self.vocabulary) if name in self.records else self.paths[name]
 
     def reload(self, name: str, dependents: bool = True):
         ontology = self.about.get(name, {}).get('ontology')
-        opened = index_module.open_source(self.location(name), self.cache, self.contract.shapes_turtle(),
-                                          ontology=self.location(ontology) if ontology else None)
+        vocabulary = self.vocabulary
+        opened = index_module.open_source(self.location(name), self.cache, vocabulary.shapes_turtle() if vocabulary else (),
+                                          ontology=self.location(ontology) if ontology else None,
+                                          roles=vocabulary.roles if vocabulary else None)
         # Requests still reading the old index finish against it; it is released when the last one lets go.
         with self.lock:
             self.indexes[name] = opened
@@ -186,14 +183,15 @@ class Session:
         for name, ix in list(self.indexes.items()):
             read = views.about(ix)
             given = self.about.get(name, {})
-            sources.append({'name': name, 'pronto': name in self.pronto, 'editable': self.editable(name),
+            sources.append({'name': name, 'authored': name in self.records, 'editable': self.editable(name),
                             'file_editable': name in self.files, 'triples': ix.info['triples'], 'terms': ix.info['terms'],
                             'title': given.get('title') or read['title'] or name,
                             'description': given.get('description') or read['description'], 'header': read['header'],
                             'kind': given.get('kind') if given.get('kind') in ('ontology', 'vocabulary', 'taxonomy', 'data') else read['kind'],
                             'ontology': given.get('ontology'), 'layers': ix.info.get('layers'),
                             'items_editable': self.item_owner(name)[0] is not None, 'owner': self.item_owner(name)[0]})
-        return {'contract': {'version': self.contract.version, 'vocabulary': self.contract.manifest['vocabulary']},
+        return {'contract': {'version': self.contract.version},
+                'vocabulary': self.vocabulary.describe() if self.vocabulary else None,
                 'sources': sources, 'read_only': self.read_only, 'home': self.home, 'workspace': self.workspace is not None,
                 'frame': self.frame}
 
@@ -235,20 +233,20 @@ class Session:
             return views.groups(ix, q['iri'], q['predicate'], q['direction'], number('start', 0),
                                 int(q['end']) if 'end' in q else None, number('depth', 1))
         if name == 'term':
-            return views.detail(ix, q['iri'], self.contract, self.shape_store())
+            return views.detail(ix, q['iri'], self.vocabulary, self.shape_store())
         if name == 'map':
             return views.map_view(ix, q.get('iri') or None, number('limit', 2000), layer)
         if name == 'review':
             return {'proposals': builder.proposals(ix.store)}
         if name == 'operations':
-            return {'operations': self.contract.operations, 'editable': self.editable(q.get('source') or next(iter(self.indexes), ''))}
+            return {'operations': list(self.vocabulary.operations) if self.vocabulary else [], 'editable': self.editable(q.get('source') or next(iter(self.indexes), ''))}
         raise KeyError(name)
 
     def shape_store(self):
-        """The contract's own shapes, read once, so a Pronto record's rules can be shown beside its source's own."""
+        """The declared vocabulary's shapes, read once, so a record's rules can be shown beside its source's own."""
         if getattr(self, '_shapes', None) is None:
             store = ox.Store()
-            for _, data in self.contract.shapes_turtle():
+            for _, data in (self.vocabulary.shapes_turtle() if self.vocabulary else ()):
                 store.load(data, ox.RdfFormat.TURTLE)
             # The archetypes' usual rules, so a shape that names one with sh:node is checked here as the skill checks it.
             store.load((builder.home() / 'kit' / 'archetype-shapes.ttl').read_bytes(), ox.RdfFormat.TURTLE)
@@ -256,7 +254,7 @@ class Session:
         return self._shapes
 
     def editable(self, name: str) -> bool:
-        return not self.read_only and self.authoring is not None and name in self.pronto
+        return not self.read_only and self.authoring is not None and name in self.records
 
     def source_name(self, name: str | None) -> str:
         name = name or next(iter(self.indexes), None)
@@ -439,12 +437,12 @@ class Session:
         return overview['namespaces'][0][0] if overview['namespaces'] else 'https://example.org/terms#'
 
     def operate(self, name: str | None, operation: str, values: dict, repeated: dict, new: bool, base_revision: str) -> tuple[int, dict]:
-        """One operation of Pronto's operation table on a Pronto source, through Pronto's authoring interface.
-        Returns (status, answer): accepted with the new revision, or refused in Pronto's words."""
+        """One operation of the declared operation table on a records source, through the implementer's authoring
+        interface. Returns (status, answer): accepted with the new revision, or refused in the implementer's words."""
         source = self.source_name(name)
-        operations = {op['name']: op for op in self.contract.operations}
+        operations = {op['name']: op for op in (self.vocabulary.operations if self.vocabulary else ())}
         if operation not in operations:
-            raise ValueError('Choose an operation from the contract\'s operation table')
+            raise ValueError('Choose an operation from the declared operation table')
         if not self.editable(source):
             raise PermissionError('This source is read-only here')
         if not isinstance(values, dict) or not isinstance(repeated, dict):
@@ -461,7 +459,7 @@ class Session:
         return (status if status in (400, 403, 404, 409) else 502), {'accepted': False, 'refusal': refusal, 'status': status}
 
     def record(self, name: str | None, iri: str) -> dict:
-        """The record behind an IRI in a Pronto source, with the inputs Pronto says keep it as it is."""
+        """The record behind an IRI in a records source, with the inputs the implementer says keep it as it is."""
         source = self.source_name(name)
         if not self.editable(source):
             raise ValueError('This source is read-only here')

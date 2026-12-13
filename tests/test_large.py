@@ -1,4 +1,5 @@
-"""Change 034: ProntoView writes the contract's large fixture itself, from the recipe its own kit records."""
+"""Changes 034 and 036: ProntoView writes the contract's large fixture itself, from the recipe its own kit records, in
+the kit's example vocabulary."""
 import copy
 import gzip
 
@@ -17,7 +18,7 @@ def test_the_large_fixture_written_here_matches_the_kit(pinned, tmp_path):
 
 def test_a_planted_change_to_the_recipe_is_refused(pinned, tmp_path, monkeypatch):
     real = large.lines
-    monkeypatch.setattr(large, 'lines', lambda recipe, iri: real(dict(recipe, tests=recipe['tests'] - 1), iri))
+    monkeypatch.setattr(large, 'lines', lambda recipe, vocabulary: real(dict(recipe, chapters=recipe['chapters'] - 1), vocabulary))
     with pytest.raises(ValueError, match='does not match'):
         large.write(tmp_path, pinned)
     assert not (tmp_path / 'large.nt.gz').exists()

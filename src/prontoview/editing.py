@@ -8,7 +8,7 @@ overwrite each other. The file is written back in one normal form: Turtle with t
 the order they were read, new ones placed after the last statement about the same subject, blank nodes named in order
 of first use. Comments and layout are not kept; the first change keeps a copy of the file as it was.
 
-Pronto records are never edited here: they go through Pronto's authoring interface (server.Authoring).
+An implementer's records are never edited here: they go through its authoring interface (server.Authoring).
 """
 from __future__ import annotations
 

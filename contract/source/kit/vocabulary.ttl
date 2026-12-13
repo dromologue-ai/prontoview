@@ -1,0 +1,31 @@
+@prefix shelf: <https://example.org/ns/shelf#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+
+# Shelf: the example vocabulary of the conformance kit. It is fictional and serves only to show what a declaration
+# names: the classes an implementer's records use, and the properties that play each role a viewer reads.
+
+<https://example.org/ns/shelf#> a owl:Ontology ;
+    rdfs:label "Shelf, the conformance kit's example vocabulary" ;
+    owl:versionInfo "1.0.0" ;
+    owl:versionIRI <https://example.org/ns/shelf/1.0.0> .
+
+shelf:Section a owl:Class ; rdfs:label "Section" ; skos:definition "A part of a library that holds books on one subject." .
+shelf:Book a owl:Class ; rdfs:label "Book" ; skos:definition "One title a library holds." .
+shelf:Chapter a owl:Class ; rdfs:label "Chapter" ; skos:definition "One chapter of a book." .
+shelf:Person a owl:Class ; rdfs:label "Person" ; skos:definition "Someone who wrote a book." .
+shelf:Publisher a owl:Class ; rdfs:label "Publisher" ; skos:definition "The house that published a book." .
+shelf:Format a owl:Class ; rdfs:label "Format" ; skos:definition "The form a book is held in, such as a paperback." .
+
+shelf:holds a owl:ObjectProperty ; rdfs:label "holds" ; rdfs:domain shelf:Section ; rdfs:range shelf:Book .
+shelf:hasChapter a owl:ObjectProperty ; rdfs:label "has chapter" ; rdfs:domain shelf:Book ; rdfs:range shelf:Chapter .
+shelf:writtenBy a owl:ObjectProperty ; rdfs:label "written by" ; rdfs:domain shelf:Book ; rdfs:range shelf:Person .
+shelf:publishedBy a owl:ObjectProperty ; rdfs:label "published by" ; rdfs:domain shelf:Book ; rdfs:range shelf:Publisher .
+shelf:inFormat a owl:ObjectProperty ; rdfs:label "in format" ; rdfs:domain shelf:Book ; rdfs:range shelf:Format .
+shelf:summary a owl:DatatypeProperty ; rdfs:label "summary" ; rdfs:range xsd:string .
+shelf:openingLine a owl:DatatypeProperty ; rdfs:label "opening line" ; rdfs:domain shelf:Chapter ; rdfs:range xsd:string .
+shelf:pages a owl:DatatypeProperty ; rdfs:label "pages" ; rdfs:domain shelf:Book ; rdfs:range xsd:integer .
+shelf:catalogueNote a owl:AnnotationProperty ; rdfs:label "catalogue note" ; skos:definition "Where a record came from." .

@@ -17,12 +17,12 @@ folder and its tests.
 
 | Folder | What it covers |
 |---|---|
-| [003-contract-and-conformance](003-contract-and-conformance/spec.md) | The viewer contract ProntoView owns, built and checked, and its conformance kit |
+| [003-contract-and-conformance](003-contract-and-conformance/spec.md) | The viewer contract ProntoView owns, built and checked, the vocabulary declarations it defines, and its conformance kit |
 | [004-server-and-index](004-server-and-index/spec.md) | Sources, the on-disk index, search, tree, focus and detail, the loopback server's security, the budgets |
 | [005-views-and-layout](005-views-and-layout/spec.md) | The page: picture, text twin, table, map, radial layout, dragging, the look and its contrast |
 | [006-layers-and-mapping](006-layers-and-mapping/spec.md) | Ontology and data layers; mapping data onto an ontology |
 | [007-shacl-rules-and-conformance](007-shacl-rules-and-conformance/spec.md) | SHACL rules shown in words, defined by form, and data checked against them |
-| [008-editing](008-editing/spec.md) | Pronto records through Pronto, one's own files, drafts in the browser, items of data through their owner |
+| [008-editing](008-editing/spec.md) | An implementer's records through its authoring service, one's own files, drafts in the browser, items of data through their owner |
 | [009-ontology-builder-and-wizard](009-ontology-builder-and-wizard/spec.md) | The builder kit and its home, Skill-O through its validator, archetypes, review, `validate`, the wizard, the shipped skills |
 | [010-mcp-server](010-mcp-server/spec.md) | The MCP server for a model harness |
 | [011-hosted-and-published-views](011-hosted-and-published-views/spec.md) | The read-only web build for hosts, the daily site check, `prontoview publish`, ProntoView's own masthead |
@@ -43,11 +43,15 @@ first written down by change 031. `SC-NN` numbers a success criterion inside one
 | C-03 | [003-contract-and-conformance](003-contract-and-conformance/spec.md) |
 | C-04 | [003-contract-and-conformance](003-contract-and-conformance/spec.md) |
 | C-05 | [003-contract-and-conformance](003-contract-and-conformance/spec.md) |
+| C-06 | [003-contract-and-conformance](003-contract-and-conformance/spec.md) |
+| C-07 | [003-contract-and-conformance](003-contract-and-conformance/spec.md) |
+| C-08 | [003-contract-and-conformance](003-contract-and-conformance/spec.md) |
 | K-01 | [003-contract-and-conformance](003-contract-and-conformance/spec.md) |
 | K-02 | [003-contract-and-conformance](003-contract-and-conformance/spec.md) |
 | K-03 | [003-contract-and-conformance](003-contract-and-conformance/spec.md) |
-| K-04 | [003-contract-and-conformance](003-contract-and-conformance/spec.md) |
+| K-04 | withdrawn by change 036 |
 | K-05 | [003-contract-and-conformance](003-contract-and-conformance/spec.md) |
+| K-06 | [003-contract-and-conformance](003-contract-and-conformance/spec.md) |
 | S-01 | [004-server-and-index](004-server-and-index/spec.md) |
 | S-02 | [004-server-and-index](004-server-and-index/spec.md) |
 | S-03 | [004-server-and-index](004-server-and-index/spec.md) |

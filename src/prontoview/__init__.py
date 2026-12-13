@@ -1,2 +1,2 @@
-"""ProntoView: a local viewer and editor for ontologies, and the owner of the viewer contract Pronto implements."""
-__version__ = "0.15.0"
+"""ProntoView: a local viewer and editor for ontologies, and the owner of the viewer contract that implementers serve."""
+__version__ = "0.16.0"

@@ -21,7 +21,7 @@ When you download ProntoView you get three things.
 You need Python 3.11 or later and [uv](https://docs.astral.sh/uv/getting-started/installation/), a small installer for Python programs.
 
 ```sh
-uv tool install 'prontoview[validate] @ git+https://github.com/dromologue-ai/prontoview@v0.15.0'
+uv tool install 'prontoview[validate] @ git+https://github.com/dromologue-ai/prontoview@v0.16.0'
 prontoview --help
 ```
 
@@ -156,9 +156,9 @@ An ontology is the structure and the rules; data is the records that fill it in.
 
 [docs/agents.md](docs/agents.md) is written for an agent: the tools, their order, the shape of each answer and the refusals to expect. Every tool also says what it does in its own description.
 
-## Pronto
+## The viewer contract
 
-Dromopronto serves ProntoView's read-only web build at [dromopronto.ai/viewer/](https://dromopronto.ai/viewer/). ProntoView owns and publishes the viewer contract that Pronto implements: its source is [contract/source](contract/source), each release carries the archive with its digest, and Pronto pins the version it conforms to and runs the conformance kit against itself. [docs/using.md](docs/using.md) explains how to open and edit a Pronto framework, and [docs/hosting.md](docs/hosting.md) how to serve the web build on a site.
+ProntoView owns and publishes the viewer contract: the authoring interface a service serves so that ProntoView can show and edit its records, the format in which the service declares its own vocabulary, the format of its edit cases, and a conformance kit in a fictional example vocabulary. Its source is [contract/source](contract/source), and each release carries the archive with its digest. The contract names no implementer's vocabulary: each implementer declares its own at `GET /v1/vocabulary`, pins the contract version it conforms to and runs its own edit cases through ProntoView. Dromopronto is one implementer, and serves ProntoView's read-only web build at [dromopronto.ai/viewer/](https://dromopronto.ai/viewer/). [docs/worked-example.md](docs/worked-example.md) shows an implementer's records opened and edited, and [docs/hosting.md](docs/hosting.md) how to serve the web build on a site.
 
 ## More
 

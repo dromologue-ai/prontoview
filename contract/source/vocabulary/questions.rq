@@ -1,7 +1,0 @@
-PREFIX pronto: <https://dromologue.ai/ns/pronto#>
-# Which typed evidence must an agent seek for each test?
-SELECT ?test ?kind ?constraints ?resource ?field ?aggregation ?quality WHERE {
- ?test a pronto:TestDefinition ; pronto:hasAnswerType ?type ; pronto:usesRoute ?route ; pronto:hasQualityCriterion ?quality .
- ?type pronto:kind ?kind ; pronto:constraintsJson ?constraints .
- ?route pronto:readsResource ?resource ; pronto:field ?field ; pronto:aggregation ?aggregation .
-} ORDER BY ?test

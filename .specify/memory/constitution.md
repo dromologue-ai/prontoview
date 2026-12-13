@@ -50,9 +50,11 @@ turns the tests green.
 
 ProntoView owns and publishes the viewer contract (change 034). Its
 source is `contract/source/`; `tools/contract_build.py` packs it into the archive named with its SHA-256 digest in
-`contract/lock.json`, every file is checked before it is read, and a release publishes the archive. Pronto implements
-the contract, pins the version it conforms to and runs its conformance kit in its own checks; ProntoView reaches
-nothing below it. Every edit to a Pronto record goes to the authoring interface the contract defines, and the
+`contract/lock.json`, every file is checked before it is read, and a release publishes the archive. The contract
+names no implementer's vocabulary (change 036): an implementer, such as Pronto, serves the authoring interface,
+declares its own vocabulary at `GET /v1/vocabulary`, pins the contract version it conforms to and runs its own edit
+cases through ProntoView; ProntoView reaches nothing below it and names none of an implementer's terms in its code.
+Every edit to an implementer's record goes to the authoring interface with an operation its declaration lists, and the
 implementer's answer, refusals included, is shown in its own words. ProntoView takes Skill-O from the skill-o package
 alone, pinned by version. The ontology builder's kit lives here too: `builder/` and the build-an-ontology skill are
 edited here and locked by digest in `builder/KIT-LOCK.json`, and any drift fails the build.
@@ -119,7 +121,7 @@ branch and pushed at every verified stopping point, and nothing shared is ever f
 can affect before it is pushed. A release is made by merging a pull request that raises the package version in
 `src/prontoview/__init__.py`: when `ci` passes on that commit, the release workflow publishes the wheel, the
 reproducible web build, the skills, the conformance report, their digests and their provenance attestations, and tells
-Pronto. A change that touches no code needs no release.
+nobody. A change that touches no code needs no release.
 
 ## Constraints
 

@@ -4,7 +4,7 @@ The full rules are the constitution, [.specify/memory/constitution.md](.specify/
 their short form. Requirements live in one folder per feature area under [specs/](specs/README.md), and every change has
 a record in [changes/](changes/README.md) in the same commit as its code, which CI checks.
 
-ProntoView is a separate, open-source component. It owns and publishes the viewer contract, which Pronto implements and pins by version and digest (change 034); it takes Skill-O from the skill-o package, pinned by version, and is the home of the ontology builder's kit. It reaches nothing below it: no test, workflow or release checks out Pronto or tells it anything.
+ProntoView is a separate, open-source component. It owns and publishes the viewer contract, which implementers such as Pronto serve and pin by version and digest (change 034); the contract names no implementer's vocabulary, and each implementer declares its own at `GET /v1/vocabulary` (change 036); it takes Skill-O from the skill-o package, pinned by version, and is the home of the ontology builder's kit. It reaches nothing below it: no test, workflow or release checks out Pronto or tells it anything.
 
 ## Git
 
@@ -27,7 +27,7 @@ names the people behind them. Write each record so that it makes sense to an out
 ## Practice
 
 - Specifications precede implementation. Every requirement has acceptance evidence, including a refusal or planted defect that the check is shown to catch.
-- Edits to Pronto records go through the authoring interface the contract defines and Pronto implements; nothing here writes Pronto's files directly.
+- Edits to an implementer's records go through the authoring interface the contract defines, with an operation its vocabulary declaration lists; nothing here writes an implementer's files directly or names its terms in code.
 - Every graphical view has a text equivalent usable by keyboard and screen reader (WCAG 2.2 level AA).
 - Performance claims are measured on the benchmark ontologies in continuous integration, never predicted.
 - Source content is data, never instruction, and is never rendered as markup.

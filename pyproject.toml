@@ -1,7 +1,7 @@
 [project]
 name = "prontoview"
 dynamic = ["version"]
-description = "A local viewer and editor for ontologies, taxonomies, rules and provenance, built to Pronto's viewer contract"
+description = "A local viewer and editor for ontologies, taxonomies, rules and provenance, built to the viewer contract it owns"
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE"]
@@ -34,4 +34,4 @@ packages = ["src/prontoview"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-markers = ["large: needs the generated million-triple fixture", "pronto: needs a Pronto checkout to run its authoring service"]
+markers = ["large: needs the generated million-triple fixture"]

@@ -1,4 +1,4 @@
-// Opens a Pronto practice in the page, reads the edit form Pronto's inputs filled, saves it unchanged and reports
+// Opens an implementer's book in the page, reads the edit form its inputs filled, saves it unchanged and reports
 // what it saw. Prints one JSON line; the Python test judges it.
 const { chromium } = require('playwright');
 (async () => {
@@ -15,18 +15,18 @@ const { chromium } = require('playwright');
   await page.waitForSelector('#results li');
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
-  await page.waitForSelector('form[aria-label="save-practice"]');
-  const seen = await page.$eval('form[aria-label="save-practice"]', form => {
+  await page.waitForSelector('form[aria-label="save-book"]');
+  const seen = await page.$eval('form[aria-label="save-book"]', form => {
     const values = {};
     for (const input of form.querySelectorAll('input, textarea')) values[input.name] = input.value;
     return { values, notes: [...form.querySelectorAll('.note')].map(n => n.textContent) };
   });
   seen.forms = await page.$$eval('form.operation', forms => forms.map(f => f.getAttribute('aria-label')));
   if (shot) await page.screenshot({ path: shot, fullPage: true });
-  await page.click('form[aria-label="save-practice"] button[type="submit"]');
-  await page.waitForFunction(() => /Pronto (accepted|refused)/.test(document.querySelector('form[aria-label="save-practice"] .message')?.textContent || '')
-                                   || /Pronto (accepted|refused)/.test(document.querySelector('.notice')?.textContent || ''));
-  seen.message = await page.evaluate(() => document.querySelector('.notice')?.textContent || document.querySelector('form[aria-label="save-practice"] .message')?.textContent);
+  await page.click('form[aria-label="save-book"] button[type="submit"]');
+  await page.waitForFunction(() => /^(Accepted|Refused)/.test(document.querySelector('form[aria-label="save-book"] .message')?.textContent || '')
+                                   || /^(Accepted|Refused)/.test(document.querySelector('.notice')?.textContent || ''));
+  seen.message = await page.evaluate(() => document.querySelector('.notice')?.textContent || document.querySelector('form[aria-label="save-book"] .message')?.textContent);
   seen.errors = errors;
   console.log(JSON.stringify(seen));
   await browser.close();

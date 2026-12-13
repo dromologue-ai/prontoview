@@ -31,24 +31,23 @@ SKOS = 'http://www.w3.org/2004/02/skos/core#'
 SH = 'http://www.w3.org/ns/shacl#'
 DCT = 'http://purl.org/dc/terms/'
 PROV = 'http://www.w3.org/ns/prov#'
-PRONTO = 'https://dromologue.ai/ns/pronto#'
 TYPE = RDF + 'type'
 
 LABELS = (SKOS + 'prefLabel', RDFS + 'label', 'http://purl.org/dc/elements/1.1/title', DCT + 'title')
 SYNONYMS = (SKOS + 'altLabel', SKOS + 'hiddenLabel', 'http://www.geneontology.org/formats/oboInOwl#hasExactSynonym',
             'http://www.geneontology.org/formats/oboInOwl#hasRelatedSynonym', SKOS + 'notation')
-DEFINITIONS = (SKOS + 'definition', 'http://purl.obolibrary.org/obo/IAO_0000115', PRONTO + 'definition', RDFS + 'comment',
-               DCT + 'description', PRONTO + 'questionText')
+# The standard roles. A vocabulary declaration adds its own properties to the definition, hierarchy and provenance roles
+# (change 036); ProntoView names no implementer's terms itself.
+DEFINITIONS = (SKOS + 'definition', 'http://purl.obolibrary.org/obo/IAO_0000115', RDFS + 'comment', DCT + 'description')
 # Hierarchy edges: (predicate, True when the subject is the child).
 HIERARCHY = ((RDFS + 'subClassOf', True), (RDFS + 'subPropertyOf', True), (SKOS + 'broader', True),
-             (SKOS + 'narrower', False), (PRONTO + 'containsPractice', False), (PRONTO + 'hasTest', False))
-# What the provenance view shows: the PROV vocabulary, the Dublin Core source terms and the record source terms.
-PROVENANCE = (PROV, DCT + 'source', DCT + 'created', DCT + 'creator', DCT + 'modified', OWL + 'versionInfo',
-              PRONTO + 'sourceJson', PRONTO + 'sourceKind', PRONTO + 'source', PRONTO + 'loadedFrom', PRONTO + 'measureLoadedFrom')
+             (SKOS + 'narrower', False))
+# What the provenance view shows: the PROV vocabulary and the Dublin Core source terms, with any a declaration adds.
+PROVENANCE = (PROV, DCT + 'source', DCT + 'created', DCT + 'creator', DCT + 'modified', OWL + 'versionInfo')
 FORMATS = {'.ttl': ox.RdfFormat.TURTLE, '.nt': ox.RdfFormat.N_TRIPLES, '.nq': ox.RdfFormat.N_QUADS, '.trig': ox.RdfFormat.TRIG,
            '.rdf': ox.RdfFormat.RDF_XML, '.owl': ox.RdfFormat.RDF_XML, '.xml': ox.RdfFormat.RDF_XML,
            '.jsonld': ox.RdfFormat.JSON_LD, '.json': ox.RdfFormat.JSON_LD, '.n3': ox.RdfFormat.N3}
-INDEX_VERSION = 5
+INDEX_VERSION = 6
 
 # The two layers of a source (design: layers). The ontology is the structure and the rules: classes, properties, shapes,
 # headers, concept schemes and their concepts, and every term the data uses as a type or a property. The data is
@@ -101,8 +100,10 @@ def _format(path: Path):
     return FORMATS.get(suffixes[-1]) if suffixes else None
 
 
-def digest_of(files: list[Path], ontology: list[Path] = ()) -> str:
+def digest_of(files: list[Path], ontology: list[Path] = (), roles: dict | None = None) -> str:
     total = hashlib.sha256(f'prontoview-index {INDEX_VERSION}\n'.encode())
+    if roles:
+        total.update(('roles ' + json.dumps(roles, sort_keys=True) + '\n').encode())
     for path in ontology:
         total.update(f'ontology {Path(path).resolve()}\n'.encode())
     for path in files:
@@ -219,18 +220,20 @@ def default_cache() -> Path:
     return Path(os.environ.get('PRONTOVIEW_CACHE', Path.home() / '.cache/prontoview'))
 
 
-def open_source(source, cache: Path | None = None, shapes: list[tuple[str, bytes]] = (), progress=None, ontology=None) -> Index:
+def open_source(source, cache: Path | None = None, shapes: list[tuple[str, bytes]] = (), progress=None, ontology=None,
+                roles: dict | None = None) -> Index:
     """Open a source, building its index if there is none for this exact content. `ontology`, when given, is the
-    ontology a data source is mapped onto: its files are opened with the data, and what they describe is the ontology."""
+    ontology a data source is mapped onto: its files are opened with the data, and what they describe is the ontology.
+    `roles`, when given, are the definition, hierarchy and provenance properties a vocabulary declaration adds."""
     files = source_files(source)
     if not files:
         raise ValueError(f'No RDF files found at {source}')
     ontology_files = [p for p in source_files(ontology) if p.resolve() not in {f.resolve() for f in files}] if ontology else []
-    digest = digest_of(files + ontology_files, ontology_files)
+    digest = digest_of(files + ontology_files, ontology_files, roles)
     cache = Path(cache) if cache else default_cache()
     folder = cache / digest
     if not (folder / 'ready.json').exists():
-        build(files + ontology_files, folder, digest, shapes, progress, ontology_files)
+        build(files + ontology_files, folder, digest, shapes, progress, ontology_files, roles)
     return Index(folder)
 
 
@@ -240,7 +243,7 @@ def _subjects(path: Path) -> set[str]:
                 if isinstance(q.subject, ox.NamedNode)}
 
 
-def build(files: list[Path], folder: Path, digest: str, shapes=(), progress=None, ontology=()) -> dict:
+def build(files: list[Path], folder: Path, digest: str, shapes=(), progress=None, ontology=(), roles: dict | None = None) -> dict:
     started = time.perf_counter()
     folder.parent.mkdir(parents=True, exist_ok=True)
     work = Path(tempfile.mkdtemp(prefix='.building-', dir=folder.parent))
@@ -257,7 +260,7 @@ def build(files: list[Path], folder: Path, digest: str, shapes=(), progress=None
             defined |= _subjects(path)
         loaded = time.perf_counter()
         stats = _tables(store, shape_store, work / 'terms.sqlite', digest, [p.name for p in files], defined,
-                        [p.name for p in ontology])
+                        [p.name for p in ontology], roles or {})
         store.flush()
         store.optimize()
         del store
@@ -272,7 +275,8 @@ def build(files: list[Path], folder: Path, digest: str, shapes=(), progress=None
         raise
 
 
-def _tables(store, shape_store, path: Path, digest: str, names: list[str], defined=frozenset(), ontology_names=()) -> dict:
+def _tables(store, shape_store, path: Path, digest: str, names: list[str], defined=frozenset(), ontology_names=(), roles=None) -> dict:
+    roles = roles or {}
     ids: dict[str, int] = {}
     schema = set()      # ids of terms in the ontology layer
     predicates = set()  # ids of terms used as a predicate
@@ -281,9 +285,9 @@ def _tables(store, shape_store, path: Path, digest: str, names: list[str], defin
     deprecated = set()
     db = sqlite3.connect(path)
     db.executescript('PRAGMA journal_mode = OFF; PRAGMA synchronous = OFF;' + SCHEMA)
-    hierarchy = dict(HIERARCHY)
+    hierarchy = dict(HIERARCHY, **{p: bool(child) for p, child in roles.get('hierarchy', [])})
     label_order = {p: i for i, p in enumerate(LABELS)}
-    definition_order = {p: i for i, p in enumerate(DEFINITIONS)}
+    definition_order = {p: i for i, p in enumerate(tuple(DEFINITIONS) + tuple(roles.get('definition', [])))}
     links, tree = [], []
     triples = 0
 
@@ -376,7 +380,7 @@ def _tables(store, shape_store, path: Path, digest: str, names: list[str], defin
              'subjects': sum(1 for r in rows if r[6]), 'namespaces': namespaces, 'index_version': INDEX_VERSION,
              'layers': {'ontology': sum(1 for r in rows if r[6] and r[14] == 'ontology' and r[4] not in (OWL + 'Ontology', SKOS + 'ConceptScheme')),
                         'data': sum(1 for r in rows if r[6] and r[14] == 'data')},
-             'ontology_files': list(ontology_names)}
+             'ontology_files': list(ontology_names), 'roles': roles}
     stats['untyped'] = sum(1 for r in rows if r[6] and r[14] == 'data' and r[4] is None)
     stats['data_classes'], stats['data_properties'] = _data_use(db, store, ids, predicates, {r[0] for r in rows if r[14] == 'data'})
     db.executemany('INSERT INTO info VALUES (?, ?)', ((k, json.dumps(v)) for k, v in stats.items()))

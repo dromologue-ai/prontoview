@@ -1,0 +1,131 @@
+{
+  "declaration": "2.0",
+  "name": "shelf",
+  "namespace": "https://example.org/ns/shelf#",
+  "operations": [
+    {
+      "classes": [
+        "https://example.org/ns/shelf#Section"
+      ],
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label"
+        ],
+        "type": "object"
+      },
+      "kind": "records",
+      "name": "save-section",
+      "permission": "records.write",
+      "refusals": [
+        "The identifier {...} is already in use",
+        "An identifier uses lowercase letters, digits and hyphens, starting with a letter"
+      ]
+    },
+    {
+      "classes": [
+        "https://example.org/ns/shelf#Book"
+      ],
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "author": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "section": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "section",
+          "label"
+        ],
+        "type": "object"
+      },
+      "kind": "records",
+      "name": "save-book",
+      "permission": "records.write",
+      "refusals": [
+        "Unknown section: {...}",
+        "Unknown person: {...}",
+        "A book needs at least one author"
+      ]
+    },
+    {
+      "classes": [
+        "https://example.org/ns/shelf#Book"
+      ],
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "kind": "records",
+      "name": "remove-book",
+      "permission": "records.write",
+      "refusals": [
+        "Unknown book: {...}"
+      ]
+    }
+  ],
+  "prefix": "shelf",
+  "records": {
+    "current": "current.json",
+    "files": [
+      "records.ttl"
+    ],
+    "revisions": "revisions"
+  },
+  "roles": {
+    "definition": [
+      "summary"
+    ],
+    "hierarchy": [
+      {
+        "child": "object",
+        "property": "https://example.org/ns/shelf#holds"
+      },
+      {
+        "child": "object",
+        "property": "https://example.org/ns/shelf#hasChapter"
+      }
+    ],
+    "provenance": [
+      "https://example.org/ns/shelf#catalogueNote"
+    ],
+    "record": [
+      "https://example.org/ns/shelf#Book"
+    ]
+  },
+  "version": "1.0.0",
+  "version_iri": "https://example.org/ns/shelf/1.0.0"
+}

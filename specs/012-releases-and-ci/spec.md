@@ -92,7 +92,7 @@ to tests that exist, and no change to behaviour lands without a specification or
 | Requirement | Evidence |
 |---|---|
 | R-01 | `.github/workflows/ci.yml` (the build comparison, tests, kit, budgets and specification checks); `tests/test_release_workflow.py::test_the_release_workflow_releases_on_its_own` holds the release to a green `ci` |
-| R-02 | `tests/test_tools.py::test_the_contract_is_built_here_from_its_source_and_matches_its_archive`, `::test_a_planted_change_to_the_contract_source_is_caught` and `::test_a_removed_operation_moves_the_major_version` |
+| R-02 | `tests/test_tools.py::test_the_contract_is_built_here_from_its_source_and_matches_its_archive`, `::test_a_planted_change_to_the_contract_source_is_caught` and `::test_a_removed_path_moves_the_major_version` |
 | R-03, R-05 | `.github/workflows/release.yml`; `tests/test_release_workflow.py::test_the_release_workflow_releases_on_its_own` |
 | R-07 | `tests/test_release_workflow.py::test_the_release_workflow_releases_on_its_own` and `::test_a_planted_fault_is_found` (five planted faults) |
 | R-08 | `tests/test_spec_tools.py::test_the_specifications_trace_every_requirement_to_tests_that_exist` and `::test_the_trace_catches_each_planted_fault` |

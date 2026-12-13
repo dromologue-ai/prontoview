@@ -1,23 +1,24 @@
 # Feature specification: editing
 
-**Folder**: `specs/008-editing/` | **Status**: Active | **Changes**: 002, 003, 007, 008, 012, 016, 030
+**Folder**: `specs/008-editing/` | **Status**: Active | **Changes**: 002, 003, 007, 008, 012, 016, 030, 036
 
-ProntoView edits four kinds of thing, each through its proper owner. A **Pronto record** is changed only through
-Pronto's authoring interface, so Pronto's checks decide. A **file of your own** (Turtle or N-Triples) is changed by
+ProntoView edits four kinds of thing, each through its proper owner. An **implementer's record** is changed only
+through the implementer's authoring interface, with an operation its vocabulary declaration lists (spec 003), so the
+implementer's checks decide. A **file of your own** (Turtle or N-Triples) is changed by
 ProntoView itself, in place, when the person starts it with `--edit` or `--workspace`. A **draft** lives only in the
 browser's own storage, on any host, and is never sent anywhere. An **item** of mapped data (spec 006) is changed through
 its own owner: a data authoring service the person or host names, or, with none, the person's own file.
 
 ## User scenarios and testing
 
-### User story 1: change a Pronto record through Pronto (priority P1)
+### User story 1: change an implementer's record through its authoring service (priority P1)
 
 **Acceptance scenarios**:
 
-1. **Given** an editable Pronto source, **when** a form for one of the record's operations opens, **then** it is filled
-   with Pronto's inputs, and sending it unchanged leaves the record as it was.
-2. **Given** an operation or field the contract does not list, or a plain ontology, **then** it is refused.
-3. **Given** Pronto refuses, **then** the refusal is shown in Pronto's words and nothing changes.
+1. **Given** an editable records source, **when** a form for one of the record's operations opens, **then** it is filled
+   with the implementer's inputs, and sending it unchanged leaves the record as it was.
+2. **Given** an operation or field the declaration does not list, or a plain ontology, **then** it is refused.
+3. **Given** the implementer refuses, **then** the refusal is shown in its words and nothing changes.
 
 ### User story 2: edit my own ontology file (priority P1)
 
@@ -49,8 +50,8 @@ its own owner: a data authoring service the person or host names, or, with none,
 
 ## Requirements
 
-- S-09: Edits are accepted only for a Pronto source with an authoring service configured. Each names an operation from the contract's operation table and only the fields its input schema lists, and is sent to the authoring interface's operations path; Pronto's answer, refusal included, is passed back unchanged, and an accepted edit reopens the source at the new revision.
-- P-06: For a Pronto record in an editable source, the panel offers a form for each operation whose classes, as the contract names them, include one of the record's types. Each form is filled with the inputs Pronto gives for the record (contract 1.2.0, `GET /v1/records`), so sending it unchanged leaves the record as it was; ProntoView holds no copy of Pronto's field rules. Where Pronto says a form cannot keep the record, the form says why. Pronto's answer is shown in Pronto's words (changed by change 007).
+- S-09 (changed by change 036): Edits are accepted only for a records source (`--records`) with an authoring service configured. Each names an operation from the operation table the implementer's vocabulary declaration lists and only the fields its input schema lists, and is sent to the authoring interface's operations path; the implementer's answer, refusal included, is passed back unchanged, and an accepted edit reopens the source at the new revision.
+- P-06 (changed by changes 007 and 036): For a record in an editable records source, the panel offers a form for each declared operation whose classes include one of the record's types. Each form is filled with the inputs the implementer gives for the record (`GET /v1/records`), so sending it unchanged leaves the record as it was; ProntoView holds no copy of the implementer's field rules. Where the implementer says a form cannot keep the record, the form says why. The implementer's answer is shown in its own words.
 - E-01: Started with `--edit`, ProntoView lets the page change the Turtle (.ttl) and N-Triples (.nt) files given as sources. Without `--edit`, or with `--read-only`, it changes no file, and the hosted web build never does.
 - E-02: A change adds and removes whole statements whose subject and predicate are IRIs, against the revision it was read at (the SHA-256 of the file). A stale revision, a statement to remove that is not there, a statement to add that is already there, a malformed IRI or value, or an empty change is refused, and the file is left as it was.
 - E-03: The file is written back atomically in one normal form: Turtle with its own prefixes, statements in the order read, new ones after the last statement about the same subject, blank nodes named in order of first use, so saving the same content twice gives the same bytes. The first change keeps a copy of the file as it was.
@@ -203,8 +204,8 @@ Acceptance scenarios:
 
 | Requirement | Evidence |
 |---|---|
-| S-09 | `tests/test_server.py::test_a_plain_ontology_is_read_only_and_an_unknown_operation_or_field_is_refused` |
-| P-06 | `tests/test_page.py::test_a_pronto_record_is_edited_from_the_inputs_pronto_gives` (a real browser against Pronto's local service) and `tests/test_server.py::test_a_form_is_filled_from_prontos_inputs_and_saving_them_changes_nothing`, with an IRI naming no record answered as not found |
+| S-09 | `tests/test_server.py::test_a_plain_ontology_is_read_only_and_an_unknown_operation_or_field_is_refused` and `::test_an_accepted_edit_is_shown_at_the_new_revision` |
+| P-06 | `tests/test_page.py::test_an_implementers_record_is_edited_from_the_inputs_it_gives` (a real browser against the reference implementer) and `tests/test_server.py::test_a_form_is_filled_from_the_implementers_inputs_and_saving_them_changes_nothing`, with an IRI naming no record answered as not found |
 | E-01 | `tests/test_editing.py::test_the_server_edits_only_with_edit_and_only_from_its_own_page` and `::test_a_read_only_session_never_opens_a_file_for_editing` |
 | E-02 | `tests/test_editing.py::test_a_planted_bad_change_is_refused_and_changes_nothing` and `::test_a_stale_revision_is_refused` |
 | E-03 | `tests/test_editing.py::test_a_change_is_written_back_with_the_files_prefixes_and_can_be_undone` and `::test_blank_nodes_are_named_in_order_so_saving_twice_gives_the_same_bytes` |
