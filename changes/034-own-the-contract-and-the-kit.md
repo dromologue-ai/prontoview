@@ -14,6 +14,8 @@ Makes true the dependency rule for this repository: ProntoView takes from Skill-
 
 `skills/pack.yaml` makes the skills ProntoView owns one pack, `prontoview-skills`, versioned with each release, so a library takes build-an-ontology from a ProntoView release as a pack of its own (`tests/test_builder.py::test_the_skills_pack_carries_this_release_and_its_skills`, with a planted wrong version and a planted missing skill).
 
+Dependabot's uv updates move rdflib, pyshacl and owlrl as one group: they are pinned exactly and need each other, and the update job failed on 13 December 2026 trying pyshacl 0.40.2 alone.
+
 The package version is now read from `src/prontoview/__init__.py`. `pyproject.toml` held its own number, 0.13.1, so the v0.14.0 release published `prontoview-0.13.1-py3-none-any.whl` and Pronto recorded that name; from 0.15.0 the wheel carries the release number.
 
 Would be wrong if: the archive built from the source differed from the published 1.2.1 by one byte; a change to the source went unrecorded without failing CI; any workflow checked out Pronto or held a token for it; the large fixture written here differed from the kit's digest; a skill that breaks Skill-O passed `prontoview skill-o`; or the kit could change without its lock failing.
