@@ -21,6 +21,8 @@
 
 - [x] T010 This folder, split out of `specs/002-first-release` (change 031)
 
+- [x] T011 A cap on how far a compressed source unpacks, and no JSON-LD context fetched by `validate` (change 033)
+
 ## Open
 
 - [ ] Index building peaks near 1 GB in Oxigraph's bulk loader: load in smaller batches for small laptops.

@@ -60,7 +60,9 @@ def write(out: Path) -> Path:
 def notes() -> str:
     return (f'ProntoView {__version__}, built against Pronto viewer contract {load().version}.\n\n'
             'Assets: the wheel for running ProntoView locally, the read-only web build for a host, the conformance kit '
-            'report, and SHA256SUMS. See docs/hosting.md for serving the web build.\n')
+            'report, and SHA256SUMS. See docs/hosting.md for serving the web build.\n\n'
+            'Each wheel, web build and skill carries a provenance attestation made by the release workflow. Check one with '
+            '`gh attestation verify FILE --repo dromologue-ai/prontoview`.\n')
 
 
 if __name__ == '__main__':
