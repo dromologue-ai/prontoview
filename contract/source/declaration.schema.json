@@ -1,0 +1,225 @@
+{
+  "$defs": {
+    "operation": {
+      "additionalProperties": false,
+      "properties": {
+        "classes": {
+          "description": "The classes of record the operation edits.",
+          "items": {
+            "pattern": "^https?://[^\\s<>\"{}|\\\\^`]+$",
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "input": {
+          "properties": {
+            "additionalProperties": {
+              "const": false
+            },
+            "properties": {
+              "additionalProperties": {
+                "properties": {
+                  "description": {
+                    "type": "string"
+                  },
+                  "items": {
+                    "properties": {
+                      "type": {
+                        "const": "string"
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "type": {
+                    "enum": [
+                      "string",
+                      "array"
+                    ]
+                  }
+                },
+                "required": [
+                  "type"
+                ],
+                "type": "object"
+              },
+              "type": "object"
+            },
+            "required": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "type": {
+              "const": "object"
+            }
+          },
+          "required": [
+            "type",
+            "properties"
+          ],
+          "type": "object"
+        },
+        "kind": {
+          "description": "A word the implementer chooses to group its operations. A viewer offers a form only for an operation whose classes include one of a record's types.",
+          "type": "string"
+        },
+        "name": {
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "type": "string"
+        },
+        "permission": {
+          "type": "string"
+        },
+        "refusals": {
+          "description": "The refusals the operation may give, in the implementer's words.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "classes",
+        "input"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "https://github.com/dromologue-ai/prontoview/contract/declaration.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "What an implementer of the authoring interface declares about its own vocabulary, served at GET /v1/vocabulary. A viewer reads every role, operation and rule from the declaration and holds none of the implementer's terms itself.",
+  "properties": {
+    "declaration": {
+      "const": "2.0",
+      "description": "The declaration format, which follows the contract's major version."
+    },
+    "name": {
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string"
+    },
+    "namespace": {
+      "pattern": "^https?://[^\\s<>\"{}|\\\\^`]+[#/]$",
+      "type": "string"
+    },
+    "operations": {
+      "items": {
+        "$ref": "#/$defs/operation"
+      },
+      "type": "array"
+    },
+    "prefix": {
+      "pattern": "^[a-z][a-z0-9]*$",
+      "type": "string"
+    },
+    "records": {
+      "additionalProperties": false,
+      "properties": {
+        "current": {
+          "description": "A JSON file, relative to the records folder, whose revision names the active revision.",
+          "pattern": "^(?!/)(?!.*(^|/)\\.\\.(/|$))[^\\\\\\s][^\\\\]*$",
+          "type": "string"
+        },
+        "files": {
+          "description": "The record files, relative to a records folder or to a revision's folder.",
+          "items": {
+            "pattern": "^(?!/)(?!.*(^|/)\\.\\.(/|$))[^\\\\\\s][^\\\\]*$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "revisions": {
+          "description": "The folder, relative to the records folder, that holds one folder for each revision.",
+          "pattern": "^(?!/)(?!.*(^|/)\\.\\.(/|$))[^\\\\\\s][^\\\\]*$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "files"
+      ],
+      "type": "object"
+    },
+    "roles": {
+      "additionalProperties": false,
+      "properties": {
+        "definition": {
+          "description": "Properties whose text defines a term, read after the standard ones (SKOS, RDFS, Dublin Core).",
+          "items": {
+            "pattern": "^https?://[^\\s<>\"{}|\\\\^`]+$",
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "hierarchy": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "child": {
+                "description": "Which end of a statement is the child.",
+                "enum": [
+                  "subject",
+                  "object"
+                ]
+              },
+              "property": {
+                "pattern": "^https?://[^\\s<>\"{}|\\\\^`]+$",
+                "type": "string"
+              }
+            },
+            "required": [
+              "property",
+              "child"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "provenance": {
+          "description": "Properties that say where a record came from.",
+          "items": {
+            "pattern": "^https?://[^\\s<>\"{}|\\\\^`]+$",
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "record": {
+          "description": "The classes of the implementer's main records.",
+          "items": {
+            "pattern": "^https?://[^\\s<>\"{}|\\\\^`]+$",
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "shapes": {
+      "description": "The implementer's SHACL shapes, as Turtle.",
+      "type": "string"
+    },
+    "version": {
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "type": "string"
+    },
+    "version_iri": {
+      "description": "The IRI a record imports to say which version it is written against. It holds the version text, so a viewer can tell which version a record names.",
+      "pattern": "^https?://[^\\s<>\"{}|\\\\^`]+$",
+      "type": "string"
+    }
+  },
+  "required": [
+    "declaration",
+    "name",
+    "prefix",
+    "namespace",
+    "version",
+    "version_iri",
+    "roles",
+    "operations"
+  ],
+  "title": "Vocabulary declaration",
+  "type": "object"
+}

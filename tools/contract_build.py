@@ -1,13 +1,14 @@
 """Build the viewer contract ProntoView owns and publishes (change 034).
 
-The contract's source is `contract/source/`: the authoring interface, the operation table, the schemas, the
-conformance kit and the vocabulary. `contract/record.json` holds the contract version, the digest of every artefact
+The contract's source is `contract/source/`: the authoring interface, the schema of a vocabulary declaration, the
+schema of an implementer's edit cases and the conformance kit, with its fictional example vocabulary (change 036). `contract/record.json` holds the contract version, the digest of every artefact
 and the summary a version change is judged by. `build` packs the source into one archive whose bytes depend only on
 its content, so the archive in `contract/` and the one a release publishes are the same bytes. `record` moves the
 version on by the strictest change since the last record: major for anything removed or renamed, minor for an
 addition, patch for any other change. `check` fails when the archive or the record has fallen behind the source.
 
-Pronto implements this contract and pins the version it conforms to; nothing here reads from Pronto.
+An implementer serves the authoring interface and its own vocabulary declaration, and pins the version it
+conforms to; nothing here reads from any implementer.
 """
 from __future__ import annotations
 
@@ -22,6 +23,7 @@ import tarfile
 
 ROOT = Path(__file__).resolve().parents[1]
 CONTRACT = ROOT / 'contract'
+NAME = 'viewer-contract'
 
 
 def _json(value) -> bytes:
@@ -41,13 +43,19 @@ def digest_of(files: dict[str, bytes]) -> str:
 
 
 def summary(files: dict[str, bytes]) -> dict:
-    """What an implementer relies on by name: each operation and its fields, each vocabulary term, each resource."""
-    schema = json.loads(files['vocabulary/schema.json'])
-    terms = sorted(set(schema.get('classes', {})) | set(schema.get('properties', {})) | set(schema.get('datatypes', {})))
-    table = json.loads(files['operations.json'])
+    """What an implementer relies on by name: each path of the interface, each field of a declaration and of an edit case
+    (`terms`), and the kit's files (`resources`). An implementer's operations are its own, declared at `GET /v1/vocabulary`,
+    so the contract names none."""
     api = json.loads(files['authoring.openapi.json'])
-    return {'operations': {op['name']: sorted(op['input']['properties']) for op in table['operations']}, 'terms': terms,
-            'resources': api['paths']['/v1/resources/{resource}']['parameters'][0]['schema']['enum'], 'paths': sorted(api['paths'])}
+    declaration = json.loads(files['declaration.schema.json'])
+    edits = json.loads(files['edits.schema.json'])
+    terms = {f'declaration.{name}' for name in declaration['properties']}
+    terms |= {f'declaration.roles.{name}' for name in declaration['properties']['roles']['properties']}
+    terms |= {f'declaration.records.{name}' for name in declaration['properties']['records']['properties']}
+    terms |= {f'operation.{name}' for name in declaration['$defs']['operation']['properties']}
+    terms |= {f'edit.{name}' for name in edits['properties']['edits']['items']['properties']}
+    kit = sorted(name for name in files if name.startswith('kit/'))
+    return {'terms': sorted(terms), 'resources': kit, 'paths': sorted(api['paths'])}
 
 
 def next_version(previous: dict, current: dict, digest: str) -> str:
@@ -58,9 +66,6 @@ def next_version(previous: dict, current: dict, digest: str) -> str:
     for key in ('terms', 'resources', 'paths'):
         removed |= bool(set(old.get(key, [])) - set(current[key]))
         added |= bool(set(current[key]) - set(old.get(key, [])))
-    before, after = old.get('operations', {}), current['operations']
-    removed |= bool(set(before) - set(after)) or any(set(before[n]) - set(after[n]) for n in set(before) & set(after))
-    added |= bool(set(after) - set(before)) or any(set(after[n]) - set(before[n]) for n in set(before) & set(after))
     major, minor, patch = (int(part) for part in previous['version'].split('.'))
     if removed:
         return f'{major + 1}.0.0'
@@ -72,10 +77,10 @@ def next_version(previous: dict, current: dict, digest: str) -> str:
 
 
 def manifest(files: dict[str, bytes], version: str) -> bytes:
-    schema = json.loads(files['vocabulary/schema.json'])
-    return _json({'contract': 'pronto-viewer-contract', 'contract_version': version, 'licence': 'Apache-2.0',
-                  'note': 'The contract holds no pack content; each library keeps its own licence.',
-                  'vocabulary': {'version': schema['version'], 'version_iri': schema['version_iri_template'].format(version=schema['version'])},
+    declaration = json.loads(files['declaration.schema.json'])
+    return _json({'contract': NAME, 'contract_version': version, 'licence': 'Apache-2.0',
+                  'declaration': declaration['properties']['declaration']['const'],
+                  'note': 'The contract holds no implementer\'s vocabulary; each implementer declares its own at GET /v1/vocabulary.',
                   'files': {name: hashlib.sha256(files[name]).hexdigest() for name in sorted(files)}})
 
 
@@ -109,14 +114,14 @@ def write(contract: Path = CONTRACT, out: Path | None = None) -> dict:
     files = source_files(contract / 'source')
     version = json.loads((contract / 'record.json').read_text())['version']
     data = pack(files, version)
-    name = f'pronto-viewer-contract-{version}.tar.gz'
+    name = f'{NAME}-{version}.tar.gz'
     target = Path(out) if out else contract
     target.mkdir(parents=True, exist_ok=True)
     (target / name).write_bytes(data)
-    result = {'contract': 'pronto-viewer-contract', 'version': version, 'archive': name,
+    result = {'contract': NAME, 'version': version, 'archive': name,
               'sha256': hashlib.sha256(data).hexdigest(), 'digest': digest_of(files)}
     if out is None:
-        for old in contract.glob('pronto-viewer-contract-*.tar.gz'):
+        for old in list(contract.glob(f'{NAME}-*.tar.gz')) + list(contract.glob('pronto-viewer-contract-*.tar.gz')):
             if old.name != name:
                 old.unlink()
         lock = json.loads((contract / 'lock.json').read_text()) if (contract / 'lock.json').exists() else {}

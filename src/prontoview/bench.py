@@ -29,17 +29,20 @@ def _p95(samples: list[float]) -> float:
     return round(ordered[min(len(ordered) - 1, int(len(ordered) * 0.95))], 2)
 
 
-def measure(source: Path, cache: Path | None = None, samples: int = 200, seed: int = 7) -> dict:
-    shapes = contract.load().shapes_turtle()
+def measure(source: Path, cache: Path | None = None, samples: int = 200, seed: int = 7, vocabulary=None) -> dict:
+    """`vocabulary` is a declaration whose roles and shapes are read with the source: by default the conformance kit's
+    example, which the large fixture is written in."""
+    vocabulary = vocabulary or contract.load().example
+    shapes, roles = vocabulary.shapes_turtle(), vocabulary.roles
     files = index_module.source_files(source)
-    folder = (Path(cache) if cache else Path.home() / '.cache/prontoview') / index_module.digest_of(files)
+    folder = (Path(cache) if cache else Path.home() / '.cache/prontoview') / index_module.digest_of(files, (), roles)
     built = None
     if not (folder / 'ready.json').exists():
         started = time.perf_counter()
-        index_module.open_source(source, cache, shapes).close()
+        index_module.open_source(source, cache, shapes, roles=roles).close()
         built = round(time.perf_counter() - started, 2)
     started = time.perf_counter()
-    ix = index_module.open_source(source, cache, shapes)
+    ix = index_module.open_source(source, cache, shapes, roles=roles)
     views.overview(ix)
     opened = round(time.perf_counter() - started, 3)
     rng = random.Random(seed)
@@ -69,7 +72,7 @@ def measure(source: Path, cache: Path | None = None, samples: int = 200, seed: i
         shape_store.load(data, ox.RdfFormat.TURTLE)
     typed = [r[0] for r in ix.db.execute("SELECT iri FROM terms WHERE layer = 'data' AND out_degree > 0 ORDER BY rank LIMIT ?", (samples * 5,))]
     typed = typed or [p[0] for p in picks]
-    ix._rules = None  # the navigation above read the rules without the contract's shapes; read them again with them
+    ix._rules = None  # the navigation above read the rules without the declared shapes; read them again with them
     rules = conform.rules_for(ix, shape_store)
     with_rules = [i for i in typed if any(rules.by_class.get(c) for c in rules.above(rules.types(ox.NamedNode(i))))]
     chosen = (with_rules + [i for i in typed if i not in set(with_rules)])[:samples]
@@ -101,8 +104,8 @@ def serving_memory(source: Path, cache: Path | None = None) -> float:
     return round(kilobytes / 1024 / (1024 if sys.platform == 'darwin' else 1), 1)
 
 
-def report(source: Path, cache: Path | None = None) -> dict:
-    result = measure(source, cache)
+def report(source: Path, cache: Path | None = None, vocabulary=None) -> dict:
+    result = measure(source, cache, vocabulary=vocabulary)
     result['memory_mb'] = serving_memory(source, cache)
     result['over_budget'] = {key: {'measured': result[key], 'budget': limit} for key, limit in BUDGETS.items()
                              if result.get(key) is not None and result[key] > limit}

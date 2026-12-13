@@ -1,5 +1,7 @@
-"""The pinned viewer contract: one version, checked by digest before anything reads it (design: staying in step)."""
+"""The pinned viewer contract: one version, checked by digest before anything reads it, and the vocabulary declarations
+it defines (design: staying in step; change 036)."""
 import gzip
+import re
 import io
 import json
 import shutil
@@ -18,9 +20,9 @@ def test_the_pinned_archive_matches_its_lock_and_manifest():
     assert pinned.version == json.loads((ROOT / 'contract/lock.json').read_text())['version']
     assert pinned.manifest['contract_version'] == pinned.version
     assert pinned.manifest['licence'] == 'Apache-2.0'
-    assert {op['name'] for op in pinned.operations} >= {'save-practice', 'remove-practice', 'save-discipline'}
-    assert '/v1/operations/{operation}' in pinned.openapi['paths']
+    assert {'/v1/vocabulary', '/v1/operations/{operation}', '/v1/records'} <= set(pinned.openapi['paths'])
     assert pinned.expectations['fixtures']['example']['triples'] > 0
+    assert pinned.example.namespace == 'https://example.org/ns/shelf#'
 
 
 def _copy(tmp_path):
@@ -53,20 +55,80 @@ def test_a_file_that_disagrees_with_the_manifest_is_refused_even_with_a_matching
     folder = _copy(tmp_path)
     lock = json.loads((folder / 'lock.json').read_text())
     archive = folder / lock['archive']
-    _repack(archive, 'operations.json', b'{"operations": []}\n')
+    _repack(archive, 'kit/declaration.json', b'{}\n')
     import hashlib
     lock['sha256'] = hashlib.sha256(archive.read_bytes()).hexdigest()
     (folder / 'lock.json').write_text(json.dumps(lock))
-    with pytest.raises(contract.ContractError, match='operations.json'):
+    with pytest.raises(contract.ContractError, match='kit/declaration.json'):
         contract.load(folder)
 
 
-def test_a_record_outside_the_contracts_vocabulary_is_shown_read_only():
-    pinned = contract.load()
-    iri = pinned.manifest['vocabulary']['version_iri']
-    own = pinned.manifest['vocabulary']['version']
-    assert pinned.covers(f'<x> <y> <{iri}> .')['covered'] is True
+def test_a_record_outside_the_declared_vocabulary_is_shown_read_only(pinned):
+    vocabulary = pinned.example
+    iri, own = vocabulary.version_iri, vocabulary.version
+    assert vocabulary.covers(f'<x> <y> <{iri}> .')['covered'] is True
     future = iri.replace(own, f'{int(own.split(".")[0]) + 1}.0.0')
-    verdict = pinned.covers(f'<x> <y> <{future}> .')
+    verdict = vocabulary.covers(f'<x> <y> <{future}> .')
     assert verdict['covered'] is False and 'read-only' in verdict['reason']
-    assert pinned.covers('<x> <y> <z> .')['covered'] is False
+    assert vocabulary.covers('<x> <y> <z> .')['covered'] is False
+
+
+def test_the_contract_names_no_implementers_vocabulary(pinned):
+    """The archive holds the interface, the two schemas and the kit, and every IRI in it is a standard one or the
+    kit's fictional example: no implementer's namespace and no address of anyone's repository."""
+    assert sorted({name.split('/')[0] for name in pinned.files}) == [
+        'authoring.openapi.json', 'declaration.schema.json', 'edits.schema.json', 'kit', 'manifest.json']
+    found = set()
+    for name, data in pinned.files.items():
+        found |= set(re.findall(r'https?://([^/\s"<>#]+)', data.decode()))
+    assert found <= {'example.org', 'www.w3.org', 'purl.org', 'json-schema.org', 'github.com'}, found
+
+
+def test_a_valid_declaration_is_read_with_its_roles(pinned):
+    vocabulary = pinned.example
+    assert vocabulary.roles['hierarchy'] == [['https://example.org/ns/shelf#holds', False], ['https://example.org/ns/shelf#hasChapter', False]]
+    assert {op['name'] for op in vocabulary.operations} == {'save-section', 'save-book', 'remove-book'}
+    assert vocabulary.shapes_turtle() and vocabulary.records['files'] == ['records.ttl']
+
+
+@pytest.mark.parametrize('name', ['no-namespace', 'version-iri-without-version', 'duplicate-operation', 'relative-role',
+                                  'records-outside-the-folder', 'field-of-another-type'])
+def test_a_planted_bad_declaration_is_refused(pinned, name):
+    data = json.loads(pinned.files[f'kit/declarations/{name}.json'])
+    with pytest.raises(contract.DeclarationError) as refused:
+        contract.declaration(data)
+    assert str(refused.value) == pinned.expectations['declarations'][f'declarations/{name}']['reason']
+
+
+def test_the_kits_declarations_agree_with_the_published_schema(pinned):
+    """The schema an implementer reads and the checks ProntoView makes agree on every structural defect the kit plants."""
+    jsonschema = pytest.importorskip('jsonschema')
+    schema = json.loads(pinned.files['declaration.schema.json'])
+    jsonschema.validate(json.loads(pinned.files['kit/declaration.json']), schema)
+    for name in ('no-namespace', 'relative-role', 'records-outside-the-folder', 'field-of-another-type'):
+        with pytest.raises(jsonschema.ValidationError):
+            jsonschema.validate(json.loads(pinned.files[f'kit/declarations/{name}.json']), schema)
+
+
+def test_records_are_read_from_the_current_revision_the_declaration_names(pinned, tmp_path):
+    vocabulary = pinned.example
+    (tmp_path / 'records.ttl').write_text('<https://example.org/a> <https://example.org/b> "old" .\n')
+    assert contract.record_files(tmp_path, vocabulary) == [tmp_path / 'records.ttl']
+    revision = 'a' * 64
+    (tmp_path / 'revisions' / revision).mkdir(parents=True)
+    (tmp_path / 'revisions' / revision / 'records.ttl').write_text('')
+    (tmp_path / 'current.json').write_text(json.dumps({'revision': revision}))
+    assert contract.record_files(tmp_path, vocabulary) == [tmp_path / 'revisions' / revision / 'records.ttl']
+    (tmp_path / 'current.json').write_text(json.dumps({'revision': '../../etc'}))
+    assert contract.record_files(tmp_path, vocabulary) == [tmp_path / 'records.ttl']
+
+
+def test_the_code_names_no_implementers_terms():
+    """ProntoView reads every implementer's term from its declaration (change 036): the package, the client and the tools
+    name no implementer's namespace, and a planted one would be found."""
+    pattern = re.compile(r'https://dromologue\.ai/ns/(?!archetypes#|review#|examples/)')
+    roots = [ROOT / 'src/prontoview', ROOT / 'client/src', ROOT / 'tools']
+    found = [str(p.relative_to(ROOT)) for root in roots for p in root.rglob('*')
+             if p.suffix in ('.py', '.ts', '.js') and p.is_file() and pattern.search(p.read_text(errors='replace'))]
+    assert found == []
+    assert pattern.search("PRONTO = 'https://dromologue.ai/ns/pronto#'")

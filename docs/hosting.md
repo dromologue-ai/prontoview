@@ -26,8 +26,12 @@ The archive's bytes depend only on its content, so anyone can rebuild it from th
 from prontoview.hosted import ReadOnlyViewer
 
 viewer = ReadOnlyViewer({'library': exported_path})
-status, body = viewer.answer('api/focus', {'iri': 'https://dromologue.ai/ns/pronto#Practice'})
+status, body = viewer.answer('api/focus', {'iri': 'https://example.org/riverside#fiction-01'})
 ```
+
+A host that keeps its records in its own vocabulary passes its vocabulary declaration (`declaration.schema.json` in the
+contract) as `ReadOnlyViewer(sources, vocabulary=declaration)`: its hierarchy, definitions, provenance and shapes are
+then read with every source, as they are for an implementer's records on the local server.
 
 The host decides who may see what before it exports the content. ProntoView holds no rules about who may see what.
 

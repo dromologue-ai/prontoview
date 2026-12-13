@@ -20,16 +20,15 @@ interface Draft { id: string; title: string; kind: Kind; namespace: string; desc
 const RDF = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#', RDFS = 'http://www.w3.org/2000/01/rdf-schema#';
 const OWL = 'http://www.w3.org/2002/07/owl#', SKOS = 'http://www.w3.org/2004/02/skos/core#', SH = 'http://www.w3.org/ns/shacl#';
 const DCT = 'http://purl.org/dc/terms/', XSD = 'http://www.w3.org/2001/XMLSchema#', PROV = 'http://www.w3.org/ns/prov#';
-const PRONTO = 'https://dromologue.ai/ns/pronto#';
 const TYPE = RDF + 'type';
 // As the server's index reads them (src/prontoview/index.py): labels, synonyms and definitions in order of preference.
+// The standard roles only: in the browser no vocabulary declaration is read (change 036).
 const LABELS = [SKOS + 'prefLabel', RDFS + 'label', 'http://purl.org/dc/elements/1.1/title', DCT + 'title'];
 const SYNONYMS = [SKOS + 'altLabel', SKOS + 'hiddenLabel', 'http://www.geneontology.org/formats/oboInOwl#hasExactSynonym',
   'http://www.geneontology.org/formats/oboInOwl#hasRelatedSynonym', SKOS + 'notation'];
-const DEFINITIONS = [SKOS + 'definition', 'http://purl.obolibrary.org/obo/IAO_0000115', PRONTO + 'definition', RDFS + 'comment',
-  DCT + 'description', PRONTO + 'questionText'];
+const DEFINITIONS = [SKOS + 'definition', 'http://purl.obolibrary.org/obo/IAO_0000115', RDFS + 'comment', DCT + 'description'];
 const HIERARCHY: [string, boolean][] = [[RDFS + 'subClassOf', true], [RDFS + 'subPropertyOf', true], [SKOS + 'broader', true],
-  [SKOS + 'narrower', false], [PRONTO + 'containsPractice', false], [PRONTO + 'hasTest', false]];
+  [SKOS + 'narrower', false]];
 const PROVENANCE = [PROV, DCT + 'source', DCT + 'created', DCT + 'creator', DCT + 'modified', OWL + 'versionInfo'];
 const HEADERS = [OWL + 'Ontology', SKOS + 'ConceptScheme'];
 const PREFIXES: Record<string, string> = { rdf: RDF, rdfs: RDFS, owl: OWL, skos: SKOS, sh: SH, xsd: XSD, dcterms: DCT };
@@ -288,7 +287,7 @@ export function turtle(source: string): Promise<{ name: string; text: string }> 
 export function sources(): SourceInfo[] {
   return load().map(d => {
     const graph = graphOf(d), mine = !isPublished(d.id);
-    return { name: DRAFT + d.id, pronto: false, editable: false, file_editable: mine, draft: mine, triples: d.statements.length,
+    return { name: DRAFT + d.id, authored: false, editable: false, file_editable: mine, draft: mine, triples: d.statements.length,
              terms: [...graph.terms.values()].filter(t => t.out > 0).length, title: d.title, description: d.description || null, kind: d.kind,
              ontology: d.ontology || null, layers: graph.layers() };
   });

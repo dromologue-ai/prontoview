@@ -1,8 +1,8 @@
 {
-  "contract": "pronto-viewer-contract",
-  "version": "1.2.1",
-  "archive": "pronto-viewer-contract-1.2.1.tar.gz",
-  "sha256": "8a8e84b2728bb7ccd6efe26f315d6ffe6c71d6bfa0d1b444af5473c99c0424d8",
-  "digest": "2611e801ecf570f580535a8f2050e9daa749dbe9bd4b61dd0d9692e14bbfee5b",
+  "contract": "viewer-contract",
+  "version": "2.0.0",
+  "archive": "viewer-contract-2.0.0.tar.gz",
+  "sha256": "5bd5e0f3373bbe2a8fcc68648a80cd18309e40c269bb2c01aa3c2580a864a724",
+  "digest": "c15cb71dc8c7d45d7b2dc42370e787f7673244e2f03ca4ea7a0375147701ae0c",
   "source": "contract/source in this repository; ProntoView owns and publishes the contract"
 }

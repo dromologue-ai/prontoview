@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from . import contract as contract_module
 from .server import Session
 
 READ_ONLY = frozenset({'session', 'kit', 'review', 'overview', 'search', 'roots', 'children', 'focus', 'groups', 'term', 'map', 'operations'})
@@ -18,13 +19,16 @@ class ReadOnlyViewer:
     source it is mapped onto, as {'ontology': 'name'}: its items are then read against that ontology's classes and rules. `home` is the link back to the host's own site, shown at the
     top of the page: by default the page one level above the viewer, which is where a host that serves the viewer at
     /site/viewer/ keeps its site. `frame` draws the host's own masthead round the page, so the viewer wears the site's
-    navigation: {'brand': 'Dromologue', 'product': 'Pronto', 'href': '../', 'nav': [{'href': ..., 'label': ...,
-    'current': True}, ...], 'section': [...]}, each link a label and an address."""
+    navigation: {'brand': 'Example', 'product': 'Library', 'href': '../', 'nav': [{'href': ..., 'label': ...,
+    'current': True}, ...], 'section': [...]}, each link a label and an address. `vocabulary` is the host's own vocabulary
+    declaration (contract 2, `declaration.schema.json`), as a dictionary: its roles and shapes are read with every source."""
 
     def __init__(self, sources: dict[str, Path], cache: Path | None = None, about: dict[str, dict] | None = None,
-                 home: str | None = '../', home_label: str = 'Back to the site', frame: dict | None = None):
+                 home: str | None = '../', home_label: str = 'Back to the site', frame: dict | None = None,
+                 vocabulary: dict | None = None):
         self.session = Session(sources, cache, read_only=True, about=about,
-                               home={'href': home, 'label': home_label} if home else None, frame=frame)
+                               home={'href': home, 'label': home_label} if home else None, frame=frame,
+                               vocabulary=contract_module.declaration(vocabulary) if vocabulary is not None else None)
 
     def answer(self, path: str, query: dict[str, str]) -> tuple[int, dict]:
         """(status, JSON body) for one GET of the web build, such as answer('api/focus', {'iri': ...})."""

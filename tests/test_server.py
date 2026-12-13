@@ -1,5 +1,5 @@
 """The local server's controls (design: security): loopback only, a session token, same-origin changes, a strict
-content security policy, and edits only to Pronto sources and only through the authoring interface."""
+content security policy, and edits only to an implementer's records and only through its authoring interface."""
 import json
 import threading
 from urllib.error import HTTPError
@@ -60,22 +60,25 @@ def test_every_answer_carries_a_strict_content_security_policy(running):
 def test_a_foreign_host_or_origin_is_refused(running):
     session, base = running
     assert call(base + '/api/session', {'X-ProntoView-Token': session.token, 'Host': 'attacker.example'})[0] == 403
-    edit = json.dumps({'operation': 'remove-practice', 'values': {'id': 'data-01'}}).encode()
+    edit = json.dumps({'operation': 'remove-book', 'values': {'id': 'fiction-01'}}).encode()
     for headers in ({'X-ProntoView-Token': session.token, 'Content-Type': 'application/json'},
                     {'X-ProntoView-Token': session.token, 'Content-Type': 'application/json', 'Origin': 'https://attacker.example'},
                     {'Content-Type': 'application/json', 'Origin': base}):
         assert call(base + '/api/edit', headers, edit, 'POST')[0] == 403
 
 
-def test_a_plain_ontology_is_read_only_and_an_unknown_operation_or_field_is_refused(running):
+def test_a_plain_ontology_is_read_only_and_an_unknown_operation_or_field_is_refused(running, pinned):
     session, base = running
     headers = {'X-ProntoView-Token': session.token, 'Content-Type': 'application/json', 'Origin': base}
-    status, _, body = call(base + '/api/edit', headers, json.dumps({'operation': 'remove-practice', 'values': {'id': 'data-01'}}).encode(), 'POST')
+    status, _, body = call(base + '/api/edit', headers, json.dumps({'operation': 'remove-book', 'values': {'id': 'fiction-01'}}).encode(), 'POST')
+    assert status == 400 and 'operation table' in json.loads(body)['error']  # no vocabulary declared, so no operation at all
+    session.vocabulary = pinned.example
+    status, _, body = call(base + '/api/edit', headers, json.dumps({'operation': 'remove-book', 'values': {'id': 'fiction-01'}}).encode(), 'POST')
     assert status == 403 and 'read-only' in json.loads(body)['error']
     status, _, body = call(base + '/api/edit', headers, json.dumps({'operation': 'drop-everything'}).encode(), 'POST')
     assert status == 400 and 'operation table' in json.loads(body)['error']
-    session.authoring, session.pronto['example'] = Authoring('http://127.0.0.1:9'), session.paths['example']
-    status, _, body = call(base + '/api/edit', headers, json.dumps({'operation': 'remove-practice', 'values': {'id': 'x', 'path': '/etc'}}).encode(), 'POST')
+    session.authoring, session.records['example'] = Authoring('http://127.0.0.1:9'), session.paths['example']
+    status, _, body = call(base + '/api/edit', headers, json.dumps({'operation': 'remove-book', 'values': {'id': 'x', 'path': '/etc'}}).encode(), 'POST')
     assert status == 400 and 'path' in json.loads(body)['error']
 
 
@@ -96,7 +99,7 @@ def test_an_authoring_service_off_this_machine_must_use_https():
 def test_many_requests_at_once_are_answered(running):
     from concurrent.futures import ThreadPoolExecutor
     session, base = running
-    url = base + '/api/focus?iri=https%3A%2F%2Fdromologue.ai%2Fns%2Fexamples%2Fcatalogue%23data-01'
+    url = base + '/api/focus?iri=https%3A%2F%2Fexample.org%2Friverside%23fiction-01'
     with ThreadPoolExecutor(16) as pool:
         statuses = list(pool.map(lambda _: call(url, {'X-ProntoView-Token': session.token})[0], range(200)))
     assert statuses == [200] * 200
@@ -107,50 +110,51 @@ def test_a_host_answers_the_web_build_read_only(pinned, tmp_path):
     path = tmp_path / 'example.ttl'
     path.write_bytes(pinned.files['kit/fixtures/example.ttl'])
     viewer = ReadOnlyViewer({'library': path}, tmp_path / 'cache')
-    status, body = viewer.answer('api/search', {'q': 'delivery'})
+    status, body = viewer.answer('api/search', {'q': 'orchard'})
     assert status == 200 and body['results']
     assert viewer.answer('api/operations', {})[1]['editable'] is False
     assert viewer.answer('api/edit', {})[0] == 404 and viewer.answer('api/record', {})[0] == 404
     assert viewer.answer('api/focus', {'iri': 'https://nowhere.example/x'})[0] == 404
 
 
-@pytest.mark.pronto
-def test_a_form_is_filled_from_prontos_inputs_and_saving_them_changes_nothing(pinned, tmp_path):
-    """The edit forms hold no Pronto field rules: they show the inputs Pronto gives for a record (contract 1.2.0,
-    V2-10), and sending those back unchanged leaves the record as it was."""
-    from conftest import PRONTO, pronto_available
-    from prontoview.conformance import _ProntoService
-    import os
-    if not pronto_available():
-        pytest.skip('needs a Pronto checkout (PRONTO_CHECKOUT)')
-    service = _ProntoService(PRONTO, pinned.files['kit/fixtures/example.json'], tmp_path)
-    server = None
+def test_a_form_is_filled_from_the_implementers_inputs_and_saving_them_changes_nothing(reference, tmp_path):
+    """The edit forms hold no implementer's field rules: they show the inputs its service gives for a record
+    (`GET /v1/records`), and sending those back unchanged leaves the record as it was (change 036)."""
+    session = Session({}, tmp_path / 'cache', Authoring(reference.url), {'records:library': reference.root})
+    server = make_server(session)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
     try:
-        os.environ['PRONTOVIEW_TEST_TOKEN'] = service.token
-        session = Session({}, tmp_path / 'cache', Authoring(service.url, 'PRONTOVIEW_TEST_TOKEN'), {'pronto:fixture': service.root}, contract=pinned)
-        server = make_server(session)
-        threading.Thread(target=server.serve_forever, daemon=True).start()
         base = f'http://127.0.0.1:{server.server_port}'
         headers = {'Cookie': 'prontoview=' + session.token, 'X-ProntoView-Token': session.token}
-        before = service.catalogue()
-        practice = before['document']['practices'][0]
-        iri = before['document']['base_iri'] + practice['id']
-        status, _, body = call(base + '/api/record?' + urlencode({'source': 'pronto:fixture', 'iri': iri}), headers)
+        before = reference.library['books'][0]
+        iri = 'https://example.org/riverside#' + before['id']
+        status, _, body = call(base + '/api/record?' + urlencode({'source': 'records:library', 'iri': iri}), headers)
         record = json.loads(body)
-        assert status == 200 and record['found'] and record['kind'] == 'practice' and record['revision'] == before['revision']
-        operations = {op['name']: op for op in pinned.operations}
-        assert set(record['classes']) == set(operations['save-practice']['classes'])
-        save = record['operations']['save-practice']
-        assert save['values']['statement'] == practice['statement']
-        edit = json.dumps({'source': 'pronto:fixture', 'operation': 'save-practice', 'values': save['values'],
+        assert status == 200 and record['found'] and record['kind'] == 'book' and record['revision'] == reference.revision
+        operations = {op['name']: op for op in session.vocabulary.operations}
+        assert set(record['classes']) == set(operations['save-book']['classes'])
+        save = record['operations']['save-book']
+        assert save['values']['summary'] == before['summary']
+        edit = json.dumps({'source': 'records:library', 'operation': 'save-book', 'values': save['values'],
                            'repeated': save['repeated'], 'new': save['new'], 'base_revision': record['revision']}).encode()
         status, _, body = call(base + '/api/edit', dict(headers, Origin=base, **{'Content-Type': 'application/json'}), edit, 'POST')
         assert status == 200 and json.loads(body)['accepted'], body
-        after = service.catalogue()['document']
-        assert next(p for p in after['practices'] if p['id'] == practice['id']) == practice
-        status, _, body = call(base + '/api/record?' + urlencode({'source': 'pronto:fixture', 'iri': iri + '-planted'}), headers)
+        assert next(b for b in reference.library['books'] if b['id'] == before['id']) == before
+        status, _, body = call(base + '/api/record?' + urlencode({'source': 'records:library', 'iri': iri + '-planted'}), headers)
         assert status == 200 and json.loads(body) == {'found': False}
     finally:
-        if server is not None:
-            server.shutdown(); server.server_close()
-        service.stop()
+        server.shutdown(); server.server_close()
+
+
+def test_a_records_folder_needs_a_declaration(tmp_path):
+    with pytest.raises(ValueError, match='declaration'):
+        Session({}, tmp_path / 'cache', None, {'records:x': tmp_path})
+
+
+def test_an_accepted_edit_is_shown_at_the_new_revision(reference, tmp_path):
+    session = Session({}, tmp_path / 'cache', Authoring(reference.url), {'records:library': reference.root})
+    before = session.indexes['records:library'].info['digest']
+    status, answer = session.operate('records:library', 'remove-book', {'id': 'history-02'}, {}, False, reference.revision)
+    assert status == 200 and answer['accepted'] and session.indexes['records:library'].info['digest'] != before
+    status, answer = session.operate('records:library', 'remove-book', {'id': 'history-02'}, {}, False, reference.revision)
+    assert status == 400 and answer['refusal'] == 'Unknown book: history-02'
