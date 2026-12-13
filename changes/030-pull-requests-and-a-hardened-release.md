@@ -10,7 +10,7 @@ Would be wrong if: any planted fault listed under Evidence passed; or a release,
 
 Builds on: changes 005, 006 and 026. Extends: `.github/`, the working rules, the contributor documents, the README and the wizard skill's install line.
 
-Left to the owner, because a session cannot change a repository's settings: secret scanning and push protection; Dependabot alerts and security updates; private vulnerability reporting; and a ruleset on `main` that blocks force-pushes and deletion and asks for a pull request with an approval and the `test` check, with the repository admin role allowed to bypass it. Also the owner's: fine-grained tokens for PRONTO_READ_TOKEN and PRONTO_DISPATCH_TOKEN, each limited to dromologue-pronto, and a contact address in the code of conduct.
+Left to the owner, because a session cannot change a repository's settings: secret scanning and push protection; Dependabot alerts and security updates; private vulnerability reporting; and a ruleset on `main` that blocks force-pushes and deletion and asks for a pull request with an approval and the `test` check, with the repository admin role allowed to bypass it. The owner keeps PRONTO_READ_TOKEN and PRONTO_DISPATCH_TOKEN as they are (ruling of 13 December 2026), and gave transform@dromologue.ai as the code of conduct's contact.
 
 Note on the exemption: an agent session that pushes with the owner's own GitHub account is, to GitHub, the owner, so the bypass covers it too. The working rules are what keep agents to pull requests.
 
