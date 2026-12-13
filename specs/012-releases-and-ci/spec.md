@@ -23,15 +23,15 @@ to tests that exist, and no change to behaviour lands without a specification or
 1. **Given** a push to `main` that raises the package version, **when** `ci` passes, **then** the release workflow
    releases that commit; **given** the version is already released or a newer commit is on `main`, **then** it does
    nothing.
-2. **Given** a release, **then** Pronto is sent `viewer-released` with the version, the web build's address and digest
-   and the contract version.
+2. **Given** a release, **then** it carries the web build, the contract archive and the large fixture with their digests, and tells no other repository.
 
-### User story 3: stay in step with Pronto's contract (priority P2)
+### User story 3: own the viewer contract (priority P2, rewritten by change 034)
 
 **Acceptance scenarios**:
 
-1. **Given** Pronto publishes a newer contract, **when** the daily job runs, **then** it opens a pull request with the new
-   pin and the kit's result; drafts and pre-releases are ignored.
+1. **Given** a change to `contract/source/`, **when** `tools/contract_build.py record` runs, **then** the version moves by
+   the strictest change and the archive and lock are rebuilt; **given** the source changed and nothing was recorded,
+   **then** CI fails and names the step to run.
 
 ### User story 4: specifications cannot fall behind the code (priority P1)
 
@@ -50,10 +50,10 @@ to tests that exist, and no change to behaviour lands without a specification or
 
 ## Requirements
 
-- R-01: Every push runs the tests, the browser tests, the conformance kit and the budgets, and fails if the committed client build differs from a fresh one. From change 032, a pull request that cannot read Pronto (one from a fork) runs every other test, leaves out the conformance kit, the edits through Pronto and the budgets, and says so in its summary; a run on `main` or by hand without Pronto fails.
-- R-02: A daily job reads Pronto's published releases and, when one carries a viewer contract newer than the pin, opens a pull request with the new pin and the kit's result. Drafts and pre-releases are ignored.
-- R-03: A version tag publishes the wheel, the read-only web build, the kit's report and `SHA256SUMS`, after the whole suite and the kit pass.
-- R-05: After publishing, the release sends Pronto a `viewer-released` repository dispatch event with the version, the web build's address and digest, and the contract version.
+- R-01: Every push and every pull request runs the tests, the browser tests, the conformance kit and the budgets on the large fixture written by `prontoview large`, checks that the contract's source, record, archive and lock agree, and fails if the committed client build differs from a fresh one. From change 034 nothing checks out Pronto: the kit's edits are judged by an implementer, which Pronto runs in its own checks.
+- R-02 (rewritten by change 034): ProntoView owns the viewer contract. `tools/contract_build.py` packs `contract/source/` into an archive whose bytes depend only on its content, records the version by the strictest change since the last record (major for anything removed or renamed, minor for an addition, patch for any other change), and fails when the archive, record or lock has fallen behind the source.
+- R-03: A version tag publishes the wheel, the read-only web build, the skills, the viewer contract archive, the large fixture, the kit's report and `SHA256SUMS`, after the whole suite and the kit pass.
+- R-05 (rewritten by change 034): A release tells no other repository about itself, and no workflow holds a token for Pronto's repository. Pronto and dromologue-skills check for the latest release themselves.
 - R-07 (written by change 031, from change 026): When `ci` passes on a push to `main` and the package version has no
   release yet, the release workflow releases that commit on its own, as a tag push or a hand run does. It does nothing
   when the version is already released or a newer commit is on `main`.
@@ -92,9 +92,9 @@ to tests that exist, and no change to behaviour lands without a specification or
 | Requirement | Evidence |
 |---|---|
 | R-01 | `.github/workflows/ci.yml` (the build comparison, tests, kit, budgets and specification checks); `tests/test_release_workflow.py::test_the_release_workflow_releases_on_its_own` holds the release to a green `ci` |
-| R-02 | `tests/test_tools.py::test_the_update_job_proposes_only_a_newer_published_contract`; `.github/workflows/contract-update.yml` |
+| R-02 | `tests/test_tools.py::test_the_contract_is_built_here_from_its_source_and_matches_its_archive`, `::test_a_planted_change_to_the_contract_source_is_caught` and `::test_a_removed_operation_moves_the_major_version` |
 | R-03, R-05 | `.github/workflows/release.yml`; `tests/test_release_workflow.py::test_the_release_workflow_releases_on_its_own` |
 | R-07 | `tests/test_release_workflow.py::test_the_release_workflow_releases_on_its_own` and `::test_a_planted_fault_is_found` (five planted faults) |
 | R-08 | `tests/test_spec_tools.py::test_the_specifications_trace_every_requirement_to_tests_that_exist` and `::test_the_trace_catches_each_planted_fault` |
 | R-09 | `tests/test_spec_tools.py::test_the_gate_passes_a_change_with_its_record_and_fails_one_without` and `::test_the_gate_judges_a_new_branch_by_its_head`; `.github/workflows/ci.yml` |
-| R-10, R-11 | `tests/test_workflows.py::test_the_workflows_are_hardened`, `::test_a_planted_fault_in_a_workflow_is_found` (an Action pinned by tag, a checkout that keeps its token, a value written into a script, a workflow that starts with write access, a build job that can write or holds Pronto's token, a publish job that runs project code or makes no attestation, a `main` that passes without Pronto, a fork's pull request that always fails), `::test_dependabot_and_the_owners_are_set`, `::test_a_planted_fault_in_the_settings_is_found`, `::test_the_install_line_names_this_release_not_main` and `::test_an_install_line_that_follows_main_is_found`; `tests/test_release_workflow.py::test_a_planted_fault_is_found` for a skipped run that still publishes |
+| R-10, R-11 | `tests/test_workflows.py::test_the_workflows_are_hardened`, `::test_a_planted_fault_in_a_workflow_is_found` (an Action pinned by tag, a checkout that keeps its token, a value written into a script, a workflow that starts with write access, a build job that can write, a workflow that reaches Pronto, a publish job that runs project code or makes no attestation, a release that does not publish the contract, a kit that does not run on every change), `::test_dependabot_and_the_owners_are_set`, `::test_a_planted_fault_in_the_settings_is_found`, `::test_the_install_line_names_this_release_not_main` and `::test_an_install_line_that_follows_main_is_found`; `tests/test_release_workflow.py::test_a_planted_fault_is_found` for a skipped run that still publishes |

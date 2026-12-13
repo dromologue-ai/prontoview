@@ -1,12 +1,13 @@
-# Feature specification: the Pronto contract and its conformance kit
+# Feature specification: the viewer contract and its conformance kit
 
-**Folder**: `specs/003-contract-and-conformance/` | **Status**: Active | **Changes**: 001, 002, 007, 013
+**Folder**: `specs/003-contract-and-conformance/` | **Status**: Active | **Changes**: 001, 002, 007, 013, 034
 
-ProntoView shows and edits Pronto's records without holding any of Pronto's rules. It reads them from one place: Pronto's
-**viewer contract**, a versioned archive that Pronto publishes with its vocabulary, its SHACL shapes, its operation table
-(the edits Pronto accepts, with the fields each takes), its authoring interface and a **conformance kit** (fixtures with the
-answers a viewer must give). This area pins that contract, checks it before reading it and proves ProntoView against the
-kit.
+ProntoView shows and edits Pronto's records without holding any of Pronto's rules by hand. It reads them from one place:
+the **viewer contract**, a versioned archive that ProntoView owns and publishes (change 034; Pronto published it until
+then) with the vocabulary, its SHACL shapes, its operation table
+(the edits an implementer accepts, with the fields each takes), the authoring interface and a **conformance kit** (fixtures
+with the answers a viewer must give). Pronto implements the contract and pins the version it conforms to. This area
+builds the contract from its source, checks it before reading it and proves ProntoView against the kit.
 
 ## User scenarios and testing
 
@@ -57,14 +58,16 @@ refusal, and see each caught.
 
 ## Requirements
 
-- C-01: ProntoView names one Pronto viewer contract version and the SHA-256 digest of its archive in `contract/lock.json`, and reads Pronto's vocabulary, shapes, operation table, authoring interface and conformance kit only from that archive.
+- C-01: ProntoView names one viewer contract version and the SHA-256 digest of its archive in `contract/lock.json`, and reads the vocabulary, shapes, operation table, authoring interface and conformance kit only from that archive.
+- C-04 (added by change 034): The contract's source is `contract/source/`, its version and summary are in `contract/record.json`, and `tools/contract_build.py` packs the source into the archive and lock; CI fails when the archive, record or lock has fallen behind the source. Nothing here reads the contract from Pronto.
+- C-05 (added by change 034): `prontoview large --out DIR` writes the large fixture from the kit's recipe, refuses to leave one whose digest differs from the kit's, and each release publishes it beside the contract.
 - C-02: Before reading the contract, ProntoView checks the archive against the lock and every file against the archive's manifest, and refuses a contract that fails either check.
 - C-03: A Pronto record written against a vocabulary major version the contract does not cover is shown read-only, with the reason.
 - K-01: For every fixture of the kit, the facts read back from ProntoView's own views (triples, class counts, the practice hierarchy, the first practice's relations, shapes and provenance, the ontology's version and imports) equal the kit's.
 - K-02: For the large fixture, its N-Triples match the kit's digest, and the triples, class counts, the practices in `d017` and the relations of `d017-p042` equal the kit's.
-- K-03: Every edit of the kit, sent through ProntoView's server to Pronto's authoring service holding its fixture, gives the kit's outcome, refusals word for word; a refused edit leaves the revision unchanged and an accepted one is shown at the new revision.
+- K-03: Every edit of the kit, sent through ProntoView's server to an implementer's authoring service holding its fixture (Pronto's, when Pronto runs `prontoview conformance --pronto` in its own checks; change 034), gives the kit's outcome, refusals word for word; a refused edit leaves the revision unchanged and an accepted one is shown at the new revision.
 - K-04: Whether a library pack loads, and why not, is Pronto's decision. With a Pronto checkout, every kit pack is checked through Pronto's authoring interface (contract 1.2.0, `POST /v1/packs/check`) and must give the kit's expectation, refusals word for word. Without one, green packs are shown from their manifests and red ones are reported as pending (changed by change 007).
-- K-05: `prontoview conformance` runs the kit and exits non-zero on any failure or skipped part.
+- K-05: `prontoview conformance` runs the kit and exits non-zero on any failure or skipped part. Without `--pronto` the edits are reported as left to the implementer, not as skipped (change 034).
 
 ### Key entities
 
@@ -76,7 +79,7 @@ refusal, and see each caught.
 
 ## Success criteria
 
-- SC-01: every push runs the kit with a Pronto checkout and the large fixture, and fails on any difference or skip.
+- SC-01: every push and pull request runs the kit with the large fixture, without Pronto, and fails on any difference or skip; Pronto runs the edits against itself.
 - SC-02: each of the three planted defects (a wrong expectation, a wrong refusal, a wrong pack refusal) is caught.
 
 ## Acceptance
@@ -89,4 +92,6 @@ refusal, and see each caught.
 | K-02 | `tests/test_conformance.py::test_the_large_fixture_shows_what_the_kit_expects`, run in `.github/workflows/ci.yml` where the large fixture is written |
 | K-03 | `tests/test_conformance.py::test_every_kit_edit_goes_through_the_authoring_interface_with_the_recorded_outcome` and `::test_a_planted_wrong_refusal_is_caught` |
 | K-04 | `tests/test_conformance.py::test_a_planted_wrong_pack_refusal_is_caught`; with Pronto, no pack is pending |
-| K-05 | `.github/workflows/ci.yml` (the Conformance kit step, which fails when Pronto's checkout is missing); `tests/test_conformance.py::test_a_planted_wrong_expectation_is_caught` |
+| K-05 | `.github/workflows/ci.yml` (the Conformance kit step, run on every change); `tests/test_conformance.py::test_the_fixtures_show_what_the_kit_expects` and `::test_a_planted_wrong_expectation_is_caught` |
+| C-04 | `tests/test_tools.py::test_the_contract_is_built_here_from_its_source_and_matches_its_archive`, `::test_a_planted_change_to_the_contract_source_is_caught` and `::test_a_removed_operation_moves_the_major_version` |
+| C-05 | `tests/test_large.py::test_the_large_fixture_written_here_matches_the_kit` and `::test_a_planted_change_to_the_recipe_is_refused` |

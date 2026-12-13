@@ -23,3 +23,4 @@
 ## Open
 
 - [ ] Ingest documents and propose a draft ontology for review, as the skill does, from the page.
+- [x] T010 the kit's home moved here with `tools/builder_kit.py` (O-01); skill-o pinned and `prontoview skill-o` (O-10) (change 034)

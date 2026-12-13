@@ -23,3 +23,4 @@
 ## Open
 
 - [ ] Publish to PyPI (today the install is from Git).
+- [x] T009 CI and the release reach nothing in Pronto; the contract and large fixture published with each release; the daily contract job and the dispatch to Pronto retired (R-01, R-02, R-03, R-05) (change 034)

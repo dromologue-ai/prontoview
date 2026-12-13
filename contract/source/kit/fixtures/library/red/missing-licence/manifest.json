@@ -1,0 +1,11 @@
+{
+  "schema_version": "1.0",
+  "id": "fixture-pack",
+  "version": "1.0.0",
+  "label": "Fixture practice library",
+  "owner": "fixture",
+  "description": "A fictional red fixture: missing licence.",
+  "notice": "Fictional practices written for Pronto's fixture suite.",
+  "content": "practices.json",
+  "sha256": "85350ace783e1bc4461fdb0548e26406c28bcba83619fd99bc9bdcb46bc9579b"
+}

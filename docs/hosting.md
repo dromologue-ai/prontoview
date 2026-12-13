@@ -49,7 +49,7 @@ The table is answered on the same read-only `api/search` path, with `table=1`, s
 
 ## Taking each release automatically
 
-When a release is published, its workflow sends a `viewer-released` event to the host's repository with the version, the address of the web build, its digest and the contract version. The host's own workflow then fetches the build, checks the digest, runs the conformance kit against it, and deploys only if the kit passes. That way the host always runs the latest release that passes. The host keeps the release address only in its deployment configuration, so its own files need not name the viewer.
+A release tells no host about itself (change 034). Each release carries the web build, its digest in `SHA256SUMS`, the viewer contract and the contract version, so a host checks ProntoView's latest release on its own schedule, fetches the build, checks the digest, runs the conformance kit against its own service, and deploys only if the kit passes. The host keeps the release it serves pinned in its own files.
 
 ## The site as ProntoView's acceptance test
 

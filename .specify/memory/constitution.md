@@ -46,13 +46,16 @@ turns the tests green.
   commit). A commit that only moves a pin or mends a typo may instead carry a `Spec-exempt: <reason>` trailer, which
   stays in the history for anyone to read.
 
-### II. Pronto through its contract, and nothing copied by hand
+### II. The contract is ours, and nothing is copied by hand
 
-ProntoView depends on Pronto only through Pronto's published viewer contract, pinned by version and SHA-256 digest in
-`contract/lock.json` and checked file by file before it is read. It holds no copy of Pronto's rules: every edit to a
-Pronto record goes to Pronto's authoring interface, and Pronto's answer, refusals included, is shown in Pronto's words.
-Pronto's build never runs ProntoView. The same holds for the ontology builder: `builder/` and the skills ProntoView ships
-are a copy of the skill repository's kit, locked by digest in `builder/KIT-LOCK.json`, and any drift fails the build.
+ProntoView owns and publishes the viewer contract (change 034, under Justin's one-route rule of 13 December 2026). Its
+source is `contract/source/`; `tools/contract_build.py` packs it into the archive named with its SHA-256 digest in
+`contract/lock.json`, every file is checked before it is read, and a release publishes the archive. Pronto implements
+the contract, pins the version it conforms to and runs its conformance kit in its own checks; ProntoView reaches
+nothing below it. Every edit to a Pronto record goes to the authoring interface the contract defines, and the
+implementer's answer, refusals included, is shown in its own words. ProntoView takes Skill-O from the skill-o package
+alone, pinned by version. The ontology builder's kit lives here too: `builder/` and the build-an-ontology skill are
+edited here and locked by digest in `builder/KIT-LOCK.json`, and any drift fails the build.
 
 ### III. Local first and closed by default
 

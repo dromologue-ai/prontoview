@@ -6,10 +6,9 @@ the ontology builder works to, and against the archetypes.
     python3 tools/ontology_check.py FILE... [--standards DIR] [--kit DIR]
         [--robot JAR] [--questions FILE] [--json]
 
-One copy of this file serves two places: the compliance check of
-dromologue-practices (tools/compliance.py) and `prontoview validate`.
-ProntoView holds a copy whose digest its tests compare with a lock, and
-dromologue-practices' tools/builder_kit.py compares the two copies.
+Its home is ProntoView's builder kit (change 034), where `prontoview validate`
+runs it; its digest is recorded in builder/KIT-LOCK.json, and a repository
+that wants the same check takes it from a ProntoView release.
 
 Each check below has a planted defect in tests that shows it can fail.
 
