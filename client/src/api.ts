@@ -29,7 +29,23 @@ export interface Operation { name: string; kind: string; classes: string[]; perm
 export interface Inputs { values: Record<string, string>; repeated: Record<string, string[]>; new: boolean; refusal?: string }
 export interface ProntoRecord { found: boolean; revision?: string; kind?: string; id?: string; classes?: string[];
   operations?: Record<string, Inputs> }
+// An item's form, built by the server from the SHACL property shapes that apply to its classes (spec 002 I-01).
+export interface FieldValue { key: string; label: string }
+export interface ItemField { path: string; label: string; description: string | null; kind: 'text' | 'number' | 'whole' | 'date' | 'datetime' |
+  'boolean' | 'web' | 'link' | 'choice' | 'any'; datatype: string | null; class: string | null; class_label: string | null; required: boolean;
+  single: boolean; choices: FieldValue[] | null; pattern: string | null; read_only: boolean; severity: string; values: FieldValue[] }
+export interface PlainStatement { statement: Triple; predicate_label: string; label: string; editable: boolean }
+export interface Pending { item: string; reference: string; approver: string; note: string; message?: string | null; at: string;
+  add: Triple[]; remove: Triple[] }
+export interface ItemForm { item: string | null; new: boolean; classes: Member[]; fields: ItemField[]; other: PlainStatement[]; source: string;
+  revision: string; owner: 'service' | 'file' | 'refused'; refusal: string | null; pending: Pending[]; namespace?: string }
+export interface Problem { path: string | null; message: string; severity: string; constraint: string }
+// The owner's answer to a change, or ProntoView's refusal before it was sent (spec 002 I-02 to I-04).
+export interface ItemAnswer { accepted: boolean; outcome?: 'checked' | 'applied' | 'proposed' | 'refused' | 'blocked'; from?: 'service' | 'prontoview';
+  revision?: string; reference?: string; approver?: string; reason?: string; message?: string; refusal?: string; problems?: Problem[];
+  warnings?: Problem[]; error?: string }
 export interface SourceInfo { name: string; pronto: boolean; editable: boolean; file_editable?: boolean; triples: number; terms: number;
+  items_editable?: boolean; owner?: 'service' | 'file' | 'refused' | null;
   title?: string; description?: string | null; kind?: 'ontology' | 'vocabulary' | 'taxonomy' | 'data'; draft?: boolean;
   ontology?: string | null; layers?: Record<Layer, number> | null }
 // How a source's data lies on its ontology, and the data checked against the rules.
@@ -126,6 +142,12 @@ export const api = {
     return fetchFrom<Kit>('', 'kit', {});
   },
   review: () => get<{ proposals: Proposal[] }>('review'),
+  // An item's form, or the empty form for a new item of a class; only a local server answers these.
+  item: (iri: string) => fetchFrom<ItemForm>(source, 'item', { iri }),
+  itemOf: (ofClass: string) => fetchFrom<ItemForm>(source, 'item', { class: ofClass }),
+  // The items of one class whose labels match, for a field that refers to another item.
+  itemsOf: (q: string, ofClass: string) => fetchFrom<{ total: number; rows: Row[] }>(source, 'search',
+    { q, table: 1, offset: 0, limit: 20, layer: 'data', class: ofClass }),
   changes: () => get<{ revision: string; changes: { number: number; at: string; note: string; undone?: boolean; undoes?: number }[] }>('changes'),
 };
 
@@ -147,5 +169,18 @@ export async function edit(token: string, body: Record<string, unknown>, path = 
   });
   const answer = await response.json();
   if (answer.accepted === undefined) return { accepted: false, refusal: answer.error || 'The edit was refused' };
+  return answer;
+}
+
+// A change to an item, checked and sent to the item's owner by the local server (spec 002 I-02 to I-04), or a pending
+// change settled. The answer is passed back as it came: the owner's outcome in its own words, or the rules' words.
+export async function itemChange(token: string, path: 'item' | 'forget', body: Record<string, unknown>): Promise<ItemAnswer> {
+  const response = await fetch(`api/${path}`, {
+    method: 'POST', credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json', 'X-ProntoView-Token': token },
+    body: JSON.stringify({ ...body, source }),
+  });
+  const answer = await response.json() as ItemAnswer;
+  if (answer.accepted === undefined) return { accepted: false, refusal: answer.error || 'The change was refused' };
   return answer;
 }

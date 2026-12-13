@@ -327,3 +327,19 @@ body.high-contrast { --band: #33183f; }
 /* Change 028: ProntoView's own menu holds three links, Dromopronto, Skill-O and dromologue.ai, in one short column. */
 .menu-panel.sites { width: auto; min-width: 220px; grid-template-columns: 1fr; }
 .menu-panel.sites .menu-col { grid-column: auto; }
+
+/* Editing an item through its owner (change 030): errors beside their fields, in the rule's words; what waits for approval. */
+.item-edit { margin: 14px 0; }
+.item-form .field { display: grid; gap: 3px; }
+.item-form .field label, .item-form legend { font-size: 13px; color: var(--muted); }
+.item-form .required { color: var(--red); }
+.item-form .values { display: grid; gap: 6px; } .item-form .value-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.item-form fieldset { border: 1px solid var(--line); border-radius: 2px; padding: 8px 12px; margin: 0; }
+.item-form [aria-invalid="true"] { border-color: var(--red); box-shadow: inset 0 0 0 1px var(--red); }
+.field-error { margin: 0; font-size: 13px; color: var(--red); font-weight: 500; }
+.problems { border: 2px solid var(--red); background: var(--bg); color: var(--ink); padding: 8px 12px; border-radius: 2px; }
+.problems p { margin: 0 0 4px; color: var(--red); font-weight: 500; } .problems ul { margin: 0; padding-left: 18px; }
+.pending { margin: 10px 0; padding: 10px 14px; background: var(--plum-soft); color: var(--ink); border-left: 3px solid var(--plum); border-radius: 2px; }
+.pending h3 { margin: 0 0 4px; font-size: 15px; color: var(--plum); } .pending ul { margin: 6px 0 0; padding-left: 18px; }
+.pending .note { color: var(--ink); }
+.notice, .item-form .message { overflow-wrap: anywhere; }

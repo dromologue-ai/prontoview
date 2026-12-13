@@ -1,4 +1,4 @@
-"""Hostile files are refused before they cost anything (change 031, spec 002 S-10 and S-11).
+"""Hostile files are refused before they cost anything (change 033, spec 004 S-10 and S-11).
 
 A compressed source may unpack only so far, and a JSON-LD file that names a context to fetch from elsewhere is refused
 before the validator reads it, so no file makes ProntoView reach another machine."""

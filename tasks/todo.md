@@ -1,6 +1,7 @@
 # ProntoView open work
 
-This file holds open work only. The order follows the design's first release (specs/001-design/spec.md).
+This file holds open work only. The order follows the design's first release (specs/001-design/spec.md). Each feature
+area's own open work is also listed at the end of its `specs/NNN-name/tasks.md`.
 
 - [x] Pin Pronto's viewer contract (change 001; 1.2.1 from Pronto's release viewer-contract-v1.2.1 since change 013; the daily job proposes later releases).
 - [x] Add the daily job that proposes an update when Pronto releases a new contract (change 005; it finds nothing until Pronto's releases carry the contract archive).
@@ -19,6 +20,6 @@ This file holds open work only. The order follows the design's first release (sp
 - [ ] Pronto passes `about` and `home_label` for its sources, so the site calls Calderbank fictional, shows its vocabulary as a table and says Back to Pronto (asked 6 December 2026).
 - [ ] Ship the site's fonts with the web build once hosts allow `font-src 'self'`.
 - [ ] Remember a dragged layout between visits.
-- [x] The repository is public, and outside contributions come as pull requests that the owner reviews and merges (change 030, 13 December 2026).
+- [x] The repository is public, and outside contributions come as pull requests that the owner reviews and merges (change 032, 13 December 2026).
 - [ ] A trademark policy for the names ProntoView, Pronto, Dromopronto, Skill-O and dromologue.ai (the owner's to decide).
-- [ ] Owner, in the repository's settings: secret scanning and push protection, Dependabot alerts and security updates, private vulnerability reporting, and a ruleset on `main` (no force-push or deletion; a pull request with an approval and the `test` check; the owner may bypass), as change 030 lists.
+- [x] The repository's settings, 13 December 2026: secret scanning and push protection, Dependabot alerts and security updates, private vulnerability reporting, and the ruleset "Protect main" (no force-push or deletion; a pull request with an approval and the `test` check; organisation and repository admins may bypass), as change 032 lists.

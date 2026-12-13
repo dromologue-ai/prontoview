@@ -15,6 +15,16 @@ def test_the_example_is_within_every_budget(pinned, tmp_path):
     result = bench.report(path, tmp_path / 'cache')
     assert result['over_budget'] == {}
     assert result['steps'] > 0 and result['searches'] > 0
+    # Building an item's form and checking an item are measured too (spec 002 I-09).
+    assert result['form_p95_ms'] is not None and result['item_check_p95_ms'] is not None and result['items_with_rules'] > 0
+
+
+def test_a_form_or_check_budget_that_cannot_be_met_is_reported(pinned, tmp_path, monkeypatch):
+    path = tmp_path / 'example.ttl'
+    path.write_bytes(pinned.files['kit/fixtures/example.ttl'])
+    monkeypatch.setitem(bench.BUDGETS, 'form_p95_ms', 0.0)
+    monkeypatch.setitem(bench.BUDGETS, 'item_check_p95_ms', 0.0)
+    assert {'form_p95_ms', 'item_check_p95_ms'} <= set(bench.report(path, tmp_path / 'cache')['over_budget'])
 
 
 def test_a_budget_that_cannot_be_met_is_reported(pinned, tmp_path, monkeypatch):

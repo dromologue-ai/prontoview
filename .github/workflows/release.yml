@@ -4,7 +4,7 @@
 # release for its hosted view after running the kit itself. The release and its tag are made through GitHub's API at
 # the commit run on, so no tag needs pushing.
 #
-# Change 030: the work is split in two. The release job builds and tests with a read-only token, and no token is left
+# Change 032: the work is split in two. The release job builds and tests with a read-only token, and no token is left
 # on disk while third-party code runs. The publish job runs no project code: it takes the built files, records where
 # they were built (a provenance attestation), and makes the release. Only it can write, and only it holds the token
 # that tells Pronto.

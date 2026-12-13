@@ -1,0 +1,82 @@
+# Feature specification: hosted and published views
+
+**Folder**: `specs/011-hosted-and-published-views/` | **Status**: Active | **Changes**: 005, 010, 012, 014, 017, 019, 025, 027, 028
+
+ProntoView also runs where nobody can edit. A **host** is a site, such as Dromopronto, that serves ProntoView's
+**web build** and answers its read-only API paths with `prontoview.hosted.ReadOnlyViewer`. A **published view** is a
+static folder written by `prontoview publish` that any static file server can serve, with the reading done in the
+browser. Both are read-only; a visitor's own drafts (spec 008 V-12) stay in the visitor's browser.
+
+## User scenarios and testing
+
+### User story 1: a site shows its ontologies with ProntoView (priority P1)
+
+**Acceptance scenarios**:
+
+1. **Given** a host using `ReadOnlyViewer`, **when** a visitor opens it, **then** every view works, no source can be
+   changed, and the page links back to the host's own site.
+2. **Given** the hosted viewer on Dromopronto, **when** the daily check runs, **then** it holds the page to the checks of
+   the release the site serves, and catches a wrong password, a loose script policy, a planted form, an unlabelled demo
+   and a missing link home.
+
+### User story 2: show an ontology on a static site (priority P1)
+
+**Acceptance scenarios**:
+
+1. **Given** `prontoview publish OUT --source a=onto.ttl --source d=data.ttl --map d=a`, **when** OUT is served by a plain
+   file server, **then** both sources are offered, the data's check finds exactly the planted faults, nothing is kept in
+   the browser and the host is asked only for the page, `sources.json` and the two files.
+2. **Given** a bad name, a missing file, a mapping onto a source not given or onto data, an unknown kind, a `javascript:`
+   home link, no source, a file that is not Turtle or more than 50,000 statements, **then** publishing is refused.
+
+### User story 3: ProntoView's own masthead wherever it runs (priority P2)
+
+**Acceptance scenarios**:
+
+1. **Given** a host that passes its own menu, **then** the page shows only ProntoView's three sites.
+
+### Edge cases
+
+- The page the server and hosts serve carries no published tag and never asks for `sources.json`.
+- A large source needs a host that runs the reading code; publishing is for small ones.
+
+## Requirements
+
+- V-07: A host gives the page a link back to its own site (by default the page one level above the viewer); the page shows it in the masthead. Only a relative or http(s) address becomes a link.
+- V-09 (added by change 014): A host may describe its own site to the page: its brand, its product, the site's sections and the pages of the section the viewer sits in, marking the current one (`ReadOnlyViewer(frame=...)`, `Session(frame=...)`). The page draws them as the site's masthead, so the viewer sits inside the site's navigation. Without a frame the masthead names ProntoView. Only a relative or http(s) address becomes a link, and nothing the host passes becomes markup. Changed by change 028 (12 December 2026, the owner): a host's frame is accepted and no longer drawn. The page is downloaded and run on people's own machines, so its masthead is always ProntoView's own: the brand, which opens a menu of three sites, Dromopronto (https://dromopronto.ai/), Skill-O (https://skill-ontology.ai/) and dromologue.ai (https://dromologue.ai/), and no other site's address. The host's link back to its own site (V-07) stays.
+- R-04: The web build is reproducible, carries no token and lists only read-only API paths. A host answers them with `prontoview.hosted.ReadOnlyViewer`, which offers no edit.
+- R-06 (added by change 010): The hosted viewer on the Pronto site is ProntoView's acceptance test. Daily, by hand and after each release, a browser opens it and checks that the page answers, that scripts come only from the site, that every source is read-only and no edit path or form exists, that the Calderbank demo is offered, that a search moves the focus to a term other than the one it started on, whose picture and text twin agree and whose labels do not overlap (strengthened by change 011), that no source text becomes markup, and that the console shows no errors. From change 012 it also checks that the Calderbank demo is labelled as a fictional example, that the page links back to the site, that no two labels overlap on the starting view or after a term is dragged, and that every vocabulary opens as a table of terms and definitions. From change 014 it also checks the site's ground (from change 023 its white workspace and orange masthead), that the site's three typefaces load from the site, that the site's navigation surrounds the viewer with the current section marked, and that no link on the page runs script. From change 015 it checks that the demo's rules are listed and said in words, and from change 016 that a visitor can create a vocabulary and add a term while the site receives no write. From change 019 the page is held to the checks of the release it serves, found by matching the served app.js against each release, because a release reaches the site only at Pronto's next deploy.
+- H-01 (written by change 031, from change 027): `prontoview publish OUT --source NAME=FILE ...` writes a static site
+  into OUT: the page, its script, style and typefaces, each source's Turtle and `sources.json`, naming each source's file,
+  title, description and kind and, for data, the source it is mapped onto. The page carries a `prontoview-published` meta
+  tag; it reads the files and answers every view in the browser with the code that answers a draft.
+- H-02 (written by change 031, from change 027): A published source is read-only: never kept in the browser's storage,
+  never changed and never deleted, and a change to one is refused. A visitor can still create or open drafts beside it.
+- H-03 (written by change 031, from change 027): The page the local server and hosts serve carries no published tag, so
+  it never asks for `sources.json`.
+- H-04 (written by change 031, from change 027): Publishing refuses a bad name, a missing file, a mapping onto a source
+  not given or onto data, an unknown kind, a home link that is not relative or http(s), no source, a file that is not
+  Turtle, and more than 50,000 statements in all.
+
+### Key entities
+
+- **Web build**: the page, script, style and typefaces, reproducible, listing only read-only paths, with no token.
+- **`sources.json`**: the published sources and their mappings.
+
+## Success criteria
+
+- SC-01: the live hosted viewer passes its daily check against the release it serves.
+- SC-02: every planted publish setting is refused with nothing written.
+
+## Acceptance
+
+| Requirement | Evidence |
+|---|---|
+| V-07 | `tests/test_sources.py::test_a_host_is_answered_with_the_table_and_its_own_words_and_a_link_home` |
+| V-09 | `tests/test_look.py::test_the_menu_is_prontoview_s_own_three_sites_and_a_host_frame_is_not_drawn` (no other address of those sites in the build; a planted host frame not kept) and `tests/test_site.py::test_the_site_check_passes_on_a_good_host_and_catches_planted_defects` |
+| R-04 | `tests/test_tools.py::test_the_web_build_is_reproducible_read_only_and_carries_no_token` and `tests/test_server.py::test_a_host_answers_the_web_build_read_only` |
+| R-06 | `tests/test_site.py::test_the_site_check_passes_on_a_good_host_and_catches_planted_defects`; `tests/test_served_release.py::test_the_served_build_names_its_release`, `::test_a_build_from_no_release_is_named_as_none` and `::test_the_site_workflow_checks_with_the_served_release`; `.github/workflows/site.yml` runs `tests/site/site.cjs` on the live site |
+| H-01 | `tests/test_publish.py::test_publish_writes_the_page_the_sources_and_what_names_them` and `::test_a_plain_file_server_shows_the_published_sources_and_their_faults` |
+| H-02 | `tests/test_publish.py::test_a_plain_file_server_shows_the_published_sources_and_their_faults` (nothing kept in the browser; only the page, `sources.json` and the files requested) |
+| H-03 | `tests/test_publish.py::test_the_page_the_server_serves_never_asks_for_published_sources` |
+| H-04 | `tests/test_publish.py::test_publish_refuses_what_the_page_could_not_show` (seven planted settings), `::test_publish_refuses_a_file_that_is_not_turtle` and `::test_publish_refuses_more_statements_than_a_page_can_hold` |

@@ -1,7 +1,7 @@
 # Daily: read Pronto's releases. When one publishes a viewer contract newer than the pin, propose the new pin as a pull
 # request, with the conformance kit's result, so the update is reviewed and released within seven days.
 #
-# Change 030: values read from Pronto's releases reach the shell only through environment variables, never written into
+# Change 032: values read from Pronto's releases reach the shell only through environment variables, never written into
 # the script, and the token that can push is given to git for the one push and kept nowhere on disk.
 name: contract-update
 on:
@@ -50,7 +50,8 @@ jobs:
           git config user.email "prontoview-contract-bot@users.noreply.github.com"
           git switch -c "$branch"
           git add contract
-          git commit -s -m "Pin Pronto's viewer contract $VERSION"
+          git commit -s -m "Pin Pronto's viewer contract $VERSION" \
+            -m "Spec-exempt: a pin proposed by the daily contract job; its change record is written when this pull request is reviewed"
           auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
           git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" push -u origin "$branch"
           result="$(python3 -c 'import json;d=json.load(open("conformance.json"));print("passed" if d["passed"] else "FAILED: "+str(len(d["failures"]))+" failures, skipped: "+"; ".join(d["skipped"]))')"

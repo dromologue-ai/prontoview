@@ -6,6 +6,7 @@ import { RingNode, RingView } from './ring';
 import { MapView, Tile } from './map';
 import * as drafts from './local';
 import { RuleReader, RuleStatement, RuleView, ShapeView, Words, SH } from './rules';
+import { itemPanel, addItemPanel, ItemContext } from './items';
 
 interface Drill { side: 'left' | 'right'; group: Group; direction: 'in' | 'out'; start: number; end: number; depth: number;
                   label: string; parent?: Drill }
@@ -380,6 +381,8 @@ function showDetail(term: Detail) {
   }
   table.append(body);
   detail.append(table);
+  // An item of data whose owner can be sent a change: Edit, with the form the rules make (change 030).
+  if (itemsEditable() && term.layer === 'data' && !term.iri.startsWith('_:')) detail.append(itemPanel(term.iri, itemContext));
   const reader = term.rules ? new RuleReader(term.rules) : null;
   const shown = reader ? reader.shapes() : [];
   if (shown.length) {
@@ -387,6 +390,7 @@ function showDetail(term: Detail) {
     if (!term.rules!.complete) detail.append(el('p', { class: 'note' }, 'Only the first rules are shown; the shape has more.'));
   }
   const isClass = term.types.some(t => CLASS_TYPES.includes(t)), isShape = term.types.includes(SH + 'NodeShape');
+  if (itemsEditable() && isClass && !term.iri.startsWith('_:')) detail.append(addItemPanel(term.iri, term.label, itemContext));
   if (fileEditable() && !term.iri.startsWith('_:') && (isClass || isShape))
     detail.append(el('details', { class: 'add-rule' }, el('summary', {}, 'Add a rule'), ruleForm(term, isShape)));
   if (term.provenance.length) detail.append(el('h3', {}, 'Provenance'),
@@ -691,6 +695,25 @@ const COMMON = ['http://www.w3.org/2000/01/rdf-schema#label', 'http://www.w3.org
   'http://www.w3.org/2004/02/skos/core#prefLabel', 'http://www.w3.org/2004/02/skos/core#definition', 'http://www.w3.org/2004/02/skos/core#broader'];
 const CLASS_TYPES = ['http://www.w3.org/2002/07/owl#Class', 'http://www.w3.org/2000/01/rdf-schema#Class'];
 
+// Whether the open source's items can be changed through their owner: a data authoring service, or a file of one's own.
+function itemsEditable(): boolean {
+  const name = sourcePicker.value || state.session?.sources[0]?.name;
+  return !!state.session?.sources.find(s => s.name === name)?.items_editable;
+}
+const itemContext: ItemContext = {
+  token: '',
+  reopen: async (iri, notice) => {
+    state.notice = notice;
+    state.session = await api.session();
+    const now = currentSource();
+    if (now) showStatus(now);
+    await loadTree();
+    await focusOn(iri, false);
+    if (view === 'table') void showTable(true);
+  },
+  refresh: async (iri, notice) => { state.notice = notice; await focusOn(iri, false); },
+};
+
 function fileEditable(): boolean {
   const name = sourcePicker.value || state.session?.sources[0]?.name;
   return !!state.session?.sources.find(s => s.name === name)?.file_editable;
@@ -844,7 +867,11 @@ async function showTable(fresh: boolean) {
   tableCount.textContent = page.total ? `${plural(page.total, noun)}${query ? ' match' : ''}, ${tableShown.toLocaleString('en-GB')} shown`
                                       : (query ? `No ${noun} matches.` : data ? 'There is no data here yet.' : 'This source has no terms yet.');
   clear(tableAdd);
-  if (fileEditable()) tableAdd.append(data ? itemForm() : termForm());
+  if (data && itemsEditable()) {
+    const chosen = state.mapping?.classes.find(c => c.iri === state.dataClass);
+    tableAdd.append(chosen ? addItemPanel(chosen.iri, chosen.label, itemContext)
+                           : el('p', { class: 'note' }, 'Choose a class above to add an item of it, with the fields its rules give.'));
+  } else if (fileEditable()) tableAdd.append(data ? itemForm() : termForm());
 }
 function tableRow(row: Row, data = false): HTMLTableRowElement {
   const open = el('button', { type: 'button', class: 'link', title: row.iri }, row.label);
@@ -1101,6 +1128,7 @@ function renderFrame() {
 // Start: the session, the source picker, the tree and the first view.
 async function start() {
   state.token = document.querySelector<HTMLMetaElement>('meta[name="prontoview-token"]')?.content || '';
+  itemContext.token = state.token;
   // The builder kit: the archetypes, the open terms offered for each and their usual rules, which drafts are checked with.
   kit = await api.kit().catch(() => null);
   if (kit) drafts.useKit(kit.statements);

@@ -1,4 +1,4 @@
-# Change 030: Dependabot proposes updates as pull requests; none is adopted until the owner has read it and ci passes
+# Change 032: Dependabot proposes updates as pull requests; none is adopted until the owner has read it and ci passes
 # ("pin dependencies and verify upgrades before adopting them"). GitHub Actions are pinned by commit hash, and Dependabot
 # moves the hash and its version comment together.
 version: 2

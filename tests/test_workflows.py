@@ -1,4 +1,4 @@
-"""The path from a commit to a release is hardened (change 030, spec 002 R-07 and R-08).
+"""The path from a commit to a release is hardened (change 032, spec 012 R-01, R-10 and R-11).
 
 Every GitHub Action is pinned to a commit hash, no checkout leaves a token on disk, no value is written into a shell
 script, every workflow starts read-only, only the release's publish job can write, and it runs no project code. A pull

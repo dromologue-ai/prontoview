@@ -21,7 +21,7 @@ from urllib.request import Request, build_opener, HTTPRedirectHandler
 
 import pyoxigraph as ox
 
-from . import builder, conform, contract as contract_module, editing, index as index_module, rules, views
+from . import builder, conform, contract as contract_module, editing, index as index_module, items, rules, views
 
 STATIC = Path(__file__).resolve().parent / 'static'
 MAX_BODY = 256 * 1024
@@ -109,6 +109,14 @@ class Session:
         # vocabulary or data), and for data, the source that is its ontology: the data is mapped onto that ontology.
         self.about = {name: {k: v for k, v in dict(given).items() if k in ('title', 'description', 'kind', 'ontology') and v}
                       for name, given in (about or {}).items()}
+        # The data authoring service a host or the person names for a data source (spec 002 I-04). Never read from a
+        # source, and ignored when read-only: a hosted or published view offers no edit and calls no service (I-08).
+        self.services = {} if read_only else {name: items.DataService(given['authoring'])
+                                              for name, given in (about or {}).items() if dict(given).get('authoring')}
+        for name in self.services:
+            if name not in self.paths:
+                raise ValueError(f'A data authoring service is named for {name}, which is not one of the sources')
+        self.edit_allowed = bool(edit) and not read_only
         for name, given in self.about.items():
             if 'ontology' in given and given['ontology'] not in self.paths and given['ontology'] not in (pronto or {}):
                 raise ValueError(f'{name} is mapped onto {given["ontology"]}, which is not one of the sources')
@@ -129,6 +137,7 @@ class Session:
         self.files = {name: editing.EditableFile(path, self.history) for name, path in self.paths.items()
                       if edit and not read_only and editing.editable_file(path)}
         self.indexes: dict[str, index_module.Index] = {}
+        self.pending_folder = Path(cache or index_module.default_cache()) / 'pending'
         self.lock = threading.Lock()
         self.token = secrets.token_urlsafe(32)
         for name in list(self.paths) + list(self.pronto):
@@ -182,7 +191,8 @@ class Session:
                             'title': given.get('title') or read['title'] or name,
                             'description': given.get('description') or read['description'], 'header': read['header'],
                             'kind': given.get('kind') if given.get('kind') in ('ontology', 'vocabulary', 'taxonomy', 'data') else read['kind'],
-                            'ontology': given.get('ontology'), 'layers': ix.info.get('layers')})
+                            'ontology': given.get('ontology'), 'layers': ix.info.get('layers'),
+                            'items_editable': self.item_owner(name)[0] is not None, 'owner': self.item_owner(name)[0]})
         return {'contract': {'version': self.contract.version, 'vocabulary': self.contract.manifest['vocabulary']},
                 'sources': sources, 'read_only': self.read_only, 'home': self.home, 'workspace': self.workspace is not None,
                 'frame': self.frame}
@@ -274,6 +284,107 @@ class Session:
         result = self.file(name).undo(base_revision)
         self.reload(self.source_name(name))
         return result
+
+    # Items of data edited as items, through their owner (spec 002 I-01 to I-09). The page and MCP both call these.
+    def item_owner(self, name: str) -> tuple[str | None, str | None]:
+        """Who decides a change to the source's items: ('service' | 'file' | 'refused', why when refused), or (None, None)
+        when its items cannot be edited here."""
+        if self.read_only:
+            return None, None
+        if name in self.services:
+            return 'service', None
+        if name in self.files:
+            return 'file', None
+        path = self.paths.get(name)
+        if self.edit_allowed and path is not None and Path(path).is_file() and items.graphed(path):
+            return 'refused', (f'{Path(path).name} keeps its statements in named graphs. ProntoView does not write N-Quads or TriG '
+                               'files, because writing one back would flatten its graphs; name a data authoring service for it '
+                               'with --authoring NAME=URL to send changes to whatever owns the data.')
+        return None, None
+
+    def revision_of(self, name: str) -> str:
+        path = self.paths.get(name)
+        if path is not None and Path(path).is_file():
+            return editing.revision(path)
+        return self.index(name).info['digest']
+
+    def _pending_file(self, name: str) -> Path:
+        import hashlib
+        return self.pending_folder / (hashlib.sha256(str(Path(self.paths[name]).resolve()).encode()).hexdigest()[:24] + '.json')
+
+    def pending(self, name: str, iri: str | None = None) -> list[dict]:
+        name = self.source_name(name)
+        if name not in self.paths:
+            return []
+        path = self._pending_file(name)
+        kept = json.loads(path.read_text()) if path.exists() else []
+        return [p for p in kept if iri is None or p['item'] == iri]
+
+    def _keep_pending(self, name: str, entries: list[dict]):
+        path = self._pending_file(name)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(entries, ensure_ascii=False, indent=1))
+
+    def forget_pending(self, name: str | None, reference: str) -> dict:
+        """Settle a pending change: the person says it was decided, so it is no longer listed."""
+        name = self.source_name(name)
+        kept = self.pending(name)
+        left = [p for p in kept if p['reference'] != reference]
+        if len(left) == len(kept):
+            raise editing.EditError('No pending change has that reference')
+        self._keep_pending(name, left)
+        return {'forgotten': reference, 'pending': len(left)}
+
+    def item_form(self, name: str | None, iri: str = '', of_class: str = '') -> dict:
+        name = self.source_name(name)
+        owner, why = self.item_owner(name)
+        if owner is None:
+            raise PermissionError('The items of this source cannot be edited here')
+        found = items.form(self.index(name), self.shape_store(), iri or None, of_class or None)
+        return dict(found, source=name, revision=self.revision_of(name), owner=owner, refusal=why,
+                    pending=self.pending(name, iri) if iri else [])
+
+    def item_change(self, name: str | None, iri: str, base_revision: str, values: dict, add: list | None = None,
+                    remove: list | None = None, note: str = '', of_class: str = '', check_only: bool = False) -> dict:
+        """Build one change set for an item, check the item as it would be after it, and send it to the item's owner.
+        Returns the owner's answer; raises items.Blocked when a violation-level rule is broken, so nothing is sent."""
+        name = self.source_name(name)
+        owner, why = self.item_owner(name)
+        if owner is None:
+            raise PermissionError('The items of this source cannot be edited here')
+        current = self.revision_of(name)
+        if str(base_revision) != current:
+            raise editing.StaleError('The source changed since you read it; read it again and repeat the change')
+        ix = self.index(name)
+        adding, removing, _ = items.change_set(ix, self.shape_store(), iri, values or {}, add or [], remove or [], of_class or None,
+                                               graphs=owner == 'service' and items.graphed(self.paths.get(name)))
+        result = items.check(ix, self.shape_store(), iri, adding, removing)
+        body = items.request(name, current, iri, bool(of_class), note, adding, removing)
+        problems = result['problems']
+        if not result['conforms']:
+            raise items.Blocked(problems)
+        warnings = [p for p in problems if p['severity'] != 'Violation']
+        if check_only:
+            return {'outcome': 'checked', 'conforms': True, 'warnings': warnings, 'change': body}
+        if owner == 'refused':
+            raise editing.EditError(why)
+        if owner == 'file':
+            plain = lambda q: items.wire(q)  # noqa: E731 - a file of one's own has no named graphs
+            done = self.change(name, current, [plain(q) for q in adding], [plain(q) for q in removing], note or f'Change {iri}')
+            return {'outcome': 'applied', 'from': 'prontoview', 'revision': done['revision'], 'warnings': warnings, 'change': body,
+                    'answer': {'outcome': 'applied', 'revision': done['revision']}}
+        answer, failure = self.services[name].send(items.encode(body))
+        if answer is None:
+            return {'outcome': 'refused', 'from': 'prontoview', 'reason': failure, 'warnings': warnings, 'change': body, 'answer': None}
+        out = dict(answer, **{'from': 'service', 'warnings': warnings, 'change': body, 'answer': answer})
+        if answer['outcome'] == 'applied':
+            self.reload(name)
+        elif answer['outcome'] == 'proposed':
+            entry = {'item': iri, 'reference': answer['reference'], 'approver': answer['approver'], 'note': body['note'],
+                     'message': answer.get('message'), 'at': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
+                     'add': body['add'], 'remove': body['remove']}
+            self._keep_pending(name, self.pending(name) + [entry])
+        return out
 
     def rule(self, name: str | None, base_revision: str, iri: str, path: str, label: str = '', required: bool = False,
              single: bool = False, kind: str = 'any', of_class: str = '', values: list[str] = (), pattern: str = '',
@@ -434,6 +545,8 @@ def make_server(session: Session, host: str = '127.0.0.1', port: int = 0) -> Thr
                 result = self.api(url.path.removeprefix('/api/'), query)
             except KeyError:
                 return self.json(404, {'error': 'There is no such term or source'})
+            except PermissionError as exc:
+                return self.json(403, {'error': str(exc)})
             except ValueError as exc:
                 return self.json(400, {'error': str(exc)})
             self.json(200, result, {'Server-Timing': f'app;dur={(time.perf_counter() - started) * 1000:.1f}'})
@@ -443,6 +556,8 @@ def make_server(session: Session, host: str = '127.0.0.1', port: int = 0) -> Thr
                 return self.record(q)
             if name == 'changes':
                 return session.changes(q.get('source'))
+            if name == 'item':
+                return session.item_form(q.get('source'), q.get('iri', ''), q.get('class', ''))
             return session.answer(name, q)
 
         def record(self, q: dict):
@@ -463,7 +578,7 @@ def make_server(session: Session, host: str = '127.0.0.1', port: int = 0) -> Thr
                 return self.json(403, {'error': 'Changes must come from ProntoView\'s own page'})
             if not secrets.compare_digest(self.headers.get('X-ProntoView-Token', '').encode(), session.token.encode()):
                 return self.json(403, {'error': 'The session token is missing or wrong'})
-            if url.path not in ('/api/edit', '/api/change', '/api/undo', '/api/new'):
+            if url.path not in ('/api/edit', '/api/change', '/api/undo', '/api/new', '/api/item', '/api/forget'):
                 return self.json(404, {'error': 'Not found'})
             length = int(self.headers.get('Content-Length', '0') or 0)
             if length <= 0 or length > MAX_BODY or self.headers.get('Content-Type', '').split(';')[0] != 'application/json':
@@ -478,11 +593,20 @@ def make_server(session: Session, host: str = '127.0.0.1', port: int = 0) -> Thr
                 if url.path == '/api/new':
                     return self.json(200, dict(session.create(str(edit.get('name', '')), str(edit.get('kind', '')), str(edit.get('title', '')),
                                                               str(edit.get('namespace', '')), str(edit.get('description', ''))), accepted=True))
+                if url.path == '/api/item':
+                    answer = session.item_change(edit.get('source'), str(edit.get('iri', '')), str(edit.get('base_revision', '')),
+                                                 edit.get('values', {}), edit.get('add', []), edit.get('remove', []),
+                                                 str(edit.get('note', '')), str(edit.get('class', '') or ''), bool(edit.get('check_only')))
+                    return self.json(200, dict(answer, accepted=answer['outcome'] in ('applied', 'checked')))
+                if url.path == '/api/forget':
+                    return self.json(200, dict(session.forget_pending(edit.get('source'), str(edit.get('reference', ''))), accepted=True))
                 if url.path == '/api/undo':
                     return self.json(200, dict(session.undo(edit.get('source'), str(edit.get('base_revision', ''))), accepted=True))
                 status, answer = session.operate(edit.get('source'), edit.get('operation'), edit.get('values', {}),
                                                  edit.get('repeated', {}), edit.get('new'), edit.get('base_revision', ''))
                 return self.json(status, answer)
+            except items.Blocked as exc:
+                return self.json(422, {'accepted': False, 'outcome': 'blocked', 'refusal': str(exc), 'problems': exc.problems})
             except editing.StaleError as exc:
                 return self.json(409, {'accepted': False, 'refusal': str(exc)})
             except editing.EditError as exc:

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import re
 import json
 from pathlib import Path
 import sys
@@ -15,7 +16,9 @@ def main(argv=None) -> int:
     serve.add_argument('sources', nargs='*', type=Path, help='RDF files or folders of them')
     serve.add_argument('--pronto', action='append', default=[], type=Path,
                        help='A Pronto framework folder; its records are shown with Pronto\'s views and edited through --authoring')
-    serve.add_argument('--authoring', help='Pronto\'s authoring service, such as http://127.0.0.1:8092; the token is read from PRONTO_AUTHOR_TOKEN')
+    serve.add_argument('--authoring', action='append', default=[], metavar='[NAME=]URL',
+                       help='Pronto\'s authoring service, such as http://127.0.0.1:8092 (token from PRONTO_AUTHOR_TOKEN); or, as NAME=URL, '
+                            'the data authoring service that receives changes to the items of source NAME (token from PRONTOVIEW_DATA_TOKEN)')
     serve.add_argument('--read-only', action='store_true')
     serve.add_argument('--edit', action='store_true',
                        help='Let the page and the MCP server change the .ttl and .nt files given as sources; each change is kept and can be undone')
@@ -31,7 +34,8 @@ def main(argv=None) -> int:
     mcp = sub.add_parser('mcp', help='Serve the same readings and edits to a model harness over MCP, on standard input and output')
     mcp.add_argument('sources', nargs='*', type=Path, help='RDF files or folders of them')
     mcp.add_argument('--pronto', action='append', default=[], type=Path, help='A Pronto framework folder, edited through --authoring')
-    mcp.add_argument('--authoring', help='Pronto\'s authoring service; the token is read from PRONTO_AUTHOR_TOKEN')
+    mcp.add_argument('--authoring', action='append', default=[], metavar='[NAME=]URL',
+                     help='Pronto\'s authoring service; or, as NAME=URL, the data authoring service for source NAME')
     mcp.add_argument('--edit', action='store_true', help='Let the harness change the .ttl and .nt files given as sources')
     mcp.add_argument('--workspace', type=Path, help='A folder where the harness may make new ontology and vocabulary files. Implies --edit')
     mcp.add_argument('--about', action='append', default=[], metavar='NAME=KIND')
@@ -168,8 +172,22 @@ def main(argv=None) -> int:
         if data not in sources or ontology not in sources:
             parser.error(f'give --map as DATA=ONTOLOGY, each the name of a source given: {", ".join(sources) or "none given"}')
         about.setdefault(data, {})['ontology'] = ontology
-    session = Session(sources, args.cache, Authoring(args.authoring) if args.authoring else None, pronto, args.read_only,
-                      edit=args.edit or bool(args.workspace), about=about, workspace=args.workspace)
+    pronto_service = None
+    for given in args.authoring:
+        name, equals, address = given.partition('=')
+        if equals and re.fullmatch(r'[^=:/]+', name):
+            if name not in sources:
+                parser.error(f'give --authoring as NAME=URL, NAME the name of a source given: {", ".join(sources) or "none given"}')
+            about.setdefault(name, {})['authoring'] = address
+        elif pronto_service is None:
+            pronto_service = given
+        else:
+            parser.error('give Pronto\'s authoring service once; name each data authoring service as NAME=URL')
+    try:
+        session = Session(sources, args.cache, Authoring(pronto_service) if pronto_service else None, pronto, args.read_only,
+                          edit=args.edit or bool(args.workspace), about=about, workspace=args.workspace)
+    except ValueError as exc:
+        parser.error(str(exc))
     if args.command == 'mcp':
         from .mcp_server import serve as serve_mcp
         serve_mcp(session)
