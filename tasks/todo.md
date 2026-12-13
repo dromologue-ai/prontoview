@@ -22,4 +22,3 @@ This file holds open work only. The order follows the design's first release (sp
 - [x] The repository is public, and outside contributions come as pull requests that the owner reviews and merges (change 030, 13 December 2026).
 - [ ] A trademark policy for the names ProntoView, Pronto, Dromopronto, Skill-O and dromologue.ai (the owner's to decide).
 - [ ] Owner, in the repository's settings: secret scanning and push protection, Dependabot alerts and security updates, private vulnerability reporting, and a ruleset on `main` (no force-push or deletion; a pull request with an approval and the `test` check; the owner may bypass), as change 030 lists.
-- [ ] Owner: make PRONTO_READ_TOKEN and PRONTO_DISPATCH_TOKEN fine-grained tokens, each limited to example/pronto with the least access it needs.
