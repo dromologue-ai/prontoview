@@ -9,9 +9,9 @@ requires-python = ">=3.11"
 dependencies = ["pyoxigraph==0.5.13"]
 
 [project.optional-dependencies]
-dev = ["pytest==9.0.3", "mcp==2.3.0", "rdflib==7.5.0", "pyshacl==0.30.1", "pyyaml==6.0.3"]
+dev = ["pytest==9.0.3", "mcp==2.3.0", "rdflib==7.5.0", "pyshacl==0.30.1", "pyyaml==6.0.3", "skill-o==1.0.0"]
 # The full check of an ontology against the stored standards: prontoview validate.
-validate = ["rdflib==7.5.0", "pyshacl==0.30.1", "pyyaml==6.0.3"]
+validate = ["rdflib==7.5.0", "pyshacl==0.30.1", "pyyaml==6.0.3", "skill-o==1.0.0"]
 
 [project.scripts]
 prontoview = "prontoview.cli:main"

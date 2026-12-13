@@ -1,0 +1,116 @@
+{
+  "disciplines": [
+    {
+      "id": "fixture-discipline",
+      "label": "Fixture discipline",
+      "domain": "fixture",
+      "description": "A fictional discipline for the fixture suite."
+    }
+  ],
+  "practices": [
+    {
+      "id": "loose-01",
+      "discipline": "fixture-discipline",
+      "label": "Every fixture record is checked",
+      "statement": "Every fixture record is checked.",
+      "source": {
+        "kind": "fictional",
+        "path": "framework/ontology/library/fixtures/green/practices.json"
+      },
+      "tests": [
+        "fixture-01-checked"
+      ],
+      "proof": [
+        "practice-conformance",
+        "value-per-cost"
+      ],
+      "concerns": [
+        "fixture-service"
+      ]
+    }
+  ],
+  "tests": [
+    {
+      "id": "fixture-01-checked",
+      "practice": "loose-01",
+      "discipline": "fixture-discipline",
+      "answer_type": "boolean",
+      "description": "Check whether every fixture record is marked as checked.",
+      "execution_mode": "deterministic",
+      "route": "route-fixture-01-checked",
+      "quality": {
+        "min_evidence": 1,
+        "max_age_seconds": 86400,
+        "require_complete": true
+      },
+      "assertion": {
+        "operator": "eq",
+        "expected": true
+      },
+      "quality_rubric": [
+        "Evidence belongs to the configured client and is current."
+      ]
+    }
+  ],
+  "routes": [
+    {
+      "id": "route-fixture-01-checked",
+      "resource": "fixture-records",
+      "operation": "read",
+      "field": "checked",
+      "aggregation": "all",
+      "answer_type": "boolean",
+      "system": "fixture-system",
+      "connector": "record-file",
+      "source_term": "https://example.org/fixture-pack#checked",
+      "target_term": "https://example.org/fixture-pack#RecordChecked",
+      "owed_by": "fixture-owner"
+    }
+  ],
+  "answer_types": {
+    "boolean": {
+      "kind": "boolean",
+      "description": "An explicit proposition supported or refuted by evidence."
+    }
+  },
+  "systems": [
+    {
+      "id": "fixture-system",
+      "label": "Fixture source system",
+      "owner_required": true
+    }
+  ],
+  "connectors": [
+    {
+      "id": "record-file",
+      "kind": "trusted-json-export",
+      "operations": [
+        "read"
+      ],
+      "description": "A read-only JSON snapshot exported by a trusted source connector."
+    }
+  ],
+  "products": [
+    {
+      "id": "fixture-service",
+      "label": "Fixture service",
+      "description": "A fictional service the fixture practice concerns."
+    }
+  ],
+  "positions": [
+    {
+      "id": "fixture-owner",
+      "label": "Fixture owner",
+      "unit": "fixture-team",
+      "description": "A fictional position that owes the fixture records."
+    }
+  ],
+  "units": [
+    {
+      "id": "fixture-team",
+      "label": "Fixture team",
+      "level": "team",
+      "description": "A fictional team for the fixture suite."
+    }
+  ]
+}

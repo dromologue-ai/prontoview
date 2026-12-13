@@ -13,7 +13,7 @@ contract's conformance kit on every push.
 **Language and version**: Python 3.11+
 **Primary dependencies**: the standard library (`zipfile`, `hashlib`, `json`); pyoxigraph 0.5.13 for reading fixtures
 **Storage**: `contract/` in the repository and the wheel (force-included as `prontoview/contract`)
-**Testing**: pytest; Pronto's checkout (`PRONTO_CHECKOUT`) runs its local authoring service for the edit and pack checks
+**Testing**: pytest; the edit and pack checks run against an implementer's authoring service, which Pronto does in its own checks with `prontoview conformance --pronto` (change 034); here they run only when `PRONTO_CHECKOUT` is given
 **Target platform**: the user's machine and CI
 **Performance goals**: the large fixture is read within the budgets of spec 004
 **Constraints**: no Pronto rule written by hand; Pronto never depends on ProntoView

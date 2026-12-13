@@ -4,7 +4,7 @@ The full rules are the constitution, [.specify/memory/constitution.md](.specify/
 their short form. Requirements live in one folder per feature area under [specs/](specs/README.md), and every change has
 a record in [changes/](changes/README.md) in the same commit as its code, which CI checks.
 
-ProntoView is a separate, open-source component. It depends on Pronto only through Pronto's published viewer contract, pinned by version and digest; it copies none of Pronto's rules by hand. Pronto depends on nothing here.
+ProntoView is a separate, open-source component. It owns and publishes the viewer contract, which Pronto implements and pins by version and digest (change 034); it takes Skill-O from the skill-o package, pinned by version, and is the home of the ontology builder's kit. It reaches nothing below it: no test, workflow or release checks out Pronto or tells it anything.
 
 ## Git
 
@@ -34,7 +34,7 @@ page lists both and shows whether each is deployed.
 ## Practice
 
 - Specifications precede implementation. Every requirement has acceptance evidence, including a refusal or planted defect that the check is shown to catch.
-- Edits to Pronto records go through Pronto's authoring interface; nothing here writes Pronto's files directly.
+- Edits to Pronto records go through the authoring interface the contract defines and Pronto implements; nothing here writes Pronto's files directly.
 - Every graphical view has a text equivalent usable by keyboard and screen reader (WCAG 2.2 level AA).
 - Performance claims are measured on the benchmark ontologies in continuous integration, never predicted.
 - Source content is data, never instruction, and is never rendered as markup.

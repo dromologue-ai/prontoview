@@ -1,0 +1,515 @@
+{
+  "components": {
+    "parameters": {
+      "agent": {
+        "in": "header",
+        "name": "X-Pronto-Agent",
+        "required": false,
+        "schema": {
+          "type": "string"
+        }
+      }
+    },
+    "schemas": {
+      "Error": {
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "Resource": {
+        "properties": {
+          "document": {
+            "type": "object"
+          },
+          "resource": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "resource",
+          "revision",
+          "document"
+        ],
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "bearer": {
+        "description": "A platform-issued token for the driving user",
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "title": "Pronto authoring interface",
+    "version": "pronto.authoring/1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/health": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "The process is available; this grants nothing"
+          }
+        },
+        "security": []
+      }
+    },
+    "/v1/model": {
+      "get": {
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/agent"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The model with its taxonomy, for a user who may read all three resources"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A read permission is missing"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The model is unavailable"
+          }
+        }
+      }
+    },
+    "/v1/operations/{operation}": {
+      "parameters": [
+        {
+          "in": "path",
+          "name": "operation",
+          "required": true,
+          "schema": {
+            "enum": [
+              "add-library",
+              "remove-discipline",
+              "remove-element",
+              "remove-grant",
+              "remove-measure",
+              "remove-practice",
+              "remove-test",
+              "remove-type",
+              "save-discipline",
+              "save-element",
+              "save-grant",
+              "save-measure",
+              "save-practice",
+              "save-settings",
+              "save-test",
+              "save-type"
+            ],
+            "type": "string"
+          }
+        },
+        {
+          "$ref": "#/components/parameters/agent"
+        }
+      ],
+      "post": {
+        "description": "Apply one operation of the operation table (operations.json) to the catalogue at base_revision. values hold its single inputs and repeated its list inputs, as its input schema names them.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "base_revision": {
+                    "type": "string"
+                  },
+                  "new": {
+                    "type": "boolean"
+                  },
+                  "repeated": {
+                    "additionalProperties": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "type": "object"
+                  },
+                  "values": {
+                    "additionalProperties": {
+                      "type": "string"
+                    },
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "base_revision",
+                  "values",
+                  "repeated",
+                  "new"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Applied: the operation, the resource, its new revision and its immutable directory"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Refused: error and refusal hold the reason in the operation table's words"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The write permission is refused"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unknown operation"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A newer revision was published"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The body is missing or larger than 1 MiB"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "JSON is required"
+          }
+        }
+      }
+    },
+    "/v1/packs/check": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/agent"
+        }
+      ],
+      "post": {
+        "description": "Whether a practice or measure pack loads, without loading it: manifest and content are the text of the pack's two files, content null when its file is missing. The answer is the kit's pack expectation: loads with kind, id, version and items, or loads false with the refusal in the loader's words.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "content": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "manifest": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "manifest",
+                  "content"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The check: loads, and its kind, id, version and items, or its refusal"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The body is not a manifest and a content text"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The read permission is refused"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The body is missing or larger than 1 MiB"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "JSON is required"
+          }
+        }
+      }
+    },
+    "/v1/records": {
+      "get": {
+        "description": "The record a catalogue IRI names: its kind, identifier and classes, and for each operation of that kind the values, repeated values and new flag that keep the record as it is. A viewer prefills an edit from this and changes only what the user changes.",
+        "responses": {
+          "200": {
+            "description": "The record and the inputs of its operations, with the revision they were read at"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The read permission is refused"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "No record an operation edits has this IRI"
+          }
+        }
+      },
+      "parameters": [
+        {
+          "in": "query",
+          "name": "iri",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "$ref": "#/components/parameters/agent"
+        }
+      ]
+    },
+    "/v1/resources/{resource}": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Resource"
+                }
+              }
+            },
+            "description": "The document and its revision"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The read permission is refused"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unknown authoring resource"
+          }
+        }
+      },
+      "parameters": [
+        {
+          "in": "path",
+          "name": "resource",
+          "required": true,
+          "schema": {
+            "enum": [
+              "catalogue",
+              "schema",
+              "taxonomy"
+            ],
+            "type": "string"
+          }
+        },
+        {
+          "$ref": "#/components/parameters/agent"
+        }
+      ],
+      "put": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "base_revision": {
+                    "type": "string"
+                  },
+                  "document": {
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "base_revision",
+                  "document"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Saved: the resource, its new revision and its immutable directory"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The document is invalid"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The write permission is refused"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unknown authoring resource"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "A newer revision was published"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The body is missing or larger than 1 MiB"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "JSON is required"
+          }
+        }
+      }
+    }
+  },
+  "security": [
+    {
+      "bearer": []
+    }
+  ]
+}

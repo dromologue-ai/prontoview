@@ -1,0 +1,29 @@
+@prefix pronto: <https://dromologue.ai/ns/pronto#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+# Practice and measure libraries. Work domain: maintenance.
+# A library is a versioned pack of practices with its own licence and notice; a
+# practice loaded from one names the library, at one version, it came from.
+
+pronto:PracticeLibraryShape a sh:NodeShape ; sh:targetClass pronto:PracticeLibrary ;
+ sh:property [ sh:path rdfs:label ; sh:minCount 1 ; sh:maxCount 1 ] ;
+ sh:property [ sh:path pronto:version ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:pattern "^[0-9]+\\.[0-9]+\\.[0-9]+$" ; sh:message "A practice library has one version, such as 1.0.0." ] ;
+ sh:property [ sh:path pronto:licence ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:minLength 1 ; sh:message "A practice library states its own licence." ] ;
+ sh:property [ sh:path pronto:notice ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:minLength 1 ; sh:message "A practice library carries its own notice." ] ;
+ sh:property [ sh:path pronto:digest ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:pattern "^[0-9a-f]{64}$" ; sh:message "A practice library states the SHA-256 digest of its content." ] .
+pronto:LoadedPracticeShape a sh:NodeShape ; sh:targetSubjectsOf pronto:loadedFrom ;
+ sh:property [ sh:path pronto:loadedFrom ; sh:maxCount 1 ; sh:class pronto:PracticeLibrary ; sh:message "A loaded practice came from one practice library." ] ;
+ sh:property [ sh:path pronto:hasTest ; sh:minCount 1 ; sh:class pronto:TestDefinition ; sh:message "A practice in a library comes with its tests." ] .
+pronto:MeasureLibraryShape a sh:NodeShape ; sh:targetClass pronto:MeasureLibrary ;
+ sh:property [ sh:path rdfs:label ; sh:minCount 1 ; sh:maxCount 1 ] ;
+ sh:property [ sh:path pronto:version ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:pattern "^[0-9]+\\.[0-9]+\\.[0-9]+$" ; sh:message "A measure library has one version, such as 1.0.0." ] ;
+ sh:property [ sh:path pronto:licence ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:minLength 1 ; sh:message "A measure library states its own licence." ] ;
+ sh:property [ sh:path pronto:notice ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:minLength 1 ; sh:message "A measure library carries its own notice." ] ;
+ sh:property [ sh:path pronto:digest ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:pattern "^[0-9a-f]{64}$" ; sh:message "A measure library states the SHA-256 digest of its content." ] .
+pronto:LoadedMeasureShape a sh:NodeShape ; sh:targetSubjectsOf pronto:measureLoadedFrom ;
+ sh:property [ sh:path pronto:measureLoadedFrom ; sh:maxCount 1 ; sh:class pronto:MeasureLibrary ; sh:message "A loaded measure came from one measure library." ] ;
+ sh:property [ sh:path pronto:measuredAs ; sh:minCount 1 ; sh:maxCount 1 ; sh:message "A loaded measure has one answer type." ] ;
+ sh:property [ sh:path pronto:measuredThrough ; sh:minCount 1 ; sh:maxCount 1 ; sh:message "A loaded measure is read through one route." ] ;
+ sh:property [ sh:path pronto:proves ; sh:class pronto:Practice ; sh:message "A measure proves practices." ] .

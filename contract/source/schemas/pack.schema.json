@@ -1,0 +1,439 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dromologue.ai/ns/pronto/library/pack.schema.json",
+  "title": "Pronto practice library content",
+  "description": "The content of a practice library: practices with their disciplines, typed tests, routes, answer types, systems and connectors, and the operating model elements, positions and units they need. Each list holds definitions in the catalogue contract's own form. A practice's Proof links name standard measures. A pack carries no measures, evidence or grants.",
+  "type": "object",
+  "required": [
+    "disciplines",
+    "practices",
+    "tests",
+    "routes",
+    "answer_types",
+    "systems",
+    "connectors"
+  ],
+  "not": {
+    "anyOf": [
+      {
+        "required": [
+          "proof"
+        ]
+      },
+      {
+        "required": [
+          "grants"
+        ]
+      },
+      {
+        "required": [
+          "resources"
+        ]
+      },
+      {
+        "required": [
+          "evidence"
+        ]
+      },
+      {
+        "required": [
+          "adopted_tests"
+        ]
+      },
+      {
+        "required": [
+          "adopted_measures"
+        ]
+      }
+    ]
+  },
+  "$defs": {
+    "ident": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,62}$"
+    },
+    "item": {
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/ident"
+        }
+      }
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/item"
+      }
+    },
+    "practice": {
+      "type": "object",
+      "required": [
+        "id",
+        "discipline",
+        "statement",
+        "tests",
+        "proof"
+      ],
+      "not": {
+        "required": [
+          "library"
+        ]
+      },
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/ident"
+        },
+        "discipline": {
+          "$ref": "#/$defs/ident"
+        },
+        "label": {
+          "type": "string"
+        },
+        "statement": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tests": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/ident"
+          }
+        },
+        "proof": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "practice-conformance",
+              "value-per-cost",
+              "backlog-to-production",
+              "obligations-discharged"
+            ]
+          }
+        },
+        "concerns": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/ident"
+          }
+        },
+        "detail": {
+          "$ref": "#/$defs/practice_detail"
+        }
+      }
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1
+    },
+    "texts": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/text"
+      }
+    },
+    "practice_detail": {
+      "description": "Descriptive detail for readers. It is never evaluated.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "group": {
+          "$ref": "#/$defs/text"
+        },
+        "test": {
+          "$ref": "#/$defs/text"
+        },
+        "platform": {
+          "$ref": "#/$defs/text"
+        },
+        "reads": {
+          "$ref": "#/$defs/text"
+        },
+        "decision_right": {
+          "$ref": "#/$defs/text"
+        },
+        "rests_on": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "questions": {
+          "$ref": "#/$defs/texts"
+        },
+        "training": {
+          "type": "object",
+          "required": [
+            "objective"
+          ],
+          "additionalProperties": false,
+          "description": "The training that answers a failure of this practice's test, and where its course teaches it.",
+          "properties": {
+            "objective": {
+              "$ref": "#/$defs/text"
+            },
+            "course_objective": {
+              "type": "string",
+              "pattern": "^O[0-9]+$"
+            },
+            "failure": {
+              "$ref": "#/$defs/text"
+            },
+            "outcome": {
+              "$ref": "#/$defs/text"
+            },
+            "learning_objectives": {
+              "$ref": "#/$defs/texts"
+            },
+            "taught_in": {
+              "$ref": "#/$defs/text"
+            }
+          }
+        },
+        "outcomes": {
+          "$ref": "#/$defs/texts"
+        }
+      }
+    },
+    "discipline": {
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/ident"
+        },
+        "domain": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The skill's group: organise, build or assure for the shipped library."
+        },
+        "perspective": {
+          "enum": [
+            "people",
+            "process",
+            "product",
+            "platform"
+          ],
+          "description": "Where the library places the skill: a People, Process, Product or Platform skill."
+        },
+        "detail": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Descriptive detail for readers. It is never evaluated.",
+          "properties": {
+            "purpose": {
+              "$ref": "#/$defs/texts"
+            },
+            "principles": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "number",
+                  "statement"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "number": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "statement": {
+                    "$ref": "#/$defs/text"
+                  },
+                  "explanation": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "course": {
+              "$ref": "#/$defs/course"
+            }
+          }
+        }
+      }
+    },
+    "course": {
+      "description": "A skill's course: who it is for, its sessions and materials, its limits, and objectives that each answer a failed practice test.",
+      "type": "object",
+      "required": [
+        "title",
+        "objectives"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "$ref": "#/$defs/text"
+        },
+        "introduction": {
+          "$ref": "#/$defs/texts"
+        },
+        "sections": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "title",
+              "blocks"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "title": {
+                "$ref": "#/$defs/text"
+              },
+              "blocks": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "kind"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "enum": [
+                        "heading",
+                        "paragraph",
+                        "item"
+                      ]
+                    },
+                    "lead": {
+                      "type": "string"
+                    },
+                    "text": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "objectives": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "title"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^O[0-9]+$"
+              },
+              "title": {
+                "$ref": "#/$defs/text"
+              },
+              "practices": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/ident"
+                }
+              },
+              "failure": {
+                "$ref": "#/$defs/text"
+              },
+              "learning_objectives": {
+                "$ref": "#/$defs/texts"
+              },
+              "summary": {
+                "$ref": "#/$defs/text"
+              },
+              "evidence": {
+                "$ref": "#/$defs/text"
+              },
+              "taught_in": {
+                "$ref": "#/$defs/text"
+              },
+              "in_the_room": {
+                "$ref": "#/$defs/text"
+              },
+              "depends_on": {
+                "$ref": "#/$defs/text"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "properties": {
+    "disciplines": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/discipline"
+      }
+    },
+    "practices": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/practice"
+      }
+    },
+    "tests": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "practice",
+          "answer_type",
+          "route"
+        ]
+      }
+    },
+    "routes": {
+      "$ref": "#/$defs/items"
+    },
+    "answer_types": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "kind"
+        ]
+      }
+    },
+    "systems": {
+      "$ref": "#/$defs/items"
+    },
+    "connectors": {
+      "$ref": "#/$defs/items"
+    },
+    "products": {
+      "$ref": "#/$defs/items"
+    },
+    "processes": {
+      "$ref": "#/$defs/items"
+    },
+    "platforms": {
+      "$ref": "#/$defs/items"
+    },
+    "people": {
+      "$ref": "#/$defs/items"
+    },
+    "positions": {
+      "$ref": "#/$defs/items"
+    },
+    "units": {
+      "$ref": "#/$defs/items"
+    }
+  }
+}

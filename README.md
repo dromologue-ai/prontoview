@@ -21,7 +21,7 @@ When you download ProntoView you get three things.
 You need Python 3.11 or later and [uv](https://docs.astral.sh/uv/getting-started/installation/), a small installer for Python programs.
 
 ```sh
-uv tool install 'prontoview[validate] @ git+https://github.com/dromologue-ai/prontoview@v0.14.0'
+uv tool install 'prontoview[validate] @ git+https://github.com/dromologue-ai/prontoview@v0.15.0'
 prontoview --help
 ```
 
@@ -158,7 +158,7 @@ An ontology is the structure and the rules; data is the records that fill it in.
 
 ## Pronto
 
-Dromopronto serves ProntoView's read-only web build at [dromopronto.ai/viewer/](https://dromopronto.ai/viewer/). ProntoView reads Pronto's records only through Pronto's published viewer contract, pinned by version and digest in [contract/lock.json](contract/lock.json), and passes its conformance kit. [docs/using.md](docs/using.md) explains how to open and edit a Pronto framework, and [docs/hosting.md](docs/hosting.md) how to serve the web build on a site.
+Dromopronto serves ProntoView's read-only web build at [dromopronto.ai/viewer/](https://dromopronto.ai/viewer/). ProntoView owns and publishes the viewer contract that Pronto implements: its source is [contract/source](contract/source), each release carries the archive with its digest, and Pronto pins the version it conforms to and runs the conformance kit against itself. [docs/using.md](docs/using.md) explains how to open and edit a Pronto framework, and [docs/hosting.md](docs/hosting.md) how to serve the web build on a site.
 
 ## More
 
