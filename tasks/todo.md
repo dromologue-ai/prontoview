@@ -9,8 +9,6 @@ area's own open work is also listed at the end of its `specs/NNN-name/tasks.md`.
 - [x] Stage 1: the server and index over files, search, the tree, the focus view and the detail panel, reading the contract (changes 002 and 003).
 - [ ] Stage 2: editing through Pronto's authoring interface and the conformance kit pass (changes 002, 003); the specialised practice, measure, taxonomy, rules and provenance views remain.
 - [ ] Stage 3: the map and `prontoview bench` are done and the budgets are met on the 1.2M-statement fixture (change 004); the Gene Ontology and NCBI taxonomy runs in continuous integration remain.
-- [x] Owner's secrets PRONTO_READ_TOKEN and PRONTO_DISPATCH_TOKEN in place; v0.1.0 released 6 December 2026.
-- [x] Owner, in dromologue-pronto's settings: the repository variable VIEWER_REPOSITORY and the secret VIEWER_READ_TOKEN, so Pronto takes each release (Pronto change 064).
 - [ ] Index building peaks near 1 GB in Oxigraph's bulk loader; load in smaller batches for small laptops.
 - [ ] Create new records from the page (the forms edit existing ones today).
 - [ ] Stage 4: editing general ontologies through validated RDF Patch, with history, undo, compare and changesets.

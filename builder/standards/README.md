@@ -16,6 +16,6 @@ Two things keep the store current and the work compliant with it.
 - `prontoview validate` checks an ontology, shape file or data file against the stored copies: parsing, terms, SHACL, the builder's own rules, records broken on purpose, round trips, and with ROBOT the OWL 2 DL profile and a reasoner.
 - Adopting a newer specification or a watched successor is a decision for a person, made by editing `manifest.yaml`, in a pull request like any other change.
 
-This store's home is ProntoView (change 034). It came from dromologue-practices on 13 December 2026 and is no longer copied from there.
+This store's home is ProntoView (change 034).
 
 Each vocabulary keeps its own licence, recorded in `manifest.yaml`.

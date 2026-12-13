@@ -12,24 +12,17 @@ Every change reaches `main` through a pull request that the owner reviews and me
 
 A release follows from merging a pull request that raises the version in `src/prontoview/__init__.py`; the same pull request moves the install lines in the README and the wizard skill to the new tag.
 
-## One route for change
+## Dependencies and releases
 
-Justin's rule, 13 December 2026, for every Dromologue repository. Change flows
-one way, by one route only. Skill-O is at the top. dromologue-practices and
-prontoview take from Skill-O. dromologue-pronto takes from prontoview and
-dromologue-practices. dromologue-skills takes from prontoview and
-dromologue-practices. dromologue-site takes from dromologue-pronto alone. No
-repository pushes into another, dispatches to it or edits its files.
+ProntoView takes from Skill-O alone, pinned by version. It pins every dependency and checks each one for updates itself
+when work starts; a release tells nobody about itself, and no workflow here pushes to, dispatches to or checks out
+another repository.
 
-This repository takes from Skill-O alone. dromologue-pronto and dromologue-skills take from it.
+## A public repository
 
-Each repository pins the release or commit of every repository it depends on,
-and it is that repository's own job to check each dependency for its latest
-update and to adapt to it. Nothing upstream tells it. The only thing that may
-run against the flow is a feature request from one repository to another,
-filed in the asking repository's `requests/` folder. Instructions from Justin
-to this repository are in `requests/inbound/`; the repository dependencies
-page lists both and shows whether each is deployed.
+This repository is public. Nothing committed here, in code, comments, specifications, change records, commit messages
+or pull requests, discusses private repositories, internal processes or rules, internal plans or internal issues, or
+names the people behind them. Write each record so that it makes sense to an outside contributor on its own.
 
 ## Practice
 

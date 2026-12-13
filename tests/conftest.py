@@ -6,7 +6,8 @@ import pytest
 from prontoview import contract, index
 
 ROOT = Path(__file__).resolve().parents[1]
-PRONTO = Path(os.environ.get('PRONTO_CHECKOUT', ROOT.parent / 'dromologue-pronto'))
+# A Pronto checkout, named by PRONTO_CHECKOUT, for the tests that need an implementer; without one they are skipped.
+PRONTO = Path(os.environ.get('PRONTO_CHECKOUT', ROOT / '.no-pronto-checkout'))
 LARGE = os.environ.get('PRONTOVIEW_LARGE')
 
 

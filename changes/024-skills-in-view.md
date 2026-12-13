@@ -16,7 +16,7 @@ Builds on: change 022 (wizard, shipped skills) and change 023 (the look). Extend
 
 ## Oracle
 - `tests/test_wizard.py`: the skills test checks the top-level folder, the lock and the zips; the examples test builds the pantry rota from the step examples and passes every check; and the end-to-end test finds no undefined property.
-- dromologue-practices `tools/builder_kit.py --self-test` plants a change to the shipped skill and catches it.
+- The kit's source `tools/builder_kit.py --self-test` plants a change to the shipped skill and catches it.
 
 ## Ship
 Release v0.10.0. Pronto takes it through its viewer-release dispatch.
