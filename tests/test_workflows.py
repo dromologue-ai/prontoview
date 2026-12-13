@@ -1,0 +1,158 @@
+"""The path from a commit to a release is hardened (change 030, spec 002 R-07 and R-08).
+
+Every GitHub Action is pinned to a commit hash, no checkout leaves a token on disk, no value is written into a shell
+script, every workflow starts read-only, only the release's publish job can write, and it runs no project code. A pull
+request from a fork runs every test it can and says what it left out, while main still fails without Pronto. Dependabot
+proposes updates for every kind of dependency, and every change asks for the owner's review."""
+from __future__ import annotations
+
+from pathlib import Path
+import re
+
+import pytest
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+FLOWS = ROOT / ".github/workflows"
+PINNED = re.compile(r"^[\w.-]+/[\w./-]+@[0-9a-f]{40}$")
+PROJECT_CODE = re.compile(r"\b(uv run|uv sync|npm|npx|pytest|pip)\b")
+
+
+def _steps(job: dict) -> list[dict]:
+    return job.get("steps", [])
+
+
+def problems(texts: dict[str, str]) -> list[str]:
+    found = []
+    for name, text in texts.items():
+        flow = yaml.safe_load(text)
+        if flow.get("permissions") != {"contents": "read"}:
+            found.append(f"{name}: the workflow does not start read-only")
+        for job_name, job in flow["jobs"].items():
+            for step in _steps(job):
+                uses = step.get("uses")
+                if uses and not PINNED.match(uses):
+                    found.append(f"{name}: {uses} is not pinned to a commit")
+                if uses and uses.startswith("actions/checkout@") and (step.get("with") or {}).get("persist-credentials") is not False:
+                    found.append(f"{name}: a checkout leaves its token on disk")
+                if "${{" in str(step.get("run", "")):
+                    found.append(f"{name}: a value is written into a shell script")
+    release = yaml.safe_load(texts["release.yml"])["jobs"]
+    for job_name, job in release.items():
+        writes = [k for k, v in (job.get("permissions") or {}).items() if v == "write"]
+        if job_name != "publish" and (writes or job.get("permissions") is None):
+            found.append(f"release.yml: the {job_name} job can write")
+        if job_name != "publish" and "PRONTO_DISPATCH_TOKEN" in yaml.safe_dump(job):
+            found.append(f"release.yml: the {job_name} job holds the token that tells Pronto")
+    publish = release.get("publish", {})
+    if any(PROJECT_CODE.search(str(step.get("run", ""))) for step in _steps(publish)) or \
+            any(str(step.get("uses", "")).startswith("actions/checkout@") for step in _steps(publish)):
+        found.append("release.yml: the publish job runs project code")
+    if not any(str(step.get("uses", "")).startswith("actions/attest-build-provenance@") for step in _steps(publish)):
+        found.append("release.yml: the release carries no provenance")
+    ci = yaml.safe_load(texts["ci.yml"])["jobs"]["test"]
+    gate = next((s for s in _steps(ci) if s.get("if") == "env.HAS_PRONTO != 'true'"), {})
+    if '!= pull_request' not in str(gate.get("run", "")) or "exit 1" not in str(gate.get("run", "")):
+        found.append("ci.yml: main passes without Pronto")
+    if "GITHUB_STEP_SUMMARY" not in str(gate.get("run", "")):
+        found.append("ci.yml: a pull request does not say what it left out")
+    for step in _steps(ci):
+        if step.get("name") in ("Conformance kit", "Budgets on the large fixture") and step.get("if") != "env.HAS_PRONTO == 'true'":
+            found.append("ci.yml: a pull request from a fork always fails")
+    return found
+
+
+def settings_problems(dependabot: str, owners: str) -> list[str]:
+    found = []
+    ecosystems = {u["package-ecosystem"] for u in yaml.safe_load(dependabot)["updates"]}
+    for needed in ("github-actions", "uv", "npm"):
+        if needed not in ecosystems:
+            found.append(f"Dependabot does not watch {needed}")
+    if not re.search(r"^\*\s+@dromologue\b", owners, re.M):
+        found.append("a change does not ask for the owner's review")
+    return found
+
+
+def _texts() -> dict[str, str]:
+    return {p.name: p.read_text() for p in sorted(FLOWS.glob("*.yml"))}
+
+
+def test_the_workflows_are_hardened():
+    assert problems(_texts()) == []
+
+
+def test_dependabot_and_the_owners_are_set():
+    assert settings_problems((ROOT / ".github/dependabot.yml").read_text(), (ROOT / ".github/CODEOWNERS").read_text()) == []
+
+
+CHECKOUT = "actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0"
+
+
+@pytest.mark.parametrize("flow, plant, reason", [
+    ("ci.yml", lambda t: t.replace("actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0", "actions/setup-node@v4"),
+     "ci.yml: actions/setup-node@v4 is not pinned to a commit"),
+    ("site.yml", lambda t: t.replace("          persist-credentials: false\n", "", 1), "site.yml: a checkout leaves its token on disk"),
+    ("contract-update.yml", lambda t: t.replace('--tag "$TAG"', '--tag "${{ steps.latest.outputs.tag }}"'),
+     "contract-update.yml: a value is written into a shell script"),
+    ("ci.yml", lambda t: t.replace("permissions:\n  contents: read\njobs:", "permissions:\n  contents: write\njobs:"),
+     "ci.yml: the workflow does not start read-only"),
+    ("release.yml", lambda t: t.replace("    permissions:\n      contents: read\n    outputs:", "    permissions:\n      contents: write\n    outputs:"),
+     "release.yml: the release job can write"),
+    ("release.yml", lambda t: t.replace("      - name: Tests and the conformance kit\n", "      - name: Tests and the conformance kit\n"
+                                        "        env:\n          LEAK: ${{ secrets.PRONTO_DISPATCH_TOKEN }}\n"),
+     "release.yml: the release job holds the token that tells Pronto"),
+    ("release.yml", lambda t: t.replace("          (cd dist && sha256sum", "          uv run --frozen python tools/web_build.py --notes\n          (cd dist && sha256sum"),
+     "release.yml: the publish job runs project code"),
+    ("release.yml", lambda t: t.replace("      - name: Record where the files were built\n        uses: actions/attest-build-provenance",
+                                        "      - name: Record where the files were built\n        uses: example/no-attestation"),
+     "release.yml: the release carries no provenance"),
+    ("ci.yml", lambda t: t.replace("            exit 1\n", ""), "ci.yml: main passes without Pronto"),
+    ("ci.yml", lambda t: t.replace("      - name: Conformance kit\n        if: env.HAS_PRONTO == 'true'\n", "      - name: Conformance kit\n"),
+     "ci.yml: a pull request from a fork always fails"),
+])
+def test_a_planted_fault_in_a_workflow_is_found(flow, plant, reason):
+    texts = _texts()
+    planted = plant(texts[flow])
+    assert planted != texts[flow]
+    assert reason in problems({**texts, flow: planted})
+
+
+@pytest.mark.parametrize("plant, reason", [
+    (lambda d, o: (d.replace("package-ecosystem: uv", "package-ecosystem: pip"), o), "Dependabot does not watch uv"),
+    (lambda d, o: (d.replace("package-ecosystem: github-actions", "package-ecosystem: docker"), o), "Dependabot does not watch github-actions"),
+    (lambda d, o: (d, o.replace("* @dromologue", "/docs/ @dromologue")), "a change does not ask for the owner's review"),
+])
+def test_a_planted_fault_in_the_settings_is_found(plant, reason):
+    dependabot, owners = (ROOT / ".github/dependabot.yml").read_text(), (ROOT / ".github/CODEOWNERS").read_text()
+    assert reason in settings_problems(*plant(dependabot, owners))
+
+
+INSTALL = re.compile(r"git\+https://github\.com/dromologue-ai/prontoview(@v[\w.]+)?'")
+
+
+def install_problems(texts: dict[str, str], version: str) -> list[str]:
+    found = []
+    for name, text in texts.items():
+        for match in INSTALL.finditer(text):
+            if match.group(1) != f"@v{version}":
+                found.append(f"{name} installs {match.group(1) or 'main'}, not this release")
+    return found
+
+
+def _install_texts() -> dict[str, str]:
+    return {name: (ROOT / name).read_text() for name in ("README.md", "skills/prontoview-ontology-wizard/SKILL.md")}
+
+
+def test_the_install_line_names_this_release_not_main():
+    from prontoview import __version__
+    texts = _install_texts()
+    assert all(INSTALL.search(t) for t in texts.values())
+    assert install_problems(texts, __version__) == []
+
+
+def test_an_install_line_that_follows_main_is_found():
+    from prontoview import __version__
+    texts = _install_texts()
+    planted = {**texts, "README.md": texts["README.md"].replace(f"prontoview@v{__version__}'", "prontoview'")}
+    assert "README.md installs main, not this release" in install_problems(planted, __version__)
+    assert install_problems(texts, "99.0.0")

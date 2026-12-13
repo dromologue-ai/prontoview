@@ -1,0 +1,22 @@
+# Change 030: Dependabot proposes updates as pull requests; none is adopted until the owner has read it and ci passes
+# ("pin dependencies and verify upgrades before adopting them"). GitHub Actions are pinned by commit hash, and Dependabot
+# moves the hash and its version comment together.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+  - package-ecosystem: npm
+    directory: /client
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5

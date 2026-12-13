@@ -11,6 +11,7 @@ from __future__ import annotations
 from collections import defaultdict
 import gzip
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -113,8 +114,46 @@ def digest_of(files: list[Path], ontology: list[Path] = ()) -> str:
     return total.hexdigest()
 
 
+# A compressed source may unpack to at most this many bytes (change 031), so a small hostile file cannot unpack without
+# end. The default leaves room for ten times the million-statement benchmark; PRONTOVIEW_MAX_UNPACKED raises it.
+MAX_UNPACKED = 4 << 30
+
+
+class SourceTooLarge(ValueError):
+    """A compressed source that unpacks to more than the limit."""
+
+
+class _Capped(io.RawIOBase):
+    """A compressed file read through a cap on how much it may unpack to."""
+
+    def __init__(self, path: Path, limit: int):
+        self.inner, self.limit, self.read_so_far, self.name = gzip.open(path, 'rb'), limit, 0, str(path)
+
+    def readable(self) -> bool:
+        return True
+
+    def readinto(self, buffer) -> int:
+        count = self.inner.readinto(buffer)
+        self.read_so_far += count
+        if self.read_so_far > self.limit:
+            raise SourceTooLarge(f'{Path(self.name).name} unpacks to more than {self.limit} bytes; '
+                                 'set PRONTOVIEW_MAX_UNPACKED to open it')
+        return count
+
+    def close(self):
+        self.inner.close()
+        super().close()
+
+
+def max_unpacked() -> int:
+    given = os.environ.get('PRONTOVIEW_MAX_UNPACKED', '')
+    return int(given) if given.isdigit() and int(given) > 0 else MAX_UNPACKED
+
+
 def _open_input(path: Path):
-    return gzip.open(path, 'rb') if path.suffix.lower() == '.gz' else open(path, 'rb')
+    if path.suffix.lower() == '.gz':
+        return io.BufferedReader(_Capped(path, max_unpacked()), 1 << 20)
+    return open(path, 'rb')
 
 
 SCHEMA = """

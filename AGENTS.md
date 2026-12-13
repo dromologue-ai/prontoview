@@ -4,7 +4,9 @@ ProntoView is a separate, open-source component. It depends on Pronto only throu
 
 ## Git
 
-Commit straight to `main` and push at every verified stopping point. Create no branches or pull requests unless the owner asks. Never force-push. Do not store secrets or client data in Git.
+Every change reaches `main` through a pull request that the owner reviews and merges; this holds for agents and outside contributors alike (change 030). Work on a branch, push it at every verified stopping point, and open a pull request against `main` that follows the template. Only the owner may push to `main` directly. Never force-push a branch someone else is using. Do not store secrets or client data in Git.
+
+A release follows from merging a pull request that raises the version in `src/prontoview/__init__.py`; the same pull request moves the install lines in the README and the wizard skill to the new tag.
 
 ## Practice
 

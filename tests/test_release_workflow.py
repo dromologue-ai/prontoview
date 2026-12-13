@@ -31,6 +31,9 @@ def problems(text: str) -> list[str]:
     steps = flow["jobs"]["release"]["steps"]
     if any("env.SKIP" not in str(step.get("if", "")) for step in steps[2:]):
         found.append("a skipped run still publishes")
+    publish = flow["jobs"].get("publish") or {}
+    if publish.get("needs") != "release" or "needs.release.outputs.skip != 'true'" not in str(publish.get("if", "")):
+        found.append("a skipped run still publishes")
     return found
 
 
@@ -43,7 +46,9 @@ def test_the_release_workflow_releases_on_its_own():
     (lambda t: t.replace("github.event.workflow_run.conclusion == 'success' && ", ""), "releases after failed checks"),
     (lambda t: t.replace("releases/tags/$tag", "releases/latest"), "releases a version twice"),
     (lambda t: t.replace('--target "$SHA"', '--target "$GITHUB_SHA"'), "tags another commit than the one checked"),
-    (lambda t: t.replace("      - name: Publish the release\n        if: env.SKIP != 'true'\n", "      - name: Publish the release\n"), "a skipped run still publishes"),
+    (lambda t: t.replace("      - name: Write the release notes and the contract version for the publish job\n        if: env.SKIP != 'true'\n",
+                         "      - name: Write the release notes and the contract version for the publish job\n"), "a skipped run still publishes"),
+    (lambda t: t.replace("    if: needs.release.outputs.skip != 'true'\n", ""), "a skipped run still publishes"),
 ])
 def test_a_planted_fault_is_found(plant, reason):
     text = FLOW.read_text()
