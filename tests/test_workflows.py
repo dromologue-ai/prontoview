@@ -68,6 +68,11 @@ def settings_problems(dependabot: str, owners: str) -> list[str]:
     for needed in ("github-actions", "uv", "npm"):
         if needed not in ecosystems:
             found.append(f"Dependabot does not watch {needed}")
+    for update in yaml.safe_load(dependabot)["updates"]:
+        if update["package-ecosystem"] == "uv":
+            grouped = {name for group in (update.get("groups") or {}).values() for name in group.get("patterns", [])}
+            if not {"rdflib", "pyshacl", "owlrl"} <= grouped:
+                found.append("rdflib, pyshacl and owlrl can move apart, which no update can resolve")
     if not re.search(r"^\*\s+@dromologue\b", owners, re.M):
         found.append("a change does not ask for the owner's review")
     return found
@@ -83,6 +88,11 @@ def test_the_workflows_are_hardened():
 
 def test_dependabot_and_the_owners_are_set():
     assert settings_problems((ROOT / ".github/dependabot.yml").read_text(), (ROOT / ".github/CODEOWNERS").read_text()) == []
+
+
+def test_an_ungrouped_rdf_stack_is_found():
+    text = (ROOT / ".github/dependabot.yml").read_text().replace('"rdflib", "pyshacl", "owlrl"', '"rdflib"')
+    assert "rdflib, pyshacl and owlrl can move apart, which no update can resolve" in settings_problems(text, "* @dromologue\n")
 
 
 CHECKOUT = "actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0"
