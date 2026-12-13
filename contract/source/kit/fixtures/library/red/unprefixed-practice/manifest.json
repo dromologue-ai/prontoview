@@ -1,0 +1,12 @@
+{
+  "schema_version": "1.0",
+  "id": "fixture-pack",
+  "version": "1.0.0",
+  "label": "Fixture practice library",
+  "owner": "fixture",
+  "description": "A red fixture: one practice identifier lacks the owner prefix.",
+  "licence": "LicenseRef-fixture",
+  "notice": "Fictional practices written for Pronto's fixture suite.",
+  "content": "practices.json",
+  "sha256": "d372054ede861172eafea08fedd7e6fdcd20b108836ffb1c384334dc514e7cf2"
+}

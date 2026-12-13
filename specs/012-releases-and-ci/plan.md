@@ -16,8 +16,8 @@ Playwright 1.55.0
 **Testing**: pytest reads the workflows and runs the tools on planted repositories
 **Target platform**: GitHub-hosted Ubuntu 24.04 runners
 **Performance goals**: none
-**Constraints**: tag pushes are refused from cloud sessions, so a release is made by raising the version; secrets
-`PRONTO_READ_TOKEN` and `PRONTO_DISPATCH_TOKEN`
+**Constraints**: tag pushes are refused from cloud sessions, so a release is made by raising the version; no secret
+for Pronto's repository (change 034)
 **Scale**: one release at a time (concurrency group `release`)
 
 ## Constitution check
@@ -37,7 +37,7 @@ Playwright 1.55.0
 
 ## Project structure
 
-- Owns: `.github/workflows/ci.yml`, `release.yml`, `contract-update.yml`, `tools/contract_update.py`,
+- Owns: `.github/workflows/ci.yml`, `release.yml`, `tools/contract_build.py`, `tools/builder_kit.py`,
   `tools/spec_trace.py`, `tools/spec_gate.py`, `tests/test_tools.py`, `tests/test_release_workflow.py`,
   `tests/test_spec_tools.py`, `specs/README.md`.
 

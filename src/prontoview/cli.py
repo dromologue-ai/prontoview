@@ -55,6 +55,8 @@ def main(argv=None) -> int:
     conform.add_argument('--large', type=Path, help='The large fixture (large.nt.gz) published beside the contract')
     conform.add_argument('--pronto', type=Path, help='A Pronto checkout whose authoring service the kit\'s edits go through')
     conform.add_argument('--cache', type=Path)
+    large = sub.add_parser('large', help='Write the contract\'s large conformance fixture (large.nt.gz) from its recipe')
+    large.add_argument('--out', type=Path, required=True, help='The folder to write large.nt.gz into')
     bench = sub.add_parser('bench', help='Measure the budgets on a source; exits non-zero when one is exceeded')
     bench.add_argument('source', type=Path)
     bench.add_argument('--cache', type=Path)
@@ -65,6 +67,10 @@ def main(argv=None) -> int:
     check.add_argument('--robot', help='ROBOT\'s jar, for the OWL 2 DL and reasoner checks (default: ONTOLOGY_CHECK_ROBOT)')
     check.add_argument('--questions', type=Path, help='A questions file whose SPARQL answers are checked')
     check.add_argument('--json', action='store_true')
+    sko = sub.add_parser('skill-o', help='Check skills, or folders of skills, against the Skill-O specification with its '
+                         'pinned reference validator; exits non-zero on any error. Needs the validate extra')
+    sko.add_argument('folders', nargs='+', type=Path)
+    sko.add_argument('--json', action='store_true')
     sub.add_parser('kit', help='Show the builder kit: its archetypes, its version and whether it matches its lock')
     pub = sub.add_parser('publish', help='Write a static site that shows a few small sources, read-only, for any static host')
     pub.add_argument('out', type=Path, help='The folder to write the site into')
@@ -109,6 +115,25 @@ def main(argv=None) -> int:
             for name, state in report['summary'].items():
                 print(f'{name:12} {state}')
         return 1 if any(f['level'] == 'error' for f in report['findings']) else 0
+    if args.command == 'large':
+        from . import large
+        print(json.dumps(large.write(args.out), indent=2))
+        return 0
+    if args.command == 'skill-o':
+        from . import skillo
+        try:
+            result = skillo.check_folders(args.folders)
+        except skillo.MissingValidator as exc:
+            print(exc, file=sys.stderr)
+            return 2
+        if args.json:
+            print(json.dumps(result, indent=2))
+        else:
+            for f in result['findings']:
+                print(f"{f['level']}: {f['path']}: {f['message']}")
+            print(f"{result['skills']} skill(s), {result['with_ontology']} with an ontology: {result['errors']} error(s), "
+                  f"{result['warnings']} warning(s) (skill-o {skillo.version()})")
+        return 1 if result['errors'] else 0
     if args.command == 'publish':
         from .publish import PublishError, publish
         try:

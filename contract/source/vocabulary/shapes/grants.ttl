@@ -1,0 +1,105 @@
+@prefix pronto: <https://dromologue.ai/ns/pronto#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+
+# A grant is typed (pronto 1.2.0). Work domain: maintenance.
+# It names its grantee, the term it covers and its operation by IRI. The vocabulary
+# is merged into the graph these shapes read, so a covered term's type and its
+# deprecation are visible.
+#
+# Deprecation never refuses. A grant still written with the deprecated text
+# `principal` or `operation` is read through their successors where the text
+# names exactly one thing: it validates, with a warning from DeprecatedGrantShape.
+# It is refused only where the text names nothing, or more than one thing.
+# A principal names a position, person or agent by its label, or by its local
+# name, or by the local name a catalogue mints for it (position-, person- or
+# agent-, an agent also as pronto-<discipline>).
+
+pronto:GrantGranteeShape a sh:NodeShape ; sh:targetClass pronto:Grant ;
+ sh:property [ sh:path pronto:grantee ; sh:maxCount 1 ;
+   sh:or ( [ sh:class pronto:Position ] [ sh:class pronto:Person ] [ sh:class pronto:Agent ] ) ;
+   sh:message "A grant names one grantee by IRI: a position, a person or an agent." ] ;
+ sh:sparql [ a sh:SPARQLConstraint ;
+   sh:message "A grant names one grantee by IRI, or a principal that names exactly one position, person or agent." ;
+   sh:select """
+SELECT DISTINCT $this WHERE {
+  FILTER NOT EXISTS { $this <https://dromologue.ai/ns/pronto#grantee> ?any }
+  { FILTER NOT EXISTS { $this <https://dromologue.ai/ns/pronto#principal> ?none } }
+  UNION {
+    $this <https://dromologue.ai/ns/pronto#principal> ?text .
+    FILTER NOT EXISTS {
+      { ?first a/<http://www.w3.org/2000/01/rdf-schema#subClassOf>* <https://dromologue.ai/ns/pronto#Position> } UNION { ?first a/<http://www.w3.org/2000/01/rdf-schema#subClassOf>* <https://dromologue.ai/ns/pronto#Person> } UNION { ?first a/<http://www.w3.org/2000/01/rdf-schema#subClassOf>* <https://dromologue.ai/ns/pronto#Agent> }
+      OPTIONAL { ?first <http://www.w3.org/2000/01/rdf-schema#label> ?firstLabel }
+      FILTER (STR(?firstLabel) = STR(?text) || REPLACE(STR(?first), "^.*[#/]", "") IN (STR(?text), CONCAT("position-", STR(?text)),
+              CONCAT("person-", STR(?text)), CONCAT("agent-", REPLACE(STR(?text), "^pronto-", ""))))
+    }
+  }
+  UNION {
+    $this <https://dromologue.ai/ns/pronto#principal> ?text .
+    { ?first a/<http://www.w3.org/2000/01/rdf-schema#subClassOf>* <https://dromologue.ai/ns/pronto#Position> } UNION { ?first a/<http://www.w3.org/2000/01/rdf-schema#subClassOf>* <https://dromologue.ai/ns/pronto#Person> } UNION { ?first a/<http://www.w3.org/2000/01/rdf-schema#subClassOf>* <https://dromologue.ai/ns/pronto#Agent> }
+    OPTIONAL { ?first <http://www.w3.org/2000/01/rdf-schema#label> ?firstLabel }
+    { ?second a/<http://www.w3.org/2000/01/rdf-schema#subClassOf>* <https://dromologue.ai/ns/pronto#Position> } UNION { ?second a/<http://www.w3.org/2000/01/rdf-schema#subClassOf>* <https://dromologue.ai/ns/pronto#Person> } UNION { ?second a/<http://www.w3.org/2000/01/rdf-schema#subClassOf>* <https://dromologue.ai/ns/pronto#Agent> }
+    OPTIONAL { ?second <http://www.w3.org/2000/01/rdf-schema#label> ?secondLabel }
+    FILTER (?first != ?second)
+    FILTER (STR(?firstLabel) = STR(?text) || REPLACE(STR(?first), "^.*[#/]", "") IN (STR(?text), CONCAT("position-", STR(?text)),
+            CONCAT("person-", STR(?text)), CONCAT("agent-", REPLACE(STR(?text), "^pronto-", ""))))
+    FILTER (STR(?secondLabel) = STR(?text) || REPLACE(STR(?second), "^.*[#/]", "") IN (STR(?text), CONCAT("position-", STR(?text)),
+            CONCAT("person-", STR(?text)), CONCAT("agent-", REPLACE(STR(?text), "^pronto-", ""))))
+  }
+}
+""" ] .
+
+pronto:GrantCoverageShape a sh:NodeShape ; sh:targetClass pronto:Grant ;
+ sh:property [ sh:path pronto:coversTerm ; sh:minCount 1 ; sh:maxCount 1 ;
+   sh:message "A grant covers one term." ] ;
+ sh:sparql [ a sh:SPARQLConstraint ;
+   sh:message "A grant covers a current class or property of Pronto's vocabulary, never a deprecated one, or a term of a vocabulary the record declares it extends." ;
+   sh:select """
+SELECT $this ?value WHERE {
+  $this <https://dromologue.ai/ns/pronto#coversTerm> ?value .
+  FILTER NOT EXISTS {
+    FILTER (STRSTARTS(STR(?value), "https://dromologue.ai/ns/pronto#"))
+    ?value a ?type .
+    FILTER (?type IN (<http://www.w3.org/2002/07/owl#Class>, <http://www.w3.org/2002/07/owl#ObjectProperty>, <http://www.w3.org/2002/07/owl#DatatypeProperty>))
+    FILTER NOT EXISTS { ?value <http://www.w3.org/2002/07/owl#deprecated> true }
+  }
+  FILTER NOT EXISTS {
+    ?vocabulary <https://dromologue.ai/ns/pronto#vocabularyNamespace> ?namespace .
+    FILTER (STRSTARTS(STR(?value), STR(?namespace)) && STRLEN(STR(?value)) > STRLEN(STR(?namespace)))
+  }
+}
+""" ] .
+
+pronto:GrantOperationShape a sh:NodeShape ; sh:targetClass pronto:Grant ;
+ sh:property [ sh:path pronto:hasOperation ; sh:maxCount 1 ;
+   sh:in ( pronto:operation-read pronto:operation-propose pronto:operation-change ) ;
+   sh:message "A grant permits one operation of the operation scheme: read, propose or change." ] ;
+ sh:property [ sh:path pronto:grantCondition ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+ sh:sparql [ a sh:SPARQLConstraint ;
+   sh:message "A grant permits one operation of the operation scheme, by IRI, or as the text read, propose or change." ;
+   sh:select """
+SELECT $this WHERE {
+  FILTER NOT EXISTS { $this <https://dromologue.ai/ns/pronto#hasOperation> ?any }
+  FILTER NOT EXISTS {
+    $this <https://dromologue.ai/ns/pronto#operation> ?word .
+    FILTER (STR(?word) IN ("read", "propose", "change"))
+  }
+}
+""" ] .
+
+# A warning, never a refusal: the grant is read through the successors.
+pronto:DeprecatedGrantShape a sh:NodeShape ; sh:targetClass pronto:Grant ; sh:severity sh:Warning ;
+ sh:property [ sh:path pronto:principal ; sh:maxCount 0 ; sh:severity sh:Warning ;
+   sh:message "This grant names its grantee with the deprecated principal; it is read through grantee. Write grantee." ] ;
+ sh:property [ sh:path pronto:operation ; sh:maxCount 0 ; sh:severity sh:Warning ;
+   sh:message "This grant states its operation with the deprecated operation; it is read through hasOperation. Write hasOperation." ] .
+
+pronto:ExtendedVocabularyShape a sh:NodeShape ; sh:targetClass pronto:ExtendedVocabulary ;
+ sh:property [ sh:path pronto:vocabularyNamespace ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ;
+   sh:pattern "^(https?://|urn:)[^\\s<>]+[#/:]$" ; sh:message "A declared vocabulary states one namespace, an absolute IRI ending in '#', '/' or ':'." ] ;
+ sh:property [ sh:path pronto:vocabularyVersion ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
+   sh:message "A declared vocabulary names the version IRI of the release the record was written against." ] .

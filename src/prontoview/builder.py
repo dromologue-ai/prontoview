@@ -4,9 +4,9 @@ each, the review marks of a draft, and the full check of an ontology against the
 The archetypes, their colours, usual attributes, links and plug-in points are the work of Peter Coad, Eric Lefebvre and
 Jeff De Luca, "Java Modeling in Color with UML: Enterprise Components and Process" (Prentice Hall, 1999), chapter 1.
 
-Everything here reads one kit, kept in builder/ beside this package and installed inside it. The kit's home is the
-build-an-ontology skill in dromologue-practices, which ProntoView copies whole with KIT-LOCK.json; `drift()` compares
-the copy with its lock, and the tests fail when the two differ, so the page, the MCP tools and the skill work to the
+Everything here reads one kit, kept in builder/ beside this package and installed inside it. The kit's home is this
+repository (change 034): builder/ and the build-an-ontology skill in skills/ are edited here, and KIT-LOCK.json records
+each file; `drift()` compares the kit with its lock, and the tests fail when the two differ, so the page, the MCP tools and the skill work to the
 same archetypes, rules and standards (spec 002 B-01 to B-06).
 """
 from __future__ import annotations

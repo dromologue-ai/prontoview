@@ -10,7 +10,7 @@
     "kit/open-terms.json": "926f8c09be0025f3b587c6595ed9de5b1932e194178a5dbc64cbd6b30d528bb5",
     "kit/queries.yaml": "9cd52a7417d0c8f956c3171e1536f8601b39e7334d536936beb3b073c4f09c27",
     "kit/review.ttl": "2491a5c08e9330db0e32e612a5870a35d5def9f70f0e7350238fe17846ee9d06",
-    "ontology_check.py": "dccf0dcd56353506f6825f7517d45e592cc33a7b4ba65870d5f02a1cad11e21e",
+    "ontology_check.py": "45e4cbd55df1afcf1cd1ed4932dc40ac574844760d768369a420e2ebaac0703e",
     "skills/build-an-ontology/SKILL.md": "af35d96a70b34b9e075a53d506f1f06601de79080177dcaaa2c0d72fd42967b4",
     "skills/build-an-ontology/references/kit/README.md": "a126c0f1b14c4be5affd39088c8b164d26139a3ebb1129f487a63f122d7e29f0",
     "skills/build-an-ontology/references/kit/archetype-shapes.ttl": "d33698b4e36bcfd6632081e34d46e11900b8f045e366b7637bff935d9a4b8a8c",
@@ -24,8 +24,8 @@
     "skills/build-an-ontology/references/kit/review.ttl": "2491a5c08e9330db0e32e612a5870a35d5def9f70f0e7350238fe17846ee9d06",
     "skills/build-an-ontology/references/worked-example.md": "947e96b33a186d14b509801ca9165d97c8d7123a61a95c27c5ad50adb01985d5",
     "skills/build-an-ontology/tests.yaml": "a3dc2370f42b5a63c46282f1bdf37a268fcba83838d25fff60ba232664981994",
-    "standards.py": "68f047ed7fb8dfdfda4ee9e7487d813f569f723ea95ed33c9b2b2aff9459f17a",
-    "standards/README.md": "e17c2e48d6aef237027487785ebd9bdd6b1a6708f01dc819141d235e318a836b",
+    "standards.py": "31d17e17a5b238b9cd7cff0477ef8d0dc36d0e610cf61321bbd1fec32e205623",
+    "standards/README.md": "9385949be8871e49b16b59dacee38c44c9a902099b23e8529980d0e691d3a821",
     "standards/lock.json": "8b17afc10235b77d9902a67a9bae33ef3f71a7b738777a5594c91f86187d1e11",
     "standards/manifest.yaml": "6aff94844b8f20e2bbeaf828640d62410c06c3ff25d5ca9d683c56925f2646af",
     "standards/pages/agent-skills-specification.md": "acbdc4d59714f24ec5a47031c9ea1e55c7f7074388406dbf5a11135f7d95b788",
@@ -43,5 +43,5 @@
     "standards/vocabularies/skos.rdf": "e79633b8d0564816cee8a99f5c9acf9a0e6fc7257c7209acd684ecad53a89dd6",
     "standards/vocabularies/time.ttl": "251bd6970b0d7a5efa97ff681afe81a297df85deab3d860fa4f8eeba72d8f16c"
   },
-  "home": "https://github.com/dromologue-ai/dromologue-practices"
+  "home": "https://github.com/dromologue-ai/prontoview"
 }

@@ -4,6 +4,5 @@
   "archive": "pronto-viewer-contract-1.2.1.tar.gz",
   "sha256": "8a8e84b2728bb7ccd6efe26f315d6ffe6c71d6bfa0d1b444af5473c99c0424d8",
   "digest": "2611e801ecf570f580535a8f2050e9daa749dbe9bd4b61dd0d9692e14bbfee5b",
-  "source": "Pronto release viewer-contract-v1.2.1",
-  "pinned": "2026-12-06"
+  "source": "contract/source in this repository; ProntoView owns and publishes the contract"
 }

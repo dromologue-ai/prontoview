@@ -24,3 +24,4 @@
 
 - [ ] A contract with a new major version: support it in a minor release where possible, otherwise show its records
   read-only (already C-03), within seven days of Pronto's release.
+- [x] T010 the contract's source held here and built by `tools/contract_build.py` (C-04); the large fixture written by `prontoview large` (C-05); the kit's edits left to the implementer (K-03, K-05) (change 034)

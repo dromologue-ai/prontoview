@@ -1,13 +1,13 @@
 # On a version tag, run by hand with a version, or on its own when ci passes on main at a commit whose package
 # version has no release yet (change 026: nobody's computer or hand is needed to release): run the whole suite and
-# the kit, publish the wheel and the read-only web build with their digests, then tell Pronto, which takes each new
-# release for its hosted view after running the kit itself. The release and its tag are made through GitHub's API at
-# the commit run on, so no tag needs pushing.
+# the kit, and publish the wheel, the read-only web build, the skills, the viewer contract and its large fixture with
+# their digests. The release and its tag are made through GitHub's API at the commit run on, so no tag needs pushing.
+# Change 034: ProntoView owns the viewer contract and tells nobody of a release. Pronto and dromologue-skills check
+# for the latest release themselves and pin what they take from it.
 #
 # Change 032: the work is split in two. The release job builds and tests with a read-only token, and no token is left
 # on disk while third-party code runs. The publish job runs no project code: it takes the built files, records where
-# they were built (a provenance attestation), and makes the release. Only it can write, and only it holds the token
-# that tells Pronto.
+# they were built (a provenance attestation), and makes the release. Only it can write.
 name: release
 on:
   push:
@@ -92,21 +92,17 @@ jobs:
           uv build --wheel --out-dir dist
           uv run --frozen python tools/web_build.py --out dist
           uv run --frozen prontoview skills --zip dist
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        if: env.SKIP != 'true'
-        with:
-          repository: dromologue-ai/dromologue-pronto
-          token: ${{ secrets.PRONTO_READ_TOKEN }}
-          path: pronto
-          persist-credentials: false
+          python3 tools/contract_build.py check
+          python3 tools/contract_build.py write --out dist
       - name: Tests and the conformance kit
         if: env.SKIP != 'true'
         run: |
           npm install -g playwright@1.55.0 && npx -y playwright@1.55.0 install --with-deps chromium
-          (cd pronto && uv sync --frozen && uv run --frozen pronto viewer-contract --large "$RUNNER_TEMP/large")
           uv sync --frozen --extra dev
-          PRONTO_CHECKOUT=pronto PRONTOVIEW_LARGE="$RUNNER_TEMP/large/large.nt.gz" NODE_PATH="$(npm root -g)" uv run --frozen pytest -q
-          uv run --frozen prontoview conformance --pronto pronto --large "$RUNNER_TEMP/large/large.nt.gz" > dist/conformance.json
+          uv run --frozen prontoview large --out dist
+          gzip -t dist/large.nt.gz
+          PRONTOVIEW_LARGE=dist/large.nt.gz NODE_PATH="$(npm root -g)" uv run --frozen pytest -q
+          uv run --frozen prontoview conformance --large dist/large.nt.gz > dist/conformance.json
       - name: Write the release notes and the contract version for the publish job
         if: env.SKIP != 'true'
         run: |
@@ -121,6 +117,7 @@ jobs:
             dist/*.whl
             dist/*.tar.gz
             dist/*.zip
+            dist/large.nt.gz
             dist/conformance.json
             meta/
           if-no-files-found: error
@@ -152,16 +149,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          (cd dist && sha256sum *.whl *.tar.gz *.zip conformance.json > SHA256SUMS)
-          gh release create "$TAG" dist/*.whl dist/*.tar.gz dist/*.zip dist/conformance.json dist/SHA256SUMS --target "$SHA" \
+          (cd dist && sha256sum *.whl *.tar.gz *.zip large.nt.gz conformance.json > SHA256SUMS)
+          gh release create "$TAG" dist/*.whl dist/*.tar.gz dist/*.zip dist/large.nt.gz dist/conformance.json dist/SHA256SUMS --target "$SHA" \
             --repo "$GITHUB_REPOSITORY" --title "ProntoView $TAG" --notes-file meta/notes.md
-      - name: Tell Pronto
-        env:
-          GH_TOKEN: ${{ secrets.PRONTO_DISPATCH_TOKEN }}
-        run: |
-          web=$(ls dist/prontoview-web-*.tar.gz)
-          gh api repos/dromologue-ai/dromologue-pronto/dispatches -f event_type=viewer-released \
-            -F "client_payload[version]=${TAG#v}" \
-            -F "client_payload[web]=https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/$(basename "$web")" \
-            -F "client_payload[sha256]=$(sha256sum "$web" | cut -d' ' -f1)" \
-            -F "client_payload[contract]=$(cat meta/contract.txt)"

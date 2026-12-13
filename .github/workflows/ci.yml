@@ -25,9 +25,6 @@ jobs:
         run: python3 tools/spec_gate.py "${BASE:-}" "$HEAD"
   test:
     runs-on: ubuntu-24.04
-    env:
-      PRONTO_CHECKOUT: ${{ github.workspace }}/pronto
-      HAS_PRONTO: ${{ secrets.PRONTO_READ_TOKEN != '' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -48,45 +45,19 @@ jobs:
         run: |
           npm install -g playwright@1.55.0
           npx -y playwright@1.55.0 install --with-deps chromium
-      # Pronto is private, so its checkout needs a read token, and GitHub gives no secret to a pull request from a fork.
-      # Change 032: on such a pull request the steps that need Pronto are left out and the summary says so plainly; on
-      # main, by hand and in every release they run, and a missing token fails the run, because a skipped part is not a
-      # pass there. The owner runs them on a contribution by merging it, and the release runs them again before publishing.
-      - name: Say what a pull request without Pronto leaves out
-        if: env.HAS_PRONTO != 'true'
-        run: |
-          if [ "$GITHUB_EVENT_NAME" != pull_request ]; then
-            echo "::error::The PRONTO_READ_TOKEN secret is missing, so the conformance kit cannot run."
-            exit 1
-          fi
-          {
-            echo "### Not run on this pull request"
-            echo "The conformance kit, the edits through Pronto and the budgets on the large fixture need a checkout of"
-            echo "Pronto, which a pull request from a fork cannot read. They run on main after merging, and again before"
-            echo "any release. Every other test ran."
-          } >> "$GITHUB_STEP_SUMMARY"
-          echo "::notice::Conformance kit and budgets not run: this pull request cannot read Pronto. They run after merging."
-      - name: Check out Pronto for the conformance kit
-        if: env.HAS_PRONTO == 'true'
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with:
-          repository: dromologue-ai/dromologue-pronto
-          token: ${{ secrets.PRONTO_READ_TOKEN }}
-          path: pronto
-          persist-credentials: false
+      # Change 034: ProntoView owns the viewer contract and reaches nothing below it. The contract's source, record,
+      # archive and lock must agree, and the large fixture is written here from the kit's own recipe. The kit's edits
+      # are judged by an implementer's authoring service, so Pronto runs them in its own checks against this contract.
+      - name: The contract's source, record, archive and lock agree
+        run: python3 tools/contract_build.py check
       - name: Write the large fixture
-        if: ${{ hashFiles('pronto/pyproject.toml') != '' }}
-        run: |
-          cd pronto && uv sync --frozen && uv run --frozen pronto viewer-contract --large "$RUNNER_TEMP/large"
-          echo "PRONTOVIEW_LARGE=$RUNNER_TEMP/large/large.nt.gz" >> "$GITHUB_ENV"
-      - name: Tests
         run: |
           uv sync --frozen --extra dev
-          NODE_PATH="$(npm root -g)" uv run --frozen pytest -q -s
+          uv run --frozen prontoview large --out "$RUNNER_TEMP/large"
+          echo "PRONTOVIEW_LARGE=$RUNNER_TEMP/large/large.nt.gz" >> "$GITHUB_ENV"
+      - name: Tests
+        run: NODE_PATH="$(npm root -g)" uv run --frozen pytest -q -s
       - name: Conformance kit
-        if: env.HAS_PRONTO == 'true'
-        run: |
-          uv run --frozen prontoview conformance --pronto "$PRONTO_CHECKOUT" --large "$PRONTOVIEW_LARGE"
+        run: uv run --frozen prontoview conformance --large "$PRONTOVIEW_LARGE"
       - name: Budgets on the large fixture
-        if: env.HAS_PRONTO == 'true'
         run: uv run --frozen prontoview bench "$PRONTOVIEW_LARGE"

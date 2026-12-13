@@ -1,0 +1,600 @@
+{
+  "operations": [
+    {
+      "classes": [
+        "http://www.w3.org/2002/07/owl#Ontology"
+      ],
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "library": {
+            "type": "string"
+          },
+          "library_practice": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "library_version": {
+            "type": "string"
+          },
+          "pick": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "kind": "framework",
+      "name": "add-library",
+      "permission": "ontology.write",
+      "refusals": [
+        "Choose a practice library"
+      ]
+    },
+    {
+      "classes": [
+        "https://dromologue.ai/ns/pronto#Discipline"
+      ],
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "kind": "discipline",
+      "name": "remove-discipline",
+      "permission": "ontology.write",
+      "refusals": [
+        "Remove or move this discipline's practices first",
+        "Unknown discipline: {...}"
+      ]
+    },
+    {
+      "classes": [
+        "https://dromologue.ai/ns/pronto#Product",
+        "https://dromologue.ai/ns/pronto#Process",
+        "https://dromologue.ai/ns/pronto#Platform",
+        "https://dromologue.ai/ns/pronto#People"
+      ],
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "kind": "element",
+      "name": "remove-element",
+      "permission": "ontology.write",
+      "refusals": [
+        "Unknown element: {...}",
+        "Unknown practice: {...}"
+      ]
+    },
+    {
+      "classes": [
+        "https://dromologue.ai/ns/pronto#Grant"
+      ],
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "kind": "grant",
+      "name": "remove-grant",
+      "permission": "ontology.write",
+      "refusals": [
+        "Unknown grant: {...}"
+      ]
+    },
+    {
+      "classes": [
+        "https://dromologue.ai/ns/pronto#Proof"
+      ],
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "kind": "measure",
+      "name": "remove-measure",
+      "permission": "ontology.write",
+      "refusals": [
+        "Unknown measure: {...}",
+        "Unknown practice: {...}"
+      ]
+    },
+    {
+      "classes": [
+        "https://dromologue.ai/ns/pronto#Practice"
+      ],
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "kind": "practice",
+      "name": "remove-practice",
+      "permission": "ontology.write",
+      "refusals": [
+        "Unknown practice: {...}",
+        "Unknown test: {...}"
+      ]
+    },
+    {
+      "classes": [
+        "https://dromologue.ai/ns/pronto#TestDefinition"
+      ],
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "kind": "test",
+      "name": "remove-test",
+      "permission": "ontology.write",
+      "refusals": [
+        "Unknown test: {...}"
+      ]
+    },
+    {
+      "classes": [
+        "https://dromologue.ai/ns/pronto#AnswerType"
+      ],
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "kind": "type",
+      "name": "remove-type",
+      "permission": "ontology.write",
+      "refusals": [
+        "Answer type is used by {...}",
+        "Unknown answer type: {...}"
+      ]
+    },
+    {
+      "classes": [
+        "https://dromologue.ai/ns/pronto#Discipline"
+      ],
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "domain": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "perspective": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "kind": "discipline",
+      "name": "save-discipline",
+      "permission": "ontology.write",
+      "refusals": [
+        "A skill is a People, Process, Product or Platform skill",
+        "An identifier uses lowercase letters, digits and hyphens, starting with a letter",
+        "The identifier proof is reserved for the Proof agent",
+        "The identifier {...} is already in use",
+        "Unknown discipline: {...}",
+        "{...} is required",
+        "{...} must be at most 2,000 characters"
+      ]
+    },
+    {
+      "classes": [
+        "https://dromologue.ai/ns/pronto#Product",
+        "https://dromologue.ai/ns/pronto#Process",
+        "https://dromologue.ai/ns/pronto#Platform",
+        "https://dromologue.ai/ns/pronto#People"
+      ],
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "practice": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "kind": "element",
+      "name": "save-element",
+      "permission": "ontology.write",
+      "refusals": [
+        "An identifier uses lowercase letters, digits and hyphens, starting with a letter",
+        "Choose product, process, platform or people",
+        "The identifier {...} is already in use",
+        "Unknown element: {...}",
+        "Unknown practice: {...}",
+        "{...} is required",
+        "{...} must be at most 2,000 characters"
+      ]
+    },
+    {
+      "classes": [
+        "https://dromologue.ai/ns/pronto#Grant"
+      ],
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "condition": {
+            "type": "string"
+          },
+          "covers": {
+            "type": "string"
+          },
+          "expires_at": {
+            "type": "string"
+          },
+          "grantee": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "operation": {
+            "type": "string"
+          },
+          "tenant": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "kind": "grant",
+      "name": "save-grant",
+      "permission": "ontology.write",
+      "refusals": [
+        "An identifier uses lowercase letters, digits and hyphens, starting with a letter",
+        "The identifier {...} is already in use",
+        "Unknown grant: {...}",
+        "{...} is required",
+        "{...} must be at most 2,000 characters"
+      ]
+    },
+    {
+      "classes": [
+        "https://dromologue.ai/ns/pronto#Proof"
+      ],
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "aggregation": {
+            "type": "string"
+          },
+          "answer_type": {
+            "type": "string"
+          },
+          "applies_to": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "field": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "max_age_days": {
+            "type": "string"
+          },
+          "measure_unit": {
+            "type": "string"
+          },
+          "owner": {
+            "type": "string"
+          },
+          "practice": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "subject": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "kind": "measure",
+      "name": "save-measure",
+      "permission": "ontology.write",
+      "refusals": [
+        "An identifier uses lowercase letters, digits and hyphens, starting with a letter",
+        "Choose a listed value for {...}",
+        "Choose one of the catalogue answer types",
+        "Choose the organisation unit this measure applies to",
+        "Choose the position that owns this measure; add a position first if there is none",
+        "Choose value, percentage, count or all",
+        "Maximum age must be a number of days",
+        "Maximum age must be between 0 and 3,660 days",
+        "The identifier {...} is already in use",
+        "Unknown measure: {...}",
+        "Unknown practice: {...}",
+        "{...} is required",
+        "{...} must be at most 2,000 characters"
+      ]
+    },
+    {
+      "classes": [
+        "https://dromologue.ai/ns/pronto#Practice"
+      ],
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "aggregation": {
+            "type": "string"
+          },
+          "answer_type": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "discipline": {
+            "type": "string"
+          },
+          "element": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "expected": {
+            "type": "string"
+          },
+          "field": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "max_age_days": {
+            "type": "string"
+          },
+          "measure": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "operator": {
+            "type": "string"
+          },
+          "resource": {
+            "type": "string"
+          },
+          "statement": {
+            "type": "string"
+          },
+          "system": {
+            "type": "string"
+          },
+          "test_id": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "kind": "practice",
+      "name": "save-practice",
+      "permission": "ontology.write",
+      "refusals": [
+        "An identifier uses lowercase letters, digits and hyphens, starting with a letter",
+        "Choose a conformance rule: eq, ge, le or in",
+        "Choose a discipline; add one first if the framework has none",
+        "Choose one of the catalogue answer types",
+        "Choose value, percentage, count or all",
+        "Expected value is required",
+        "Expected value {...} does not suit a {...} answer",
+        "Maximum age must be a number of days",
+        "Maximum age must be between 0 and 3,660 days",
+        "The first test needs an identifier of its own",
+        "The identifier {...} is already in use",
+        "Unknown measure: {...}",
+        "Unknown practice: {...}",
+        "{...} is required",
+        "{...} must be at most 2,000 characters"
+      ]
+    },
+    {
+      "classes": [
+        "http://www.w3.org/2002/07/owl#Ontology"
+      ],
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "attribution": {
+            "type": "string"
+          },
+          "base_iri": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "kind": "framework",
+      "name": "save-settings",
+      "permission": "ontology.write",
+      "refusals": [
+        "Version must look like 1.0.0",
+        "{...} is required",
+        "{...} must be at most 2,000 characters"
+      ]
+    },
+    {
+      "classes": [
+        "https://dromologue.ai/ns/pronto#TestDefinition"
+      ],
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "aggregation": {
+            "type": "string"
+          },
+          "answer_type": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "expected": {
+            "type": "string"
+          },
+          "field": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "max_age_days": {
+            "type": "string"
+          },
+          "operator": {
+            "type": "string"
+          },
+          "practice": {
+            "type": "string"
+          },
+          "practice_id": {
+            "type": "string"
+          },
+          "resource": {
+            "type": "string"
+          },
+          "system": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "kind": "test",
+      "name": "save-test",
+      "permission": "ontology.write",
+      "refusals": [
+        "An identifier uses lowercase letters, digits and hyphens, starting with a letter",
+        "Choose a conformance rule: eq, ge, le or in",
+        "Choose one of the catalogue answer types",
+        "Choose the practice this test belongs to",
+        "Choose value, percentage, count or all",
+        "Expected value is required",
+        "Expected value {...} does not suit a {...} answer",
+        "Maximum age must be a number of days",
+        "Maximum age must be between 0 and 3,660 days",
+        "The identifier {...} is already in use",
+        "Unknown test: {...}",
+        "{...} is required",
+        "{...} must be at most 2,000 characters"
+      ]
+    },
+    {
+      "classes": [
+        "https://dromologue.ai/ns/pronto#AnswerType"
+      ],
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "values": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "kind": "type",
+      "name": "save-type",
+      "permission": "ontology.write",
+      "refusals": [
+        "An identifier uses lowercase letters, digits and hyphens, starting with a letter",
+        "Choose boolean, number, integer, enum or string",
+        "The identifier {...} is already in use",
+        "Unknown answer type: {...}",
+        "{...} is required",
+        "{...} must be a number",
+        "{...} must be at most 2,000 characters"
+      ]
+    }
+  ],
+  "resource": "catalogue",
+  "schema_version": "1.0"
+}

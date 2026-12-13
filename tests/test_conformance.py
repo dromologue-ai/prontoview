@@ -1,8 +1,8 @@
 """The conformance kit of the pinned contract, run against ProntoView (Pronto spec 023 V2-03; design: first release).
 
-The fixtures' facts run everywhere. The edits need a Pronto checkout to run its authoring service, and the large
-fixture needs the file published beside the contract: those run where they are present, which continuous integration
-arranges, and say so when skipped."""
+The fixtures' facts run everywhere, and the large fixture wherever `prontoview large` has written it, which continuous
+integration does. The edits need an implementer's authoring service: ProntoView owns the contract (change 034), so they
+run in Pronto's own checks with --pronto, and here only when a Pronto checkout is given."""
 import copy
 import json
 import os
@@ -19,7 +19,8 @@ from conftest import LARGE, PRONTO, pronto_available
 def test_the_fixtures_show_what_the_kit_expects(pinned, tmp_path):
     report = conformance.run(cache=tmp_path, pinned=pinned)
     assert report['failures'] == []
-    assert set(report['skipped']) == {s for s in report['skipped'] if s.startswith(('large', 'edits'))}
+    assert set(report['skipped']) == {s for s in report['skipped'] if s.startswith('large')}
+    assert report['implementer'] and report['implementer'][0].startswith('edits')
 
 
 def test_a_planted_wrong_expectation_is_caught(pinned, tmp_path):

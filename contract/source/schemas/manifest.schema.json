@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dromologue.ai/ns/pronto/library/manifest.schema.json",
+  "title": "Pronto library manifest",
+  "description": "The manifest of a versioned pack of practices or of measures. It names the pack, what it holds, its licence and notice, its one content file and that file's SHA-256 digest. Pronto's own licence does not extend to a pack's contents.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "id",
+    "version",
+    "label",
+    "owner",
+    "licence",
+    "notice",
+    "content",
+    "sha256"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "kind": {
+      "enum": [
+        "practices",
+        "measures"
+      ],
+      "description": "What the pack holds. A manifest without kind is a practice pack, so every pack published before measure packs stays valid."
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,62}$"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1
+    },
+    "owner": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,62}$",
+      "description": "The publisher of the pack. Every discipline, practice and test identifier starts with the owner followed by a hyphen, and every route with that prefix or route- and that prefix."
+    },
+    "description": {
+      "type": "string"
+    },
+    "licence": {
+      "type": "string",
+      "minLength": 1,
+      "description": "An SPDX licence identifier or a LicenseRef naming the pack's own terms."
+    },
+    "notice": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The notice that travels with every practice loaded from the pack."
+    },
+    "content": {
+      "type": "string",
+      "pattern": "^[^/\\\\]+\\.json$",
+      "not": {
+        "const": "manifest.json"
+      }
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  }
+}

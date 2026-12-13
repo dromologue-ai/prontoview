@@ -1,0 +1,106 @@
+@prefix pronto: <https://dromologue.ai/ns/pronto#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+
+# The three Os. Work domain: maintenance. Shapes are open: a dependent's subclasses and extra properties validate.
+
+pronto:ConcernShape a sh:NodeShape ; sh:targetClass pronto:Concern ;
+ sh:property [ sh:path rdfs:label ; sh:minCount 1 ; sh:message "A concern needs a name." ] ;
+ sh:property [ sh:path pronto:definition ; sh:minCount 1 ; sh:message "A concern needs a description." ] ;
+ sh:property [ sh:path pronto:seenFrom ; sh:minCount 1 ; sh:maxCount 1 ; sh:class pronto:Perspective ; sh:message "A concern is seen from one perspective." ] ;
+ sh:property [ sh:path pronto:owner ; sh:minCount 1 ; sh:maxCount 1 ; sh:class pronto:Position ; sh:message "A concern's owner is always one position." ] ;
+ sh:property [ sh:path pronto:appliesTo ; sh:minCount 1 ; sh:class pronto:OrganisationUnit ; sh:message "A concern applies to at least one organisation unit." ] ;
+ sh:property [ sh:path pronto:state ; sh:minCount 1 ; sh:maxCount 1 ; sh:message "A concern has one state from its type's list." ] ;
+ sh:property [ sh:path pronto:confirmedOn ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:date ; sh:message "A concern records the date it was confirmed." ] ;
+ sh:property [ sh:path pronto:confirmedFrom ; sh:minCount 1 ; sh:message "A concern records its source." ] .
+
+pronto:ObligationShape a sh:NodeShape ; sh:targetClass pronto:Obligation ;
+ sh:property [ sh:path pronto:state ; sh:in ( pronto:obligation-state-identified pronto:obligation-state-being-met pronto:obligation-state-met pronto:obligation-state-breached pronto:obligation-state-closed ) ] ;
+ sh:property [ sh:path pronto:origin ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( pronto:origin-imposed pronto:origin-adopted pronto:origin-arising ) ] ;
+ sh:property [ sh:path pronto:issuedBy ; sh:minCount 1 ; sh:class pronto:Party ] ;
+ sh:property [ sh:path pronto:requirement ; sh:minCount 1 ] ;
+ sh:property [ sh:path pronto:howMet ; sh:minCount 1 ; sh:message "An obligation states how to tell it is met." ] ;
+ sh:property [ sh:path pronto:consequence ; sh:minCount 1 ] ;
+ sh:property [ sh:path pronto:dueDate ; sh:datatype xsd:date ] ;
+ sh:property [ sh:path pronto:recurrence ; sh:maxCount 1 ] ;
+ sh:property [ sh:path pronto:metBy ; sh:class pronto:Obligation ] ;
+ sh:property [ sh:path pronto:escalateTo ; sh:class pronto:Position ] .
+
+# Each of the nine kinds fixes its origin.
+pronto:ImposedOriginShape a sh:NodeShape ; sh:targetClass pronto:RegulatoryDuty , pronto:ContractTerm , pronto:BoardRequirement ;
+ sh:property [ sh:path pronto:origin ; sh:hasValue pronto:origin-imposed ; sh:message "A regulatory duty, contract term or board requirement is imposed on the organisation." ] .
+pronto:AdoptedOriginShape a sh:NodeShape ; sh:targetClass pronto:Policy , pronto:Procedure , pronto:Standard ;
+ sh:property [ sh:path pronto:origin ; sh:hasValue pronto:origin-adopted ; sh:message "A policy, procedure or standard is one the organisation sets itself." ] .
+pronto:ArisingOriginShape a sh:NodeShape ; sh:targetClass pronto:Risk , pronto:Issue , pronto:Action ;
+ sh:property [ sh:path pronto:origin ; sh:hasValue pronto:origin-arising ; sh:message "A risk, issue or action is one that has arisen." ] .
+
+pronto:RiskShape a sh:NodeShape ; sh:targetClass pronto:Risk ;
+ sh:property [ sh:path pronto:likelihood ; sh:minCount 1 ; sh:maxCount 1 ] ;
+ sh:property [ sh:path pronto:impact ; sh:minCount 1 ; sh:maxCount 1 ] ;
+ sh:property [ sh:path pronto:response ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( pronto:risk-response-treat pronto:risk-response-accept pronto:risk-response-transfer pronto:risk-response-avoid ) ] ;
+ sh:property [ sh:path pronto:acceptedBy ; sh:class pronto:Position ] ;
+ sh:property [ sh:path pronto:nextReview ; sh:minCount 1 ; sh:datatype xsd:date ] ;
+ sh:property [ sh:path pronto:threatens ; sh:minCount 1 ; sh:class pronto:Concern ] ;
+ sh:property [ sh:path pronto:appetite ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:message "A risk states at most one appetite, in words." ] .
+# Rule: only a risk carries an appetite (pronto 1.2.0). A shape, not a domain axiom, so nothing is inferred to be a risk.
+pronto:AppetiteShape a sh:NodeShape ; sh:targetSubjectsOf pronto:appetite ;
+ sh:class pronto:Risk ; sh:message "Only a risk carries an appetite." .
+# Rule: AcceptedRisk.
+pronto:AcceptedRiskShape a sh:NodeShape ; sh:targetClass pronto:Risk ;
+ sh:message "An accepted risk must name the position that accepted it." ;
+ sh:or ( [ sh:path pronto:response ; sh:not [ sh:hasValue pronto:risk-response-accept ] ]
+         [ sh:path pronto:acceptedBy ; sh:minCount 1 ] ) .
+
+pronto:IssueShape a sh:NodeShape ; sh:targetClass pronto:Issue ;
+ sh:property [ sh:path pronto:raisedOn ; sh:minCount 1 ; sh:datatype xsd:date ] ;
+ sh:property [ sh:path pronto:realises ; sh:class pronto:Risk ] .
+pronto:ActionShape a sh:NodeShape ; sh:targetClass pronto:Action ;
+ sh:property [ sh:path pronto:owedTo ; sh:minCount 1 ; sh:class pronto:Position ] ;
+ sh:property [ sh:path pronto:dueDate ; sh:minCount 1 ] .
+
+pronto:ObjectiveShape a sh:NodeShape ; sh:targetClass pronto:Objective ;
+ sh:property [ sh:path pronto:state ; sh:in ( pronto:objective-state-set pronto:objective-state-on-track pronto:objective-state-at-risk pronto:objective-state-off-track pronto:objective-state-met pronto:objective-state-missed pronto:objective-state-dropped ) ] ;
+ sh:property [ sh:path pronto:outcome ; sh:minCount 1 ] ;
+ sh:property [ sh:path pronto:measuredBy ; sh:minCount 1 ; sh:class pronto:WatchedProperty ] ;
+ sh:property [ sh:path pronto:baseline ; sh:minCount 1 ; sh:maxCount 1 ] ;
+ sh:property [ sh:path pronto:target ; sh:minCount 1 ; sh:maxCount 1 ] ;
+ sh:property [ sh:path pronto:targetDate ; sh:minCount 1 ; sh:datatype xsd:date ] ;
+ sh:property [ sh:path pronto:periodStart ; sh:minCount 1 ; sh:datatype xsd:date ] ;
+ sh:property [ sh:path pronto:periodEnd ; sh:minCount 1 ; sh:datatype xsd:date ] ;
+ sh:property [ sh:path pronto:priority ; sh:maxCount 1 ; sh:datatype xsd:integer ] ;
+ sh:property [ sh:path pronto:heldFor ; sh:minCount 1 ; sh:maxCount 1 ; sh:message "An objective is held for one company unit, person or agent." ;
+   sh:or ( [ sh:class pronto:OrganisationUnit ] [ sh:class pronto:Person ] [ sh:class pronto:Agent ] ) ] .
+
+pronto:WatchedPropertyShape a sh:NodeShape ; sh:targetClass pronto:WatchedProperty ;
+ sh:property [ sh:path pronto:state ; sh:in ( pronto:watched-property-state-defined pronto:watched-property-state-reading pronto:watched-property-state-in-breach pronto:watched-property-state-stale pronto:watched-property-state-retired ) ] ;
+ sh:property [ sh:path pronto:subject ; sh:minCount 1 ] ;
+ sh:property [ sh:path pronto:measureKind ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( pronto:measure-kind-money pronto:measure-kind-time pronto:measure-kind-count pronto:measure-kind-rate pronto:measure-kind-quality ) ] ;
+ sh:property [ sh:path pronto:unit ; sh:minCount 1 ] ;
+ sh:property [ sh:path pronto:frequency ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( pronto:frequency-continuous pronto:frequency-daily pronto:frequency-weekly pronto:frequency-monthly pronto:frequency-quarterly pronto:frequency-annually pronto:frequency-once ) ] ;
+ sh:property [ sh:path pronto:limit ; sh:maxCount 1 ] ;
+ sh:property [ sh:path pronto:worseWhen ; sh:maxCount 1 ; sh:in ( pronto:direction-above pronto:direction-below ) ] ;
+ sh:property [ sh:path pronto:notify ; sh:class pronto:Position ] ;
+ sh:property [ sh:path pronto:indicates ; sh:class pronto:Concern ] ;
+ sh:property [ sh:path pronto:readThrough ; sh:class pronto:DataRoute ] .
+# Rule: WatchedPropertyLimit.
+pronto:WatchedPropertyLimitShape a sh:NodeShape ; sh:targetClass pronto:WatchedProperty ;
+ sh:message "Where there is a limit, say whether above or below is worse, and who must be told." ;
+ sh:or ( [ sh:path pronto:limit ; sh:maxCount 0 ]
+         [ sh:and ( [ sh:path pronto:worseWhen ; sh:minCount 1 ] [ sh:path pronto:notify ; sh:minCount 1 ] ) ] ) .
+
+pronto:ReadingShape a sh:NodeShape ; sh:targetClass pronto:Reading ;
+ sh:property [ sh:path pronto:readingOf ; sh:minCount 1 ; sh:maxCount 1 ; sh:class pronto:WatchedProperty ] ;
+ sh:property [ sh:path pronto:readingValue ; sh:minCount 1 ; sh:maxCount 1 ] ;
+ sh:property [ sh:path pronto:observedOn ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:dateTime ] ;
+ sh:property [ sh:path pronto:readFrom ; sh:minCount 1 ] .
+
+pronto:AdHocObservationShape a sh:NodeShape ; sh:targetClass pronto:AdHocObservation ;
+ sh:property [ sh:path pronto:asker ; sh:minCount 1 ; sh:class pronto:Person ] ;
+ sh:property [ sh:path pronto:askedAs ; sh:maxCount 1 ; sh:class pronto:Position ] ;
+ sh:property [ sh:path pronto:questionText ; sh:minCount 1 ] ;
+ sh:property [ sh:path pronto:askedOn ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:date ] ;
+ sh:property [ sh:path pronto:owner ; sh:maxCount 0 ; sh:message "An ad hoc observation is no concern of a role: it has no owner." ] .

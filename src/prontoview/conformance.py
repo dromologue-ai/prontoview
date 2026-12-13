@@ -3,8 +3,9 @@
 The kit says what a conforming viewer must show for each fixture (counts, the hierarchy, one record's relations, the
 shapes that apply to it and its provenance) and which edits the authoring interface must accept or refuse. This module
 opens each fixture with ProntoView's own index and views and reads the facts back from what the views answer, then
-sends each edit through ProntoView's own server to Pronto's authoring service and compares the outcome. Nothing is
-taken from Pronto's code: the expectations come from the contract archive, and the edits are judged by the service.
+sends each edit through ProntoView's own server to an implementer's authoring service and compares the outcome.
+ProntoView owns the contract (change 034): the expectations come from its archive, and the edits are judged by the
+service of whoever implements it, which Pronto does by running this with --pronto against its own checkout.
 """
 from __future__ import annotations
 
@@ -275,10 +276,12 @@ def run(large: Path | None = None, pronto: Path | None = None, cache: Path | Non
         ix.close()
     else:
         skipped.append('large fixture: give --large with the large.nt.gz published beside the contract')
-    edits = []
+    edits, implementer = [], []
     if pronto is not None:
         edits = _edits(pinned, Path(pronto), cache, failures)
     else:
-        skipped.append('edits: give --pronto with a Pronto checkout to run its authoring service')
+        # Change 034: ProntoView owns the contract, so the kit's edits are judged where they are implemented. Pronto
+        # runs this command with --pronto against its own checkout; ProntoView's own run leaves them to it.
+        implementer.append('edits: judged by an implementer\'s authoring service; run with --pronto from that checkout')
     return {'contract': pinned.version, 'passed': not failures and not skipped, 'failures': failures, 'skipped': skipped,
-            'packs_pending': packs['pending'], 'edits': edits, 'timings_seconds': timings}
+            'implementer': implementer, 'packs_pending': packs['pending'], 'edits': edits, 'timings_seconds': timings}

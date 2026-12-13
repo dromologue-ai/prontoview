@@ -1,0 +1,435 @@
+{
+  "edits": [
+    {
+      "fixture": "example",
+      "name": "add a discipline",
+      "new": true,
+      "operation": "save-discipline",
+      "outcome": {
+        "accepted": true,
+        "counts": {
+          "disciplines": 4,
+          "practices": 6,
+          "proof": 2,
+          "tests": 6
+        }
+      },
+      "repeated": {},
+      "values": {
+        "description": "How the fictional Kestrel Logistics tests its releases.",
+        "domain": "build",
+        "id": "testing",
+        "label": "Testing"
+      }
+    },
+    {
+      "fixture": "example",
+      "name": "add a discipline under an identifier already in use",
+      "new": true,
+      "operation": "save-discipline",
+      "outcome": {
+        "accepted": false,
+        "refusal": "The identifier delivery is already in use"
+      },
+      "repeated": {},
+      "values": {
+        "description": "A second delivery.",
+        "domain": "build",
+        "id": "delivery",
+        "label": "Delivery again"
+      }
+    },
+    {
+      "fixture": "example",
+      "name": "add a discipline with an identifier that is not one",
+      "new": true,
+      "operation": "save-discipline",
+      "outcome": {
+        "accepted": false,
+        "refusal": "An identifier uses lowercase letters, digits and hyphens, starting with a letter"
+      },
+      "repeated": {},
+      "values": {
+        "description": "Refused.",
+        "domain": "build",
+        "id": "Not An Id",
+        "label": "Bad"
+      }
+    },
+    {
+      "fixture": "example",
+      "name": "change a practice's statement",
+      "new": false,
+      "operation": "save-practice",
+      "outcome": {
+        "accepted": true,
+        "counts": {
+          "disciplines": 3,
+          "practices": 6,
+          "proof": 2,
+          "tests": 6
+        }
+      },
+      "repeated": {
+        "measure": [
+          "practice-conformance",
+          "lead-time"
+        ]
+      },
+      "values": {
+        "discipline": "delivery",
+        "id": "delivery-01",
+        "label": "Every production release is reviewed by someone other than its author",
+        "statement": "Every production release is reviewed and approved by someone other than its author."
+      }
+    },
+    {
+      "fixture": "example",
+      "name": "change a practice to prove a measure that does not exist",
+      "new": false,
+      "operation": "save-practice",
+      "outcome": {
+        "accepted": false,
+        "refusal": "Unknown measure: invented-measure"
+      },
+      "repeated": {
+        "measure": [
+          "invented-measure"
+        ]
+      },
+      "values": {
+        "discipline": "delivery",
+        "id": "delivery-01",
+        "label": "Reviewed releases",
+        "statement": "Reviewed."
+      }
+    },
+    {
+      "fixture": "example",
+      "name": "remove a practice",
+      "new": false,
+      "operation": "remove-practice",
+      "outcome": {
+        "accepted": true,
+        "counts": {
+          "disciplines": 3,
+          "practices": 5,
+          "proof": 2,
+          "tests": 5
+        }
+      },
+      "repeated": {},
+      "values": {
+        "id": "delivery-02"
+      }
+    },
+    {
+      "fixture": "example",
+      "name": "remove a measure that does not exist",
+      "new": false,
+      "operation": "remove-measure",
+      "outcome": {
+        "accepted": false,
+        "refusal": "Unknown measure: invented-measure"
+      },
+      "repeated": {},
+      "values": {
+        "id": "invented-measure"
+      }
+    },
+    {
+      "fixture": "base",
+      "name": "remove the only practice of the base framework",
+      "new": false,
+      "operation": "remove-practice",
+      "outcome": {
+        "accepted": true,
+        "counts": {
+          "disciplines": 1,
+          "practices": 0,
+          "proof": 4,
+          "tests": 0
+        }
+      },
+      "repeated": {},
+      "values": {
+        "id": "test-practice"
+      }
+    }
+  ],
+  "fixtures": {
+    "base": {
+      "classes": {
+        "pronto:Agent": 2,
+        "pronto:AnswerType": 4,
+        "pronto:Connector": 1,
+        "pronto:DataRoute": 5,
+        "pronto:Discipline": 1,
+        "pronto:OrganisationUnit": 1,
+        "pronto:People": 1,
+        "pronto:PermissionRequirement": 5,
+        "pronto:Platform": 1,
+        "pronto:Position": 1,
+        "pronto:Practice": 1,
+        "pronto:Process": 1,
+        "pronto:Product": 1,
+        "pronto:Proof": 4,
+        "pronto:QualityCriterion": 1,
+        "pronto:Resource": 5,
+        "pronto:System": 2,
+        "pronto:TestDefinition": 1
+      },
+      "hierarchy": {
+        "cat:discipline-test": [
+          "cat:test-practice"
+        ]
+      },
+      "node": {
+        "id": "cat:test-practice",
+        "provenance": {
+          "sourceJson": [
+            "{\"kind\": \"starter\", \"path\": \"framework/ontology/catalogue.json\"}"
+          ]
+        },
+        "relations": {
+          "pronto:concerns": [
+            "cat:element-test-platform",
+            "cat:element-test-process",
+            "cat:element-test-product",
+            "cat:element-test-team"
+          ],
+          "pronto:definition": [
+            "Test practice"
+          ],
+          "pronto:hasTest": [
+            "cat:test-practice-check"
+          ],
+          "pronto:provedBy": [
+            "cat:proof-practice-conformance"
+          ],
+          "pronto:sourceJson": [
+            "{\"kind\": \"starter\", \"path\": \"framework/ontology/catalogue.json\"}"
+          ],
+          "rdf:type": [
+            "pronto:Practice"
+          ],
+          "rdfs:label": [
+            "Test practice"
+          ]
+        },
+        "shapes": [
+          "pronto:PracticeShape"
+        ]
+      },
+      "ontology": {
+        "imports": [
+          "https://raw.githubusercontent.com/dromologue/dromologue-pronto/v2.1.0/framework/ontology/pronto.ttl"
+        ],
+        "version": [
+          "0.1.0"
+        ]
+      },
+      "triples": 230
+    },
+    "example": {
+      "classes": {
+        "pronto:Agent": 4,
+        "pronto:AnswerType": 5,
+        "pronto:Connector": 1,
+        "pronto:DataRoute": 8,
+        "pronto:Discipline": 3,
+        "pronto:ExtendedVocabulary": 1,
+        "pronto:Grant": 8,
+        "pronto:OrganisationUnit": 2,
+        "pronto:People": 1,
+        "pronto:PermissionRequirement": 8,
+        "pronto:Platform": 1,
+        "pronto:Position": 3,
+        "pronto:Practice": 6,
+        "pronto:Process": 1,
+        "pronto:Product": 1,
+        "pronto:Proof": 2,
+        "pronto:QualityCriterion": 6,
+        "pronto:Resource": 8,
+        "pronto:System": 6,
+        "pronto:TestDefinition": 6
+      },
+      "hierarchy": {
+        "cat:discipline-data": [
+          "cat:data-01",
+          "cat:data-02"
+        ],
+        "cat:discipline-delivery": [
+          "cat:delivery-01",
+          "cat:delivery-02"
+        ],
+        "cat:discipline-security": [
+          "cat:security-01",
+          "cat:security-02"
+        ]
+      },
+      "node": {
+        "id": "cat:data-01",
+        "provenance": {
+          "sourceJson": [
+            "{\"kind\": \"fictional\", \"path\": \"examples/kestrel/README.md\"}"
+          ]
+        },
+        "relations": {
+          "pronto:concerns": [
+            "cat:element-parcel-tracking"
+          ],
+          "pronto:definition": [
+            "Each data source records its owner and retention period."
+          ],
+          "pronto:hasTest": [
+            "cat:data-01-record"
+          ],
+          "pronto:provedBy": [
+            "cat:proof-practice-conformance"
+          ],
+          "pronto:sourceJson": [
+            "{\"kind\": \"fictional\", \"path\": \"examples/kestrel/README.md\"}"
+          ],
+          "rdf:type": [
+            "pronto:Practice"
+          ],
+          "rdfs:label": [
+            "Each data source records its owner and retention period"
+          ]
+        },
+        "shapes": [
+          "pronto:PracticeShape"
+        ]
+      },
+      "ontology": {
+        "imports": [
+          "https://dromologue.ai/ns/examples/kestrel/1.0.0",
+          "https://raw.githubusercontent.com/dromologue/dromologue-pronto/v2.1.0/framework/ontology/pronto.ttl"
+        ],
+        "version": [
+          "1.0.0"
+        ]
+      },
+      "triples": 455
+    }
+  },
+  "large": {
+    "classes": {
+      "owl:Ontology": 1,
+      "pronto:AnswerType": 3,
+      "pronto:Discipline": 200,
+      "pronto:Practice": 50000,
+      "pronto:TestDefinition": 200000
+    },
+    "file": "large.nt.gz",
+    "node": {
+      "id": "cat:d017-p042",
+      "relations": {
+        "pronto:definition": [
+          "Generated practice 42 of discipline 17."
+        ],
+        "pronto:hasTest": [
+          "cat:d017-p042-t0",
+          "cat:d017-p042-t1",
+          "cat:d017-p042-t2",
+          "cat:d017-p042-t3"
+        ],
+        "rdf:type": [
+          "pronto:Practice"
+        ],
+        "rdfs:label": [
+          "Practice 17.42"
+        ]
+      }
+    },
+    "practices_in": {
+      "cat:d017": 250
+    },
+    "recipe": {
+      "base": "https://example.org/pronto-large#",
+      "disciplines": 200,
+      "practices": 250,
+      "tests": 4
+    },
+    "sha256": "910011f37315f9ce0d890946be3a3ca6916bba168cfc645f978561dc84ed97b2",
+    "triples": 1200408
+  },
+  "packs": {
+    "green": {
+      "id": "fixture-pack",
+      "items": 1,
+      "kind": "practices",
+      "loads": true,
+      "version": "1.0.0"
+    },
+    "measures/green": {
+      "id": "fixture-measures",
+      "items": 2,
+      "kind": "measures",
+      "loads": true,
+      "version": "1.0.0"
+    },
+    "measures/red/bad-digest": {
+      "loads": false,
+      "refusal": "The library content does not match its digest; the pack has changed since it was published"
+    },
+    "measures/red/bad-proof-link": {
+      "loads": false,
+      "refusal": "Measure fixture-check-lead-time proves practices by library, practice and a range of versions, such as \">=1.0.0 <2.0.0\""
+    },
+    "measures/red/bad-quality": {
+      "loads": false,
+      "refusal": "Measure fixture-check-lead-time: min_evidence must be 1: each test reads one evidence route"
+    },
+    "measures/red/carries-practices": {
+      "loads": false,
+      "refusal": "A measure pack carries no practices, tests, disciplines, elements, evidence or grants: practices"
+    },
+    "measures/red/conformance-rule": {
+      "loads": false,
+      "refusal": "Measure fixture-check-lead-time reports a value; it has no conformance rule or reviewed assertion"
+    },
+    "measures/red/missing-notice": {
+      "loads": false,
+      "refusal": "The library manifest needs notice"
+    },
+    "measures/red/route-disagrees": {
+      "loads": false,
+      "refusal": "Measure fixture-check-lead-time, its route and its answer type must agree"
+    },
+    "measures/red/unknown-answer-type": {
+      "loads": false,
+      "refusal": "Measure fixture-records-open names answer type tally, which the library does not define"
+    },
+    "measures/red/unknown-unit": {
+      "loads": false,
+      "refusal": "Position fixture-measure-owner has a label and sits in a unit the library defines"
+    },
+    "measures/red/unprefixed-measure": {
+      "loads": false,
+      "refusal": "Library identifiers start with the owner prefix fixture-: open-records"
+    },
+    "red/bad-digest": {
+      "loads": false,
+      "refusal": "The library content does not match its digest; the pack has changed since it was published"
+    },
+    "red/duplicate-practice": {
+      "loads": false,
+      "refusal": "The library lists practices fixture-01 twice"
+    },
+    "red/missing-licence": {
+      "loads": false,
+      "refusal": "The library manifest needs licence"
+    },
+    "red/unknown-measure": {
+      "loads": false,
+      "refusal": "Practice fixture-01 names a measure that is not a standard measure: customer-delight"
+    },
+    "red/unprefixed-practice": {
+      "loads": false,
+      "refusal": "Library identifiers start with the owner prefix fixture-: loose-01"
+    }
+  },
+  "schema_version": "1.0"
+}
