@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/dromologue-ai/prontoview/blob/main/docs/data-authoring.schema.json",
+  "title": "ProntoView data authoring interface, version 1",
+  "description": "What ProntoView sends a data authoring service (request) and what the service answers (answer). See data-authoring.md.",
+  "$defs": {
+    "iri": {
+      "type": "object",
+      "required": ["iri"],
+      "additionalProperties": false,
+      "properties": {"iri": {"type": "string", "minLength": 1}}
+    },
+    "value": {
+      "type": "object",
+      "required": ["value"],
+      "additionalProperties": false,
+      "properties": {
+        "value": {"type": "string"},
+        "language": {"type": "string", "minLength": 1},
+        "datatype": {"type": "string", "minLength": 1}
+      },
+      "not": {"required": ["language", "datatype"]}
+    },
+    "statement": {
+      "type": "object",
+      "required": ["subject", "predicate", "object"],
+      "additionalProperties": false,
+      "properties": {
+        "subject": {"$ref": "#/$defs/iri"},
+        "predicate": {"$ref": "#/$defs/iri"},
+        "object": {"oneOf": [{"$ref": "#/$defs/iri"}, {"$ref": "#/$defs/value"}]},
+        "graph": {"$ref": "#/$defs/iri", "description": "The named graph the statement is in; left out for the default graph"}
+      }
+    },
+    "request": {
+      "type": "object",
+      "required": ["interface", "source", "revision", "item", "new", "note", "add", "remove"],
+      "additionalProperties": false,
+      "properties": {
+        "interface": {"const": "prontoview-data-authoring/1"},
+        "source": {"type": "string", "description": "The source's name in ProntoView"},
+        "revision": {"type": "string", "description": "The SHA-256 of the source as ProntoView read it"},
+        "item": {"type": "string", "description": "The IRI of the item the change is about"},
+        "new": {"type": "boolean", "description": "Whether the change makes a new item"},
+        "note": {"type": "string", "maxLength": 500, "description": "What the person wrote about the change"},
+        "add": {"type": "array", "items": {"$ref": "#/$defs/statement"}},
+        "remove": {"type": "array", "items": {"$ref": "#/$defs/statement"}}
+      }
+    },
+    "answer": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["outcome", "revision"],
+          "properties": {
+            "outcome": {"const": "applied"},
+            "revision": {"type": "string", "minLength": 1},
+            "message": {"type": "string"}
+          }
+        },
+        {
+          "type": "object",
+          "required": ["outcome", "reference", "approver"],
+          "properties": {
+            "outcome": {"const": "proposed"},
+            "reference": {"type": "string", "minLength": 1},
+            "approver": {"type": "string", "minLength": 1},
+            "message": {"type": "string"}
+          }
+        },
+        {
+          "type": "object",
+          "required": ["outcome", "reason"],
+          "properties": {
+            "outcome": {"const": "refused"},
+            "reason": {"type": "string", "minLength": 1},
+            "message": {"type": "string"}
+          }
+        }
+      ]
+    }
+  }
+}
