@@ -1,19 +1,26 @@
 # Daily: read Pronto's releases. When one publishes a viewer contract newer than the pin, propose the new pin as a pull
 # request, with the conformance kit's result, so the update is reviewed and released within seven days.
+#
+# Change 030: values read from Pronto's releases reach the shell only through environment variables, never written into
+# the script, and the token that can push is given to git for the one push and kept nowhere on disk.
 name: contract-update
 on:
   schedule:
     - cron: "17 6 * * *"
   workflow_dispatch:
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 jobs:
   propose:
     runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      pull-requests: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
         with:
           version: "0.11.32"
       - name: Find the newest published contract
@@ -26,20 +33,26 @@ jobs:
         if: steps.latest.outputs.newer == 'true'
         env:
           GH_TOKEN: ${{ secrets.PRONTO_READ_TOKEN }}
+          TAG: ${{ steps.latest.outputs.tag }}
         run: |
-          uv run --frozen python tools/contract_update.py pin --repository dromologue-ai/dromologue-pronto --tag "${{ steps.latest.outputs.tag }}"
+          uv run --frozen python tools/contract_update.py pin --repository dromologue-ai/dromologue-pronto --tag "$TAG"
           uv run --frozen prontoview conformance > conformance.json || true
       - name: Open the pull request
         if: steps.latest.outputs.newer == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.latest.outputs.tag }}
+          VERSION: ${{ steps.latest.outputs.version }}
         run: |
-          branch="contract-${{ steps.latest.outputs.version }}"
+          case "$VERSION" in *[!0-9.]*|"") echo "::error::Unexpected contract version"; exit 1;; esac
+          branch="contract-$VERSION"
           git config user.name "prontoview-contract-bot"
           git config user.email "prontoview-contract-bot@users.noreply.github.com"
           git switch -c "$branch"
           git add contract
-          git commit -s -m "Pin Pronto's viewer contract ${{ steps.latest.outputs.version }}"
-          git push -u origin "$branch"
-          gh pr create --title "Pin Pronto's viewer contract ${{ steps.latest.outputs.version }}" \
-            --body "Pronto release ${{ steps.latest.outputs.tag }} publishes contract ${{ steps.latest.outputs.version }}. Conformance: $(python3 -c 'import json;d=json.load(open("conformance.json"));print("passed" if d["passed"] else "FAILED: "+str(len(d["failures"]))+" failures, skipped: "+"; ".join(d["skipped"]))')"
+          git commit -s -m "Pin Pronto's viewer contract $VERSION"
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" push -u origin "$branch"
+          result="$(python3 -c 'import json;d=json.load(open("conformance.json"));print("passed" if d["passed"] else "FAILED: "+str(len(d["failures"]))+" failures, skipped: "+"; ".join(d["skipped"]))')"
+          gh pr create --repo "$GITHUB_REPOSITORY" --head "$branch" --title "Pin Pronto's viewer contract $VERSION" \
+            --body "Pronto release $TAG publishes contract $VERSION. Conformance: $result"

@@ -3,6 +3,11 @@
 # the kit, publish the wheel and the read-only web build with their digests, then tell Pronto, which takes each new
 # release for its hosted view after running the kit itself. The release and its tag are made through GitHub's API at
 # the commit run on, so no tag needs pushing.
+#
+# Change 030: the work is split in two. The release job builds and tests with a read-only token, and no token is left
+# on disk while third-party code runs. The publish job runs no project code: it takes the built files, records where
+# they were built (a provenance attestation), and makes the release. Only it can write, and only it holds the token
+# that tells Pronto.
 name: release
 on:
   push:
@@ -17,7 +22,7 @@ on:
         description: "The version to release, such as 0.1.0; it must be the package's version"
         required: true
 permissions:
-  contents: write
+  contents: read
 concurrency:
   group: release
   cancel-in-progress: false
@@ -27,19 +32,30 @@ jobs:
       github.event_name != 'workflow_run' ||
       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      tag: ${{ steps.name.outputs.tag }}
+      skip: ${{ steps.name.outputs.skip }}
+      sha: ${{ steps.name.outputs.sha }}
     env:
       SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
       - name: Name the tag; on its own, release only a new version at main's tip
+        id: name
         env:
           GH_TOKEN: ${{ github.token }}
           ASKED: ${{ github.event_name == 'workflow_dispatch' && format('v{0}', inputs.version) || github.ref_name }}
         run: |
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
           if [ "$GITHUB_EVENT_NAME" != workflow_run ]; then
             echo "TAG=$ASKED" >> "$GITHUB_ENV"
+            echo "tag=$ASKED" >> "$GITHUB_OUTPUT"
+            echo "skip=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           version="$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' src/prontoview/__init__.py)"
@@ -47,18 +63,22 @@ jobs:
           if [ "$(gh api "repos/${GITHUB_REPOSITORY}/commits/main" --jq .sha)" != "$SHA" ]; then
             echo "A newer commit is on main; its own run releases it." >> "$GITHUB_STEP_SUMMARY"
             echo "SKIP=true" >> "$GITHUB_ENV"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
           elif gh api "repos/${GITHUB_REPOSITORY}/releases/tags/$tag" > /dev/null 2>&1; then
             echo "$tag is already released; nothing to do." >> "$GITHUB_STEP_SUMMARY"
             echo "SKIP=true" >> "$GITHUB_ENV"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
           else
             echo "TAG=$tag" >> "$GITHUB_ENV"
+            echo "tag=$tag" >> "$GITHUB_OUTPUT"
+            echo "skip=false" >> "$GITHUB_OUTPUT"
             echo "Releasing $tag at $SHA." >> "$GITHUB_STEP_SUMMARY"
           fi
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
         if: env.SKIP != 'true'
         with:
           version: "0.11.32"
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         if: env.SKIP != 'true'
         with:
           node-version: "22"
@@ -72,12 +92,13 @@ jobs:
           uv build --wheel --out-dir dist
           uv run --frozen python tools/web_build.py --out dist
           uv run --frozen prontoview skills --zip dist
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         if: env.SKIP != 'true'
         with:
           repository: dromologue-ai/dromologue-pronto
           token: ${{ secrets.PRONTO_READ_TOKEN }}
           path: pronto
+          persist-credentials: false
       - name: Tests and the conformance kit
         if: env.SKIP != 'true'
         run: |
@@ -86,16 +107,55 @@ jobs:
           uv sync --frozen --extra dev
           PRONTO_CHECKOUT=pronto PRONTOVIEW_LARGE="$RUNNER_TEMP/large/large.nt.gz" NODE_PATH="$(npm root -g)" uv run --frozen pytest -q
           uv run --frozen prontoview conformance --pronto pronto --large "$RUNNER_TEMP/large/large.nt.gz" > dist/conformance.json
-      - name: Publish the release
+      - name: Write the release notes and the contract version for the publish job
         if: env.SKIP != 'true'
+        run: |
+          mkdir -p meta
+          uv run --frozen python tools/web_build.py --notes > meta/notes.md
+          python3 -c 'import json;print(json.load(open("contract/lock.json"))["version"])' > meta/contract.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: env.SKIP != 'true'
+        with:
+          name: release
+          path: |
+            dist/*.whl
+            dist/*.tar.gz
+            dist/*.zip
+            dist/conformance.json
+            meta/
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: release
+    if: needs.release.outputs.skip != 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      SHA: ${{ needs.release.outputs.sha }}
+      TAG: ${{ needs.release.outputs.tag }}
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: release
+      - name: Record where the files were built
+        uses: actions/attest-build-provenance@96278af6caaf10aea03fd8d33a09a777ca52d62f # v3.2.0
+        with:
+          subject-path: |
+            dist/*.whl
+            dist/*.tar.gz
+            dist/*.zip
+      - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           (cd dist && sha256sum *.whl *.tar.gz *.zip conformance.json > SHA256SUMS)
           gh release create "$TAG" dist/*.whl dist/*.tar.gz dist/*.zip dist/conformance.json dist/SHA256SUMS --target "$SHA" \
-            --title "ProntoView $TAG" --notes-file <(uv run --frozen python tools/web_build.py --notes)
+            --repo "$GITHUB_REPOSITORY" --title "ProntoView $TAG" --notes-file meta/notes.md
       - name: Tell Pronto
-        if: env.SKIP != 'true'
         env:
           GH_TOKEN: ${{ secrets.PRONTO_DISPATCH_TOKEN }}
         run: |
@@ -104,4 +164,4 @@ jobs:
             -F "client_payload[version]=${TAG#v}" \
             -F "client_payload[web]=https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/$(basename "$web")" \
             -F "client_payload[sha256]=$(sha256sum "$web" | cut -d' ' -f1)" \
-            -F "client_payload[contract]=$(python3 -c 'import json;print(json.load(open("contract/lock.json"))["version"])')"
+            -F "client_payload[contract]=$(cat meta/contract.txt)"
