@@ -165,7 +165,8 @@ Dromopronto serves ProntoView's read-only web build at [dromopronto.ai/viewer/](
 - [docs/wizard.md](docs/wizard.md): each step of the wizard and its answer.
 - [docs/agents.md](docs/agents.md): ProntoView for an AI agent.
 - [docs/using.md](docs/using.md): the views, keyboard use and every command.
-- [specs/002-first-release/spec.md](specs/002-first-release/spec.md): what ProntoView does, requirement by requirement, with the tests that show it.
+- [specs/](specs/README.md): what ProntoView does, one folder per feature area with its stories, requirements, plan, tasks and the tests that show each requirement.
+- [.specify/memory/constitution.md](.specify/memory/constitution.md): the rules every change keeps.
 - [changes/](changes/): how each change was built and tested.
 
 ## Licence

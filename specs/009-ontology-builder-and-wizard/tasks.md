@@ -1,0 +1,25 @@
+# Tasks: the ontology builder, the wizard and the shipped skills
+
+**Spec**: [spec.md](spec.md) | **Plan**: [plan.md](plan.md)
+
+## Phase 1: tests first
+
+- [x] T001 [US1] The lock test with a planted change; the copy equals the skill's (change 020)
+- [x] T002 [US3] Archetype form and review in a real browser (change 020)
+- [x] T003 [US2] The wizard's steps, eight planted bad answers, text kept as text (change 022)
+- [x] T004 [US4] Skills shipped, zips stable, Agent Skills keys (change 024)
+
+## Phase 2: behaviour
+
+- [x] T005 [US1] `builder/`, `prontoview kit` and `validate` (change 020)
+- [x] T006 [US1] Kit 1.1.0 (change 021); kit at Skill-O 1.0 (change 029)
+- [x] T007 [US2] `wizard_start`, `wizard_answer`, `wizard_status`, `view_in_browser`, `prontoview wizard` (change 022)
+- [x] T008 [US4] `skills/`, `prontoview skills --install` and `--zip`, release assets (change 024)
+
+## Phase 3: specification and release
+
+- [x] T009 This folder, split out of `specs/002-first-release` (change 031)
+
+## Open
+
+- [ ] Ingest documents and propose a draft ontology for review, as the skill does, from the page.

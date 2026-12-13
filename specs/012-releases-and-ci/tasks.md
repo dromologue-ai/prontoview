@@ -1,0 +1,23 @@
+# Tasks: continuous integration, releases and the specification checks
+
+**Spec**: [spec.md](spec.md) | **Plan**: [plan.md](plan.md)
+
+## Phase 1: tests first
+
+- [x] T001 [US3] `tests/test_tools.py::test_the_update_job_proposes_only_a_newer_published_contract` (change 005)
+- [x] T002 [US2] `tests/test_release_workflow.py` with five planted faults (change 026)
+- [x] T003 [US4] `tests/test_spec_tools.py` with planted faults for the trace and the gate (change 031)
+
+## Phase 2: behaviour
+
+- [x] T004 [US1] [US2] `ci.yml`, `release.yml`, `contract-update.yml` (change 005); release by hand (change 006)
+- [x] T005 [US2] Release on its own (change 026)
+- [x] T006 [US4] `tools/spec_trace.py`, `tools/spec_gate.py` and their steps in `ci.yml` (change 031)
+
+## Phase 3: specification and release
+
+- [x] T007 The constitution, the templates, the register and folders 003 to 012 (change 031)
+
+## Open
+
+- [ ] Publish to PyPI (today the install is from Git).

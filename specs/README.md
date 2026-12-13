@@ -1,0 +1,130 @@
+# ProntoView specifications
+
+ProntoView is built specification first, in the manner of GitHub's Spec Kit. The rules every change keeps are the
+constitution, [.specify/memory/constitution.md](../.specify/memory/constitution.md). The design ProntoView follows is
+[001-design](001-design/spec.md). Each feature area has its own folder, holding:
+
+- `spec.md`: what the feature does and why, as user stories with acceptance scenarios, numbered requirements, and an
+  Acceptance table that names the tests showing each requirement holds;
+- `plan.md`: how it is built, with the constitution checked principle by principle;
+- `tasks.md`: the work, tests first, each task naming the change record that did it, and what is still open.
+
+Each change to ProntoView has its record in [changes/](../changes/README.md). A new folder starts from
+[.specify/templates/](../.specify/templates/). `python3 tools/spec_trace.py --matrix` prints every requirement with its
+folder and its tests.
+
+## Feature areas
+
+| Folder | What it covers |
+|---|---|
+| [003-contract-and-conformance](003-contract-and-conformance/spec.md) | Pronto's viewer contract, pinned and checked, and its conformance kit |
+| [004-server-and-index](004-server-and-index/spec.md) | Sources, the on-disk index, search, tree, focus and detail, the loopback server's security, the budgets |
+| [005-views-and-layout](005-views-and-layout/spec.md) | The page: picture, text twin, table, map, radial layout, dragging, the look and its contrast |
+| [006-layers-and-mapping](006-layers-and-mapping/spec.md) | Ontology and data layers; mapping data onto an ontology |
+| [007-shacl-rules-and-conformance](007-shacl-rules-and-conformance/spec.md) | SHACL rules shown in words, defined by form, and data checked against them |
+| [008-editing](008-editing/spec.md) | Pronto records through Pronto, one's own files, drafts in the browser, items of data through their owner |
+| [009-ontology-builder-and-wizard](009-ontology-builder-and-wizard/spec.md) | The builder kit and its sync, archetypes, review, `validate`, the wizard, the shipped skills |
+| [010-mcp-server](010-mcp-server/spec.md) | The MCP server for a model harness |
+| [011-hosted-and-published-views](011-hosted-and-published-views/spec.md) | The read-only web build for hosts, the daily site check, `prontoview publish`, ProntoView's own masthead |
+| [012-releases-and-ci](012-releases-and-ci/spec.md) | CI, releases, the contract update job, and the specification checks |
+
+## Register
+
+Every requirement ID ever used, and the folder that defines it. An ID is never renumbered or reused; one that stops
+applying stays here, marked withdrawn with the change that withdrew it. `tools/spec_trace.py` fails the build when this
+table and the specifications disagree. I-01 to I-09 were first written in `specs/002-first-release` by change 030 and
+moved by change 031. MCP-01 to MCP-05 were named M-01 to M-05 in change 009, which clashed with the map's IDs, and were
+first written down by change 031. `SC-NN` numbers a success criterion inside one spec and is never a requirement ID.
+
+| ID | Defined in |
+|---|---|
+| C-01 | [003-contract-and-conformance](003-contract-and-conformance/spec.md) |
+| C-02 | [003-contract-and-conformance](003-contract-and-conformance/spec.md) |
+| C-03 | [003-contract-and-conformance](003-contract-and-conformance/spec.md) |
+| K-01 | [003-contract-and-conformance](003-contract-and-conformance/spec.md) |
+| K-02 | [003-contract-and-conformance](003-contract-and-conformance/spec.md) |
+| K-03 | [003-contract-and-conformance](003-contract-and-conformance/spec.md) |
+| K-04 | [003-contract-and-conformance](003-contract-and-conformance/spec.md) |
+| K-05 | [003-contract-and-conformance](003-contract-and-conformance/spec.md) |
+| S-01 | [004-server-and-index](004-server-and-index/spec.md) |
+| S-02 | [004-server-and-index](004-server-and-index/spec.md) |
+| S-03 | [004-server-and-index](004-server-and-index/spec.md) |
+| S-04 | [004-server-and-index](004-server-and-index/spec.md) |
+| S-05 | [004-server-and-index](004-server-and-index/spec.md) |
+| S-06 | [004-server-and-index](004-server-and-index/spec.md) |
+| S-07 | [004-server-and-index](004-server-and-index/spec.md) |
+| S-08 | [004-server-and-index](004-server-and-index/spec.md) |
+| S-09 | [008-editing](008-editing/spec.md) |
+| V-01 | [004-server-and-index](004-server-and-index/spec.md) |
+| V-02 | [005-views-and-layout](005-views-and-layout/spec.md) |
+| V-03 | [005-views-and-layout](005-views-and-layout/spec.md) |
+| V-04 | [005-views-and-layout](005-views-and-layout/spec.md) |
+| V-05 | [008-editing](008-editing/spec.md) |
+| V-06 | [008-editing](008-editing/spec.md) |
+| V-07 | [011-hosted-and-published-views](011-hosted-and-published-views/spec.md) |
+| V-08 | [004-server-and-index](004-server-and-index/spec.md) |
+| V-09 | [011-hosted-and-published-views](011-hosted-and-published-views/spec.md) |
+| V-10 | [007-shacl-rules-and-conformance](007-shacl-rules-and-conformance/spec.md) |
+| V-11 | [007-shacl-rules-and-conformance](007-shacl-rules-and-conformance/spec.md) |
+| V-12 | [008-editing](008-editing/spec.md) |
+| V-13 | [005-views-and-layout](005-views-and-layout/spec.md) |
+| V-14 | [006-layers-and-mapping](006-layers-and-mapping/spec.md) |
+| V-15 | [006-layers-and-mapping](006-layers-and-mapping/spec.md) |
+| V-16 | [007-shacl-rules-and-conformance](007-shacl-rules-and-conformance/spec.md) |
+| P-01 | [005-views-and-layout](005-views-and-layout/spec.md) |
+| P-02 | [005-views-and-layout](005-views-and-layout/spec.md) |
+| P-03 | [005-views-and-layout](005-views-and-layout/spec.md) |
+| P-04 | [005-views-and-layout](005-views-and-layout/spec.md) |
+| P-05 | [005-views-and-layout](005-views-and-layout/spec.md) |
+| P-06 | [008-editing](008-editing/spec.md) |
+| P-07 | [005-views-and-layout](005-views-and-layout/spec.md) |
+| P-08 | [005-views-and-layout](005-views-and-layout/spec.md) |
+| P-09 | [005-views-and-layout](005-views-and-layout/spec.md) |
+| M-01 | [005-views-and-layout](005-views-and-layout/spec.md) |
+| M-02 | [005-views-and-layout](005-views-and-layout/spec.md) |
+| M-03 | [005-views-and-layout](005-views-and-layout/spec.md) |
+| M-04 | [005-views-and-layout](005-views-and-layout/spec.md) |
+| B-01 | [004-server-and-index](004-server-and-index/spec.md) |
+| B-02 | [004-server-and-index](004-server-and-index/spec.md) |
+| B-03 | [005-views-and-layout](005-views-and-layout/spec.md) |
+| E-01 | [008-editing](008-editing/spec.md) |
+| E-02 | [008-editing](008-editing/spec.md) |
+| E-03 | [008-editing](008-editing/spec.md) |
+| E-04 | [008-editing](008-editing/spec.md) |
+| E-05 | [008-editing](008-editing/spec.md) |
+| I-01 | [008-editing](008-editing/spec.md) |
+| I-02 | [008-editing](008-editing/spec.md) |
+| I-03 | [008-editing](008-editing/spec.md) |
+| I-04 | [008-editing](008-editing/spec.md) |
+| I-05 | [008-editing](008-editing/spec.md) |
+| I-06 | [008-editing](008-editing/spec.md) |
+| I-07 | [008-editing](008-editing/spec.md) |
+| I-08 | [008-editing](008-editing/spec.md) |
+| I-09 | [008-editing](008-editing/spec.md) |
+| O-01 | [009-ontology-builder-and-wizard](009-ontology-builder-and-wizard/spec.md) |
+| O-02 | [009-ontology-builder-and-wizard](009-ontology-builder-and-wizard/spec.md) |
+| O-03 | [007-shacl-rules-and-conformance](007-shacl-rules-and-conformance/spec.md) |
+| O-04 | [009-ontology-builder-and-wizard](009-ontology-builder-and-wizard/spec.md) |
+| O-05 | [009-ontology-builder-and-wizard](009-ontology-builder-and-wizard/spec.md) |
+| O-06 | [009-ontology-builder-and-wizard](009-ontology-builder-and-wizard/spec.md) |
+| O-07 | [009-ontology-builder-and-wizard](009-ontology-builder-and-wizard/spec.md) |
+| O-08 | [009-ontology-builder-and-wizard](009-ontology-builder-and-wizard/spec.md) |
+| O-09 | [009-ontology-builder-and-wizard](009-ontology-builder-and-wizard/spec.md) |
+| MCP-01 | [010-mcp-server](010-mcp-server/spec.md) |
+| MCP-02 | [010-mcp-server](010-mcp-server/spec.md) |
+| MCP-03 | [010-mcp-server](010-mcp-server/spec.md) |
+| MCP-04 | [010-mcp-server](010-mcp-server/spec.md) |
+| MCP-05 | [010-mcp-server](010-mcp-server/spec.md) |
+| H-01 | [011-hosted-and-published-views](011-hosted-and-published-views/spec.md) |
+| H-02 | [011-hosted-and-published-views](011-hosted-and-published-views/spec.md) |
+| H-03 | [011-hosted-and-published-views](011-hosted-and-published-views/spec.md) |
+| H-04 | [011-hosted-and-published-views](011-hosted-and-published-views/spec.md) |
+| R-01 | [012-releases-and-ci](012-releases-and-ci/spec.md) |
+| R-02 | [012-releases-and-ci](012-releases-and-ci/spec.md) |
+| R-03 | [012-releases-and-ci](012-releases-and-ci/spec.md) |
+| R-04 | [011-hosted-and-published-views](011-hosted-and-published-views/spec.md) |
+| R-05 | [012-releases-and-ci](012-releases-and-ci/spec.md) |
+| R-06 | [011-hosted-and-published-views](011-hosted-and-published-views/spec.md) |
+| R-07 | [012-releases-and-ci](012-releases-and-ci/spec.md) |
+| R-08 | [012-releases-and-ci](012-releases-and-ci/spec.md) |
+| R-09 | [012-releases-and-ci](012-releases-and-ci/spec.md) |

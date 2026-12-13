@@ -39,7 +39,8 @@ jobs:
           git config user.email "prontoview-contract-bot@users.noreply.github.com"
           git switch -c "$branch"
           git add contract
-          git commit -s -m "Pin Pronto's viewer contract ${{ steps.latest.outputs.version }}"
+          git commit -s -m "Pin Pronto's viewer contract ${{ steps.latest.outputs.version }}" \
+            -m "Spec-exempt: a pin proposed by the daily contract job; its change record is written when this pull request is reviewed"
           git push -u origin "$branch"
           gh pr create --title "Pin Pronto's viewer contract ${{ steps.latest.outputs.version }}" \
             --body "Pronto release ${{ steps.latest.outputs.tag }} publishes contract ${{ steps.latest.outputs.version }}. Conformance: $(python3 -c 'import json;d=json.load(open("conformance.json"));print("passed" if d["passed"] else "FAILED: "+str(len(d["failures"]))+" failures, skipped: "+"; ".join(d["skipped"]))')"

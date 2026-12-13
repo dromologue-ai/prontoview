@@ -7,6 +7,21 @@ on:
 permissions:
   contents: read
 jobs:
+  # Spec 012 R-08 and R-09: every requirement traces to tests that exist, and no commit changes what ProntoView does
+  # without a change record or specification in the same commit (constitution, principle I).
+  specs:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Every requirement traces to tests that exist
+        run: python3 tools/spec_trace.py
+      - name: No change to behaviour without a specification or change record
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+        run: python3 tools/spec_gate.py "${BASE:-}" "$HEAD"
   test:
     runs-on: ubuntu-24.04
     env:

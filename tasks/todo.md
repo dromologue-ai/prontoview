@@ -1,6 +1,7 @@
 # ProntoView open work
 
-This file holds open work only. The order follows the design's first release (specs/001-design/spec.md).
+This file holds open work only. The order follows the design's first release (specs/001-design/spec.md). Each feature
+area's own open work is also listed at the end of its `specs/NNN-name/tasks.md`.
 
 - [x] Pin Pronto's viewer contract (change 001; 1.2.1 from Pronto's release viewer-contract-v1.2.1 since change 013; the daily job proposes later releases).
 - [x] Add the daily job that proposes an update when Pronto releases a new contract (change 005; it finds nothing until Pronto's releases carry the contract archive).

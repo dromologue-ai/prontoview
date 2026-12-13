@@ -1,6 +1,6 @@
 # The data authoring interface
 
-Version `prontoview-data-authoring/1`. Schema: [data-authoring.schema.json](data-authoring.schema.json). Requirements: I-01 to I-09 in [specs/002-first-release/spec.md](../specs/002-first-release/spec.md#editing-items-through-their-owner).
+Version `prontoview-data-authoring/1`. Schema: [data-authoring.schema.json](data-authoring.schema.json). Requirements: I-01 to I-09 in [specs/008-editing/spec.md](../specs/008-editing/spec.md#editing-items-through-their-owner).
 
 Many people keep their data somewhere other than the RDF file ProntoView reads: in files of another format, in a database, or in a process where a named person approves each change. The RDF is an export, and the next export overwrites any change made to it. For them ProntoView does not change the export. It says what change the person wants, in the ontology's terms, and hands it to whatever owns the data. This page defines how.
 
