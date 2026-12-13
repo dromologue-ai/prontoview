@@ -12,6 +12,8 @@ Makes true the dependency rule for this repository: ProntoView takes from Skill-
 4. The builder kit and the build-an-ontology skill live here. The last copy from the practices repository was taken on 13 December 2026; `tools/builder_kit.py` relocks and checks the kit, and `KIT-LOCK.json` names this repository as its home.
 5. The release tells no one. The "Tell Pronto" step and its token are gone; each release carries the contract archive and the large fixture beside the wheel, the web build and the skills.
 
+`skills/pack.yaml` makes the skills ProntoView owns one pack, `prontoview-skills`, versioned with each release, so a library takes build-an-ontology from a ProntoView release as a pack of its own (`tests/test_builder.py::test_the_skills_pack_carries_this_release_and_its_skills`, with a planted wrong version and a planted missing skill).
+
 The package version is now read from `src/prontoview/__init__.py`. `pyproject.toml` held its own number, 0.13.1, so the v0.14.0 release published `prontoview-0.13.1-py3-none-any.whl` and Pronto recorded that name; from 0.15.0 the wheel carries the release number.
 
 Would be wrong if: the archive built from the source differed from the published 1.2.1 by one byte; a change to the source went unrecorded without failing CI; any workflow checked out Pronto or held a token for it; the large fixture written here differed from the kit's digest; a skill that breaks Skill-O passed `prontoview skill-o`; or the kit could change without its lock failing.
