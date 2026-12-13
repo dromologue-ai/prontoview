@@ -12,6 +12,25 @@ Every change reaches `main` through a pull request that the owner reviews and me
 
 A release follows from merging a pull request that raises the version in `src/prontoview/__init__.py`; the same pull request moves the install lines in the README and the wizard skill to the new tag.
 
+## One route for change
+
+the owner's rule, 13 December 2026, for every Dromologue repository. Change flows
+one way, by one route only. Skill-O is at the top. the practices repository and
+prontoview take from Skill-O. pronto takes from prontoview and
+the practices repository. the skills repository takes from prontoview and
+the practices repository. the site repository takes from pronto alone. No
+repository pushes into another, dispatches to it or edits its files.
+
+This repository takes from Skill-O alone. pronto and the skills repository take from it.
+
+Each repository pins the release or commit of every repository it depends on,
+and it is that repository's own job to check each dependency for its latest
+update and to adapt to it. Nothing upstream tells it. The only thing that may
+run against the flow is a feature request from one repository to another,
+filed in the asking repository's `requests/` folder. Instructions from the owner
+to this repository are in `the maintainer's notes`; the repository dependencies
+page lists both and shows whether each is deployed.
+
 ## Practice
 
 - Specifications precede implementation. Every requirement has acceptance evidence, including a refusal or planted defect that the check is shown to catch.
