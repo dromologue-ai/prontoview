@@ -23,6 +23,13 @@
 
 - [x] T012 This folder, split out of `specs/002-first-release` (change 031)
 
+## Changes 039, 042 and 043: addresses, grouping by class, pictures and documents
+
+- [x] T013 Tests first: `tests/test_readings.py` (V-21 to V-23) and `tests/browser/extensions.cjs` (V-18 to V-24), each with a planted defect
+- [x] T014 `client/src/address.ts` and its use in `main.ts`: write, read and follow the address (change 039)
+- [x] T015 `views.py`: a crowded relation grouped by class first; `api/groups` takes `class=` (change 042)
+- [x] T016 `readings.py`, `server.py`, `hosted.py`: a term's linked files and `api/file`; `publish.py` copies them (change 043)
+
 ## Open
 
 - [ ] Remember a dragged layout between visits.

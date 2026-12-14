@@ -21,10 +21,11 @@ from urllib.request import Request, build_opener, HTTPRedirectHandler
 
 import pyoxigraph as ox
 
-from . import builder, conform, contract as contract_module, editing, index as index_module, items, rules, views
+from . import builder, conform, contract as contract_module, editing, index as index_module, items, readings, rules, views
 
 STATIC = Path(__file__).resolve().parent / 'static'
 MAX_BODY = 256 * 1024
+REFRESH_SECONDS = 1.0   # how often a source's files are looked at for a change made outside ProntoView
 SECURITY_HEADERS = {
     'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; "
                                "font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
@@ -102,7 +103,7 @@ class Session:
         self.paths = dict(sources)
         # What the host or the command line says about a source: title, description and kind (ontology, taxonomy,
         # vocabulary or data), and for data, the source that is its ontology: the data is mapped onto that ontology.
-        self.about = {name: {k: v for k, v in dict(given).items() if k in ('title', 'description', 'kind', 'ontology') and v}
+        self.about = {name: {k: v for k, v in dict(given).items() if k in ('title', 'description', 'kind', 'ontology', 'note') and v}
                       for name, given in (about or {}).items()}
         # The data authoring service a host or the person names for a data source (spec 002 I-04). Never read from a
         # source, and ignored when read-only: a hosted or published view offers no edit and calls no service (I-08).
@@ -134,6 +135,9 @@ class Session:
         self.indexes: dict[str, index_module.Index] = {}
         self.pending_folder = Path(cache or index_module.default_cache()) / 'pending'
         self.lock = threading.Lock()
+        self.refreshing = threading.Lock()
+        self.seen: dict[str, tuple] = {}
+        self.checked: dict[str, float] = {}
         self.token = secrets.token_urlsafe(32)
         for name in list(self.paths) + list(self.records):
             self.reload(name)
@@ -157,7 +161,39 @@ class Session:
     def location(self, name: str):
         return contract_module.record_files(self.records[name], self.vocabulary) if name in self.records else self.paths[name]
 
+    def _signature(self, name: str) -> tuple:
+        """The size and modification time of every file a source is read from, and of its ontology's when it is mapped:
+        a cheap sign that the files changed since the index was opened (a rebuilt export, an edit by another program)."""
+        names = [name] + ([self.about[name]['ontology']] if self.about.get(name, {}).get('ontology') else [])
+        out = []
+        for each in names:
+            try:
+                for path in index_module.source_files(self.location(each)):
+                    st = path.stat()
+                    out.append((str(path), st.st_size, st.st_mtime_ns))
+            except OSError:
+                out.append((each, None, None))
+        return tuple(out)
+
+    def fresh(self, name: str):
+        """Read a source again when its files no longer match what was opened (spec 008 I-10): at the next request that
+        reads it, at most once a second. A source that cannot be read as it now stands keeps its last good index."""
+        now = time.monotonic()
+        if now - self.checked.get(name, 0) < REFRESH_SECONDS:
+            return
+        with self.refreshing:
+            if now - self.checked.get(name, 0) < REFRESH_SECONDS:
+                return
+            self.checked[name] = now
+            if self._signature(name) == self.seen.get(name):
+                return
+            try:
+                self.reload(name)
+            except Exception:   # a file half written, or one that no longer parses: keep showing the last good index
+                self.seen[name] = self._signature(name)
+
     def reload(self, name: str, dependents: bool = True):
+        self.seen[name] = self._signature(name)
         ontology = self.about.get(name, {}).get('ontology')
         vocabulary = self.vocabulary
         opened = index_module.open_source(self.location(name), self.cache, vocabulary.shapes_turtle() if vocabulary else (),
@@ -176,9 +212,12 @@ class Session:
             name = next(iter(self.indexes), None)
         if name not in self.indexes:
             raise KeyError(name)
+        self.fresh(name)
         return self.indexes[name]
 
     def describe(self) -> dict:
+        for name in list(self.indexes):
+            self.fresh(name)
         sources = []
         for name, ix in list(self.indexes.items()):
             read = views.about(ix)
@@ -189,7 +228,8 @@ class Session:
                             'description': given.get('description') or read['description'], 'header': read['header'],
                             'kind': given.get('kind') if given.get('kind') in ('ontology', 'vocabulary', 'taxonomy', 'data') else read['kind'],
                             'ontology': given.get('ontology'), 'layers': ix.info.get('layers'),
-                            'items_editable': self.item_owner(name)[0] is not None, 'owner': self.item_owner(name)[0]})
+                            'items_editable': self.item_owner(name)[0] is not None, 'owner': self.item_owner(name)[0],
+                            'note': given.get('note'), 'comparable': self.comparable(name)})
         return {'contract': {'version': self.contract.version},
                 'vocabulary': self.vocabulary.describe() if self.vocabulary else None,
                 'sources': sources, 'read_only': self.read_only, 'home': self.home, 'workspace': self.workspace is not None,
@@ -231,16 +271,53 @@ class Session:
             return views.focus(ix, q['iri'])
         if name == 'groups':
             return views.groups(ix, q['iri'], q['predicate'], q['direction'], number('start', 0),
-                                int(q['end']) if 'end' in q else None, number('depth', 1))
+                                int(q['end']) if 'end' in q else None, number('depth', 1), q.get('class') or None)
         if name == 'term':
-            return views.detail(ix, q['iri'], self.vocabulary, self.shape_store())
+            told = views.detail(ix, q['iri'], self.vocabulary, self.shape_store())
+            source = self.source_name(q.get('source'))
+            told['linked'] = readings.linked(ix, q['iri'], self.files_of(source))
+            told['questions'] = readings.questions_about(ix, q['iri'])
+            if told.get('layer') == 'data' and self.about.get(source, {}).get('note'):
+                told['note'] = self.about[source]['note']
+            return told
         if name == 'map':
             return views.map_view(ix, q.get('iri') or None, number('limit', 2000), layer)
         if name == 'review':
             return {'proposals': builder.proposals(ix.store)}
+        if name == 'questions':
+            return readings.question_list(ix)
+        if name == 'question':
+            return readings.answer(ix, q['iri'])
+        if name == 'facets':
+            return readings.facets(ix)
+        if name == 'file':
+            return readings.read_file(ix, q['iri'], q['address'], self.files_of(self.source_name(q.get('source'))))
+        if name == 'compare':
+            return self.compare(self.source_name(q.get('source')), q.get('other', ''), number('offset', 0))
         if name == 'operations':
             return {'operations': list(self.vocabulary.operations) if self.vocabulary else [], 'editable': self.editable(q.get('source') or next(iter(self.indexes), ''))}
         raise KeyError(name)
+
+    def files_of(self, name: str) -> list[Path]:
+        """The files a source is read from, with its ontology's when it is mapped: where its pictures and documents lie."""
+        names = [name] + ([self.about[name]['ontology']] if self.about.get(name, {}).get('ontology') else [])
+        return [f for each in names for f in index_module.source_files(self.location(each))]
+
+    def comparable(self, name: str) -> list[str]:
+        """The other data sources mapped onto the same ontology as `name`, which it can be compared with."""
+        ontology = self.about.get(name, {}).get('ontology')
+        return [other for other, given in self.about.items()
+                if ontology and other != name and given.get('ontology') == ontology and other in self.indexes]
+
+    def compare(self, name: str, other: str, offset: int = 0) -> dict:
+        if name not in self.indexes or other not in self.indexes:
+            raise KeyError(other)
+        if other not in self.comparable(name):
+            raise ValueError('Compare two data sources mapped onto the same ontology')
+        told = readings.compare(self.index(name), self.index(other), offset)
+        title = lambda n: self.about.get(n, {}).get('title') or n  # noqa: E731
+        return dict(told, first={'name': name, 'title': title(name), 'note': self.about.get(name, {}).get('note')},
+                    second={'name': other, 'title': title(other), 'note': self.about.get(other, {}).get('note')})
 
     def shape_store(self):
         """The declared vocabulary's shapes, read once, so a record's rules can be shown beside its source's own."""

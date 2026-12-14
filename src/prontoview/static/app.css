@@ -343,3 +343,29 @@ body.high-contrast { --band: #33183f; }
 .pending h3 { margin: 0 0 4px; font-size: 15px; color: var(--plum); } .pending ul { margin: 6px 0 0; padding-left: 18px; }
 .pending .note { color: var(--ink); }
 .notice, .item-form .message { overflow-wrap: anywhere; }
+
+/* Questions, their drawings, comparisons, facets and linked files (changes 039 to 044). The shades of a heat map run from
+   the workspace's soft orange to the burnt orange of the selection; each cell also says its number as text. */
+.questions-pane, .compare-pane { display: none; }
+.questions-view .questions-pane, .compare-view .compare-pane { display: block; flex: 1; overflow: auto; padding: 16px 20px; }
+.questions-view .picture, .compare-view .picture, .questions-view .crumbs, .compare-view .crumbs { display: none; }
+.questions-view .layout, .compare-view .layout { grid-template-columns: minmax(420px, 3fr) minmax(300px, 1.2fr); }
+.questions-view .tree-pane, .compare-view .tree-pane { display: none; }
+.question-list { padding-left: 18px; } .question-list [aria-current="true"] { color: var(--gold-ink); font-weight: 500; }
+.answer { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 8px; }
+.drawing { margin: 12px 0; overflow: auto; } .drawing svg { max-width: 100%; height: auto; font-family: var(--sans); }
+.heat-0 { fill: #fdf1ea; } .heat-1 { fill: #f8d3bd; } .heat-2 { fill: #eda27c; } .heat-3 { fill: #d9693a; } .heat-4 { fill: #b23c0b; }
+.heat-none { fill: var(--raised); stroke: var(--line); }
+.heat-value { font-size: 12px; text-anchor: middle; fill: var(--ink); } .heat-text-4 { fill: #ffffff; }
+.heat-row { font-size: 12px; text-anchor: end; fill: var(--ink); } .heat-col { font-size: 12px; fill: var(--ink); }
+.diagram-node rect { fill: var(--surface); stroke: var(--plum); stroke-width: 1.5; } .diagram-node text { font-size: 12px; text-anchor: middle; fill: var(--ink); }
+.diagram-node { cursor: pointer; } .diagram-node:hover rect, .diagram-node:focus rect { stroke: var(--gold); stroke-width: 2.5; }
+.diagram-node:focus { outline: none; }
+.arrow { stroke: var(--muted); stroke-width: 1.5; } .arrow-head { fill: var(--muted); } .arrow-label { font-size: 11px; text-anchor: middle; fill: var(--faint); }
+.arrows { font-size: 13px; color: var(--muted); padding-left: 18px; }
+.compare-table td ul { margin: 0; padding-left: 16px; }
+.source-note { display: inline-block; margin: 4px 0; padding: 2px 10px; border: 1px solid var(--plum); color: var(--plum); background: var(--plum-soft);
+  border-radius: 2px; font-size: 13px; font-weight: 500; }
+.facets-pane h2 { margin-top: 0; } .facets-pane ul { margin: 0 0 8px; padding-left: 18px; } .facet summary { cursor: pointer; color: var(--plum); }
+.linked img { max-width: 100%; max-height: 320px; display: block; border: 1px solid var(--line); }
+.linked figure { margin: 8px 0; } .linked figcaption { font-size: 13px; color: var(--faint); }

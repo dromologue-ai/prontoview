@@ -19,14 +19,15 @@ folder and its tests.
 |---|---|
 | [003-contract-and-conformance](003-contract-and-conformance/spec.md) | The viewer contract ProntoView owns, built and checked, the vocabulary declarations it defines, and its conformance kit |
 | [004-server-and-index](004-server-and-index/spec.md) | Sources, the on-disk index, search, tree, focus and detail, the loopback server's security, the budgets |
-| [005-views-and-layout](005-views-and-layout/spec.md) | The page: picture, text twin, table, map, radial layout, dragging, the look and its contrast |
-| [006-layers-and-mapping](006-layers-and-mapping/spec.md) | Ontology and data layers; mapping data onto an ontology |
+| [005-views-and-layout](005-views-and-layout/spec.md) | The page: picture, text twin, table, map, radial layout, dragging, the look and its contrast, addresses, grouping by class, pictures and documents |
+| [006-layers-and-mapping](006-layers-and-mapping/spec.md) | Ontology and data layers; mapping data onto an ontology; comparing two data sources, with their notes |
 | [007-shacl-rules-and-conformance](007-shacl-rules-and-conformance/spec.md) | SHACL rules shown in words, defined by form, and data checked against them |
 | [008-editing](008-editing/spec.md) | An implementer's records through its authoring service, one's own files, drafts in the browser, items of data through their owner |
 | [009-ontology-builder-and-wizard](009-ontology-builder-and-wizard/spec.md) | The builder kit and its home, Skill-O through its validator, archetypes, review, `validate`, the wizard, the shipped skills |
 | [010-mcp-server](010-mcp-server/spec.md) | The MCP server for a model harness |
 | [011-hosted-and-published-views](011-hosted-and-published-views/spec.md) | The read-only web build for hosts, the daily site check, `prontoview publish`, ProntoView's own masthead |
 | [012-releases-and-ci](012-releases-and-ci/spec.md) | CI, releases, building the contract, and the specification checks |
+| [013-questions-and-facets](013-questions-and-facets/spec.md) | Questions a source declares, their answers drawn as a table, heat map or diagram, facets and start points |
 
 ## Register
 
@@ -79,6 +80,17 @@ first written down by change 031. `SC-NN` numbers a success criterion inside one
 | V-14 | [006-layers-and-mapping](006-layers-and-mapping/spec.md) |
 | V-15 | [006-layers-and-mapping](006-layers-and-mapping/spec.md) |
 | V-16 | [007-shacl-rules-and-conformance](007-shacl-rules-and-conformance/spec.md) |
+| V-17 | [011-hosted-and-published-views](011-hosted-and-published-views/spec.md) |
+| V-18 | [005-views-and-layout](005-views-and-layout/spec.md) |
+| V-19 | [005-views-and-layout](005-views-and-layout/spec.md) |
+| V-20 | [005-views-and-layout](005-views-and-layout/spec.md) |
+| V-21 | [005-views-and-layout](005-views-and-layout/spec.md) |
+| V-22 | [005-views-and-layout](005-views-and-layout/spec.md) |
+| V-23 | [005-views-and-layout](005-views-and-layout/spec.md) |
+| V-24 | [005-views-and-layout](005-views-and-layout/spec.md) |
+| V-25 | [006-layers-and-mapping](006-layers-and-mapping/spec.md) |
+| V-26 | [006-layers-and-mapping](006-layers-and-mapping/spec.md) |
+| V-27 | [006-layers-and-mapping](006-layers-and-mapping/spec.md) |
 | P-01 | [005-views-and-layout](005-views-and-layout/spec.md) |
 | P-02 | [005-views-and-layout](005-views-and-layout/spec.md) |
 | P-03 | [005-views-and-layout](005-views-and-layout/spec.md) |
@@ -109,6 +121,8 @@ first written down by change 031. `SC-NN` numbers a success criterion inside one
 | I-07 | [008-editing](008-editing/spec.md) |
 | I-08 | [008-editing](008-editing/spec.md) |
 | I-09 | [008-editing](008-editing/spec.md) |
+| I-10 | [008-editing](008-editing/spec.md) |
+| I-11 | [008-editing](008-editing/spec.md) |
 | O-01 | [009-ontology-builder-and-wizard](009-ontology-builder-and-wizard/spec.md) |
 | O-02 | [009-ontology-builder-and-wizard](009-ontology-builder-and-wizard/spec.md) |
 | O-03 | [007-shacl-rules-and-conformance](007-shacl-rules-and-conformance/spec.md) |
@@ -119,6 +133,14 @@ first written down by change 031. `SC-NN` numbers a success criterion inside one
 | O-08 | [009-ontology-builder-and-wizard](009-ontology-builder-and-wizard/spec.md) |
 | O-09 | [009-ontology-builder-and-wizard](009-ontology-builder-and-wizard/spec.md) |
 | O-10 | [009-ontology-builder-and-wizard](009-ontology-builder-and-wizard/spec.md) |
+| Q-01 | [013-questions-and-facets](013-questions-and-facets/spec.md) |
+| Q-02 | [013-questions-and-facets](013-questions-and-facets/spec.md) |
+| Q-03 | [013-questions-and-facets](013-questions-and-facets/spec.md) |
+| Q-04 | [013-questions-and-facets](013-questions-and-facets/spec.md) |
+| Q-05 | [013-questions-and-facets](013-questions-and-facets/spec.md) |
+| Q-06 | [013-questions-and-facets](013-questions-and-facets/spec.md) |
+| Q-07 | [013-questions-and-facets](013-questions-and-facets/spec.md) |
+| Q-08 | [013-questions-and-facets](013-questions-and-facets/spec.md) |
 | MCP-01 | [010-mcp-server](010-mcp-server/spec.md) |
 | MCP-02 | [010-mcp-server](010-mcp-server/spec.md) |
 | MCP-03 | [010-mcp-server](010-mcp-server/spec.md) |

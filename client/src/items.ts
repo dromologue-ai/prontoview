@@ -6,7 +6,7 @@
 // when it sends. The owner's answer is shown in the owner's words, as text. Every string here is put on the page with
 // textContent or as an attribute value, never as markup.
 
-import { api, itemChange, FieldValue, ItemAnswer, ItemField, ItemForm, Pending, Problem, Triple, Part } from './api';
+import { api, itemChange, FieldValue, ItemAnswer, ItemField, ItemForm, Pending, Problem, Row, Triple, Part } from './api';
 import { el, announce } from './dom';
 
 export interface ItemContext {
@@ -71,7 +71,9 @@ function fieldControl(field: ItemField, id: string): Control {
   const hints: string[] = [];
   if (field.required) hints.push('required');
   hints.push(field.single ? 'one value' : 'any number of values');
-  if (field.kind === 'link' && field.class_label) hints.push(`an item of ${field.class_label}`);
+  if (field.kind === 'link' && field.classes?.length) hints.push(`an item of ${field.classes.map(c => c.label).join(' or ')}`
+    + (field.placeholders?.length ? `, or ${field.placeholders.map(p => `"${p.label}"`).join(' or ')}` : ''));
+  else if (field.kind === 'link' && field.class_label) hints.push(`an item of ${field.class_label}`);
   else if (field.datatype && field.datatype !== XSD_STRING) hints.push(field.datatype.replace(/^.*[#/]/, ''));
   if (field.pattern) hints.push(`matching ${field.pattern}`);
   const hint = el('span', { class: 'hint', id: `${id}-hint` }, hints.join(', ') + (field.description ? `. ${field.description}` : ''));
@@ -120,13 +122,18 @@ function fieldControl(field: ItemField, id: string): Control {
                                 ...(field.kind === 'number' ? { inputmode: 'decimal' } : field.kind === 'whole' ? { inputmode: 'numeric' } : {}) });
     input.value = value?.key ?? '';
     if (list && field.class) {
-      // A reference is chosen by search among the items of the right class; the input holds the item's IRI.
+      // A reference is chosen by search among the items of the right classes; the input holds the item's IRI. A value
+      // the rules allow in place of a reference, such as "unknown", is offered as one more choice.
+      const classes = field.classes?.length ? field.classes.map(c => c.iri) : [field.class];
+      const stated = (field.placeholders || []).map(p => el('option', { value: p.key }, `${p.label} (no item yet)`));
+      list.replaceChildren(...stated.map(o => o.cloneNode(true)));
       let timer = 0;
       input.addEventListener('input', () => {
         window.clearTimeout(timer);
         timer = window.setTimeout(async () => {
-          const found = await api.itemsOf(input.value.trim(), field.class!).catch(() => ({ rows: [] }));
-          list.replaceChildren(...found.rows.map(r => el('option', { value: r.iri }, r.label)));
+          const found = await Promise.all(classes.map(c => api.itemsOf(input.value.trim(), c).catch(() => ({ rows: [] as Row[] }))));
+          list.replaceChildren(...found.flatMap(f => f.rows).map(r => el('option', { value: r.iri }, r.label)),
+                               ...stated.map(o => o.cloneNode(true)));
         }, 150);
       });
     }

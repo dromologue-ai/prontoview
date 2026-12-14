@@ -25,9 +25,11 @@ The index of each source is kept in `~/.cache/prontoview`, or in the folder name
 
 **The hierarchy** is the class, property or concept tree. It covers subclasses, subproperties, broader and narrower concepts, and any hierarchy a vocabulary declaration names. Children load a page at a time. A term with more than one parent shows how many other parents it has.
 
-Five views are offered for every source, chosen at the top of the page: Picture, Table, Map, Text and Rules. An ontology opens as the picture, a vocabulary as the table.
+Five views are offered for every source, chosen at the top of the page: Picture, Table, Map, Text and Rules, with Questions when the source declares questions and Compare when there is another data source on the same ontology. An ontology opens as the picture, a vocabulary as the table.
 
-**The picture** puts one term at the centre with the terms around it on a circle: its parents from the top, its outgoing relations to the right, its children below and its incoming relations to the left. Labels never overlap; where the window is small, a crowded label is cut shorter and its full text is in its tooltip and in the text view. Drag any term to move it, or press Alt with an arrow key; the others make room. Reset layout puts everything back. Each relation is one group. A group of more than ten opens into ranges named by their first and last labels, at most three levels deep, and then lists its members a page at a time. Click any term to make it the focus. The trail above the view takes you back.
+**Every view has an address.** What the page shows, the source, view, focus, class, filter and question, is written after `#` in the address bar, so you can bookmark it, reload it or send it, and Back and Forward move through what you looked at. The session token is never part of it.
+
+**The picture** puts one term at the centre with the terms around it on a circle: its parents from the top, its outgoing relations to the right, its children below and its incoming relations to the left. Labels never overlap; where the window is small, a crowded label is cut shorter and its full text is in its tooltip and in the text view. Drag any term to move it, or press Alt with an arrow key; the others make room. Reset layout puts everything back. Each relation is one group. A group of more than ten whose members belong to two or more classes opens by class first, largest first, with a group for members of no class. A group of more than ten opens into ranges named by their first and last labels, at most three levels deep, and then lists its members a page at a time. Click any term to make it the focus. The trail above the view takes you back.
 
 **The table** lists every named term in label order with its definition and its synonyms, a hundred at a time. Type in its filter to narrow it, and click a name to open the term in the picture.
 
@@ -36,6 +38,16 @@ Five views are offered for every source, chosen at the top of the page: Picture,
 **Rules** lists the SHACL shapes the source declares. A shape is a set of rules a kind of thing must meet, such as "every vessel has exactly one name, and it is text". Open a shape to read its rules in plain words: what is required, how many values are allowed, what each value must be (text, a number, a date, a thing of some class, one of a list), patterns, limits, and rules that combine others ("meets at least one of these", "does not match this"). A rule that runs a query shows the query. Every name in a rule opens that term.
 
 **The detail panel** shows every statement about the focus, its rules (from every shape that targets it, the declared vocabulary's shapes included), and its provenance, meaning where it came from. For an implementer's record in an editable source, the panel also offers a form for each operation its declaration allows on that kind of record.
+
+**Questions** lists the questions the source declares and answers the one you choose over its data. A question is a SHACL SPARQL select (a node with `sh:select`) with a label; `dcterms:subject` or `sh:targetClass` say what it is about, and a class or property can point to it with `rdfs:seeAlso`, so its detail panel offers it. A question's `dcterms:type` of "heat map" (rows, columns and a number) or "diagram" (from, to and an optional label) draws its answer so; every drawing keeps its table, a heat map writes its numbers in its cells and a diagram lists its arrows as text. ProntoView runs a question read-only and refuses one that asks another service (SERVICE), would change data or is not a SELECT. An answer stops at 1,000 rows and says so.
+
+**Facets and start points.** A source can say how it is best read. A class placed under a concept with `dcterms:subject` is listed under that concept, its facet, in the order `sh:order` gives, with the number of its items; choose a class to see its items in the table. An `owl:Ontology`, `skos:ConceptScheme` or `void:Dataset` names where to start with `void:exampleResource`, and the first start point is the first focus.
+
+**Pictures and documents.** A term's `foaf:depiction`, `foaf:img` or `schema:image` is a picture and its `foaf:page`, `schema:subjectOf` or `dcat:downloadURL` a document. A picture beside the source, in its folder or one below it, is shown in the detail panel, and a document beside it is offered to open. An address on the web is shown as a link you open yourself; ProntoView never fetches it. ProntoView reads a file only when a term names it, and no file larger than 8 MB.
+
+**Compare** puts two data sources on one ontology side by side, item by item: how many are the same, which are only in each, and the statements that changed. Give a data source a note with `--note NAME=NOTE`, such as `--note run.ttl=simulated`, and its title with `--title NAME=TITLE`; the note is shown above each of its items and beside its name in a comparison.
+
+A source on the server is also read again when its files change, at most once a second, so a file rebuilt by another program is shown without restarting ProntoView.
 
 **Text** shows the picture as a list of the same entries, as buttons; the map has its own **Show the map as text**. **High contrast** raises the contrast of the whole page.
 
@@ -135,8 +147,8 @@ Read-only tools are marked as such, so a harness can ask before running the othe
 
 | Command | What it does |
 |---|---|
-| `prontoview serve SOURCE... [--workspace DIR] [--records FOLDER] [--authoring URL] [--vocabulary FILE] [--edit] [--read-only] [--about NAME=KIND]` | Open sources and serve the page on the loopback address |
-| `prontoview mcp SOURCE... [--workspace DIR] [--records FOLDER] [--authoring URL] [--vocabulary FILE] [--edit] [--read-only] [--about NAME=KIND]` | Serve the same readings and edits to a model harness over MCP, on standard input and output |
+| `prontoview serve SOURCE... [--workspace DIR] [--records FOLDER] [--authoring URL] [--vocabulary FILE] [--edit] [--read-only] [--about NAME=KIND] [--note NAME=NOTE] [--title NAME=TITLE]` | Open sources and serve the page on the loopback address |
+| `prontoview mcp SOURCE... [--workspace DIR] [--records FOLDER] [--authoring URL] [--vocabulary FILE] [--edit] [--read-only] [--about NAME=KIND] [--note NAME=NOTE] [--title NAME=TITLE]` | Serve the same readings and edits to a model harness over MCP, on standard input and output |
 | `prontoview new FILE --title T --namespace IRI [--kind ontology\|vocabulary]` | Make a new, empty ontology or vocabulary file |
 | `prontoview index SOURCE` | Build or check a source's index and print its size and timings |
 | `prontoview bench SOURCE` | Measure the budgets on a source; exits non-zero when one is exceeded |

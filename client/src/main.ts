@@ -7,9 +7,12 @@ import { MapView, Tile } from './map';
 import * as drafts from './local';
 import { RuleReader, RuleStatement, RuleView, ShapeView, Words, SH } from './rules';
 import { itemPanel, addItemPanel, ItemContext } from './items';
+import * as address from './address';
+import { comparison, drawn, facetPanel, linkedBlock, questionList } from './readings';
+import type { Comparison, LinkedFile, QuestionBrief } from './api';
 
 interface Drill { side: 'left' | 'right'; group: Group; direction: 'in' | 'out'; start: number; end: number; depth: number;
-                  label: string; parent?: Drill }
+                  label: string; parent?: Drill; cls?: string; byClass?: boolean }
 
 const state: { session?: SessionInfo; focus?: Focus; drill?: Drill; history: { iri: string; label: string }[]; operations: Operation[]; editable: boolean;
                token: string; notice: string; layer: Layer; mapping: Mapping | null; dataClass: string; layers: Record<Layer, number> } =
@@ -26,8 +29,9 @@ const tree = el('ul', { id: 'tree', role: 'tree', 'aria-label': 'Hierarchy' });
 const picture = el('div', { id: 'picture', class: 'picture' });
 const twin = el('div', { id: 'twin', class: 'twin', role: 'region', 'aria-label': 'Focus view as text' });
 const detail = el('aside', { id: 'detail', class: 'detail', 'aria-label': 'Detail', tabindex: '-1' });
-type View = 'picture' | 'table' | 'map' | 'text' | 'rules';
-const VIEWS: [View, string][] = [['picture', 'Picture'], ['table', 'Table'], ['map', 'Map'], ['text', 'Text'], ['rules', 'Rules']];
+type View = 'picture' | 'table' | 'map' | 'text' | 'rules' | 'questions' | 'compare';
+const VIEWS: [View, string][] = [['picture', 'Picture'], ['table', 'Table'], ['map', 'Map'], ['text', 'Text'], ['rules', 'Rules'],
+                                  ['questions', 'Questions'], ['compare', 'Compare']];
 const viewButtons = new Map<View, HTMLButtonElement>(VIEWS.map(([view, name]) =>
   [view, el('button', { type: 'button', class: 'view', 'aria-pressed': 'false', 'data-view': view }, name)]));
 const viewSwitch = el('div', { class: 'views', role: 'group', 'aria-label': 'View' }, ...viewButtons.values());
@@ -77,6 +81,11 @@ const rulesPane = el('div', { id: 'rules', class: 'rules-pane', role: 'region', 
     'Open a shape to read its rules. To add a rule, open a class and use Add a rule.'),
   el('label', { for: 'rules-filter', class: 'visually-hidden' }, 'Filter the rules'), rulesFilter, rulesCount, rulesList);
 let shapes: { total: number; items: ShapeBrief[] } = { total: 0, items: [] };
+// The questions the source declares, the one open, and the comparison with another data source (changes 040 to 044).
+const questionsPane = el('div', { id: 'questions', class: 'questions-pane', role: 'region', 'aria-label': 'Questions' });
+const comparePane = el('div', { id: 'compare', class: 'compare-pane', role: 'region', 'aria-label': 'Compare' });
+const facetsPane = el('div', { class: 'facets-pane' });
+let questions: QuestionBrief[] = [], chosenQuestion = '', compareWith = '', compared: Comparison | null = null;
 
 main.append(
   siteHeader,
@@ -88,8 +97,8 @@ main.append(
     el('div', { class: 'search' }, el('label', { for: 'search', class: 'visually-hidden' }, 'Search'), searchBox, results),
     viewSwitch, resetButton, contrastToggle, status),
   el('div', { class: 'layout' },
-    el('nav', { class: 'tree-pane', 'aria-label': 'Hierarchy' }, el('h2', {}, 'Hierarchy'), tree),
-    el('main', { class: 'focus-pane' }, crumbs, picture, twin, mapCrumbs, mapPane, mapTwin, tablePane, rulesPane),
+    el('nav', { class: 'tree-pane', 'aria-label': 'Hierarchy' }, facetsPane, el('h2', {}, 'Hierarchy'), tree),
+    el('main', { class: 'focus-pane' }, crumbs, picture, twin, mapCrumbs, mapPane, mapTwin, tablePane, rulesPane, questionsPane, comparePane),
     detail),
   el('div', { id: 'announce', class: 'visually-hidden', 'aria-live': 'polite' }));
 
@@ -109,7 +118,10 @@ function setView(next: View) {
   if (next === 'map') void showMap();
   else if (next === 'table') void showTable(true);
   else if (next === 'rules') showRules();
+  else if (next === 'questions') void showQuestions();
+  else if (next === 'compare') void showCompare(true);
   else if (next === 'picture') ring.draw();
+  keepAddress(false);
 }
 for (const [name, button] of viewButtons) button.addEventListener('click', () => setView(name));
 resetButton.addEventListener('click', () => { ring.reset(); announce('Layout reset'); });
@@ -245,6 +257,7 @@ async function focusOn(iri: string, remember = true) {
     if (remember && state.history[state.history.length - 1]?.iri !== iri) state.history.push({ iri, label: shown.focus.label });
     render();
     showDetail(term);
+    keepAddress(remember);
     announce(`Focus: ${shown.focus.label}`);
   } catch (error) {
     status.textContent = (error as Error).message;
@@ -284,7 +297,8 @@ function groupEntry(group: Group, side: 'left' | 'right', direction: 'in' | 'out
   }
   return { key: `${side}-${group.predicate}`, label: `${group.label} (${group.count.toLocaleString('en-GB')})`,
            detail: group.predicate, kind: 'group',
-           activate: () => { state.drill = { side, group, direction, start: 0, end: group.count, depth: 0, label: group.label }; void expand(); } };
+           activate: () => { state.drill = { side, group, direction, start: 0, end: group.count, depth: 0, label: group.label, byClass: !!group.classes };
+                             void expand(); } };
 }
 
 const drillCache = new Map<Drill, Entry[]>();
@@ -295,12 +309,18 @@ async function expand() {
   const back: Entry = { key: 'back', label: drill.parent ? `Back to ${drill.parent.label}` : 'Back to all relations', detail: '', kind: 'more',
                         activate: () => { state.drill = drill.parent; if (state.drill) void expand(); else render(); } };
   let entries: Entry[];
-  if (drill.depth === 0 && drill.group.members) {
+  if (drill.byClass && !drill.cls) {
+    // A crowded relation is grouped by the class of its members first (change 042); each class opens as a group does.
+    entries = (drill.group.classes || []).map(c => ({ key: `class-${c.class}`, label: `${c.label} (${c.count.toLocaleString('en-GB')})`,
+      detail: `${drill.group.label}, ${plural(c.count, 'term')} of ${c.label}`, kind: 'group' as const,
+      activate: () => { state.drill = { ...drill, cls: c.class, start: 0, end: c.count, depth: 0, label: `${drill.group.label}: ${c.label}`, parent: drill };
+                        void expand(); } }));
+  } else if (drill.depth === 0 && drill.group.members) {
     entries = drill.group.members.map(member => memberEntry(member));
   } else {
-    const ranges: { groups?: Range[]; members?: Member[]; more?: number } = drill.depth === 0 && drill.group.groups
+    const ranges: { groups?: Range[]; members?: Member[]; more?: number } = drill.depth === 0 && drill.group.groups && !drill.cls
       ? { groups: drill.group.groups }
-      : await api.groups(focus, drill.group.predicate, drill.direction, drill.start, drill.end, drill.depth);
+      : await api.groups(focus, drill.group.predicate, drill.direction, drill.start, drill.end, drill.depth, drill.cls || '');
     entries = ranges.groups
       ? ranges.groups.map(range => ({ key: `range-${range.start}`, label: `${range.label} (${range.count.toLocaleString('en-GB')})`,
                                       detail: `${drill.group.label}, ${range.count} terms`, kind: 'group' as const,
@@ -356,6 +376,8 @@ function revealInTree(iri: string) {
 function showDetail(term: Detail) {
   clear(detail);
   detail.append(layerLine(term), el('h2', {}, term.label), el('p', { class: 'iri' }, term.iri));
+  // A note the host or the person gives a data source, such as "simulated", is shown on every one of its items (change 044).
+  if (term.note) detail.append(el('p', { class: 'source-note', role: 'note' }, `Note: ${term.note}`));
   const arche = archetypeOf(term);
   if (arche) detail.append(archetypeLine(arche));
   if (term.conformance) detail.append(conformanceBlock(term));
@@ -381,6 +403,17 @@ function showDetail(term: Detail) {
   }
   table.append(body);
   detail.append(table);
+  const files = linkedBlock(term.linked || [], term.label, file => readFile(term.iri, file));
+  if (files) detail.append(files);
+  if (term.questions?.length) {
+    const list = el('ul', {});
+    for (const q of term.questions) {
+      const button = el('button', { type: 'button', class: 'link' }, q.words);
+      button.addEventListener('click', () => openQuestion(q.iri));
+      list.append(el('li', {}, button, q.drawing !== 'table' ? el('span', { class: 'note' }, ` (${q.drawing})`) : null));
+    }
+    detail.append(el('h3', {}, 'Questions'), list);
+  }
   // An item of data whose owner can be sent a change: Edit, with the form the rules make (change 030).
   if (itemsEditable() && term.layer === 'data' && !term.iri.startsWith('_:')) detail.append(itemPanel(term.iri, itemContext));
   const reader = term.rules ? new RuleReader(term.rules) : null;
@@ -463,6 +496,7 @@ function setLayer(next: Layer, refresh = true) {
   for (const [layer, button] of layerButtons) button.setAttribute('aria-pressed', String(layer === next));
   document.body.classList.toggle('data-layer', next === 'data');
   showDataPanel();
+  keepAddress(false);
   if (!refresh) return;
   const mine = opening;
   void (async () => {
@@ -571,6 +605,125 @@ function shapeCard(view: ShapeView, statements: RuleStatement[]): HTMLElement {
 }
 
 // The Rules view: every shape the source declares, each opened to read its rules.
+// The questions the source declares, and the one chosen, answered and drawn (changes 040 and 041).
+async function showQuestions() {
+  clear(questionsPane);
+  questionsPane.append(el('h2', {}, 'Questions'), el('p', { class: 'note' },
+    'The questions this source declares, each answered over its data. Some are drawn as a heat map or a diagram; every drawing has its table.'));
+  const list = el('div', {}), answer = el('div', { class: 'answer-holder' });
+  questionsPane.append(list, answer);
+  list.append(questionList(questions, chosenQuestion, iri => { chosenQuestion = iri; keepAddress(true); void showQuestions(); }));
+  if (!chosenQuestion) return;
+  answer.append(el('p', { class: 'note', role: 'status' }, 'Answering…'));
+  try {
+    const told = await api.question(chosenQuestion);
+    clear(answer);
+    answer.append(drawn(told, iri => { setView('picture'); void focusOn(iri); }));
+    announce(`${told.words}: ${plural(told.rows.length, 'row')}`);
+  } catch (error) {
+    clear(answer);
+    answer.append(el('p', { class: 'warning' }, String((error as Error).message || error)));
+  }
+}
+function openQuestion(iri: string) { chosenQuestion = iri; setView('questions'); }
+
+// Two data sources mapped onto one ontology, compared item by item (change 044).
+async function showCompare(fresh: boolean) {
+  const source = currentSource();
+  const others = source?.comparable || [];
+  if (!others.includes(compareWith)) compareWith = others[0] || '';
+  clear(comparePane);
+  comparePane.append(el('h2', {}, 'Compare'));
+  if (!compareWith) { comparePane.append(el('p', { class: 'note' }, 'No other data source is mapped onto the same ontology, so there is nothing to compare with.')); return; }
+  const pick = el('select', { id: 'compare-with' }, ...others.map(o => el('option', { value: o }, state.session?.sources.find(x => x.name === o)?.title || o)));
+  pick.value = compareWith;
+  pick.addEventListener('change', () => { compareWith = pick.value; keepAddress(true); void showCompare(true); });
+  comparePane.append(el('p', {}, el('label', { for: 'compare-with' }, 'Compare with '), pick));
+  const holder = el('div', {});
+  comparePane.append(holder);
+  const open = (iri: string) => { setView('picture'); void focusOn(iri); };
+  const more = async () => {
+    const next = await api.compare(compareWith, compared!.offset + compared!.changed.length);
+    compared = { ...next, offset: compared!.offset, changed: [...compared!.changed, ...next.changed] };
+    clear(holder); holder.append(comparison(compared, open, () => void more()));
+  };
+  try {
+    if (fresh || !compared) compared = await api.compare(compareWith, 0);
+    holder.append(comparison(compared, open, () => void more()));
+    announce(`Compared with ${compareWith}`);
+  } catch (error) {
+    holder.append(el('p', { class: 'warning' }, String((error as Error).message || error)));
+  }
+}
+
+// Facets and start points, read from the source (change 040); a class opens as the table of its items when the source
+// has data, otherwise as the class itself.
+async function showFacets() {
+  clear(facetsPane);
+  const told = await api.facets().catch(() => ({ facets: [], start: [] }));
+  facetsPane.append(...facetPanel(told, iri => { setView('picture'); void focusOn(iri); }, (iri, label) => {
+    if (state.layers.data) {
+      if (state.layer !== 'data') setLayer('data', false);
+      state.dataClass = iri; setView('table');
+      announce(`The items of ${label}`);
+    } else { setView('picture'); void focusOn(iri); }
+  }));
+  return told;
+}
+
+// A picture or document beside the source: read through ProntoView as data, or from a published site's own copy.
+async function readFile(term: string, file: LinkedFile): Promise<{ url: string; type: string }> {
+  const told = await api.file(term, file.address);
+  if (told.url) return { url: told.url, type: told.type || '' };
+  const bytes = Uint8Array.from(atob(told.data || ''), c => c.charCodeAt(0));
+  const type = told.type || 'application/octet-stream';
+  if (file.kind === 'picture') return { url: `data:${type};base64,${told.data}`, type };
+  return { url: URL.createObjectURL(new Blob([bytes], { type })), type };
+}
+
+// The address of what is shown (change 039): written as the person moves, read when the page opens and when the person
+// goes back or forward.
+let restoring = false;
+// A source named in an address: by its name, or for a published source or a draft, by its name without "draft:".
+function byAddress(name?: string): SourceInfo | undefined {
+  const all = state.session?.sources || [];
+  return name ? all.find(s => s.name === name) || all.find(s => s.name === `draft:${name}`) : undefined;
+}
+function keepAddress(push: boolean) {
+  if (restoring || !state.session) return;
+  const source = currentSource();
+  if (!source) return;
+  address.write({ source: source.name.replace(/^draft:/, ''), layer: state.layers.data ? state.layer : undefined, view: view === 'picture' ? undefined : view,
+                  focus: state.focus?.focus.iri, class: view === 'table' && state.layer === 'data' ? state.dataClass || undefined : undefined,
+                  q: view === 'table' ? tableFilter.value.trim() || undefined : undefined,
+                  question: view === 'questions' ? chosenQuestion || undefined : undefined,
+                  other: view === 'compare' ? compareWith || undefined : undefined }, push);
+}
+async function applyAddress(wanted: address.Address) {
+  restoring = true;
+  try {
+    const source = byAddress(wanted.source);
+    if (source && source.name !== currentSource()?.name) {
+      sourcePicker.value = source.name;
+      await openSource(source.name, wanted);
+      return;
+    }
+    if (wanted.layer === 'data' || wanted.layer === 'ontology') if (wanted.layer !== state.layer && state.layers.data) setLayer(wanted.layer as Layer, false);
+    await settle(wanted);
+  } finally { restoring = false; keepAddress(false); }
+}
+// The parts of an address that do not change the source: the view, the focus, the class and words of the table, the question.
+async function settle(wanted: address.Address) {
+  if (wanted.class) state.dataClass = wanted.class;
+  if (wanted.q !== undefined) tableFilter.value = wanted.q;
+  if (wanted.question) chosenQuestion = wanted.question;
+  if (wanted.other) compareWith = wanted.other;
+  const next = VIEWS.some(([v]) => v === wanted.view) ? wanted.view as View : 'picture';
+  if (wanted.focus && wanted.focus !== state.focus?.focus.iri) await focusOn(wanted.focus, true);
+  if (next !== view || next === 'table' || next === 'questions' || next === 'compare') setView(next);
+}
+window.addEventListener('popstate', () => void applyAddress(address.read()));
+
 function showRules() {
   clear(rulesList);
   const words = rulesFilter.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -863,6 +1016,7 @@ async function showTable(fresh: boolean) {
   for (const row of page.rows) tableBody.append(tableRow(row, data));
   tableShown += page.rows.length;
   tableMore.hidden = tableShown >= page.total;
+  if (fresh) keepAddress(false);
   const noun = data ? 'item' : 'term';
   tableCount.textContent = page.total ? `${plural(page.total, noun)}${query ? ' match' : ''}, ${tableShown.toLocaleString('en-GB')} shown`
                                       : (query ? `No ${noun} matches.` : data ? 'There is no data here yet.' : 'This source has no terms yet.');
@@ -1145,12 +1299,19 @@ async function start() {
     newButton.click();
     return;
   }
-  await openSource(state.session.sources[0].name);
+  // The address may name a source, a view and a term to open at (change 039); otherwise the first source opens.
+  const wanted = address.read();
+  const named = byAddress(wanted.source);
+  if (named) sourcePicker.value = named.name;
+  restoring = true;
+  try { await openSource(named ? named.name : state.session.sources[0].name, named ? wanted : undefined); }
+  finally { restoring = false; keepAddress(false); }
 }
 // Opening a source while another is still opening abandons the first, so no request names a term of the old source.
 let opening = 0;
-async function openSource(name: string) {
+async function openSource(name: string, wanted?: address.Address) {
   const mine = ++opening, stale = () => mine !== opening;
+  questions = []; chosenQuestion = ''; compared = null; compareWith = '';
   useSource(name);
   const source = state.session!.sources.find(s => s.name === name)!;
   showStatus(source);
@@ -1159,15 +1320,30 @@ async function openSource(name: string) {
   if (stale()) return;
   state.mapping = overview.data || null; state.dataClass = '';
   state.layers = overview.layers || { ontology: source.terms, data: 0 };
-  setLayer(source.kind === 'data' && state.layers.data ? 'data' : 'ontology', false);
+  const layer = wanted?.layer === 'data' || wanted?.layer === 'ontology' ? wanted.layer as Layer : null;
+  setLayer(layer && state.layers.data ? layer : source.kind === 'data' && state.layers.data ? 'data' : 'ontology', false);
   if (!state.layers.data && source.kind !== 'data') { useLayer(''); dataPanel.hidden = true; }
-  const [operations, tops] = await Promise.all([api.operations(), api.roots(), loadTree()]);
+  const [operations, tops, asked, facets] = await Promise.all([api.operations(), api.roots(),
+    api.questions().catch(() => ({ total: 0, items: [] as QuestionBrief[] })), showFacets(), loadTree()]);
   if (stale()) return;
+  questions = asked.items;
+  viewButtons.get('questions')!.hidden = !questions.length;
+  viewButtons.get('compare')!.hidden = !(source.comparable || []).length;
   state.operations = operations.operations; state.editable = operations.editable;
   state.history = []; mapPath.length = 0;
   header = overview.header || '';
   shapes = overview.shapes || { total: 0, items: [] };
-  const first = tops.items[0]?.iri;
+  if (wanted && (wanted.focus || wanted.view)) {
+    if (!wanted.focus) {
+      const top = facets.start[0]?.iri || tops.items[0]?.iri || (await api.table('', 0)).rows[0]?.iri;
+      if (stale()) return;
+      if (top) await focusOn(top);
+    }
+    await settle(wanted);
+    void showReview();
+    return;
+  }
+  const first = facets.start[0]?.iri || tops.items[0]?.iri;
   if (source.kind === 'vocabulary') {
     setView('table');
     const top = first || (await api.table('', 0)).rows[0]?.iri;

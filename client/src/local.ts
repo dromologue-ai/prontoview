@@ -8,7 +8,7 @@ import N3Parser from 'n3/src/N3Parser';
 import N3Writer from 'n3/src/N3Writer';
 import F from 'n3/src/N3DataFactory';
 import type { Node, RuleStatement } from './rules';
-import type { Brief, Detail, Focus, Group, Member, Range, Row, SourceInfo, Statement, Triple, Part, ShapeBrief } from './api';
+import type { Brief, ClassGroup, Detail, Facets, Focus, Group, LinkedFile, Member, QuestionBrief, Range, Row, SourceInfo, Statement, Triple, Part, ShapeBrief } from './api';
 import { Checker, Conformance, FAILED } from './conform';
 
 export type Kind = 'ontology' | 'vocabulary' | 'taxonomy' | 'data';
@@ -351,7 +351,13 @@ export function remove(source: string) { save(load().filter(d => DRAFT + d.id !=
 // What a static site publishes beside the page: `sources.json`, written by `prontoview publish`, names each source's
 // file, title, description and kind, and for data the source it is mapped onto. Absent, the page reads its server.
 export interface Published { contract: { version: string; vocabulary: { version: string } }; home?: { href: string; label: string } | null;
-  kit?: unknown; sources: { name: string; file: string; title: string; description?: string; kind: Kind; ontology?: string }[] }
+  kit?: unknown; sources: { name: string; file: string; title: string; description?: string; kind: Kind; ontology?: string; readings?: string }[] }
+// What `prontoview publish` worked out with ProntoView's reading code for each source and wrote beside it, since the
+// page cannot run a question itself: the questions and their answers, the facets and start points, and each term's
+// pictures and documents, copied beside the site (changes 040 to 043).
+interface Readings { questions: { total: number; items: QuestionBrief[] }; answers: Record<string, unknown>; facets: Facets;
+  linked: Record<string, LinkedFile[]> }
+const readings = new Map<string, Readings>();
 export function isPublishedSource(source: string): boolean { return isDraft(source) && isPublished(source.slice(DRAFT.length)); }
 export async function publish(told: Published): Promise<void> {
   const made: Draft[] = [];
@@ -364,6 +370,10 @@ export async function publish(told: Published): Promise<void> {
     const namespace = top ? (/[#/]$/.test(top) ? top : `${top}#`) : 'https://example.org/terms#';
     made.push({ id: s.name, title: s.title || s.name, kind: s.kind, namespace, description: s.description || '', statements, revision: 1,
                 history: [], ...(s.ontology ? { ontology: DRAFT + s.ontology } : {}) });
+    if (s.readings && /^readings\/[a-z0-9][a-z0-9-]*\.json$/.test(s.readings)) {
+      const read = await fetch(s.readings, { credentials: 'same-origin' });
+      if (read.ok) readings.set(s.name, await read.json() as Readings);
+    }
   }
   published = made;
   for (const d of made) cache.delete(d.id);
@@ -429,6 +439,24 @@ function members(graph: Graph, iri: string, predicate: string, direction: 'in' |
     ? (graph.bySubject.get(iri) || []).filter(st => st.p === predicate && st.o.iri).map(st => st.o.iri!)
     : (graph.byObject.get(iri) || []).filter(st => st.p === predicate && st.s.iri).map(st => st.s.iri!);
   return graph.sorted(new Set(found)).map(t => ({ iri: t.iri, label: t.label }));
+}
+// A crowded relation grouped by the class of its members first (change 042), as the server groups it.
+const NO_CLASS = '-';
+function classesOf(graph: Graph, iri: string): string[] {
+  return (graph.bySubject.get(iri) || []).filter(st => st.p === TYPE && st.o.iri).map(st => st.o.iri!);
+}
+function byClass(graph: Graph, all: Member[]): ClassGroup[] | null {
+  const counts = new Map<string, number>();
+  let none = 0;
+  for (const m of all) {
+    const kinds = classesOf(graph, m.iri);
+    if (!kinds.length) none += 1;
+    for (const k of new Set(kinds)) counts.set(k, (counts.get(k) || 0) + 1);
+  }
+  const out: ClassGroup[] = [...counts.entries()].sort((a, b) => b[1] - a[1] || naturalKey(graph.terms.get(a[0])?.label || a[0]).localeCompare(naturalKey(graph.terms.get(b[0])?.label || b[0])))
+    .map(([iri, count]) => ({ label: graph.terms.get(iri)?.label || local(iri), class: iri, count, open: count > GROUP_LIMIT }));
+  if (none) out.push({ label: 'No class', class: NO_CLASS, count: none, open: none > GROUP_LIMIT });
+  return out.length > 1 ? out : null;
 }
 function rules(graph: Graph, iri: string, types: string[]) {
   const own = graph.bySubject.get(iri) || [];
@@ -571,7 +599,11 @@ export function answer(source: string, path: string, q: Record<string, string | 
           const all = members(graph, iri, predicate, direction);
           const group: Group = { predicate, label: graph.terms.get(predicate)?.label || local(predicate), count: all.length,
                                  hierarchy: HIERARCHY.some(([p]) => p === predicate) };
-          if (all.length <= GROUP_LIMIT) group.members = all; else group.groups = ranges(all, 0, all.length);
+          if (all.length <= GROUP_LIMIT) group.members = all;
+          else {
+            const classes = byClass(graph, all);
+            if (classes) group.classes = classes; else group.groups = ranges(all, 0, all.length);
+          }
           return group;
         });
       };
@@ -585,7 +617,9 @@ export function answer(source: string, path: string, q: Record<string, string | 
       return result;
     }
     case 'groups': {
-      const all = members(graph, String(q.iri), String(q.predicate), q.direction === 'in' ? 'in' : 'out');
+      const cls = q.class ? String(q.class) : '';
+      const all = members(graph, String(q.iri), String(q.predicate), q.direction === 'in' ? 'in' : 'out')
+        .filter(m => !cls || (cls === NO_CLASS ? !classesOf(graph, m.iri).length : classesOf(graph, m.iri).includes(cls)));
       const end = Math.max(0, Math.min(num('end', all.length), all.length)), start = Math.max(0, Math.min(num('start', 0), end));
       if (end - start <= GROUP_LIMIT || num('depth', 1) >= DEPTH_LIMIT)
         return { members: all.slice(start, Math.min(end, start + PAGE)), count: end - start, more: Math.max(0, end - start - PAGE) };
@@ -604,6 +638,9 @@ export function answer(source: string, path: string, q: Record<string, string | 
       const types = statements.filter(s => s.predicate === TYPE && s.iri).map(s => s.iri!);
       const detail: Detail = { ...graph.brief(t), definition: t.definition, statements, types, shapes: [],
         provenance: statements.filter(s => PROVENANCE.some(p => s.predicate.startsWith(p))), rules: rules(graph, iri, types) };
+      const told = readings.get(draft.id);
+      detail.linked = told?.linked[iri] || [];
+      detail.questions = (told?.questions.items || []).filter(x => x.about.some(a => a.iri === iri || types.includes(a.iri))).map(x => ({ iri: x.iri, words: x.words, drawing: x.drawing }));
       if (t.layer === 'data') {
         detail.conformance = graph.check(iri);
         detail.classes = types.map(c => ({ iri: c, label: graph.terms.get(c)?.label || local(c) }));
@@ -618,6 +655,19 @@ export function answer(source: string, path: string, q: Record<string, string | 
       return { centre: iri ? graph.brief(graph.get(iri)) : null, total: level.length, shown: items.length, outside: [], items };
     }
     case 'operations': return { operations: [], editable: false };
+    case 'questions': return readings.get(draft.id)?.questions || { total: 0, items: [] };
+    case 'question': {
+      const told = readings.get(draft.id)?.answers[String(q.iri)];
+      if (!told) throw new Error('There is no such question in this source');
+      return told;
+    }
+    case 'facets': return readings.get(draft.id)?.facets || { facets: [], start: [] };
+    case 'file': {
+      const file = (readings.get(draft.id)?.linked[String(q.iri)] || []).find(f => f.address === String(q.address));
+      if (!file || !file.url || !/^files\/[a-z0-9-]+\/[\w.-]+$/.test(file.url)) throw new Error('This file is not published beside the site');
+      return { name: file.name, type: file.type, url: file.url };
+    }
+    case 'compare': throw new Error('Comparing two sources needs ProntoView\'s reading code, on a laptop or a host');
     // The proposals of a draft still to be decided, as the server's review answer gives them (builder.proposals).
     case 'review': {
       const one = (s: string, p: string) => (graph.bySubject.get(s) || []).find(st => st.p === p)?.o;

@@ -30,6 +30,9 @@ def main(argv=None) -> int:
                        help='Say whether a source is an ontology or a vocabulary, such as terms=vocabulary')
     serve.add_argument('--map', action='append', default=[], metavar='DATA=ONTOLOGY',
                        help='Map the data source DATA onto the ontology source ONTOLOGY, both given as sources by file or folder name')
+    serve.add_argument('--note', action='append', default=[], metavar='NAME=TEXT',
+                       help='A note shown on every item of the data source NAME, such as run=simulated')
+    serve.add_argument('--title', action='append', default=[], metavar='NAME=TITLE', help='The title the page shows for a source')
     serve.add_argument('--port', type=int, default=8765)
     serve.add_argument('--cache', type=Path, help='Where indexes are kept (default ~/.cache/prontoview)')
     serve.add_argument('--no-browser', action='store_true')
@@ -43,6 +46,8 @@ def main(argv=None) -> int:
     mcp.add_argument('--workspace', type=Path, help='A folder where the harness may make new ontology and vocabulary files. Implies --edit')
     mcp.add_argument('--about', action='append', default=[], metavar='NAME=KIND')
     mcp.add_argument('--map', action='append', default=[], metavar='DATA=ONTOLOGY')
+    mcp.add_argument('--note', action='append', default=[], metavar='NAME=TEXT')
+    mcp.add_argument('--title', action='append', default=[], metavar='NAME=TITLE')
     mcp.add_argument('--read-only', action='store_true')
     mcp.add_argument('--cache', type=Path)
     new = sub.add_parser('new', help='Make a new, empty ontology or vocabulary file to open with serve --edit')
@@ -211,6 +216,12 @@ def main(argv=None) -> int:
         if data not in sources or ontology not in sources:
             parser.error(f'give --map as DATA=ONTOLOGY, each the name of a source given: {", ".join(sources) or "none given"}')
         about.setdefault(data, {})['ontology'] = ontology
+    for option, key in (('--note', 'note'), ('--title', 'title')):
+        for given in getattr(args, key):
+            name, equals, text = given.partition('=')
+            if not equals or name not in sources or not text.strip():
+                parser.error(f'give {option} as NAME={key.upper()}, NAME the name of a source given: {", ".join(sources) or "none given"}')
+            about.setdefault(name, {})[key] = text.strip()[:200]
     service = None
     for given in args.authoring:
         name, equals, address = given.partition('=')

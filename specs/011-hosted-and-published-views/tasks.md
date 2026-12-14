@@ -22,6 +22,11 @@
 
 - [x] T011 This folder; H-01 to H-04 written (change 031)
 
+## Changes 040 to 045: readings on a published site, and its measured size
+
+- [x] T012 `publish.py`: readings worked out and written beside each source, linked files copied (changes 040 to 043)
+- [x] T013 `tests/test_published_size.py` and `tests/browser/size.cjs`: the largest site measured against its budgets; the limit raised to 200,000 statements (change 045)
+
 ## Open
 
 - [ ] Hosted sources from the Pronto hub's API with the person's own sign-in (design stage 5).
