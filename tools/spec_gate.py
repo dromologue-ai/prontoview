@@ -3,8 +3,9 @@
 Every commit in the range that touches what ProntoView does (its code, its client, the builder kit, the skills it ships,
 the pinned contract, its tools or its workflows) must, in the same commit, add or change a change record in
 `changes/` or a specification in `specs/`. A commit that only moves a pin or mends a typo may say why it needs neither
-in a `Spec-exempt: <reason>` trailer, which stays in the history for anyone to read. Merge commits are not judged:
-the commits they bring in are.
+in a `Spec-exempt: <reason>` trailer, which stays in the history for anyone to read. A commit by Dependabot that touches
+only the pin files (the Python and client manifests and locks, and the workflows' pinned Actions) moves pins and nothing
+else, and passes as it is (change 037). Merge commits are not judged: the commits they bring in are.
 
     python3 tools/spec_gate.py BASE HEAD     judge every commit after BASE up to HEAD
     python3 tools/spec_gate.py HEAD          judge one commit
@@ -21,6 +22,8 @@ BEHAVIOUR = ('src/', 'client/src/', 'client/package.json', 'client/package-lock.
              'contract/', 'tools/', '.github/workflows/', 'pyproject.toml', 'uv.lock')
 RECORD = re.compile(r'^(changes/\d{3}-[^/]+\.md|specs/.+\.md|\.specify/memory/constitution\.md)$')
 EXEMPT = re.compile(r'^Spec-exempt:\s*\S.*$', re.MULTILINE)
+DEPENDABOT = re.compile(r'^(\d+\+)?dependabot\[bot\]@users\.noreply\.github\.com$')
+PINS = re.compile(r'^(pyproject\.toml|uv\.lock|client/package(-lock)?\.json|\.github/workflows/[^/]+\.ya?ml)$')
 
 
 def git(*args: str, cwd: str | None = None) -> str:
@@ -44,6 +47,8 @@ def judge(sha: str, cwd: str | None = None) -> str | None:
     if not behaviour:
         return None
     if any(RECORD.match(f) for f in files):
+        return None
+    if DEPENDABOT.match(git('log', '-1', '--format=%ae', sha, cwd=cwd).strip()) and all(PINS.match(f) for f in files):
         return None
     if EXEMPT.search(git('log', '-1', '--format=%B', sha, cwd=cwd)):
         return None

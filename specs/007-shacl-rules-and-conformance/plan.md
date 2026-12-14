@@ -11,7 +11,7 @@ the server with identical results.
 
 **Language and version**: Python 3.11+ (`src/prontoview/conform.py`, `rules.py`) and TypeScript (`client/src/conform.ts`,
 `rules.ts`)
-**Primary dependencies**: none at run time; pySHACL 0.30.1 and rdflib 7.5.0 in tests and the `validate` extra
+**Primary dependencies**: none at run time; pySHACL 0.40.2 and rdflib 7.6.0 in tests and the `validate` extra
 **Storage**: rules are statements in the source; written through spec 008's editing
 **Testing**: pytest; Node runs the page's checker on the same data
 **Target platform**: local server, hosts, the browser

@@ -96,13 +96,13 @@ def git(repo, *args):
     return subprocess.run(['git', *args], cwd=repo, check=True, capture_output=True, text=True).stdout.strip()
 
 
-def commit(repo, files, message):
+def commit(repo, files, message, email='t@example.org'):
     for name, text in files.items():
         path = repo / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text)
     git(repo, 'add', '-A')
-    git(repo, '-c', 'user.name=t', '-c', 'user.email=t@example.org', 'commit', '-q', '-m', message)
+    git(repo, '-c', 'user.name=t', '-c', f'user.email={email}', 'commit', '-q', '-m', message)
     return git(repo, 'rev-parse', 'HEAD')
 
 
@@ -153,3 +153,24 @@ def test_the_gate_skips_merge_commits_and_judges_what_they_bring(repo):
     judged = gate.commits(base, 'HEAD', cwd=repo)
     assert brought in judged and git(repo, 'rev-parse', 'HEAD') not in judged
     assert gate.judge(brought, cwd=repo) is not None
+
+
+BOT = '49699333+dependabot[bot]@users.noreply.github.com'
+
+
+def test_the_gate_passes_dependabot_moving_pins_and_nothing_else(repo):
+    """Spec 012 R-12: Dependabot's own pin moves pass the gate as they are, so they can merge on their own; a bot commit
+    that reaches past the pin files, or a person's commit of the same files, is still judged."""
+    passes = [
+        commit(repo, {'pyproject.toml': 'pytest==9.2.0\n', 'uv.lock': 'lock\n'}, 'Bump pytest', BOT),
+        commit(repo, {'client/package.json': '{}\n', 'client/package-lock.json': '{}\n'}, 'Bump esbuild in /client', BOT),
+        commit(repo, {'.github/workflows/ci.yml': 'name: ci\n'}, 'Bump the actions group', BOT),
+    ]
+    fails = [
+        commit(repo, {'pyproject.toml': 'pytest==9.3.0\n', 'src/prontoview/a.py': 'x = 1\n'}, 'Bump and more', BOT),
+        commit(repo, {'uv.lock': 'lock 2\n'}, 'A person moving a pin with no record'),
+        commit(repo, {'uv.lock': 'lock 3\n'}, 'Bump pytest', 'dependabot@example.org'),
+    ]
+    assert [gate.judge(sha, cwd=repo) for sha in passes] == [None] * len(passes)
+    for sha in fails:
+        assert 'no change record' in gate.judge(sha, cwd=repo)

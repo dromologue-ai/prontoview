@@ -1,5 +1,9 @@
 <!--
 Sync impact report
+Version: 2.1.0. 14 December 2026, change 037, on the owner's ruling of that day that Dependabot's updates are always
+adopted automatically. Principle X gains one exception (a minor change): Dependabot's pin moves merge on their own once
+ci passes. Principle IX's rule that an upgrade is verified before it is adopted is met by ci, which every such merge
+waits for.
 Version: 2.0.0. 13 December 2026, change 032, on the owner's ruling of that day: "outside contributors should submit
 PR's and i will approve them and merge the branches", with his own pushes exempt from the rule on main. Principle X is
 redefined (a major change): every change now reaches main through a pull request the owner reviews; the development
@@ -116,7 +120,9 @@ it is adopted. No secret or client data is ever committed.
 ### X. Small, reversible, reviewed and released from main
 
 Every change reaches `main` through a pull request that the owner reviews and merges, whether an agent or an outside
-contributor made it; only the owner may push to `main` directly, and the ruleset on `main` holds this. Work is done on a
+contributor made it; only the owner may push to `main` directly, and the ruleset on `main` holds this. The one
+exception is an update Dependabot proposes that only moves pins: it is approved and merged automatically once `ci`
+passes, so dependencies stay current, and one that fails waits for the owner. Work is done on a
 branch and pushed at every verified stopping point, and nothing shared is ever force-pushed. A change runs the tests it
 can affect before it is pushed. A release is made by merging a pull request that raises the package version in
 `src/prontoview/__init__.py`: when `ci` passes on that commit, the release workflow publishes the wheel, the

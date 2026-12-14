@@ -12,7 +12,7 @@ implementer proves its service by running its own edit cases through ProntoView.
 ## Technical context
 
 **Language and version**: Python 3.11+
-**Primary dependencies**: the standard library (`tarfile`, `hashlib`, `json`); pyoxigraph 0.5.13 for reading fixtures and shapes
+**Primary dependencies**: the standard library (`tarfile`, `hashlib`, `json`); pyoxigraph 0.5.14 for reading fixtures and shapes
 **Storage**: `contract/` in the repository and the wheel (force-included as `prontoview/contract`)
 **Testing**: pytest; the edit cases run against `tests/reference_service.py`, a small implementer of the example vocabulary, so they run on every change
 **Target platform**: the user's machine and CI

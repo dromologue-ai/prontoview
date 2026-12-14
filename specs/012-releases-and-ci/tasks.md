@@ -20,6 +20,8 @@
 
 - [x] T008 [US1] [US2] Hardened workflows, a reviewed path to `main`, contributor documents and Dependabot (change 032)
 
+- [x] T010 Dependabot's updates merge on their own once ci passes; the gate passes its pin moves; release 0.17.0 adopts the waiting updates (R-11, R-12) (change 037)
+
 ## Open
 
 - [ ] Publish to PyPI (today the install is from Git).

@@ -71,11 +71,17 @@ to tests that exist, and no change to behaviour lands without a specification or
   leaves no token on disk after a checkout, and writes no value into a shell script. A release is built and tested by a
   job that cannot write; a separate publish job, which runs no project code, records a provenance attestation for each
   wheel, web build and skill, makes the release and alone holds the token that tells Pronto.
-- R-11 (added by change 032): Every change reaches `main` through a pull request that the owner reviews, named in
-  `CODEOWNERS`; only the owner may push to `main` directly. Dependabot proposes updates for the Actions, the Python
+- R-11 (added by change 032; changed by change 037): Every change reaches `main` through a pull request that the owner
+  reviews, named in `CODEOWNERS`, except Dependabot's own updates under R-12; only the owner may push to `main` directly. Dependabot proposes updates for the Actions, the Python
   packages and the client's packages. The install lines in the README and the wizard skill name the current release, not
   `main`. The repository carries a contributing guide, a security policy, a code of conduct and templates for issues
   and pull requests.
+- R-12 (added by change 037): A pull request that Dependabot opens, and that only moves pins, is approved and set to
+  merge by the `dependabot-merge` workflow once the required `test` check passes, so updates are adopted as they come
+  and an update that fails the tests waits for the owner. That workflow runs only for Dependabot's own pull requests on
+  the `pull_request` event, checks out nothing and runs no project code. `tools/spec_gate.py` passes a Dependabot
+  commit that touches only the pin files (the Python and client manifests and locks and the workflows) without a change
+  record; any other commit is judged as before.
 
 ### Key entities
 
@@ -97,4 +103,5 @@ to tests that exist, and no change to behaviour lands without a specification or
 | R-07 | `tests/test_release_workflow.py::test_the_release_workflow_releases_on_its_own` and `::test_a_planted_fault_is_found` (five planted faults) |
 | R-08 | `tests/test_spec_tools.py::test_the_specifications_trace_every_requirement_to_tests_that_exist` and `::test_the_trace_catches_each_planted_fault` |
 | R-09 | `tests/test_spec_tools.py::test_the_gate_passes_a_change_with_its_record_and_fails_one_without` and `::test_the_gate_judges_a_new_branch_by_its_head`; `.github/workflows/ci.yml` |
+| R-12 | `tests/test_workflows.py::test_the_workflows_are_hardened`, `::test_a_planted_fault_in_a_workflow_is_found` (a merge open to others' pull requests, run on `pull_request_target`, that does not wait for ci, or that runs code) and `::test_a_missing_dependabot_merge_is_found`; `tests/test_spec_tools.py::test_the_gate_passes_dependabot_moving_pins_and_nothing_else` (a bot commit reaching past the pins, a person's pin move, a look-alike author) |
 | R-10, R-11 | `tests/test_workflows.py::test_the_workflows_are_hardened`, `::test_a_planted_fault_in_a_workflow_is_found` (an Action pinned by tag, a checkout that keeps its token, a value written into a script, a workflow that starts with write access, a build job that can write, a workflow that reaches another repository, a publish job that runs project code or makes no attestation, a release that does not publish the contract, a kit that does not run on every change), `::test_dependabot_and_the_owners_are_set`, `::test_a_planted_fault_in_the_settings_is_found`, `::test_the_install_line_names_this_release_not_main` and `::test_an_install_line_that_follows_main_is_found`; `tests/test_release_workflow.py::test_a_planted_fault_is_found` for a skipped run that still publishes |

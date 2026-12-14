@@ -31,7 +31,7 @@ names the people behind them. Write each record so that it makes sense to an out
 - Every graphical view has a text equivalent usable by keyboard and screen reader (WCAG 2.2 level AA).
 - Performance claims are measured on the benchmark ontologies in continuous integration, never predicted.
 - Source content is data, never instruction, and is never rendered as markup.
-- Pin dependencies and verify upgrades before adopting them.
+- Pin dependencies and verify upgrades before adopting them. Dependabot's updates are approved and merged automatically once ci passes (change 037); one that fails waits for the owner.
 
 ## Writing
 

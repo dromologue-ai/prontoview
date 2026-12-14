@@ -10,7 +10,7 @@ browser for drafts. Each refuses whole changes rather than half-applying them.
 ## Technical context
 
 **Language and version**: Python 3.11+ and TypeScript 5.9
-**Primary dependencies**: pyoxigraph 0.5.13 (parse and serialise); n3 2.13.12 for drafts
+**Primary dependencies**: pyoxigraph 0.5.14 (parse and serialise); n3 2.13.12 for drafts
 **Storage**: the person's file, written atomically; a history and the first copy in the cache; drafts in localStorage
 **Testing**: pytest, Playwright, Pronto's local authoring service
 **Target platform**: the user's machine; drafts on any host

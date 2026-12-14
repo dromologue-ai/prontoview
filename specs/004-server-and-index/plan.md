@@ -10,7 +10,7 @@ nothing reachable from the network.
 ## Technical context
 
 **Language and version**: Python 3.11+
-**Primary dependencies**: pyoxigraph 0.5.13 (parsing and the on-disk store with SPARQL); SQLite FTS5 from the standard
+**Primary dependencies**: pyoxigraph 0.5.14 (parsing and the on-disk store with SPARQL); SQLite FTS5 from the standard
 library; `http.server` from the standard library for the loopback server
 **Storage**: an index folder per content digest under the cache
 **Testing**: pytest; `prontoview bench` on the large fixture in CI
