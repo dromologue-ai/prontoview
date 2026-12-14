@@ -9,7 +9,8 @@ export type Layer = 'ontology' | 'data';
 export interface Brief { iri: string; label: string; kind?: string | null; children?: number; namespace?: string; deprecated?: boolean; layer?: Layer }
 export interface Member { iri: string; label: string }
 export interface Range { label: string; start: number; end: number; count: number; open?: boolean }
-export interface Group { predicate: string; label: string; count: number; hierarchy: boolean; members?: Member[]; groups?: Range[] }
+export interface ClassGroup { label: string; class: string; count: number; open: boolean }
+export interface Group { predicate: string; label: string; count: number; hierarchy: boolean; members?: Member[]; groups?: Range[]; classes?: ClassGroup[] }
 export interface Literal { predicate: string; label: string; value: string; language?: string | null; datatype?: string | null }
 export interface Focus {
   focus: Brief & { parents: number; out_degree: number; in_degree: number; definition?: string | null };
@@ -22,8 +23,22 @@ export interface Kit { archetypes: Archetype[]; offered: Record<string, OpenTerm
 export interface Proposal { iri: string; label: string; confidence: string | null; quote: string | null; document: string | null;
   location: string | null; evidence: string | null; offer: string[]; archetype: { iri: string; colour?: string; label?: string } | null }
 export interface Detail extends Brief { definition?: string | null; statements: Statement[]; types: string[]; shapes: string[]; provenance: Statement[];
-  rules?: Rules; conformance?: Conformance; classes?: Member[]; archetype?: { iri: string; label: string; colour: string } }
+  rules?: Rules; conformance?: Conformance; classes?: Member[]; archetype?: { iri: string; label: string; colour: string };
+  linked?: LinkedFile[]; questions?: { iri: string; words: string; drawing: Drawing }[]; note?: string }
 export interface ShapeBrief { iri: string; label: string; targets: Member[] }
+// Readings a source declares about itself (changes 040 to 044).
+export type Cell = { iri: string; label: string } | { value: string; language?: string; datatype?: string };
+export type Drawing = 'table' | 'heat map' | 'diagram';
+export interface QuestionBrief { iri: string; words: string; comment: string | null; drawing: Drawing; about: Member[] }
+export interface QuestionAnswer { iri: string; words: string; comment: string | null; drawing: Drawing; columns: string[];
+  rows: (Cell | null)[][]; complete: boolean; refusal?: string }
+export interface Facets { facets: { iri: string; label: string; definition: string | null; classes: (Member & { items: number })[] }[]; start: Member[] }
+export interface LinkedFile { predicate: string; predicate_label: string; address: string; kind: 'picture' | 'document'; type: string | null;
+  name: string; where: 'local' | 'web' | 'unavailable'; url?: string }
+export interface ShownStatement { predicate: string; predicate_label: string; iri?: string; label?: string; value?: string; language?: string | null }
+export interface Comparison { items: { first: number; second: number }; same: number; only_first: Member[]; only_first_total: number;
+  only_second: Member[]; only_second_total: number; changed: { iri: string; label: string; first: ShownStatement[]; second: ShownStatement[] }[];
+  changed_total: number; offset: number; first: { name: string; title: string; note: string | null }; second: { name: string; title: string; note: string | null } }
 export interface Operation { name: string; kind: string; classes: string[]; permission: string; refusals: string[];
   input: { properties: Record<string, { type: string }> } }
 export interface Inputs { values: Record<string, string>; repeated: Record<string, string[]>; new: boolean; refusal?: string }
@@ -33,7 +48,8 @@ export interface AuthoredRecord { found: boolean; revision?: string; kind?: stri
 export interface FieldValue { key: string; label: string }
 export interface ItemField { path: string; label: string; description: string | null; kind: 'text' | 'number' | 'whole' | 'date' | 'datetime' |
   'boolean' | 'web' | 'link' | 'choice' | 'any'; datatype: string | null; class: string | null; class_label: string | null; required: boolean;
-  single: boolean; choices: FieldValue[] | null; pattern: string | null; read_only: boolean; severity: string; values: FieldValue[] }
+  single: boolean; choices: FieldValue[] | null; pattern: string | null; read_only: boolean; severity: string; values: FieldValue[];
+  classes?: Member[] | null; placeholders?: FieldValue[] | null }
 export interface PlainStatement { statement: Triple; predicate_label: string; label: string; editable: boolean }
 export interface Pending { item: string; reference: string; approver: string; note: string; message?: string | null; at: string;
   add: Triple[]; remove: Triple[] }
@@ -47,7 +63,7 @@ export interface ItemAnswer { accepted: boolean; outcome?: 'checked' | 'applied'
 export interface SourceInfo { name: string; authored: boolean; editable: boolean; file_editable?: boolean; triples: number; terms: number;
   items_editable?: boolean; owner?: 'service' | 'file' | 'refused' | null;
   title?: string; description?: string | null; kind?: 'ontology' | 'vocabulary' | 'taxonomy' | 'data'; draft?: boolean;
-  ontology?: string | null; layers?: Record<Layer, number> | null }
+  ontology?: string | null; layers?: Record<Layer, number> | null; note?: string | null; comparable?: string[] }
 // How a source's data lies on its ontology, and the data checked against the rules.
 export interface Mapping { items: number; untyped: number; classes: (Member & { count: number; defined: boolean })[];
   undefined_classes: (Member & { count: number })[]; undefined_properties: Member[] }
@@ -128,8 +144,15 @@ export const api = {
   roots: (offset = 0) => get<{ total: number; items: Brief[] }>('roots', layered({ offset })),
   children: (iri: string, offset = 0) => get<{ total: number; items: (Brief & { other_parents: number })[] }>('children', { iri, offset }),
   focus: (iri: string) => get<Focus>('focus', { iri }),
-  groups: (iri: string, predicate: string, direction: 'in' | 'out', start: number, end: number, depth: number) =>
-    get<{ groups?: Range[]; members?: Member[]; count: number; more?: number }>('groups', { iri, predicate, direction, start, end, depth }),
+  groups: (iri: string, predicate: string, direction: 'in' | 'out', start: number, end: number, depth: number, ofClass = '') =>
+    get<{ groups?: Range[]; members?: Member[]; count: number; more?: number }>('groups',
+      { iri, predicate, direction, start, end, depth, ...(ofClass ? { class: ofClass } : {}) }),
+  questions: () => get<{ total: number; items: QuestionBrief[] }>('questions'),
+  question: (iri: string) => get<QuestionAnswer>('question', { iri }),
+  facets: () => get<Facets>('facets'),
+  // A picture or document beside the source, as data the page shows; a published site gives its address instead.
+  file: (iri: string, address: string) => get<{ name: string; type: string | null; data?: string; url?: string }>('file', { iri, address }),
+  compare: (other: string, offset = 0) => get<Comparison>('compare', { other, offset }),
   map: (iri?: string, limit = 2000) => get<{ centre: Brief | null; total: number; shown: number; outside: { namespace: string; count: number }[];
     items: { iri: string; label: string; size: number; children: number }[] }>('map', iri ? { iri, limit } : layered({ limit })),
   term: (iri: string) => get<Detail>('term', { iri }),

@@ -94,7 +94,7 @@ def test_publish_refuses_a_file_that_is_not_turtle(tmp_path):
 
 
 def test_publish_refuses_more_statements_than_a_page_can_hold(tmp_path, monkeypatch):
-    # Spec 011 H-04: the limit is 50,000 statements; a planted limit below the example's size must be refused.
+    # Spec 011 H-04: the limit is 200,000 statements (change 045); a planted limit below the example's size must be refused.
     import prontoview.publish as published
     onto, _ = files(tmp_path)
     monkeypatch.setattr(published, 'LIMIT', 1)
@@ -128,3 +128,34 @@ def test_a_plain_file_server_shows_the_published_sources_and_their_faults(tmp_pa
     assert seen['errors'] == []
     # The host is asked for the page, what names the sources and the sources: no API, no write.
     assert seen['asked'] == ['GET /', 'GET /sources.json', 'GET /sources/actions.ttl', 'GET /sources/first.ttl']
+
+
+def test_a_published_site_carries_its_readings_and_no_local_path(tmp_path):
+    # Spec 005 V-24 and 011 H-01 (changes 040 to 043): the questions, answers, facets and linked files are written beside
+    # the source; each linked file beside it is copied once and named by its place in the site.
+    import test_readings as r
+    (tmp_path / 'org.ttl').write_text(r.ONTOLOGY)
+    (tmp_path / 'records.ttl').write_text(r.DATA)
+    (tmp_path / 'pictures').mkdir()
+    (tmp_path / 'pictures' / 'platform.png').write_bytes(r.PNG)
+    (tmp_path / 'docs').mkdir()
+    (tmp_path / 'docs' / 'charter.pdf').write_bytes(b'%PDF-1.4 a charter')
+    out = tmp_path / 'site'
+    told = publish(out, [f'org={tmp_path / "org.ttl"}', f'records={tmp_path / "records.ttl"}'], maps=['records=org'])
+    entries = {e['name']: e for e in told['sources']}
+    assert entries['records']['readings'] == 'readings/records.json'
+    readings = json.loads((out / 'readings' / 'records.json').read_text())
+    assert [q['words'] for q in readings['questions']['items']][:2] == ['A question that changes things', 'A question that only asks']
+    assert sorted(tuple(c['label'] for c in row) for row in readings['answers'][r.O + 'Q-members']['rows']) == [('Payments', 'Bea'), ('Platform', 'Ada')]
+    linked = {f['name']: f for f in readings['linked'][r.D + 'platform']}
+    assert linked['platform.png']['url'] == 'files/records/1.png' and (out / 'files' / 'records' / '1.png').read_bytes() == r.PNG
+    assert linked['charter.pdf']['where'] == 'local' and linked['missing.png']['where'] == 'unavailable'
+    assert linked['platform']['address'] == 'https://example.com/platform'
+    # No folder of the publisher's computer reaches the site, in any file it wrote.
+    for written in out.rglob('*.json'):
+        assert str(tmp_path) not in written.read_text() and 'file:' not in written.read_text(), written
+    # A source that declares none of these has no readings file, so the page asks for nothing more.
+    plain = tmp_path / 'plain'
+    onto, _ = files(tmp_path)
+    publish(plain, [f'a={onto}'])
+    assert not (plain / 'readings').exists()

@@ -18,6 +18,11 @@
 
 - [x] T007 This folder, split out of `specs/002-first-release` (change 031)
 
+## Change 044: two data sources compared, with their notes
+
+- [x] T008 Tests first: `tests/test_readings.py` (V-25 to V-27), with an ontology and a missing source refused
+- [x] T009 `readings.compare`, `Session.compare` and `api/compare`; `--note` and `--title`; the Compare view and the note above each item
+
 ## Open
 
 - [ ] The mappings view of the design: proposed, approved and rejected mappings between a user's ontology and Pronto's.

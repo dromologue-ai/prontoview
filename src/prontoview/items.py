@@ -111,7 +111,7 @@ def fields(index, shape_store, classes) -> list[dict]:
                 'path': prop['path'], 'label': prop['name'] or label(prop['path']), 'description': prop['description'],
                 'order': prop['order'], 'read_only': prop['inverse'], 'inverse': prop['inverse'], 'required': False, 'single': False,
                 'datatype': None, 'class': None, 'class_label': None, 'choices': None, 'pattern': None, 'language': None,
-                'kind': 'any', 'severity': prop['severity']})
+                'kind': 'any', 'severity': prop['severity'], 'classes': None, 'placeholders': None})
             if field['order'] is None and prop['order'] is not None:
                 field['order'] = prop['order']
             if not field['description'] and prop['description']:
@@ -131,6 +131,13 @@ def fields(index, shape_store, classes) -> list[dict]:
                 field['pattern'] = conform._text(c['pattern'])
             if isinstance(c.get('nodeKind'), ox.NamedNode) and c['nodeKind'].value == SH + 'IRI' and field['kind'] == 'any':
                 field['kind'] = 'link'
+            if 'or' in c and not field['class'] and field['choices'] is None:
+                found = _references(rules, c['or'])
+                if found:
+                    classes, placeholders = found
+                    field['class'], field['class_label'] = classes[0], label(classes[0])
+                    field['classes'] = [{'iri': k, 'label': label(k)} for k in classes]
+                    field['placeholders'] = [{'key': _key(v), 'label': _key(v), 'value': _part(v)} for v in placeholders]
     for field in merged.values():
         if field['choices'] is not None:
             field['kind'] = 'choice'
@@ -141,6 +148,37 @@ def fields(index, shape_store, classes) -> list[dict]:
         elif field['kind'] == 'any':
             field['kind'] = 'text'
     return sorted(merged.values(), key=lambda f: (f['order'] is None, f['order'] or 0, f['label'].lower(), f['path']))
+
+
+def _references(rules, alternatives, depth: int = 0):
+    """When every alternative of an sh:or is an item of some class, or one stated value (sh:hasValue), such as the word
+    'unknown' kept until a reference is known: the classes and the stated values, in order. Otherwise None, and the field
+    is read as it was. An alternative may itself name a node shape (sh:node) whose rule is another such sh:or."""
+    if depth > 4:
+        return None
+    classes, placeholders = [], []
+    for node in alternatives:
+        own = rules._constraints(node)[0]
+        inner = [n for n in own.get('node', [])]
+        if isinstance(own.get('class'), ox.NamedNode):
+            classes.append(own['class'].value)
+        elif 'hasValue' in own and not isinstance(own['hasValue'], ox.BlankNode):
+            placeholders.append(own['hasValue'])
+        elif 'or' in own:
+            found = _references(rules, own['or'], depth + 1)
+            if not found:
+                return None
+            classes += found[0]; placeholders += found[1]
+        elif len(inner) == 1:
+            found = _references(rules, [inner[0]], depth + 1)
+            if not found:
+                return None
+            classes += found[0]; placeholders += found[1]
+        else:
+            return None
+    if not classes:
+        return None
+    return list(dict.fromkeys(classes)), list(dict.fromkeys(placeholders))
 
 
 def form(index, shape_store, iri: str | None = None, of_class: str | None = None) -> dict:
@@ -216,6 +254,10 @@ def _term_for(field: dict, text: str):
                 return ox.NamedNode(text)
             return editing._term({k: v for k, v in first.items() if k != 'value'} | {'value': text}, 'object')
         if field['kind'] == 'link':
+            for placeholder in field.get('placeholders') or ():
+                if placeholder['key'] == text:
+                    value = placeholder['value']
+                    return ox.NamedNode(value['iri']) if 'iri' in value else editing._term(value, 'object')
             return ox.NamedNode(text)
         datatype = field['datatype']
         if datatype in (None, XSD + 'string'):

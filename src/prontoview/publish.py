@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import re
 import shutil
+import tempfile
 from pathlib import Path
 
 import pyoxigraph as ox
@@ -20,7 +21,7 @@ from . import __version__
 STATIC = Path(__file__).resolve().parent / 'static'
 NAME = re.compile(r'^[a-z0-9][a-z0-9-]*$')
 KINDS = ('ontology', 'taxonomy', 'vocabulary', 'data')
-LIMIT = 50_000  # statements across every published source
+LIMIT = 200_000  # statements across every published source, measured in a browser by tests/test_published_size.py (change 045)
 PUBLISHED = 'sources.json'
 
 
@@ -96,6 +97,7 @@ def publish(out: Path, sources: list[str], about: list[str] = (), titles: list[s
         listed.append(entry)
     if total > LIMIT:
         raise PublishError(f'The sources hold {total} statements; publish no more than {LIMIT}, or host ProntoView\'s reading code')
+    _readings(out, files, mapped, listed)
 
     from . import builder
     from .contract import load
@@ -114,6 +116,68 @@ def publish(out: Path, sources: list[str], about: list[str] = (), titles: list[s
         if asset.name != 'index.html' and asset.suffix in ('.js', '.css', '.woff2'):
             shutil.copyfile(asset, out / 'static' / asset.name)
     return told
+
+
+LINKED_LIMIT = 64 * 1024 * 1024  # the most bytes of pictures and documents a site copies beside it
+
+
+def _readings(out: Path, files: dict[str, list[Path]], mapped: dict[str, str], listed: list[dict]):
+    """Work out, with ProntoView's reading code, what the page cannot work out itself, and write it beside each source:
+    its questions and their answers, its facets and start points, and its terms' pictures and documents, each file that
+    lies beside the source copied into the site (changes 040 to 043)."""
+    from . import index as index_module, readings
+    copied, budget = {}, [LINKED_LIMIT]
+    with tempfile.TemporaryDirectory() as cache:
+        for entry in listed:
+            name = entry['name']
+            ontology = files[mapped[name]] if name in mapped else None
+            ix = index_module.open_source(files[name], Path(cache), ontology=ontology)
+            try:
+                every = files[name] + (ontology or [])
+                asked = readings.question_list(ix)
+                told = {'questions': asked, 'answers': {q['iri']: readings.answer(ix, q['iri']) for q in asked['items']},
+                        'facets': readings.facets(ix), 'linked': {}}
+                subjects = sorted({q.subject.value for p in readings.PICTURES + readings.DOCUMENTS
+                                   for q in ix.store.quads_for_pattern(None, ox.NamedNode(p), None, None) if isinstance(q.subject, ox.NamedNode)})
+                for subject in subjects:
+                    shown = readings.linked(ix, subject, every)
+                    for f in shown:
+                        if f['where'] == 'local':
+                            f['url'] = _copy(out, name, f, every, copied, budget)
+                            if f['url'] is None:
+                                f['where'] = 'unavailable'
+                                del f['url']
+                        # The publisher's own folders never reach the site: a file is named by its place in the site.
+                        if f['address'].startswith('file:'):
+                            f['address'] = f.get('url') or f['name']
+                    told['linked'][subject] = shown
+            finally:
+                ix.close()
+            if not (asked['total'] or told['facets']['facets'] or told['facets']['start'] or told['linked']):
+                continue  # nothing to read: the page asks for no more than the source
+            (out / 'readings').mkdir(exist_ok=True)
+            (out / 'readings' / f'{name}.json').write_text(json.dumps(told, ensure_ascii=False) + '\n', encoding='utf-8')
+            entry['readings'] = f'readings/{name}.json'
+
+
+def _copy(out: Path, name: str, f: dict, every: list[Path], copied: dict, budget: list[int]) -> str | None:
+    """Copy one file that lies beside a source into the site, once, and give its address in the site."""
+    from . import readings
+    path = readings._local_path(f['address'], readings._roots(every))
+    if path is None or not path.is_file():
+        return None
+    if path in copied:
+        return copied[path]
+    size = path.stat().st_size
+    if size > readings.FILE_LIMIT or size > budget[0]:
+        return None
+    budget[0] -= size
+    folder = out / 'files' / name
+    folder.mkdir(parents=True, exist_ok=True)
+    target = f'{len(copied) + 1}{path.suffix.lower()}'
+    shutil.copyfile(path, folder / target)
+    copied[path] = f'files/{name}/{target}'
+    return copied[path]
 
 
 def _escape(text: str) -> str:

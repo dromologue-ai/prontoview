@@ -10,7 +10,8 @@ from pathlib import Path
 from . import contract as contract_module
 from .server import Session
 
-READ_ONLY = frozenset({'session', 'kit', 'review', 'overview', 'search', 'roots', 'children', 'focus', 'groups', 'term', 'map', 'operations'})
+READ_ONLY = frozenset({'session', 'kit', 'review', 'overview', 'search', 'roots', 'children', 'focus', 'groups', 'term', 'map', 'operations',
+                       'questions', 'question', 'facets', 'file', 'compare'})
 
 
 class ReadOnlyViewer:
@@ -39,5 +40,7 @@ class ReadOnlyViewer:
             return 200, self.session.answer(name, query)
         except KeyError:
             return 404, {'error': 'There is no such term or source'}
+        except PermissionError as exc:
+            return 403, {'error': str(exc)}
         except ValueError as exc:
             return 400, {'error': str(exc)}

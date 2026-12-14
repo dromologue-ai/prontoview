@@ -98,27 +98,64 @@ def children(index: Index, iri: str, offset: int = 0, limit: int = PAGE) -> dict
             'items': [{'iri': r[0], 'label': r[1], 'kind': r[2], 'children': r[3], 'other_parents': r[4] - 1} for r in rows]}
 
 
-def _member_rows(index: Index, tid: int, pid: int, direction: str, start: int, count: int):
-    """Members of one relation group in label order, read straight from the edge index."""
+NO_CLASS = '-'   # the class filter that asks for the members with no class
+
+
+def _of_class(index: Index, direction: str, of_class: str | None) -> tuple[str, list]:
+    """The condition that keeps a relation's members of one class (change 042), or those with no class."""
+    if of_class is None:
+        return '', []
+    member = 'o' if direction == 'out' else 's'
+    type_id = index.term_id(TYPE)
+    if of_class == NO_CLASS:
+        return (f' AND {member} NOT IN (SELECT s FROM edges WHERE p = ?)', [type_id]) if type_id is not None else ('', [])
+    class_id = index.term_id(of_class)
+    if class_id is None or type_id is None:
+        raise KeyError(of_class)
+    return f' AND {member} IN (SELECT s FROM edges WHERE p = ? AND o = ?)', [type_id, class_id]
+
+
+def _member_rows(index: Index, tid: int, pid: int, direction: str, start: int, count: int, of_class: str | None = None):
+    """Members of one relation group in label order, read straight from the edge index; of one class when asked."""
     column, other, rank = ('s', 'o', 'o_rank') if direction == 'out' else ('o', 's', 's_rank')
-    return index.db.execute(f'SELECT t.iri, t.label, t.namespace FROM (SELECT DISTINCT {rank} AS r FROM edges WHERE {column} = ? AND p = ? '
-                            f'ORDER BY {rank} LIMIT ? OFFSET ?) e JOIN terms t ON t.rank = e.r ORDER BY e.r', (tid, pid, count, start)).fetchall()
+    where, args = _of_class(index, direction, of_class)
+    return index.db.execute(f'SELECT t.iri, t.label, t.namespace FROM (SELECT DISTINCT {rank} AS r FROM edges WHERE {column} = ? AND p = ?{where} '
+                            f'ORDER BY {rank} LIMIT ? OFFSET ?) e JOIN terms t ON t.rank = e.r ORDER BY e.r', (tid, pid, *args, count, start)).fetchall()
 
 
-def _group_size(index: Index, tid: int, pid: int, direction: str) -> int:
+def _group_size(index: Index, tid: int, pid: int, direction: str, of_class: str | None = None) -> int:
     column, rank = ('s', 'o_rank') if direction == 'out' else ('o', 's_rank')
-    return index.db.execute(f'SELECT count(DISTINCT {rank}) FROM edges WHERE {column} = ? AND p = ?', (tid, pid)).fetchone()[0]
+    where, args = _of_class(index, direction, of_class)
+    return index.db.execute(f'SELECT count(DISTINCT {rank}) FROM edges WHERE {column} = ? AND p = ?{where}', (tid, pid, *args)).fetchone()[0]
 
 
-def _ranges(index: Index, tid: int, pid: int, direction: str, start: int, end: int, depth: int) -> list[dict]:
+def _by_class(index: Index, tid: int, pid: int, direction: str, size: int) -> list[dict] | None:
+    """A crowded relation's members grouped by their class first, largest first (change 042): one group per class, and
+    one for the members with no class. None when the members are all of one class, so grouping would not help."""
+    type_id = index.term_id(TYPE)
+    if type_id is None:
+        return None
+    column, member = ('s', 'o') if direction == 'out' else ('o', 's')
+    rows = index.db.execute(f'SELECT k.iri, k.label, count(DISTINCT e.{member}) FROM edges e JOIN edges t ON t.s = e.{member} AND t.p = ? '
+                            f'JOIN terms k ON k.id = t.o WHERE e.{column} = ? AND e.p = ? GROUP BY t.o ORDER BY count(DISTINCT e.{member}) DESC, k.rank',
+                            (type_id, tid, pid)).fetchall()
+    typed = index.db.execute(f'SELECT count(DISTINCT e.{member}) FROM edges e JOIN edges t ON t.s = e.{member} AND t.p = ? '
+                             f'WHERE e.{column} = ? AND e.p = ?', (type_id, tid, pid)).fetchone()[0]
+    groups = [{'label': r[1], 'class': r[0], 'count': r[2], 'open': r[2] > GROUP_LIMIT} for r in rows]
+    if size - typed:
+        groups.append({'label': 'No class', 'class': NO_CLASS, 'count': size - typed, 'open': size - typed > GROUP_LIMIT})
+    return groups if len(groups) > 1 else None
+
+
+def _ranges(index: Index, tid: int, pid: int, direction: str, start: int, end: int, depth: int, of_class: str | None = None) -> list[dict]:
     """Split a run of members into at most ten groups by label range, each named by its first and last labels."""
     size = end - start
     step = max(GROUP_LIMIT, math.ceil(size / GROUP_LIMIT))
     groups = []
     for first in range(start, end, step):
         last = min(first + step, end) - 1
-        first_label = _member_rows(index, tid, pid, direction, first, 1)[0][1]
-        last_label = _member_rows(index, tid, pid, direction, last, 1)[0][1]
+        first_label = _member_rows(index, tid, pid, direction, first, 1, of_class)[0][1]
+        last_label = _member_rows(index, tid, pid, direction, last, 1, of_class)[0][1]
         group = {'label': first_label if first == last else f'{first_label} to {last_label}', 'start': first, 'end': last + 1,
                  'count': last + 1 - first}
         if group['count'] > GROUP_LIMIT:
@@ -148,7 +185,11 @@ def focus(index: Index, iri: str) -> dict:
             if size <= GROUP_LIMIT:
                 group['members'] = [{'iri': m[0], 'label': m[1]} for m in _member_rows(index, tid, pid, direction, 0, size)]
             else:
-                group['groups'] = _ranges(index, tid, pid, direction, 0, size, 0)
+                by_class = _by_class(index, tid, pid, direction, size)
+                if by_class:
+                    group['classes'] = by_class
+                else:
+                    group['groups'] = _ranges(index, tid, pid, direction, 0, size, 0)
             rings[direction].append(group)
     literals = []
     for quad in index.store.quads_for_pattern(ox.NamedNode(iri), None, None, None):
@@ -163,19 +204,22 @@ def focus(index: Index, iri: str) -> dict:
             'out': rings['out'], 'in': rings['in'], 'literals': literals}
 
 
-def groups(index: Index, iri: str, predicate: str, direction: str, start: int = 0, end: int | None = None, depth: int = 0) -> dict:
+def groups(index: Index, iri: str, predicate: str, direction: str, start: int = 0, end: int | None = None, depth: int = 0,
+           of_class: str | None = None) -> dict:
     """The sub-groups of one relation group's range, or its members when the range is small enough to show.
-    At the third level a range lists its members a page at a time instead of opening further."""
+    At the third level a range lists its members a page at a time instead of opening further. With a class, only the
+    members of that class (or, with NO_CLASS, those with none), as the class groups of a crowded relation open."""
     tid, pid = index.term_id(iri), index.term_id(predicate)
     if tid is None or pid is None or direction not in ('in', 'out'):
         raise KeyError(iri)
-    size = _group_size(index, tid, pid, direction)
+    of_class = of_class or None
+    size = _group_size(index, tid, pid, direction, of_class)
     end = size if end is None else max(0, min(int(end), size))
     start = max(0, min(int(start), end))
     if end - start <= GROUP_LIMIT or depth >= DEPTH_LIMIT:
-        rows = _member_rows(index, tid, pid, direction, start, min(end - start, PAGE))
+        rows = _member_rows(index, tid, pid, direction, start, min(end - start, PAGE), of_class)
         return {'members': [{'iri': m[0], 'label': m[1]} for m in rows], 'count': end - start, 'more': max(0, end - start - PAGE)}
-    return {"groups": _ranges(index, tid, pid, direction, start, end, depth), "count": end - start}
+    return {"groups": _ranges(index, tid, pid, direction, start, end, depth, of_class), "count": end - start}
 
 
 NODE_SHAPE, PROPERTY_SHAPE = SH + 'NodeShape', SH + 'PropertyShape'

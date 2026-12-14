@@ -24,8 +24,10 @@ FILES = ('index.html', 'app.js', 'app.css', 'fonts.css', *sorted(p.name for p in
 READ_ONLY_API = {
     'api/session': [], 'api/overview': ['source'], 'api/search': ['source', 'q', 'limit', 'kind', 'namespace'],
     'api/roots': ['source', 'offset'], 'api/children': ['source', 'iri', 'offset'], 'api/focus': ['source', 'iri'],
-    'api/groups': ['source', 'iri', 'predicate', 'direction', 'start', 'end', 'depth'], 'api/term': ['source', 'iri'],
+    'api/groups': ['source', 'iri', 'predicate', 'direction', 'start', 'end', 'depth', 'class'], 'api/term': ['source', 'iri'],
     'api/map': ['source', 'iri', 'limit'], 'api/operations': ['source'],
+    'api/questions': ['source'], 'api/question': ['source', 'iri'], 'api/facets': ['source'],
+    'api/file': ['source', 'iri', 'address'], 'api/compare': ['source', 'other', 'offset'],
 }
 
 

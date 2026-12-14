@@ -10,7 +10,7 @@ Nothing you open leaves your machine.
 
 When you download ProntoView you get three things.
 
-- **The viewer and editor**, a page in your browser that shows an ontology as a picture, a table, a map, plain text and its rules.
+- **The viewer and editor**, a page in your browser that shows an ontology as a picture, a table, a map, plain text and its rules. It answers the questions a source declares, drawn as a table, heat map or diagram, shows the pictures and documents beside it, compares two sets of data on one ontology, and gives every view an address you can bookmark or send.
 - **The wizard**, which builds an ontology with you one question at a time, from your AI app or a terminal.
 - **Two skills** in the [`skills/`](skills/) folder, in the open Agent Skills format that AI apps load to learn a task:
   - [`build-an-ontology`](skills/build-an-ontology/SKILL.md) is the full method for building an ontology in conversation or from your documents. It is an exact copy of the skill's own, and a check fails if the two ever differ.
@@ -21,7 +21,7 @@ When you download ProntoView you get three things.
 You need Python 3.11 or later and [uv](https://docs.astral.sh/uv/getting-started/installation/), a small installer for Python programs.
 
 ```sh
-uv tool install 'prontoview[validate] @ git+https://github.com/dromologue-ai/prontoview@v0.17.0'
+uv tool install 'prontoview[validate] @ git+https://github.com/dromologue-ai/prontoview@v0.18.0'
 prontoview --help
 ```
 

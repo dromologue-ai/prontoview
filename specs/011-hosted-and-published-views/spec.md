@@ -49,14 +49,21 @@ browser. Both are read-only; a visitor's own drafts (spec 008 V-12) stay in the 
 - H-01 (written by change 031, from change 027): `prontoview publish OUT --source NAME=FILE ...` writes a static site
   into OUT: the page, its script, style and typefaces, each source's Turtle and `sources.json`, naming each source's file,
   title, description and kind and, for data, the source it is mapped onto. The page carries a `prontoview-published` meta
-  tag; it reads the files and answers every view in the browser with the code that answers a draft.
+  tag; it reads the files and answers every view in the browser with the code that answers a draft. Changed by changes
+  040 to 043: where a source declares questions, facets, start points, pictures or documents, publishing works them out
+  with ProntoView's reading code and writes them beside it as `readings/NAME.json`, with each picture and document it
+  copies under `files/NAME/` (spec 005 V-24); a source that declares none has no readings file.
 - H-02 (written by change 031, from change 027): A published source is read-only: never kept in the browser's storage,
   never changed and never deleted, and a change to one is refused. A visitor can still create or open drafts beside it.
 - H-03 (written by change 031, from change 027): The page the local server and hosts serve carries no published tag, so
   it never asks for `sources.json`.
 - H-04 (written by change 031, from change 027): Publishing refuses a bad name, a missing file, a mapping onto a source
   not given or onto data, an unknown kind, a home link that is not relative or http(s), no source, a file that is not
-  Turtle, and more than 50,000 statements in all.
+  Turtle, and more than 200,000 statements in all (50,000 until change 045, V-17).
+- V-17 (added by change 045): The largest site `prontoview publish` allows, 200,000 statements, is published and opened
+  in a real browser on every run of the tests, and its first view, a search, a new focus, the table and the check against
+  the rules are each held to a budget: 10, 2, 1.5, 4 and 4 seconds. The limit is raised only when this measurement shows
+  the larger size within the budgets.
 
 ### Key entities
 
@@ -80,3 +87,4 @@ browser. Both are read-only; a visitor's own drafts (spec 008 V-12) stay in the 
 | H-02 | `tests/test_publish.py::test_a_plain_file_server_shows_the_published_sources_and_their_faults` (nothing kept in the browser; only the page, `sources.json` and the files requested) |
 | H-03 | `tests/test_publish.py::test_the_page_the_server_serves_never_asks_for_published_sources` |
 | H-04 | `tests/test_publish.py::test_publish_refuses_what_the_page_could_not_show` (seven planted settings), `::test_publish_refuses_a_file_that_is_not_turtle` and `::test_publish_refuses_more_statements_than_a_page_can_hold` |
+| V-17 | `tests/test_published_size.py::test_a_site_of_the_largest_size_opens_within_its_budgets`, `::test_the_limit_is_the_measured_size_and_one_statement_more_is_refused` and `::test_a_budget_that_is_not_met_is_reported` (a planted slow step reported) |

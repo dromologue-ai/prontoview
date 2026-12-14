@@ -57,6 +57,13 @@ Every task here was done in change 030; the IDs T101 to T120 are its own.
 - [x] T119 Documents: `docs/using.md`, `docs/agents.md`, `README.md`
 - [x] T120 Run the suite, the build check and the bench; commit with the change record; bump to 0.14.0; push to `main`; confirm `ci` and the release
 
+## Change 038: references with a placeholder, and sources rebuilt by their owner
+
+- [x] T121 Tests first: `tests/test_references.py` (I-10, I-11), each with a planted defect
+- [x] T122 `items.py`: read `sh:or` alternatives of classes and stated values as one reference field
+- [x] T123 `client/src/items.ts`: search the items of every class named, and offer each stated value
+- [x] T124 `server.py`: look at a source's files at most once a second and read it again when they change
+
 ## Open
 
 - [ ] Create new Pronto records from the page (forms edit existing ones today).
