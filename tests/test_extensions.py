@@ -98,3 +98,26 @@ def test_the_page_offers_every_new_reading(tmp_path):
     assert sorted(seen['publishedAnswer']) == ['Payments Bea', 'Platform Ada']
     assert seen['publishedPicture'].startswith('files/records/') and seen['publishedPicture'].endswith('.png')
     assert seen['publishedFacets'] == ['People', 'Work', 'Money']
+
+
+@pytest.mark.skipif(node_playwright() is None, reason='needs Node with Playwright')
+def test_a_term_opened_while_a_source_opens_keeps_the_focus(tmp_path, monkeypatch):
+    # A planted slow reading: the source's facets take two seconds, so the person opens a term before the source has
+    # finished opening. The source's start point must not take the focus from it afterwards.
+    import time
+    from prontoview import readings
+    slow = readings.facets
+    monkeypatch.setattr(readings, 'facets', lambda index: (time.sleep(2), slow(index))[1])
+    (tmp_path / 'org.ttl').write_text(r.ONTOLOGY)
+    (tmp_path / 'records.ttl').write_text(r.DATA)
+    s = Session({'org': tmp_path / 'org.ttl', 'records': tmp_path / 'records.ttl'}, tmp_path / 'cache', about={'records': {'ontology': 'org'}})
+    server = make_server(s)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        drive = subprocess.run(['node', str(HERE / 'browser/opening.cjs'), f'http://127.0.0.1:{server.server_port}', s.token, D + 'bea'],
+                               capture_output=True, text=True, timeout=120, env=dict(os.environ, NODE_PATH=node_playwright()))
+        assert drive.returncode == 0, drive.stderr
+        seen = json.loads(drive.stdout.strip().splitlines()[-1])
+    finally:
+        server.shutdown(); server.server_close()
+    assert seen == {'shown': D + 'bea', 'errors': []}
