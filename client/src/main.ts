@@ -249,7 +249,10 @@ async function loadTree() {
 }
 
 // The focus view and its text twin, built from one list of nodes.
+// Counts every focus asked for, so a source still opening does not take the focus from a term the person has opened.
+let focusAsked = 0;
 async function focusOn(iri: string, remember = true) {
+  focusAsked++;
   try {
     const [shown, term] = await Promise.all([api.focus(iri), api.term(iri)]);
     state.focus = shown; state.drill = undefined;
@@ -1310,7 +1313,7 @@ async function start() {
 // Opening a source while another is still opening abandons the first, so no request names a term of the old source.
 let opening = 0;
 async function openSource(name: string, wanted?: address.Address) {
-  const mine = ++opening, stale = () => mine !== opening;
+  const mine = ++opening, stale = () => mine !== opening, focusBefore = focusAsked, moved = () => focusAsked !== focusBefore;
   questions = []; chosenQuestion = ''; compared = null; compareWith = '';
   useSource(name);
   const source = state.session!.sources.find(s => s.name === name)!;
@@ -1337,7 +1340,7 @@ async function openSource(name: string, wanted?: address.Address) {
     if (!wanted.focus) {
       const top = facets.start[0]?.iri || tops.items[0]?.iri || (await api.table('', 0)).rows[0]?.iri;
       if (stale()) return;
-      if (top) await focusOn(top);
+      if (top && !moved()) await focusOn(top);
     }
     await settle(wanted);
     void showReview();
@@ -1348,7 +1351,7 @@ async function openSource(name: string, wanted?: address.Address) {
     setView('table');
     const top = first || (await api.table('', 0)).rows[0]?.iri;
     if (stale()) return;
-    if (top) await focusOn(top); else emptySource();
+    if (top && !moved()) await focusOn(top); else if (!top) emptySource();
     return;
   }
   setView(view === 'table' || view === 'map' || view === 'text' || view === 'rules' ? view : 'picture');
@@ -1361,7 +1364,7 @@ async function openSource(name: string, wanted?: address.Address) {
     start = (await api.roots()).items[0]?.iri || (await api.table('', 0)).rows[0]?.iri;
     if (stale()) return;
   }
-  if (start) await focusOn(start); else emptySource();
+  if (start && !moved()) await focusOn(start); else if (!start) emptySource();
   void showReview();
 }
 function showStatus(source: SourceInfo) {
