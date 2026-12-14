@@ -57,6 +57,22 @@ def problems(texts: dict[str, str]) -> list[str]:
         step = next((st for st in _steps(ci) if st.get("name") == needed), None)
         if step is None or step.get("if"):
             found.append(f"ci.yml: {needed} does not run on every change")
+    merge = yaml.safe_load(texts.get("dependabot-merge.yml", "jobs: {}")).get("jobs", {}).get("merge")
+    if merge is None:
+        found.append("dependabot-merge.yml: Dependabot's updates are not merged on their own")
+    else:
+        flow = yaml.safe_load(texts["dependabot-merge.yml"])
+        events = flow.get(True) or flow.get("on") or {}
+        if set(events) != {"pull_request"}:
+            found.append("dependabot-merge.yml: the merge runs on an event other than a pull request")
+        guard = str(merge.get("if", ""))
+        if "github.event.pull_request.user.login == 'dependabot[bot]'" not in guard or "github.actor == 'dependabot[bot]'" not in guard:
+            found.append("dependabot-merge.yml: the merge is not kept to Dependabot's own pull requests")
+        script = " ".join(str(step.get("run", "")) for step in _steps(merge))
+        if any(step.get("uses") for step in _steps(merge)) or PROJECT_CODE.search(script):
+            found.append("dependabot-merge.yml: the merge runs code")
+        if "gh pr merge --auto" not in script:
+            found.append("dependabot-merge.yml: the merge does not wait for ci")
     if "contract_build.py write --out dist" not in texts["release.yml"] or "large.nt.gz" not in texts["release.yml"]:
         found.append("release.yml: the release does not publish the viewer contract and its large fixture")
     return found
@@ -95,11 +111,13 @@ def test_an_ungrouped_rdf_stack_is_found():
     assert "rdflib, pyshacl and owlrl can move apart, which no update can resolve" in settings_problems(text, "* @dromologue\n")
 
 
-CHECKOUT = "actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0"
+# The plants find the pinned lines by pattern, so Dependabot can move a pin without breaking the test that guards it.
+PINNED_SETUP_NODE = re.compile(r"actions/setup-node@[0-9a-f]{40} # v[0-9.]+")
+CHECKOUT = "actions/checkout@" + "0" * 40 + " # v0.0.0"
 
 
 @pytest.mark.parametrize("flow, plant, reason", [
-    ("ci.yml", lambda t: t.replace("actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0", "actions/setup-node@v4"),
+    ("ci.yml", lambda t: PINNED_SETUP_NODE.sub("actions/setup-node@v4", t, count=1),
      "ci.yml: actions/setup-node@v4 is not pinned to a commit"),
     ("site.yml", lambda t: t.replace("          persist-credentials: false\n", "", 1), "site.yml: a checkout leaves its token on disk"),
     ("ci.yml", lambda t: t.replace("permissions:\n  contents: read\njobs:", "permissions:\n  contents: write\njobs:"),
@@ -118,7 +136,15 @@ CHECKOUT = "actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0"
      "release.yml: the release carries no provenance"),
     ("ci.yml", lambda t: t.replace("      - name: Conformance kit\n", "      - name: Conformance kit\n        if: github.event_name == 'push'\n"),
      "ci.yml: Conformance kit does not run on every change"),
-    ("ci.yml", lambda t: t.replace("      - name: Tests\n", "      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0\n"
+    ("dependabot-merge.yml", lambda t: t.replace(" && github.actor == 'dependabot[bot]'", ""),
+     "dependabot-merge.yml: the merge is not kept to Dependabot's own pull requests"),
+    ("dependabot-merge.yml", lambda t: t.replace("on:\n  pull_request:\n", "on:\n  pull_request_target:\n"),
+     "dependabot-merge.yml: the merge runs on an event other than a pull request"),
+    ("dependabot-merge.yml", lambda t: t.replace("gh pr merge --auto --squash", "gh pr merge --squash"),
+     "dependabot-merge.yml: the merge does not wait for ci"),
+    ("dependabot-merge.yml", lambda t: t.replace("          gh pr review", "          uv run pytest\n          gh pr review"),
+     "dependabot-merge.yml: the merge runs code"),
+    ("ci.yml", lambda t: t.replace("      - name: Tests\n", "      - uses: " + CHECKOUT + "\n"
                                    "        with:\n          repository: example/implementer\n          persist-credentials: false\n      - name: Tests\n"),
      "ci.yml: a workflow reaches another repository"),
 ])
@@ -177,3 +203,8 @@ def test_the_wheel_carries_the_release_number():
     project = tomllib.loads((ROOT / "pyproject.toml").read_text())
     assert "version" not in project["project"] and "version" in project["project"]["dynamic"]
     assert project["tool"]["hatch"]["version"]["path"] == "src/prontoview/__init__.py"
+
+
+def test_a_missing_dependabot_merge_is_found():
+    texts = {k: v for k, v in _texts().items() if k != "dependabot-merge.yml"}
+    assert "dependabot-merge.yml: Dependabot's updates are not merged on their own" in problems(texts)

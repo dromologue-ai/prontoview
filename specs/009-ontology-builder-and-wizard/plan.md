@@ -10,7 +10,7 @@ locked copy, never a fork.
 ## Technical context
 
 **Language and version**: Python 3.11+ and TypeScript 5.9
-**Primary dependencies**: rdflib 7.5.0, pySHACL 0.30.1 and PyYAML 6.0.3 in the `validate` extra; ROBOT optionally
+**Primary dependencies**: rdflib 7.6.0, pySHACL 0.40.2 and PyYAML 6.0.4 in the `validate` extra; ROBOT optionally
 **Storage**: `builder/` and `skills/` in the repository and the wheel; wizard state in the workspace
 **Testing**: pytest; the official MCP client; Playwright
 **Target platform**: a model harness over MCP, a terminal, the page

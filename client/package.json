@@ -10,8 +10,8 @@
     "@fontsource/ibm-plex-mono": "5.3.2",
     "@fontsource/ibm-plex-sans": "5.3.1",
     "@fontsource/newsreader": "5.3.1",
-    "esbuild": "0.25.10",
+    "esbuild": "0.28.2",
     "n3": "2.13.12",
-    "typescript": "5.9.3"
+    "typescript": "7.0.2"
   }
 }

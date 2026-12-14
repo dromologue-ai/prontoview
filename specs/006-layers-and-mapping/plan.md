@@ -10,7 +10,7 @@ data. Every term gets a layer when the index is built; a data source can be read
 ## Technical context
 
 **Language and version**: Python 3.11+ and TypeScript 5.9
-**Primary dependencies**: pyoxigraph 0.5.13; n3 2.13.12 for drafts in the browser
+**Primary dependencies**: pyoxigraph 0.5.14; n3 2.13.12 for drafts in the browser
 **Storage**: the layer in the index; a browser draft's mapping in the browser's storage
 **Testing**: pytest; Playwright on a read-only stand-in host
 **Target platform**: local server, hosts, the browser

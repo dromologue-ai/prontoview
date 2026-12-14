@@ -1,0 +1,24 @@
+name: dependabot-merge
+# Change 037, spec 012 R-12: the owner's standing instruction is that Dependabot's updates are adopted as they come.
+# A pull request Dependabot opened is approved here and set to merge once the required `test` check passes, so an
+# update that breaks the tests or the committed build is never merged and waits for the owner. The job runs only for
+# Dependabot's own pull requests, checks out nothing and runs no project code; its token can only approve and merge.
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  merge:
+    if: github.event.pull_request.user.login == 'dependabot[bot]' && github.actor == 'dependabot[bot]'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Approve, and merge once ci passes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.html_url }}
+        run: |
+          gh pr review --approve "$PR"
+          gh pr merge --auto --squash "$PR"
