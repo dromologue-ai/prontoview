@@ -21,7 +21,7 @@ When you download ProntoView you get three things.
 You need Python 3.11 or later and [uv](https://docs.astral.sh/uv/getting-started/installation/), a small installer for Python programs.
 
 ```sh
-uv tool install 'prontoview[validate] @ git+https://github.com/dromologue-ai/prontoview@v0.20.1'
+uv tool install 'prontoview[validate] @ git+https://github.com/dromologue-ai/prontoview@v0.21.0'
 prontoview --help
 ```
 
@@ -136,7 +136,8 @@ The wizard writes two files in the workspace: `pantry-rota.ttl`, the ontology an
 - `prontoview serve FILES` opens Turtle, N-Triples, RDF/XML and JSON-LD files, or folders of them.
 - Add `--edit` to change your own Turtle or N-Triples files from the page, with a history and undo.
 - Change the items of your data with forms built from the ontology's rules. Each change is checked against the rules first, then written to your own file, or sent to whatever owns the data with `--authoring NAME=URL` ([docs/data-authoring.md](docs/data-authoring.md)).
-- Add `--workspace FOLDER` to make new files there. **Create** on the page starts a vocabulary, a taxonomy or an ontology.
+- Add `--workspace FOLDER` to make new files there. **Create**, in the page's **Menu**, starts a vocabulary, a taxonomy or an ontology.
+- Give any term your own colour, tags and a note, and move terms in the picture where you want them. These are kept in a JSON file beside the source, such as `clinic.prontoview.json` beside `clinic.ttl`, and never in the source itself. On a read-only view they are kept in your browser, and **Download my marks** in the menu saves them as the same file.
 - **Table** lists every term with its definition. **Text** turns the picture into lists a keyboard and a screen reader can use. **Map** shows a large ontology as tiles.
 
 Each class shows its archetype by colour and in words, and **Add a thing by its archetype** adds a class with its usual rules. Terms an AI app proposed from a document are listed for you to accept or reject one by one.

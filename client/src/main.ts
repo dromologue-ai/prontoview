@@ -3,6 +3,7 @@
 import { api, change, edit, useSource, useLayer, Archetype, Kit, Proposal, FrameLink, Brief, Layer, Mapping, Part, Row, Statement, Triple, Detail, Focus, Group, Member, Inputs, Operation, Range, SessionInfo, ShapeBrief, SourceInfo } from './api';
 import { el, clear, short, plural, announce } from './dom';
 import { RingNode, RingView } from './ring';
+import { PersonalStore, marksForm, marksLine, marksWords, tagsPanel, download as downloadMarks } from './personal';
 import { MapView, Tile } from './map';
 import * as drafts from './local';
 import { RuleReader, RuleStatement, RuleView, ShapeView, Words, SH } from './rules';
@@ -54,7 +55,33 @@ const dataPanel = el('section', { class: 'data-panel', 'aria-label': 'The data o
 const reviewPanel = el('section', { class: 'review-panel', 'aria-label': 'Proposals to review', hidden: true });
 const home = el('a', { class: 'home', hidden: true }, '');
 const siteHeader = el('header', { class: 'site-header' });
-const actions = el('div', { class: 'actions' }, newButton, openButton, mapButton, downloadButton, deleteButton, filePicker, dataPicker);
+// The actions sit in one menu beside the title, so they take no room until wanted (change 053): a button that opens a
+// list of the actions, closed again by Escape, by a click outside it, or by choosing an action.
+const marksButton = el('button', { type: 'button', 'data-action': 'marks', class: 'secondary' }, 'Download my marks');
+const menuButton = el('button', { type: 'button', class: 'secondary actions-toggle', 'aria-expanded': 'false', 'aria-controls': 'actions-menu' },
+  'Menu', el('span', { 'aria-hidden': 'true' }, ' \u25BE'));
+const menuPanel = el('div', { id: 'actions-menu', class: 'actions-menu', role: 'group', 'aria-label': 'Actions', hidden: true },
+  newButton, openButton, mapButton, downloadButton, deleteButton, el('hr', {}), marksButton, contrastToggle);
+const actions = el('div', { class: 'actions' }, menuButton, menuPanel, filePicker, dataPicker);
+function setMenu(open: boolean, refocus = false) {
+  menuPanel.hidden = !open;
+  menuButton.setAttribute('aria-expanded', String(open));
+  if (open) (menuPanel.querySelector<HTMLButtonElement>('button:not([hidden])'))?.focus();
+  else if (refocus) menuButton.focus();
+}
+menuButton.addEventListener('click', () => setMenu(menuButton.getAttribute('aria-expanded') !== 'true'));
+menuPanel.addEventListener('keydown', event => { if (event.key === 'Escape') { event.preventDefault(); setMenu(false, true); } });
+menuPanel.addEventListener('click', event => {
+  const chosen = (event.target as Element).closest('button');
+  // Deleting a draft asks twice, so the menu stays open for the second press.
+  if (chosen && chosen !== contrastToggle && !(chosen === deleteButton && deleteButton.dataset.armed === 'yes')) setMenu(false);
+});
+document.addEventListener('click', event => { if (!actions.contains(event.target as Node)) setMenu(false); });
+marksButton.addEventListener('click', () => downloadMarks(personalStore));
+// A person's own marks on the open source: colours, tags and notes, and the terms they moved in each picture.
+const personalStore = new PersonalStore();
+const yourTags = el('section', { class: 'your-tags-pane', 'aria-label': 'Your tags', hidden: true });
+function showYourTags() { tagsPanel(personalStore, iri => void focusOn(iri), yourTags); }
 const banner = el('section', { class: 'workbench banner', 'aria-label': 'About this source' });
 const bannerTitle = el('h1', {}, '');
 const mapPane = el('div', { id: 'map', class: 'map' });
@@ -97,9 +124,9 @@ main.append(
   el('div', { class: 'bar' },
     el('label', { for: 'source', class: 'visually-hidden' }, 'Source'), sourcePicker,
     el('div', { class: 'search' }, el('label', { for: 'search', class: 'visually-hidden' }, 'Search'), searchBox, results),
-    viewSwitch, resetButton, contrastToggle, status),
+    viewSwitch, resetButton, status),
   el('div', { class: 'layout' },
-    el('nav', { class: 'tree-pane', 'aria-label': 'Hierarchy' }, facetsPane, el('h2', {}, 'Hierarchy'), tree),
+    el('nav', { class: 'tree-pane', 'aria-label': 'Hierarchy' }, yourTags, facetsPane, el('h2', {}, 'Hierarchy'), tree),
     el('main', { class: 'focus-pane' }, crumbs, picture, twin, mapCrumbs, mapPane, mapTwin, tablePane, taxonomyPane, rulesPane, questionsPane, comparePane),
     detail),
   el('div', { id: 'announce', class: 'visually-hidden', 'aria-live': 'polite' }));
@@ -127,8 +154,13 @@ function setView(next: View) {
   else if (next === 'picture') ring.draw();
   keepAddress(false);
 }
-for (const [name, button] of viewButtons) button.addEventListener('click', () => setView(name));
-resetButton.addEventListener('click', () => { ring.reset(); announce('Layout reset'); });
+for (const [name, button] of viewButtons) button.addEventListener('click', () => { setView(name); personalStore.preferView(name); });
+resetButton.addEventListener('click', () => {
+  ring.reset();
+  if (state.focus) personalStore.pin(state.focus.focus.iri, {});
+  announce('Layout reset');
+});
+ring.onMoved = pins => { if (state.focus) personalStore.pin(state.focus.focus.iri, pins); };
 function setMap(on: boolean) { setView(on ? 'map' : 'picture'); }
 
 async function showMap() {
@@ -302,7 +334,8 @@ function render() {
     const entries = drill ? drillEntries(drill) : groups.filter(g => !g.hierarchy).map(g => groupEntry(g, side, direction));
     entries.forEach(entry => nodes.push({ ...entry, side }));
   }
-  ring.show(nodes);
+  for (const node of nodes) { const colour = personalStore.marks(node.detail)?.colour; if (colour) node.colour = colour; }
+  ring.show(nodes, personalStore.pins(shown.focus.iri));
   renderTwin(nodes);
   renderCrumbs();
 }
@@ -366,7 +399,7 @@ function renderTwin(nodes: RingNode[]) {
     if (!own.length) continue;
     const list = el('ul', {});
     for (const node of own) {
-      const button = el('button', { type: 'button', class: `twin-${node.kind}`, 'data-key': node.key }, node.label);
+      const button = el('button', { type: 'button', class: `twin-${node.kind}`, 'data-key': node.key }, node.label + marksWords(personalStore.marks(node.detail)));
       button.addEventListener('click', node.activate);
       list.append(el('li', {}, button));
     }
@@ -395,6 +428,11 @@ function revealInTree(iri: string) {
 function showDetail(term: Detail) {
   clear(detail);
   detail.append(layerLine(term), el('h2', {}, term.label), el('p', { class: 'iri' }, term.iri));
+  // The person's own marks on the term, said in words, and the form that sets them (change 053).
+  const marks = marksLine(personalStore.marks(term.iri));
+  if (marks) detail.append(marks);
+  if (!term.iri.startsWith('_:'))
+    detail.append(marksForm(personalStore, term.iri, term.label, () => { if (state.focus) render(); showYourTags(); showDetail(term); }));
   // A note the host or the person gives a data source, such as "simulated", is shown on every one of its items (change 044).
   if (term.note) detail.append(el('p', { class: 'source-note', role: 'note' }, `Note: ${term.note}`));
   const arche = archetypeOf(term);
@@ -743,7 +781,9 @@ async function settle(wanted: address.Address) {
   if (wanted.other) compareWith = wanted.other;
   const next = VIEWS.some(([v]) => v === wanted.view) ? wanted.view as View : 'picture';
   if (wanted.focus && wanted.focus !== state.focus?.focus.iri) await focusOn(wanted.focus, true);
-  if (next !== view || next === 'table' || next === 'taxonomy' || next === 'questions' || next === 'compare') setView(next);
+  // The view's button is said to be pressed even when the view was already the one shown, as on a page just opened.
+  if (next !== view || next === 'table' || next === 'taxonomy' || next === 'questions' || next === 'compare'
+      || viewButtons.get(next)!.getAttribute('aria-pressed') !== 'true') setView(next);
 }
 window.addEventListener('popstate', () => void applyAddress(address.read()));
 
@@ -1583,7 +1623,8 @@ async function openSource(name: string, wanted?: address.Address) {
   const source = state.session!.sources.find(s => s.name === name)!;
   showStatus(source);
   showBanner(source);
-  const overview = await api.overview();
+  const [overview] = await Promise.all([api.overview(),
+    personalStore.open(name, state.token, !state.session!.read_only && !source.draft).then(showYourTags)]);
   if (stale()) return;
   state.mapping = overview.data || null; state.dataClass = ''; state.ontologyClass = '';
   state.layers = overview.layers || { ontology: source.terms, data: 0 };
@@ -1618,7 +1659,10 @@ async function openSource(name: string, wanted?: address.Address) {
     if (top && !moved()) await focusOn(top); else if (!top) emptySource();
     return;
   }
-  setView(view === 'table' || view === 'map' || view === 'text' || view === 'rules' ? view : 'picture');
+  // The view the person last chose for this source, kept with their marks, else the one shown now.
+  const liked = personalStore.data.layout.view as View | undefined;
+  if (liked && ['picture', 'table', 'taxonomy', 'map', 'text', 'rules'].includes(liked)) setView(liked);
+  else setView(view === 'table' || view === 'map' || view === 'text' || view === 'rules' ? view : 'picture');
   let start = first || (await api.table('', 0)).rows[0]?.iri;
   if (stale()) return;
   if (!start && state.layers.data && state.layer === 'ontology') {

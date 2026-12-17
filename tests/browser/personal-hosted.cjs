@@ -1,0 +1,32 @@
+// On a read-only host (spec 005 V-38, change 053) a visitor's marks are kept in their browser, outlive a reload, and
+// download as the same file the local server keeps; the host receives nothing but GET requests. Prints one JSON line.
+const fs = require('fs');
+const { chromium } = require('playwright');
+(async () => {
+  const [url, password] = process.argv.slice(2);
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ acceptDownloads: true, extraHTTPHeaders: { 'X-Pronto-Preview': password } });
+  const errors = [], writes = [];
+  page.on('pageerror', e => errors.push(String(e)));
+  page.on('request', r => { if (r.method() !== 'GET') writes.push(r.method()); });
+  const seen = {};
+  await page.goto(url);
+  await page.waitForFunction(() => document.querySelector('.ring-focus') && document.querySelector('.detail h2'));
+  const term = await page.textContent('.detail h2');
+  await page.click('.detail .personalise summary');
+  seen.where = await page.textContent('.personal-form [role="status"]');
+  await page.fill('.personal-form input[name="tags"]', 'mine');
+  await page.fill('.personal-form textarea[name="note"]', 'Seen on the hosted view.');
+  await page.click('.personal-form button[type="submit"]');
+  await page.waitForSelector('.detail .marks');
+  await page.reload();
+  await page.waitForFunction(t => document.querySelector('.detail h2')?.textContent === t, term);
+  await page.waitForSelector('.detail .marks');
+  seen.kept = await page.textContent('.detail .marks');
+  await page.click('.actions-toggle');
+  const [download] = await Promise.all([page.waitForEvent('download'), page.click('[data-action="marks"]')]);
+  seen.download = { name: download.suggestedFilename(), file: JSON.parse(fs.readFileSync(await download.path(), 'utf8')) };
+  seen.writes = writes; seen.errors = errors;
+  console.log(JSON.stringify(seen));
+  await browser.close();
+})().catch(e => { console.error(e); process.exit(1); });

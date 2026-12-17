@@ -36,7 +36,7 @@ Mono and Newsreader from `@fontsource`, shipped as `.woff2` under the SIL Open F
 
 ## Project structure
 
-- Owns: `client/src/main.ts`, `ring.ts`, `map.ts`, `dom.ts`, `api.ts`, `src/prontoview/static/`, `tests/test_page.py`,
+- Owns: `client/src/main.ts`, `ring.ts`, `map.ts`, `dom.ts`, `api.ts`, `personal.ts`, `src/prontoview/personal.py`, `src/prontoview/static/`, `tests/test_page.py`,
   `tests/test_look.py`, `tests/browser/page.cjs`, `crowd.cjs`, `radial.cjs`, `map.cjs`, `vocab.cjs`.
 - Extends: `src/prontoview/views.py` for the table and map answers.
 
@@ -47,6 +47,14 @@ Mono and Newsreader from `@fontsource`, shipped as `.woff2` under the SIL Open F
   rather than removing them.
 - Every node is a button laid over the drawing, so keyboard and screen reader reach the same things the pointer does.
 - WebGL with a 2D canvas fallback; panning changes only the view transform.
+- A person's own marks (change 053) are kept in a JSON file beside the source, never in it, so the ontology stays as its
+  authors wrote it and the marks can be kept or shared apart from it. A file beside the source was chosen over the
+  cache folder so the marks travel with the project and can be put under version control with it; over statements in a
+  separate RDF graph so a person can read and mend them by hand. Moved terms are kept as fractions of the picture, so
+  they land in the same place in a window of another size. Where the server cannot write, the browser keeps the same
+  file.
+- The actions (create, open a file, map data, download, delete, high contrast) sit in one menu beside the title, so the
+  heading keeps only what is open and the controls that change the view.
 
 ## Complexity tracking
 

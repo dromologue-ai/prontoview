@@ -46,7 +46,7 @@ const { chromium } = require('playwright');
   // The ontology alone: no layer switch, and a way to map data onto it.
   await page.selectOption('#source', 'shop');
   await page.waitForFunction(() => document.querySelector('.banner h1')?.textContent === 'Shop');
-  seen.ontologyAlone = { switchShown: await page.$('.layers') !== null, map: await page.isVisible('[data-action="map"]'),
+  seen.ontologyAlone = { switchShown: await page.$('.layers') !== null, map: await page.$eval('[data-action="map"]', b => !b.hidden),
                          picker: await texts('#source optgroup') };
   seen.groups = await page.$$eval('#source optgroup', gs => gs.map(g => [g.label, [...g.querySelectorAll('option')].map(o => o.textContent)]));
 
