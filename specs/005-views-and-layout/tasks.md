@@ -29,6 +29,7 @@
 - [x] T014 `client/src/address.ts` and its use in `main.ts`: write, read and follow the address (change 039)
 - [x] T015 `views.py`: a crowded relation grouped by class first; `api/groups` takes `class=` (change 042)
 - [x] T016 `readings.py`, `server.py`, `hosted.py`: a term's linked files and `api/file`; `publish.py` copies them (change 043)
+- [x] T017 [US6] The taxonomy: hierarchy links, `api/taxonomy` and the Taxonomy view, a term's place, the inferred taxonomy with Describe (change 049)
 
 ## Open
 

@@ -5,7 +5,7 @@
 export interface Address {
   source?: string;   // the source shown
   layer?: string;    // ontology or data
-  view?: string;     // picture, table, map, text, rules, questions or compare
+  view?: string;     // picture, table, taxonomy, map, text, rules, questions or compare
   focus?: string;    // the term at the centre
   class?: string;    // the class the data table shows
   q?: string;        // the words the table is filtered by

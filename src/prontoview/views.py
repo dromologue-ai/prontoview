@@ -11,7 +11,7 @@ import re
 import pyoxigraph as ox
 
 from . import builder, conform
-from .index import COMMON, DCT, Index, OWL, PROV, PROVENANCE, RDF, RDFS, SH, SKOS, TYPE, local_name, namespace_of
+from .index import COMMON, DCT, GROUPING, Index, OWL, PROV, PROVENANCE, RDF, RDFS, SH, SKOS, TYPE, local_name, namespace_of
 
 GROUP_LIMIT = 10      # a group larger than this opens into sub-groups
 DEPTH_LIMIT = 3       # at most this many levels of sub-groups
@@ -341,6 +341,9 @@ def detail(index: Index, iri: str, vocabulary=None, shape_store=None) -> dict:
         result['classes'] = [{'iri': v['iri'], 'label': v['label']} for v in named_types.values()]
     if vocabulary is not None and namespace_of(iri) != vocabulary.namespace and any(k.startswith(vocabulary.namespace) for k in kinds):
         result['authored_record'] = True
+    place = taxonomy_place(index, iri)
+    if place['concepts'] or place['classes']['total']:
+        result['taxonomy'] = place
     return result
 
 
@@ -474,3 +477,148 @@ def table(index: Index, text: str = '', offset: int = 0, limit: int = 50, layer:
             'rows': [{'iri': r[0], 'label': r[1], 'kind': r[2], 'definition': r[3],
                       'synonyms': [s for s in (r[4] or '').split('\n') if s], 'deprecated': bool(r[5]), 'layer': r[6],
                       'kind_label': r[7]} for r in rows]}
+
+
+# The taxonomy (change 049): every source is shown as a taxonomy of its terms, its concepts and its classes. A source that
+# declares SKOS concepts is read as it says: its concept schemes, their concepts from broad to narrow, and the classes
+# that fall into each concept, by the builder kit's arc:inGroup or by dcterms:subject (Skill-O 1.1), directly or through
+# a superclass. A source that declares
+# no concept has a taxonomy inferred for it: its distinct terms, one for each set of labels that read the same (so a
+# class "BookingLine" and a property "booking line" are one term), each placed under the broader term of its first use.
+TAXONOMY_PAGE = 200
+MEMBERS_SHOWN = 50
+SUBCLASS = RDFS + 'subClassOf'
+NOT_TERMS = (ONTOLOGY, SCHEME, NODE_SHAPE, PROPERTY_SHAPE, OWL + 'Restriction')
+# Which use of a term names it in the inferred taxonomy: a class before a concept, a concept before a property.
+USE_ORDER = (*CLASSES, CONCEPT, OWL + 'ObjectProperty', OWL + 'DatatypeProperty', RDF + 'Property', OWL + 'AnnotationProperty')
+
+
+def _ids(index: Index, *iris: str) -> list[int]:
+    return [t for t in (index.term_id(i) for i in iris) if t is not None]
+
+
+def _marks(values) -> str:
+    return ','.join('?' * len(values))
+
+
+def _of_type(index: Index, types: tuple[str, ...]) -> str | None:
+    """A sub-query for the named terms of the given types, or None when the source uses none of them."""
+    type_id, wanted = index.term_id(TYPE), _ids(index, *types)
+    if type_id is None or not wanted:
+        return None
+    return (f'SELECT DISTINCT e.s FROM edges e JOIN terms x ON x.id = e.s WHERE e.p = {int(type_id)} '
+            f'AND e.o IN ({",".join(str(int(w)) for w in wanted)}) AND x.out_degree > 0')
+
+
+def _grouped(index: Index, start: str = '') -> tuple[str, list]:
+    """A recursive query for the classes that fall into a concept, directly or through a superclass; from one concept
+    when `start` names it. Empty when the source names no grouping."""
+    group, sub = _ids(index, *GROUPING), index.term_id(SUBCLASS)
+    if not group:
+        return '', []
+    first, args = (f'SELECT child FROM tree WHERE via IN ({_marks(group)})', group) if not start else \
+        (f'SELECT child FROM tree WHERE via IN ({_marks(group)}) AND parent = ?', [*group, index.term_id(start)])
+    return (f'WITH RECURSIVE grouped(id) AS ({first} UNION SELECT tree.child FROM tree JOIN grouped ON tree.parent = grouped.id '
+            'WHERE tree.via = ?) ', args + [sub if sub is not None else -1])
+
+
+def taxonomy_place(index: Index, iri: str) -> dict:
+    """Where one term sits in the taxonomy: the concepts it falls into, each with the class that names it when that is a
+    superclass, and, for a concept, the classes that fall into it."""
+    tid, group, sub = index.term_id(iri), _ids(index, *GROUPING), index.term_id(SUBCLASS)
+    if tid is None:
+        raise KeyError(iri)
+    place = {'concepts': [], 'classes': {'total': 0, 'items': []}}
+    if not group:
+        return place
+    rows = index.db.execute(
+        'WITH RECURSIVE up(id) AS (SELECT ? UNION SELECT tree.parent FROM tree JOIN up ON tree.child = up.id WHERE tree.via = ?) '
+        'SELECT DISTINCT c.iri, c.label, m.iri, m.label FROM tree JOIN up ON tree.child = up.id JOIN terms c ON c.id = tree.parent '
+        f'JOIN terms m ON m.id = tree.child WHERE tree.via IN ({_marks(group)}) ORDER BY c.rank LIMIT ?',
+        (tid, sub if sub is not None else -1, *group, MEMBERS_SHOWN)).fetchall()
+    place['concepts'] = [{'iri': r[0], 'label': r[1], 'through': None if r[2] == iri else {'iri': r[2], 'label': r[3]}} for r in rows]
+    query, args = _grouped(index, iri)
+    place['classes']['total'] = index.db.execute(query + 'SELECT count(*) FROM grouped', args).fetchone()[0]
+    place['classes']['items'] = [{'iri': r[0], 'label': r[1]} for r in index.db.execute(
+        f'SELECT DISTINCT t.iri, t.label, t.rank FROM tree JOIN terms t ON t.id = tree.child WHERE tree.via IN ({_marks(group)}) '
+        'AND tree.parent = ? ORDER BY t.rank LIMIT ?', (*group, tid, MEMBERS_SHOWN))]
+    return place
+
+
+def taxonomy(index: Index, offset: int = 0, limit: int = TAXONOMY_PAGE) -> dict:
+    """The taxonomy of a source, a page at a time: what it declares when it declares concepts, and otherwise the
+    taxonomy inferred from its distinct terms. Classes that fall into no concept are listed either way."""
+    limit, offset = max(1, min(int(limit), TAXONOMY_PAGE)), max(0, int(offset))
+    db = index.db
+    concepts_q, classes_q, schemes_q = _of_type(index, (CONCEPT,)), _of_type(index, CLASSES), _of_type(index, (SCHEME,))
+    count = lambda q: db.execute(f'SELECT count(*) FROM ({q})').fetchone()[0] if q else 0
+    grouped_q, grouped_args = _grouped(index)
+    counts = {'schemes': count(schemes_q), 'concepts': count(concepts_q), 'classes': count(classes_q), 'grouped': 0}
+    ungrouped = {'total': 0, 'items': []}
+    if classes_q:
+        if grouped_q:
+            counts['grouped'] = db.execute(grouped_q + f'SELECT count(*) FROM grouped WHERE id IN ({classes_q})', grouped_args).fetchone()[0]
+        sub = index.term_id(SUBCLASS)
+        # The topmost classes in no concept: their subclasses follow them in the hierarchy.
+        lone = (f'SELECT c.s FROM ({classes_q}) c WHERE c.s NOT IN (SELECT id FROM grouped) '
+                f'AND NOT EXISTS (SELECT 1 FROM tree WHERE tree.child = c.s AND tree.via = ? AND tree.parent IN ({classes_q}) '
+                'AND tree.parent NOT IN (SELECT id FROM grouped))')
+        prefix, args = (grouped_q, grouped_args) if grouped_q else ('WITH grouped(id) AS (SELECT NULL WHERE 0) ', [])
+        args = args + [sub if sub is not None else -1]
+        ungrouped['total'] = db.execute(prefix + f'SELECT count(*) FROM ({lone})', args).fetchone()[0]
+        ungrouped['items'] = [{'iri': r[0], 'label': r[1]} for r in db.execute(
+            prefix + f'SELECT t.iri, t.label FROM terms t WHERE t.id IN ({lone}) ORDER BY t.rank LIMIT ? OFFSET ?', args + [limit, offset])]
+    counts['ungrouped'] = counts['classes'] - counts['grouped']
+    result = {'declared': counts['concepts'] > 0, 'counts': counts, 'offset': offset, 'ungrouped': ungrouped}
+    if result['declared']:
+        result['concepts'] = _concept_page(index, concepts_q, offset, limit)
+    else:
+        result['terms'] = inferred_terms(index, offset, limit)
+    return result
+
+
+def _concept_page(index: Index, concepts_q: str, offset: int, limit: int) -> dict:
+    db = index.db
+    total = db.execute(f'SELECT count(*) FROM ({concepts_q})').fetchone()[0]
+    rows = db.execute(f'SELECT id, iri, label, definition FROM terms WHERE id IN ({concepts_q}) ORDER BY rank LIMIT ? OFFSET ?',
+                      (limit, offset)).fetchall()
+    schemes = _ids(index, SKOS + 'inScheme', SKOS + 'topConceptOf')
+    broader = _ids(index, SKOS + 'broader', SKOS + 'narrower')
+    items = []
+    for tid, iri, label, definition in rows:
+        in_scheme = db.execute(f'SELECT DISTINCT t.iri, t.label FROM edges e JOIN terms t ON t.id = e.o WHERE e.s = ? AND e.p IN ({_marks(schemes)}) '
+                               'ORDER BY t.rank LIMIT 5', (tid, *schemes)).fetchall() if schemes else []
+        above = db.execute(f'SELECT DISTINCT t.iri, t.label FROM tree JOIN terms t ON t.id = tree.parent WHERE tree.child = ? '
+                           f'AND tree.via IN ({_marks(broader)}) ORDER BY t.rank LIMIT 5', (tid, *broader)).fetchall() if broader else []
+        place = taxonomy_place(index, iri)
+        items.append({'iri': iri, 'label': label, 'definition': definition,
+                      'schemes': [{'iri': r[0], 'label': r[1]} for r in in_scheme],
+                      'broader': [{'iri': r[0], 'label': r[1]} for r in above], 'classes': place['classes']})
+    return {'total': total, 'offset': offset, 'items': items}
+
+
+def inferred_terms(index: Index, offset: int = 0, limit: int = TAXONOMY_PAGE) -> dict:
+    """The distinct terms of a source's ontology layer, in label order: one for each set of labels that read the same,
+    named by its first use (a class before a concept before a property), with that use's definition and synonyms and the
+    broader term it sits under. These are what a person describes and gives synonyms to when a source has no taxonomy."""
+    db = index.db
+    excluded = list(NOT_TERMS)
+    where = f"layer = 'ontology' AND out_degree > 0 AND (kind IS NULL OR kind NOT IN ({_marks(excluded)}))"
+    total = db.execute(f'SELECT count(DISTINCT term_key) FROM terms WHERE {where}', excluded).fetchone()[0]
+    keys = [r[0] for r in db.execute(f'SELECT term_key FROM terms WHERE {where} GROUP BY term_key ORDER BY min(rank) LIMIT ? OFFSET ?',
+                                     (*excluded, limit, offset))]
+    order = {k: i for i, k in enumerate(USE_ORDER)}
+    items = []
+    for key in keys:
+        uses = db.execute(f'SELECT t.id, t.iri, t.label, t.kind, k.label, t.definition, t.synonyms FROM terms t LEFT JOIN terms k ON k.iri = t.kind '
+                          f'WHERE t.layer = \'ontology\' AND t.term_key = ? AND t.out_degree > 0 AND (t.kind IS NULL OR t.kind NOT IN ({_marks(excluded)})) '
+                          'ORDER BY t.rank LIMIT ?', (key, *excluded, MEMBERS_SHOWN)).fetchall()
+        uses.sort(key=lambda u: order.get(u[3], len(order)))
+        main = uses[0]
+        up = db.execute('SELECT t.iri, t.label FROM tree JOIN terms t ON t.id = tree.parent WHERE tree.child = ? ORDER BY t.rank LIMIT 1',
+                        (main[0],)).fetchone()
+        items.append({'key': key, 'iri': main[1], 'label': main[2], 'definition': main[5],
+                      'synonyms': [x for x in (main[6] or '').split('\n') if x],
+                      'broader': {'iri': up[0], 'label': up[1]} if up else None,
+                      'uses': [{'iri': u[1], 'label': u[2], 'kind': u[3], 'kind_label': u[4] or (local_name(u[3]) if u[3] else None)} for u in uses]})
+    return {'total': total, 'offset': offset, 'items': items}

@@ -49,7 +49,7 @@ The page's masthead is always ProntoView's own. Its brand opens a menu of three 
 
 The page ships its own typefaces as `.woff2` files beside `app.css`. Serve them as `font/woff2` and allow `font-src 'self'` in the page's content security policy.
 
-The table is answered on the same read-only `api/search` path, with `table=1`, so every path the page asks for is in the web build's manifest. From 0.18.0 the manifest also lists `api/questions`, `api/question`, `api/facets`, `api/file` and `api/compare`, which `ReadOnlyViewer` answers: a source's questions and their answers, its facets and start points, a picture or document that lies beside the source and that one of its terms names (`api/file` refuses any other, and every address on the web), and two data sources on one ontology compared. `about` takes a `note` for a data source, such as `simulated`, shown above each of its items.
+The table is answered on the same read-only `api/search` path, with `table=1`, so every path the page asks for is in the web build's manifest. From 0.18.0 the manifest also lists `api/questions`, `api/question`, `api/facets`, `api/file` and `api/compare`, which `ReadOnlyViewer` answers: a source's questions and their answers, its facets and start points, a picture or document that lies beside the source and that one of its terms names (`api/file` refuses any other, and every address on the web), and two data sources on one ontology compared. Since change 049 it also lists `api/taxonomy`, a source's taxonomy of concepts and classes, or the one inferred from its distinct terms (change 049). `about` takes a `note` for a data source, such as `simulated`, shown above each of its items.
 
 ## Taking each release automatically
 

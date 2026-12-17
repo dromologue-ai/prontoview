@@ -18,7 +18,7 @@ from test_editing import EX, TEXT, label
 PAGE_EDITS = {'change_file', 'undo_file_change', 'apply_operation', 'create_file', 'add_rule', 'map_data', 'add_thing', 'review_decide',
               'edit_item', 'add_item', 'forget_pending'}
 READINGS = {'list_sources', 'search', 'vocabulary_table', 'describe_term', 'neighbours', 'children', 'file_history', 'list_operations', 'record_inputs', 'list_rules', 'rules', 'data_on_ontology', 'check_data', 'archetypes', 'review_list', 'validate', 'wizard_status', 'view_in_browser', 'item_form'}
-WIZARD_WRITES = {'wizard_start', 'wizard_answer'}  # the step-by-step builder of change 022; it writes in the workspace
+WIZARD_WRITES = {'wizard_start', 'wizard_answer', 'classify_hierarchy'}  # the builders of changes 022 and 049; they write in the workspace
 
 
 def params(*args, env=None):

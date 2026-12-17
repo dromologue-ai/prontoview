@@ -316,3 +316,147 @@ def test_the_skills_pack_carries_this_release_and_its_skills():
     assert pack_problems(text, __version__, ROOT / 'skills') == []
     assert pack_problems(text.replace(__version__, '0.0.1'), __version__, ROOT / 'skills')
     assert pack_problems(text + '  - no-such-skill\n', __version__, ROOT / 'skills')
+
+
+def test_every_class_is_asked_for_a_place_in_the_taxonomy(tmp_path, capsys):
+    """Change 049: the kit warns of a class with no place in the taxonomy (no arc:inGroup and no superclass of the
+    ontology's own), and only for an ontology built on the archetypes. A warning never fails the check."""
+    said = 'A class should name the concept it falls into with arc:inGroup, or specialise a class that does, so the ontology has a taxonomy'
+    files = [str(KIT / n) for n in ('example-ontology.ttl', 'example-shapes.ttl', 'example-data.ttl')]
+    assert main(['validate', *files]) == 0
+    assert said not in capsys.readouterr().out   # the kit's example places every class
+    # The planted defect: the loan loses its concept and is named; its line, still placed, is not.
+    bad = tmp_path / 'example-ontology.ttl'
+    bad.write_text((KIT / 'example-ontology.ttl').read_text().replace('arc:MomentInterval ; arc:inGroup :Lending ; rdfs:subClassOf', 'arc:MomentInterval ; rdfs:subClassOf'))
+    assert main(['validate', str(bad), *files[1:]]) == 0
+    out = capsys.readouterr().out
+    assert f'Loan: {said}' in out and f'LoanLine: {said}' not in out and 'header       passed' in out
+    # A subclass of a placed class shares its place.
+    sub = tmp_path / 'sub.ttl'
+    sub.write_text((KIT / 'example-ontology.ttl').read_text() + '\n:PowerToolCopy a owl:Class ; arc:archetype arc:Thing ; rdfs:subClassOf :ToolCopy ;\n'
+                   '  rdfs:label "Power tool copy" ; skos:definition "A copy of a tool that runs on power." .\n')
+    main(['validate', str(sub)])
+    assert f'PowerToolCopy: {said}' not in capsys.readouterr().out
+    # An ontology not built on the archetypes is not asked.
+    plain = tmp_path / 'plain.ttl'
+    plain.write_text('@prefix : <https://example.org/plain#> .\n@prefix owl: <http://www.w3.org/2002/07/owl#> .\n'
+                     '@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .\n@prefix dcterms: <http://purl.org/dc/terms/> .\n'
+                     '<https://example.org/plain#> a owl:Ontology ; rdfs:label "Plain" ; owl:versionInfo "1.0.0" ;\n'
+                     '  dcterms:license <https://creativecommons.org/licenses/by/4.0/> .\n'
+                     ':Thing a owl:Class ; rdfs:label "Thing" ; rdfs:comment "A thing." .\n')
+    assert main(['validate', str(plain)]) == 0
+    assert said not in capsys.readouterr().out
+
+
+def test_the_skills_worked_example_has_a_taxonomy_and_passes_its_own_tests(tmp_path, capsys):
+    """Change 049: the build-an-ontology skill's worked example carries a concept scheme and places every thing in it,
+    passes the kit's checks with no taxonomy warning, and meets every pattern the skill's tests.yaml requires."""
+    import re
+    import yaml
+    skill = ROOT / 'skills' / 'build-an-ontology'
+    example = (skill / 'references' / 'worked-example.md').read_text()
+    tests = yaml.safe_load((skill / 'tests.yaml').read_text())
+    for rule in tests['require']:
+        assert re.search(rule['pattern'], example), rule['id']
+    for rule in tests['refuse']:
+        assert not re.search(rule['pattern'], example), rule['id']
+    paths = []
+    for name in ('ontology.ttl', 'shapes.ttl', 'examples.ttl'):
+        paths.append(tmp_path / name)
+        paths[-1].write_text(re.search(r'\*\*' + re.escape(name) + r'\*\*\s+```turtle\n(.*?)```', example, re.S).group(1))
+    assert main(['validate', *map(str, paths)]) == 0
+    assert 'so the ontology has a taxonomy' not in capsys.readouterr().out
+    # The planted defect: without its taxonomy the example fails the skill's own test.
+    assert not re.search(next(r['pattern'] for r in tests['require'] if r['id'] == 'taxonomy'), example.replace('arc:inGroup', 'arc:note'))
+
+
+OUTLINE = """Clinic
+  People
+    Clinician
+    Patient
+  Appointments
+    Appointment
+    Appointment line
+  Equipment
+    Scanner
+      MRI scanner
+      CT scanner
+  Room type
+"""
+
+
+def test_a_hierarchy_is_read_and_each_entry_proposed_as_a_concept_or_a_class_of_an_archetype(tmp_path, capsys):
+    """Change 049, O-13: an outline a team already has is read; each entry is proposed as a concept or a class of an
+    archetype, with the kit's questions to ask in order, and a draft is written with every entry proposed for review."""
+    told = builder.classify_hierarchy(OUTLINE, 'https://example.org/clinic#', 'Clinic')
+    by = {n['label']: n for n in told['nodes']}
+    assert told['source'] == 'outline' and told['entries'] == 12
+    assert {k: by[k]['proposal']['kind'] for k in ('Clinic', 'People', 'Equipment', 'Room type')} == dict.fromkeys(('Clinic', 'People', 'Equipment', 'Room type'), 'concept')
+    arche = lambda k: by[k]['proposal']['archetype'].rsplit('#', 1)[-1]  # noqa: E731
+    assert (arche('Clinician'), arche('Appointment'), arche('Appointment line'), arche('Scanner')) == ('Role', 'MomentInterval', 'MomentIntervalDetail', 'Thing')
+    assert by['Scanner']['proposal']['kind'] == 'class' and by['MRI scanner']['parent'] == 'Scanner'
+    assert by['MRI scanner']['path'] == ['Clinic', 'Equipment', 'Scanner']
+    asked = [q['id'] for q in by['Patient']['questions']]
+    assert asked[0] == 'records' and asked[1:6] == ['moment-interval', 'moment-interval-detail', 'role', 'description', 'party-place-thing']
+    assert by['Patient']['questions'][0]['ask'].startswith("Do the team's records hold Patient one by one")
+    # The draft: concepts in a scheme, classes with archetypes and usual rules, links as the hierarchy gives them, all proposed.
+    store = ox.Store()
+    store.load(told['draft'].encode(), ox.RdfFormat.TURTLE)
+    has = lambda s, p, o: bool(list(store.quads_for_pattern(ox.NamedNode('https://example.org/clinic#' + s), ox.NamedNode(p), ox.NamedNode(o), None)))  # noqa: E731
+    C, A = 'https://example.org/clinic#', 'https://dromologue.ai/ns/archetypes#'
+    assert has('People', builder.SKOS + 'broader', C + 'Clinic') and has('Clinician', A + 'inGroup', C + 'People')
+    assert has('MriScanner', builder.RDFS + 'subClassOf', C + 'Scanner') and has('Clinician', A + 'archetype', A + 'Role')
+    assert len(builder.proposals(store)) == 12
+    # The kit's checks read the draft: only review marks and the person's decisions stand between it and a finished file.
+    path = tmp_path / 'draft.ttl'
+    path.write_text(told['draft'])
+    report = builder.validate([path])
+    assert report['summary']['syntax'] == 'passed' and report['summary']['terms'] == 'passed'
+    # From the command line, with the draft written.
+    outline = tmp_path / 'outline.txt'
+    outline.write_text(OUTLINE)
+    assert main(['classify', str(outline), '--namespace', 'https://example.org/clinic#', '--title', 'Clinic', '--out', str(tmp_path / 'out.ttl')]) == 0
+    out = capsys.readouterr().out
+    assert '    Clinician: proposed a class, Role (low)' in out and (tmp_path / 'out.ttl').read_text() == told['draft']
+
+
+def test_a_hierarchy_in_turtle_keeps_the_kinds_it_declares_and_text_stays_text(tmp_path):
+    """A hierarchy given as Turtle keeps each term's declared kind, and a label that looks like Turtle or markup is
+    written into the draft as a literal, never as statements. A planted empty hierarchy is refused."""
+    turtle = """@prefix ex: <https://example.org/kinds#> . @prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+    @prefix owl: <http://www.w3.org/2002/07/owl#> . @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+    ex:Vehicles a skos:Concept ; skos:prefLabel "Vehicles" .
+    ex:Lorry a owl:Class ; rdfs:label "Lorry\\" . ex:x a ex:y ; <b>" ; ex:in ex:Vehicles .
+    ex:Van a skos:Concept ; skos:broader ex:Vehicles ; skos:prefLabel "Van" .
+    ex:Lorry rdfs:subClassOf ex:Vehicles ."""
+    told = builder.classify_hierarchy(turtle, 'https://example.org/draft#')
+    by = {n['label']: n for n in told['nodes']}
+    assert told['source'] == 'rdf'
+    assert by['Van']['proposal'] == {'kind': 'concept', 'archetype': None, 'confidence': 'high', 'why': 'the hierarchy already declares it a concept'}
+    lorry = next(n for n in told['nodes'] if n['label'].startswith('Lorry'))
+    assert lorry['proposal']['kind'] == 'class' and lorry['parent'] == 'Vehicles'
+    store = ox.Store()
+    store.load(told['draft'].encode(), ox.RdfFormat.TURTLE)
+    assert not list(store.quads_for_pattern(ox.NamedNode('https://example.org/kinds#x'), None, None, None))
+    labels = {q.object.value for q in store.quads_for_pattern(None, ox.NamedNode(builder.RDFS + 'label'), None, None)}
+    assert lorry['label'] in labels
+    with pytest.raises(ValueError, match='no hierarchy'):
+        builder.classify_hierarchy('\n   \n')
+
+
+def test_a_harness_classifies_a_hierarchy_into_a_draft_it_then_reviews(tmp_path):
+    """The MCP tool classify_hierarchy writes the draft into the workspace and opens it, so review_list lists every
+    proposal; without a workspace it refuses to write and says why."""
+    from prontoview import mcp_server
+    session = Session({}, tmp_path / 'cache', workspace=tmp_path / 'work', edit=True)
+    tools = mcp_server.Tools(session)
+    run = lambda name, args: tools.table[name][3](args)  # noqa: E731
+    told = run('classify_hierarchy', {'hierarchy': OUTLINE, 'namespace': 'https://example.org/clinic#', 'name': 'clinic'})
+    assert told['opened'] == ['clinic'] and (tmp_path / 'work' / 'clinic.ttl').exists()
+    assert len(run('review_list', {'source': 'clinic'})['proposals']) == 12
+    with pytest.raises(Exception, match='already in the workspace'):
+        run('classify_hierarchy', {'hierarchy': OUTLINE, 'name': 'clinic'})
+    bare = mcp_server.Tools(Session({}, tmp_path / 'cache2'))
+    assert 'draft' in bare.table['classify_hierarchy'][3]({'hierarchy': OUTLINE})
+    with pytest.raises(Exception, match='workspace'):
+        bare.table['classify_hierarchy'][3]({'hierarchy': OUTLINE, 'name': 'clinic'})

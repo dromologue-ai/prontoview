@@ -137,6 +137,7 @@ The tools are as follows.
 | `list_rules`, `rules`, `add_rule` | The rules a source declares, the rules on one term, and a new rule on a class |
 | `archetypes`, `add_thing` | The four archetypes with their usual rules and open terms; add a class that follows one |
 | `review_list`, `review_decide` | The proposals an AI app made from a document; accept or reject each |
+| `classify_hierarchy` | Propose each entry of a hierarchy as a concept or as a class of an archetype; with `name`, write the draft into the workspace and open it for review |
 | `validate` | Every check of the stored standards on the open files |
 | `wizard_start`, `wizard_answer`, `wizard_status` | Build an ontology step by step; see [the wizard](wizard.md) |
 | `view_in_browser` | Serve the page for this session on the loopback address and return the address to open |
@@ -157,6 +158,7 @@ Read-only tools are marked as such, so a harness can ask before running the othe
 | `prontoview wizard NAME [--workspace DIR] [--answers FILE] [--open]` | Build an ontology step by step; see [the wizard](wizard.md) |
 | `prontoview validate FILE... [--robot JAR] [--json]` | Run every check of the stored standards on the files; needs the `validate` extra |
 | `prontoview skills [--install FOLDER] [--zip FOLDER]` | List the skills ProntoView ships (in `skills/`), copy them into an AI app's skills folder, or write one zip per skill to upload |
+| `prontoview classify HIERARCHY [--namespace IRI] [--title T] [--out FILE] [--json]` | Read a hierarchy, as an indented outline or Turtle, propose each entry as a concept or as a class of an archetype, and write a draft marked for review |
 | `prontoview kit` | Show the builder kit's archetypes and version, and whether it matches its lock |
 
 ## Security

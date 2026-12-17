@@ -39,6 +39,15 @@ arc:GroupIsAConcept a sh:NodeShape ;
   sh:property [ sh:path arc:inGroup ; sh:class skos:Concept ;
       sh:message "A class's grouping (arc:inGroup) is a SKOS concept, not a class, and names no archetype" ] .
 
+arc:ClassHasAPlaceInTheTaxonomy a sh:NodeShape ;
+  rdfs:label "Every class has a place in the taxonomy" ;
+  rdfs:comment "A warning, not a violation: a class names the concept it falls into with arc:inGroup, or specialises a class of the ontology's own that has a place, so that the ontology presents a taxonomy of its terms, concepts and classes (Skill-O 1.1)." ;
+  sh:targetClass owl:Class ;
+  sh:severity sh:Warning ;
+  sh:or ( [ sh:path arc:inGroup ; sh:minCount 1 ]
+          [ sh:path rdfs:subClassOf ; sh:qualifiedValueShape [ sh:class owl:Class ] ; sh:qualifiedMinCount 1 ] ) ;
+  sh:message "A class should name the concept it falls into with arc:inGroup, or specialise a class that does, so the ontology has a taxonomy" .
+
 arc:PropertyIsDefined a sh:NodeShape ;
   rdfs:label "Every property has a label" ;
   sh:targetClass owl:ObjectProperty, owl:DatatypeProperty ;

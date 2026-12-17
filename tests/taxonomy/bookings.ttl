@@ -1,0 +1,13 @@
+# An ontology with no taxonomy of its own (change 049): the viewer infers one
+# from its distinct terms. "BookingLine" and "booking line" read the same, so
+# they are one term.
+
+@prefix : <https://example.org/bookings#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+<https://example.org/bookings#> a owl:Ontology ; rdfs:label "Example bookings" .
+:Booking a owl:Class ; rdfs:label "Booking" .
+:BookingLine a owl:Class ; rdfs:subClassOf :Booking .
+:bookingLine a owl:ObjectProperty ; rdfs:label "booking line" ; rdfs:domain :Booking ; rdfs:range :BookingLine .
+:Guest a owl:Class ; rdfs:label "Guest" .

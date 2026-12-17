@@ -91,6 +91,10 @@ first written down by change 031. `SC-NN` numbers a success criterion inside one
 | V-25 | [006-layers-and-mapping](006-layers-and-mapping/spec.md) |
 | V-26 | [006-layers-and-mapping](006-layers-and-mapping/spec.md) |
 | V-27 | [006-layers-and-mapping](006-layers-and-mapping/spec.md) |
+| V-28 | [005-views-and-layout](005-views-and-layout/spec.md) |
+| V-29 | [005-views-and-layout](005-views-and-layout/spec.md) |
+| V-30 | [005-views-and-layout](005-views-and-layout/spec.md) |
+| V-31 | [005-views-and-layout](005-views-and-layout/spec.md) |
 | P-01 | [005-views-and-layout](005-views-and-layout/spec.md) |
 | P-02 | [005-views-and-layout](005-views-and-layout/spec.md) |
 | P-03 | [005-views-and-layout](005-views-and-layout/spec.md) |
@@ -134,6 +138,8 @@ first written down by change 031. `SC-NN` numbers a success criterion inside one
 | O-09 | [009-ontology-builder-and-wizard](009-ontology-builder-and-wizard/spec.md) |
 | O-10 | [009-ontology-builder-and-wizard](009-ontology-builder-and-wizard/spec.md) |
 | O-11 | [009-ontology-builder-and-wizard](009-ontology-builder-and-wizard/spec.md) |
+| O-12 | [009-ontology-builder-and-wizard](009-ontology-builder-and-wizard/spec.md) |
+| O-13 | [009-ontology-builder-and-wizard](009-ontology-builder-and-wizard/spec.md) |
 | Q-01 | [013-questions-and-facets](013-questions-and-facets/spec.md) |
 | Q-02 | [013-questions-and-facets](013-questions-and-facets/spec.md) |
 | Q-03 | [013-questions-and-facets](013-questions-and-facets/spec.md) |

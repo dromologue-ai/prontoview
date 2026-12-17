@@ -1,0 +1,184 @@
+{
+  "about": "Concept or class, and which archetype: the questions the build-an-ontology skill asks of each entry of a hierarchy a team already has, such as a taxonomy, a class tree, a menu or a spreadsheet's categories. ProntoView's builder reads this file to propose a draft (the command prontoview classify, and the MCP tool classify_hierarchy); the skill asks the same questions in conversation. {label} is the entry and {parent} the entry above it. A class is a kind of item the records hold one by one, each with details of its own. A concept is a name that sorts or gathers things, or one value a record picks from a list; it holds no records of its own. The class questions follow the order of the book's checklist: pink, yellow, blue, else green. The cues are words that suggest an archetype, or a concept, in a label, for the builder's first proposal only: the person decides.",
+  "version": "1.0.0",
+  "first": [
+    {
+      "id": "records",
+      "ask": "Do the team's records hold {label} one by one, each with details of its own, such as a date, a number, a name or a status?",
+      "if_yes": "class",
+      "if_no": "concept"
+    }
+  ],
+  "concept": [
+    {
+      "id": "area",
+      "ask": "Does {label} name an area or a kind that gathers things, so that it belongs in the taxonomy?",
+      "if_yes": "taxonomy"
+    },
+    {
+      "id": "value",
+      "ask": "Or is {label} one value a record picks from a fixed list, such as a status or a priority?",
+      "if_yes": "value-list"
+    }
+  ],
+  "class": [
+    {
+      "id": "moment-interval",
+      "ask": "Is a {label} something that happens at a moment or lasts for a period, which the team must track for business or legal reasons?",
+      "archetype": "MomentInterval"
+    },
+    {
+      "id": "moment-interval-detail",
+      "ask": "Is a {label} one part of such a moment or period, like one line of an order?",
+      "archetype": "MomentIntervalDetail"
+    },
+    {
+      "id": "role",
+      "ask": "Is a {label} a way of taking part, kept apart from whoever or whatever takes part?",
+      "archetype": "Role"
+    },
+    {
+      "id": "description",
+      "ask": "Is a {label} a catalogue entry, whose values apply again and again to the things it describes?",
+      "archetype": "Description"
+    },
+    {
+      "id": "party-place-thing",
+      "ask": "Then a {label} is tracked one by one and plays roles: is it a party (a person or organisation), a place, or a thing?",
+      "archetype": "PartyPlaceThing"
+    }
+  ],
+  "under": [
+    {
+      "id": "kind-of",
+      "ask": "Is every {label} a {parent}? If so, {label} is a narrower {parent}: a subclass when both are classes, a narrower concept when both are concepts."
+    },
+    {
+      "id": "falls-into",
+      "ask": "If {parent} is a concept and {label} a class, {label} falls into {parent}: say so with arc:inGroup."
+    }
+  ],
+  "cues": {
+    "MomentInterval": [
+      "booking",
+      "order",
+      "sale",
+      "shift",
+      "visit",
+      "appointment",
+      "loan",
+      "reservation",
+      "event",
+      "meeting",
+      "payment",
+      "delivery",
+      "session",
+      "enrolment",
+      "enrollment",
+      "completion",
+      "application",
+      "claim",
+      "incident",
+      "transaction",
+      "trip",
+      "rental",
+      "purchase",
+      "assessment",
+      "review",
+      "request"
+    ],
+    "MomentIntervalDetail": [
+      "line",
+      "item",
+      "entry",
+      "step"
+    ],
+    "Role": [
+      "volunteer",
+      "coordinator",
+      "manager",
+      "borrower",
+      "customer",
+      "member",
+      "owner",
+      "author",
+      "buyer",
+      "seller",
+      "supplier",
+      "employee",
+      "patient",
+      "clinician",
+      "student",
+      "teacher",
+      "trainee",
+      "guest",
+      "applicant",
+      "holder",
+      "contact",
+      "agent",
+      "lead",
+      "participant",
+      "attendee"
+    ],
+    "Description": [
+      "model",
+      "product",
+      "course",
+      "specification",
+      "catalogue",
+      "plan",
+      "template",
+      "service",
+      "policy",
+      "standard",
+      "recipe"
+    ],
+    "Party": [
+      "person",
+      "organisation",
+      "organization",
+      "company",
+      "team",
+      "department",
+      "household",
+      "family",
+      "group",
+      "business"
+    ],
+    "Place": [
+      "room",
+      "site",
+      "venue",
+      "location",
+      "hall",
+      "office",
+      "building",
+      "address",
+      "region",
+      "area",
+      "ward",
+      "branch",
+      "store",
+      "warehouse"
+    ]
+  },
+  "concept_cues": [
+    "type",
+    "kind",
+    "category",
+    "class",
+    "status",
+    "priority",
+    "level",
+    "stage",
+    "grade",
+    "theme",
+    "topic",
+    "sector",
+    "area",
+    "domain",
+    "group",
+    "family",
+    "tag"
+  ]
+}

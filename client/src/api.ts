@@ -24,7 +24,17 @@ export interface Proposal { iri: string; label: string; confidence: string | nul
   location: string | null; evidence: string | null; offer: string[]; archetype: { iri: string; colour?: string; label?: string } | null }
 export interface Detail extends Brief { definition?: string | null; statements: Statement[]; types: string[]; shapes: string[]; provenance: Statement[];
   rules?: Rules; conformance?: Conformance; classes?: Member[]; archetype?: { iri: string; label: string; colour: string };
-  linked?: LinkedFile[]; questions?: { iri: string; words: string; drawing: Drawing }[]; note?: string }
+  linked?: LinkedFile[]; questions?: { iri: string; words: string; drawing: Drawing }[]; note?: string; taxonomy?: Place }
+// The taxonomy (change 049): concepts and the classes that fall into them, or the distinct terms inferred from a source
+// that declares no concept.
+export interface Place { concepts: (Member & { through: Member | null })[]; classes: { total: number; items: Member[] } }
+export interface ConceptRow extends Member { definition: string | null; schemes: Member[]; broader: Member[]; classes: { total: number; items: Member[] } }
+export interface TermRow extends Member { key: string; definition: string | null; synonyms: string[]; broader: Member | null;
+  uses: (Member & { kind: string | null; kind_label: string | null })[] }
+export interface Taxonomy { declared: boolean; offset: number;
+  counts: { schemes: number; concepts: number; classes: number; grouped: number; ungrouped: number };
+  ungrouped: { total: number; items: Member[] }; concepts?: { total: number; offset: number; items: ConceptRow[] };
+  terms?: { total: number; offset: number; items: TermRow[] } }
 export interface ShapeBrief { iri: string; label: string; targets: Member[] }
 // Readings a source declares about itself (changes 040 to 044).
 export type Cell = { iri: string; label: string } | { value: string; language?: string; datatype?: string };
@@ -156,6 +166,7 @@ export const api = {
   map: (iri?: string, limit = 2000) => get<{ centre: Brief | null; total: number; shown: number; outside: { namespace: string; count: number }[];
     items: { iri: string; label: string; size: number; children: number }[] }>('map', iri ? { iri, limit } : layered({ limit })),
   term: (iri: string) => get<Detail>('term', { iri }),
+  taxonomy: (offset = 0) => get<Taxonomy>('taxonomy', { offset }),
   operations: () => get<{ operations: Operation[]; editable: boolean }>('operations'),
   record: (iri: string) => get<AuthoredRecord>('record', { iri }),
   // The builder kit is the same for every source, so it is read from the server, never from a draft.

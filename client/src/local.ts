@@ -8,7 +8,7 @@ import N3Parser from 'n3/src/N3Parser';
 import N3Writer from 'n3/src/N3Writer';
 import F from 'n3/src/N3DataFactory';
 import type { Node, RuleStatement } from './rules';
-import type { Brief, ClassGroup, Detail, Facets, Focus, Group, LinkedFile, Member, QuestionBrief, Range, Row, SourceInfo, Statement, Triple, Part, ShapeBrief } from './api';
+import type { Brief, ClassGroup, ConceptRow, Detail, Facets, Focus, Group, LinkedFile, Member, Place, QuestionBrief, Range, Row, SourceInfo, Statement, Taxonomy, TermRow, Triple, Part, ShapeBrief } from './api';
 import { Checker, Conformance, FAILED } from './conform';
 
 export type Kind = 'ontology' | 'vocabulary' | 'taxonomy' | 'data';
@@ -27,8 +27,11 @@ const LABELS = [SKOS + 'prefLabel', RDFS + 'label', 'http://purl.org/dc/elements
 const SYNONYMS = [SKOS + 'altLabel', SKOS + 'hiddenLabel', 'http://www.geneontology.org/formats/oboInOwl#hasExactSynonym',
   'http://www.geneontology.org/formats/oboInOwl#hasRelatedSynonym', SKOS + 'notation'];
 const DEFINITIONS = [SKOS + 'definition', 'http://purl.obolibrary.org/obo/IAO_0000115', RDFS + 'comment', DCT + 'description'];
+// With the taxonomy's own edges (change 049): a scheme holds its top concepts, a collection its members, and a concept the
+// classes that fall into it (the builder kit's arc:inGroup).
+const IN_GROUP = 'https://dromologue.ai/ns/archetypes#inGroup', SUBJECT = 'http://purl.org/dc/terms/subject';
 const HIERARCHY: [string, boolean][] = [[RDFS + 'subClassOf', true], [RDFS + 'subPropertyOf', true], [SKOS + 'broader', true],
-  [SKOS + 'narrower', false]];
+  [SKOS + 'narrower', false], [SKOS + 'topConceptOf', true], [SKOS + 'hasTopConcept', false], [SKOS + 'member', false], [IN_GROUP, true]];
 const PROVENANCE = [PROV, DCT + 'source', DCT + 'created', DCT + 'creator', DCT + 'modified', OWL + 'versionInfo'];
 const HEADERS = [OWL + 'Ontology', SKOS + 'ConceptScheme'];
 const PREFIXES: Record<string, string> = { rdf: RDF, rdfs: RDFS, owl: OWL, skos: SKOS, sh: SH, xsd: XSD, dcterms: DCT };
@@ -156,6 +159,12 @@ class Graph {
         if (d >= 0 && d < (definitionRank.get(subject.iri) ?? 99)) { subject.definition = st.o.value; definitionRank.set(subject.iri, d); }
         if (st.p === OWL + 'deprecated' && st.o.value === 'true') subject.deprecated = true;
       }
+    }
+    // dcterms:subject places a class under its concept (Skill-O 1.1); on any other item it is not a place in the taxonomy.
+    const classes = new Set(statements.filter(st => st.p === TYPE && st.s.iri && (st.o.iri === OWL + 'Class' || st.o.iri === RDFS + 'Class')).map(st => st.s.iri!));
+    for (const st of statements) if (st.p === SUBJECT && st.s.iri && st.o.iri && classes.has(st.s.iri) && st.o.iri !== st.s.iri) {
+      const child = term(st.s.iri), parent = term(st.o.iri);
+      child.parents.add(parent.iri); parent.children.add(child.iri);
     }
     for (const st of ontology) if (st.s.iri) term(st.s.iri).schema = true;
     for (const t of this.terms.values()) t.layer = t.schema ? 'ontology' : 'data';
@@ -537,6 +546,84 @@ function summary(graph: Graph) {
            complete: checked === items.length };
 }
 
+// The taxonomy, read as the server reads it (src/prontoview/views.py, change 049).
+const CLASS_TYPES = [OWL + 'Class', RDFS + 'Class'], CONCEPT = SKOS + 'Concept', SCHEME = SKOS + 'ConceptScheme';
+const NOT_TERMS = [OWL + 'Ontology', SCHEME, SH + 'NodeShape', SH + 'PropertyShape', OWL + 'Restriction'];
+const USE_ORDER = [...CLASS_TYPES, CONCEPT, OWL + 'ObjectProperty', OWL + 'DatatypeProperty', RDF + 'Property', OWL + 'AnnotationProperty'];
+const MEMBERS_SHOWN = 50;
+export function termKey(label: string): string {
+  const words = (label || '').match(/[A-Z]?[a-z]+|[A-Z]+(?![a-z])|[0-9]+|\p{L}+/gu) || [];
+  return words.map(w => w.toLowerCase()).join(' ') || (label || '').toLowerCase();
+}
+const typesOf = (graph: Graph, iri: string) => (graph.bySubject.get(iri) || []).filter(st => st.p === TYPE && st.o.iri).map(st => st.o.iri!);
+const linked = (graph: Graph, iri: string, p: string, direction: 'out' | 'in') => direction === 'out'
+  ? (graph.bySubject.get(iri) || []).filter(st => st.p === p && st.o.iri).map(st => st.o.iri!)
+  : (graph.byObject.get(iri) || []).filter(st => st.p === p && st.s.iri).map(st => st.s.iri!);
+const isClass = (graph: Graph, iri: string) => typesOf(graph, iri).some(k => CLASS_TYPES.includes(k));
+// The concepts a term names as its place: arc:inGroup always, dcterms:subject only from a class, as the server reads them.
+const placedIn = (graph: Graph, iri: string) => [...linked(graph, iri, IN_GROUP, 'out'), ...(isClass(graph, iri) ? linked(graph, iri, SUBJECT, 'out') : [])];
+const placedUnder = (graph: Graph, iri: string) => [...linked(graph, iri, IN_GROUP, 'in'), ...linked(graph, iri, SUBJECT, 'in').filter(c => isClass(graph, c))];
+const member = (graph: Graph, iri: string): Member => ({ iri, label: graph.terms.get(iri)?.label || local(iri) });
+function groupedFrom(graph: Graph, starts: string[]): Set<string> {
+  const seen = new Set<string>(), queue = [...starts];
+  while (queue.length) {
+    const next = queue.shift()!;
+    if (seen.has(next)) continue;
+    seen.add(next);
+    queue.push(...linked(graph, next, RDFS + 'subClassOf', 'in'));
+  }
+  return seen;
+}
+function taxonomyPlace(graph: Graph, iri: string): Place {
+  const up = new Set<string>(), queue = [iri];
+  while (queue.length) { const next = queue.shift()!; if (up.has(next)) continue; up.add(next); queue.push(...linked(graph, next, RDFS + 'subClassOf', 'out')); }
+  const concepts = new Map<string, Member & { through: Member | null }>();
+  for (const a of up) for (const c of placedIn(graph, a))
+    if (!concepts.has(c)) concepts.set(c, { ...member(graph, c), through: a === iri ? null : member(graph, a) });
+  const direct = graph.sorted(new Set(placedUnder(graph, iri)));
+  return { concepts: graph.sorted(concepts.keys()).slice(0, MEMBERS_SHOWN).map(t => concepts.get(t.iri)!),
+           classes: { total: direct.length ? groupedFrom(graph, direct.map(t => t.iri)).size : 0,
+                      items: direct.slice(0, MEMBERS_SHOWN).map(t => member(graph, t.iri)) } };
+}
+function taxonomy(graph: Graph, offset: number): Taxonomy {
+  const named = [...graph.terms.values()].filter(t => t.out > 0);
+  const ofType = (types: string[]) => named.filter(t => typesOf(graph, t.iri).some(k => types.includes(k)));
+  const concepts = ofType([CONCEPT]), classes = ofType(CLASS_TYPES), classSet = new Set(classes.map(t => t.iri));
+  const grouped = groupedFrom(graph, graph.statements.filter(st => st.s.iri && st.o.iri
+    && (st.p === IN_GROUP || (st.p === SUBJECT && isClass(graph, st.s.iri)))).map(st => st.s.iri!));
+  const groupedClasses = classes.filter(t => grouped.has(t.iri)).length;
+  const lone = graph.sorted(classes.filter(t => !grouped.has(t.iri)
+    && !linked(graph, t.iri, RDFS + 'subClassOf', 'out').some(p => classSet.has(p) && !grouped.has(p))).map(t => t.iri));
+  const result: Taxonomy = { declared: concepts.length > 0, offset,
+    counts: { schemes: ofType([SCHEME]).length, concepts: concepts.length, classes: classes.length, grouped: groupedClasses,
+              ungrouped: classes.length - groupedClasses },
+    ungrouped: { total: lone.length, items: lone.slice(offset, offset + PAGE).map(t => member(graph, t.iri)) } };
+  if (result.declared) {
+    const page = graph.sorted(concepts.map(t => t.iri)).slice(offset, offset + PAGE);
+    result.concepts = { total: concepts.length, offset, items: page.map((t): ConceptRow => ({ ...member(graph, t.iri), definition: t.definition,
+      schemes: graph.sorted([...linked(graph, t.iri, SKOS + 'inScheme', 'out'), ...linked(graph, t.iri, SKOS + 'topConceptOf', 'out')]).slice(0, 5).map(s => member(graph, s.iri)),
+      broader: graph.sorted([...linked(graph, t.iri, SKOS + 'broader', 'out'), ...linked(graph, t.iri, SKOS + 'narrower', 'in')]).slice(0, 5).map(s => member(graph, s.iri)),
+      classes: taxonomyPlace(graph, t.iri).classes })) };
+  } else {
+    const keys = new Map<string, Term[]>();
+    for (const t of graph.sorted(named.filter(t => t.layer === 'ontology' && !NOT_TERMS.includes(t.kind || '')).map(t => t.iri))) {
+      const key = termKey(t.label);
+      if (!keys.has(key)) keys.set(key, []);
+      keys.get(key)!.push(t);
+    }
+    const order = (t: Term) => { const at = USE_ORDER.indexOf(t.kind || ''); return at < 0 ? USE_ORDER.length : at; };
+    const items = [...keys.entries()].slice(offset, offset + PAGE).map(([key, all]): TermRow => {
+      const uses = all.slice(0, MEMBERS_SHOWN).sort((a, b) => order(a) - order(b)), main = uses[0];
+      const above = graph.sorted(main.parents)[0];
+      return { key, iri: main.iri, label: main.label, definition: main.definition, synonyms: main.synonyms,
+               broader: above ? member(graph, above.iri) : null,
+               uses: uses.map(u => ({ ...member(graph, u.iri), kind: u.kind, kind_label: u.kind ? graph.terms.get(u.kind)?.label || local(u.kind) : null })) };
+    });
+    result.terms = { total: keys.size, offset, items };
+  }
+  return result;
+}
+
 export function answer(source: string, path: string, q: Record<string, string | number>): unknown {
   const draft = find(source), graph = graphOf(draft);
   const num = (k: string, d: number) => (q[k] === undefined ? d : Number(q[k]));
@@ -641,6 +728,8 @@ export function answer(source: string, path: string, q: Record<string, string | 
       const told = readings.get(draft.id);
       detail.linked = told?.linked[iri] || [];
       detail.questions = (told?.questions.items || []).filter(x => x.about.some(a => a.iri === iri || types.includes(a.iri))).map(x => ({ iri: x.iri, words: x.words, drawing: x.drawing }));
+      const place = taxonomyPlace(graph, iri);
+      if (place.concepts.length || place.classes.total) detail.taxonomy = place;
       if (t.layer === 'data') {
         detail.conformance = graph.check(iri);
         detail.classes = types.map(c => ({ iri: c, label: graph.terms.get(c)?.label || local(c) }));
@@ -654,6 +743,7 @@ export function answer(source: string, path: string, q: Record<string, string | 
         .sort((a, b) => b.size - a.size).slice(0, num('limit', 2000));
       return { centre: iri ? graph.brief(graph.get(iri)) : null, total: level.length, shown: items.length, outside: [], items };
     }
+    case 'taxonomy': return taxonomy(graph, num('offset', 0));
     case 'operations': return { operations: [], editable: false };
     case 'questions': return readings.get(draft.id)?.questions || { total: 0, items: [] };
     case 'question': {

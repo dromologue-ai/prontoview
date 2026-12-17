@@ -274,6 +274,8 @@ def check_ontologies(files, graphs, kit, report):
             for pnode in list(meta_used.objects(ARC.ClassFollowsOneArchetype, SH.property)):
                 if (pnode, SH.path, ARC.archetype) in meta_used:
                     meta_used.remove((ARC.ClassFollowsOneArchetype, SH.property, pnode))
+            # The taxonomy is named with the archetype ontology's arc:inGroup, so only an ontology that imports it is asked for one.
+            meta_used.remove((ARC.ClassHasAPlaceInTheTaxonomy, None, None))
         else:
             meta_used = meta
             report.ran.add("archetypes")
