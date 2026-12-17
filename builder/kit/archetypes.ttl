@@ -31,9 +31,9 @@
   dcterms:bibliographicCitation "Coad, P., Lefebvre, E. and De Luca, J. (1999) Java Modeling in Color with UML: Enterprise Components and Process. Upper Saddle River, NJ: Prentice Hall. ISBN 978-0-13-011510-2." ;
   dcterms:creator "Dromologue" ;
   dcterms:license <https://creativecommons.org/licenses/by/4.0/> ;
-  owl:versionInfo "1.1.0" ;
-  owl:versionIRI <https://dromologue.ai/ns/archetypes/1.1.0> ;
-  owl:priorVersion <https://dromologue.ai/ns/archetypes/1.0.0> .
+  owl:versionInfo "1.2.0" ;
+  owl:versionIRI <https://dromologue.ai/ns/archetypes/1.2.0> ;
+  owl:priorVersion <https://dromologue.ai/ns/archetypes/1.1.0> .
 
 # Declarations of the standard terms this ontology and the ontologies built on
 # it use, so each is an OWL 2 DL ontology without fetching anything.
@@ -97,6 +97,14 @@ arc:madeBy a owl:AnnotationProperty ;
 arc:assessedBy a owl:AnnotationProperty ;
   rdfs:label "assessed by" ;
   skos:definition "The skill that performs this description class's assessment in place of the default: the book's assess plug-in point." .
+
+# A grouping that is not an archetype. Some groupings a team uses, such as
+# "resources" that gather a role, a place and a thing, have no honest
+# archetype. Such a grouping is a SKOS concept, not a class, and each member
+# class names it with arc:inGroup, so every class keeps one archetype.
+arc:inGroup a owl:AnnotationProperty ;
+  rdfs:label "in group" ;
+  skos:definition "The SKOS concept that groups a class with classes of other archetypes. A grouping is a convenient aggregation, not a class, and names no archetype. A class's subclasses share its grouping." .
 
 # The life cycle of a moment-interval: the book's complete and cancel methods
 # as status values. A team adds its own statuses to the scheme or a narrower one.

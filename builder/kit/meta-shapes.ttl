@@ -32,6 +32,13 @@ arc:ClassFollowsOneArchetype a sh:NodeShape ;
   sh:or ( [ sh:path skos:definition ; sh:minCount 1 ] [ sh:path rdfs:comment ; sh:minCount 1 ] ) ;
   sh:message "A class needs a definition" .
 
+arc:GroupIsAConcept a sh:NodeShape ;
+  rdfs:label "A class's grouping is a concept" ;
+  rdfs:comment "A grouping such as resources, which gathers classes of different archetypes, is a SKOS concept and never a class, so every class keeps one archetype." ;
+  sh:targetSubjectsOf arc:inGroup ;
+  sh:property [ sh:path arc:inGroup ; sh:class skos:Concept ;
+      sh:message "A class's grouping (arc:inGroup) is a SKOS concept, not a class, and names no archetype" ] .
+
 arc:PropertyIsDefined a sh:NodeShape ;
   rdfs:label "Every property has a label" ;
   sh:targetClass owl:ObjectProperty, owl:DatatypeProperty ;

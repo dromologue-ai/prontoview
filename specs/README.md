@@ -133,6 +133,7 @@ first written down by change 031. `SC-NN` numbers a success criterion inside one
 | O-08 | [009-ontology-builder-and-wizard](009-ontology-builder-and-wizard/spec.md) |
 | O-09 | [009-ontology-builder-and-wizard](009-ontology-builder-and-wizard/spec.md) |
 | O-10 | [009-ontology-builder-and-wizard](009-ontology-builder-and-wizard/spec.md) |
+| O-11 | [009-ontology-builder-and-wizard](009-ontology-builder-and-wizard/spec.md) |
 | Q-01 | [013-questions-and-facets](013-questions-and-facets/spec.md) |
 | Q-02 | [013-questions-and-facets](013-questions-and-facets/spec.md) |
 | Q-03 | [013-questions-and-facets](013-questions-and-facets/spec.md) |

@@ -1,6 +1,6 @@
 # Feature specification: the ontology builder, the wizard and the shipped skills
 
-**Folder**: `specs/009-ontology-builder-and-wizard/` | **Status**: Active | **Changes**: 020, 021, 022, 024, 029, 034
+**Folder**: `specs/009-ontology-builder-and-wizard/` | **Status**: Active | **Changes**: 020, 021, 022, 024, 029, 034, 047
 
 The **build-an-ontology skill** (authored here since change 034) builds an ontology by the archetypes of modelling in
 colour, from Peter Coad, Eric Lefebvre and Jeff De Luca, *Java Modeling in Color with UML* (Prentice Hall, 1999): a
@@ -49,6 +49,7 @@ validate`.
 
 - `--robot` adds the OWL 2 DL profile and a reasoner to `validate`; without it those checks are not claimed.
 - The archetype is an annotation (`arc:archetype`), never a superclass.
+- A grouping that gathers classes of different archetypes is a SKOS concept named with `arc:inGroup`, never a class.
 
 ## Requirements
 
@@ -61,6 +62,8 @@ validate`.
 - O-08: `view_in_browser` serves the page for the harness's own session on the loopback address and returns its address with the session token, so a change made in either appears in both.
 - O-10 (added by change 034): ProntoView takes Skill-O from its reference validator alone, the skill-o package pinned by version in the `validate` extra. `prontoview skill-o FOLDERS` checks skills, or folders of skills, with it and exits non-zero on any error, and `prontoview.skillo` is the one door to it for a repository that takes its Skill-O checks from ProntoView, as Pronto does. The skills ProntoView ships meet Skill-O.
 - O-09: ProntoView ships the ontology skills in its top-level `skills/` folder, in the repository, the wheel and the release: `build-an-ontology`, edited here with the kit and checked against `builder/KIT-LOCK.json` like the rest of it, and `prontoview-ontology-wizard`. Each meets the Agent Skills standard's required keys. `prontoview skills` lists them, `--install FOLDER` copies them and `--zip FOLDER` writes one zip per skill, whose one top folder is the skill's name; each release carries those zips. The README gives set-up steps for each common AI app.
+
+- O-11 (added by change 047): Classes of different archetypes may share a grouping, such as resources that gather a role, a place and a thing, without any class losing its one archetype. The kit's archetype ontology (1.2.0) defines `arc:inGroup`, an annotation property whose value is the SKOS concept that groups a class with others; a class's subclasses share its grouping. The meta-shape `arc:GroupIsAConcept` refuses a grouping that is not a `skos:Concept`, as an archetypes finding. The build-an-ontology skill tells the agent to propose such a grouping as a concept, never as a class. An ontology that does not use `arc:inGroup` is judged as before.
 
 The checker's SHACL requirement, O-03, lives with the other rules in spec 007.
 
@@ -87,3 +90,4 @@ The checker's SHACL requirement, O-03, lives with the other rules in spec 007.
 | O-07 | `tests/test_wizard.py::test_a_harness_builds_an_ontology_step_by_step_and_it_passes_every_check`, `::test_an_answer_the_wizard_cannot_take_is_refused_with_what_to_change` (eight planted bad answers, state unchanged), `::test_what_the_person_types_stays_text_and_never_becomes_turtle`, `::test_the_terminal_wizard_takes_an_answers_file_and_resumes` and `::test_the_examples_together_build_an_ontology_that_passes_every_check` |
 | O-08 | `tests/test_wizard.py::test_the_person_sees_it_in_the_browser_from_the_harness` |
 | O-09 | `tests/test_wizard.py::test_the_skills_ship_with_prontoview_and_match_the_skills_own` (a changed skill file caught by the lock; zips stable) and `::test_every_shipped_skill_meets_the_agent_skills_standard` |
+| O-11 | `tests/test_builder.py::test_a_grouping_is_a_concept_and_a_grouping_made_a_class_is_refused` (a grouping made a class, and a member grouped under a well-formed class, each refused); `::test_validate_passes_the_kits_example_and_fails_a_planted_defect` (an ontology without groupings judged as before) |

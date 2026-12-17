@@ -31,6 +31,8 @@ The design rule is modelling in colour, from Peter Coad, Eric Lefebvre and Jeff 
 
 An archetype is not a kind of thing in the file. A class names its archetype with the annotation `arc:archetype` and never with `rdfs:subClassOf`, because the book is clear that a class only more or less follows its archetype.
 
+**Groupings are not archetypes.** When the person wants a thing that would gather things of different archetypes, such as people, rooms and equipment as "resources", do not make it a class: it would have no honest archetype. Propose a SKOS concept for the grouping, in a concept scheme of the ontology's own, and tag each member class with `arc:inGroup`. Every class keeps one archetype, and a class's subclasses share its grouping. A rule that needs "any member of the grouping" lists the member classes in `sh:or`.
+
 The kit in `references/kit/` holds the archetypes and their usual attributes and links (`archetypes.ttl`), their usual rules (`archetype-shapes.ttl`), the marks used while a person reviews a draft (`review.ttl`), the open vocabulary terms offered for each archetype (`open-terms.json`), the checks every ontology must pass (`meta-shapes.ttl`), questions that work on any ontology built this way (`queries.yaml`), and a small example in three files.
 
 ## Ask for these first

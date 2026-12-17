@@ -1,0 +1,42 @@
+# A grouping that is not an archetype (change 047): a small, made-up clinic
+# whose "resources" gather a role, a place and a thing. The grouping is a SKOS
+# concept, not a class, and each member class names it with arc:inGroup, so
+# every class keeps exactly one archetype.
+
+@prefix : <https://example.org/clinic#> .
+@prefix arc: <https://dromologue.ai/ns/archetypes#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+
+<https://example.org/clinic#> a owl:Ontology ;
+  rdfs:label "Example clinic" ;
+  skos:definition "The appointments of a made-up clinic and the resources each one uses." ;
+  owl:imports <https://dromologue.ai/ns/archetypes> ;
+  dcterms:license <https://creativecommons.org/licenses/by/4.0/> ;
+  owl:versionInfo "1.0.0" ;
+  owl:versionIRI <https://example.org/clinic/1.0.0> .
+
+:Groupings a skos:ConceptScheme ;
+  skos:prefLabel "Groupings"@en ;
+  skos:definition "Convenient aggregations of classes of different archetypes."@en ;
+  skos:hasTopConcept :Resources .
+:Resources a skos:Concept ; skos:inScheme :Groupings ;
+  skos:prefLabel "Resources"@en ;
+  skos:definition "The people, rooms and equipment an appointment uses."@en .
+
+:Appointment a owl:Class ; arc:archetype arc:MomentInterval ;
+  rdfs:label "Appointment" ; skos:definition "A time booked for a patient to be seen." .
+:Clinician a owl:Class ; arc:archetype arc:Role ; arc:inGroup :Resources ;
+  rdfs:label "Clinician" ; skos:definition "A person taking part in an appointment as the one who sees the patient." .
+:Room a owl:Class ; arc:archetype arc:Place ; arc:inGroup :Resources ;
+  rdfs:label "Room" ; skos:definition "A room an appointment is held in." .
+:Scanner a owl:Class ; arc:archetype arc:Thing ; arc:inGroup :Resources ;
+  rdfs:label "Scanner" ; skos:definition "A piece of equipment an appointment may use." .
+
+:AppointmentUsual a sh:NodeShape ; sh:targetClass :Appointment ; sh:severity sh:Warning ; sh:node arc:MomentIntervalUsual .
+:ClinicianUsual a sh:NodeShape ; sh:targetClass :Clinician ; sh:severity sh:Warning ; sh:node arc:RoleUsual .
+:RoomUsual a sh:NodeShape ; sh:targetClass :Room ; sh:severity sh:Warning ; sh:node arc:PartyPlaceThingUsual .
+:ScannerUsual a sh:NodeShape ; sh:targetClass :Scanner ; sh:severity sh:Warning ; sh:node arc:PartyPlaceThingUsual .

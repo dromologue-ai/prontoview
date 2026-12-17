@@ -15,6 +15,7 @@
 - [x] T006 [US1] Kit 1.1.0 (change 021); kit at Skill-O 1.0 (change 029)
 - [x] T007 [US2] `wizard_start`, `wizard_answer`, `wizard_status`, `view_in_browser`, `prontoview wizard` (change 022)
 - [x] T008 [US4] `skills/`, `prontoview skills --install` and `--zip`, release assets (change 024)
+- [x] T011 Kit 1.2.0: `arc:inGroup` and `arc:GroupIsAConcept`, and the skill's section on groupings (O-11, change 047)
 
 ## Phase 3: specification and release
 

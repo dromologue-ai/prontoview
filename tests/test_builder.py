@@ -237,6 +237,31 @@ def test_validate_passes_the_kits_example_and_fails_a_planted_defect(tmp_path, c
     assert 'A class needs a definition' in capsys.readouterr().out
 
 
+
+def test_a_grouping_is_a_concept_and_a_grouping_made_a_class_is_refused(tmp_path, capsys):
+    """Change 047: classes of different archetypes share a grouping, a SKOS concept each names with arc:inGroup, and every
+    class keeps one archetype. A grouping made a class instead is refused, in words that say why."""
+    grouping = ROOT / 'tests' / 'kit' / 'grouping.ttl'
+    assert main(['validate', str(grouping)]) == 0
+    out = capsys.readouterr().out
+    assert 'archetypes   passed' in out and 'terms        passed' in out
+    text = grouping.read_text()
+    assert text.count(':Resources a skos:Concept') == 1
+    said = "A class's grouping (arc:inGroup) is a SKOS concept, not a class, and names no archetype"
+    bad = tmp_path / 'grouping.ttl'
+    bad.write_text(text.replace(':Resources a skos:Concept', ':Resources a owl:Class'))
+    assert main(['validate', str(bad)]) == 1
+    out = capsys.readouterr().out
+    assert f'Clinician: {said}' in out and 'archetypes   failed' in out
+    # A grouping that is a well-formed class of its own is still not a grouping, and only the new rule catches it.
+    member = ':Clinician a owl:Class ; arc:archetype arc:Role ; arc:inGroup :Resources'
+    assert text.count(member) == 1
+    bad.write_text(text.replace(member, member.replace(':Resources', ':Appointment')))
+    assert main(['validate', str(bad)]) == 1
+    errors = [ln for ln in capsys.readouterr().out.splitlines() if ' error: ' in ln]
+    assert len(errors) == 1 and errors[0].endswith(f'Clinician: {said}'), errors
+
+
 # B-06: the builder and the review queue in the page.
 
 @pytest.mark.skipif(shutil.which('node') is None, reason='needs Node with Playwright')
