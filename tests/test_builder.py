@@ -397,8 +397,8 @@ def test_a_hierarchy_is_read_and_each_entry_proposed_as_a_concept_or_a_class_of_
     assert by['Scanner']['proposal']['kind'] == 'class' and by['MRI scanner']['parent'] == 'Scanner'
     assert by['MRI scanner']['path'] == ['Clinic', 'Equipment', 'Scanner']
     asked = [q['id'] for q in by['Patient']['questions']]
-    assert asked[0] == 'records' and asked[1:6] == ['moment-interval', 'moment-interval-detail', 'role', 'description', 'party-place-thing']
-    assert by['Patient']['questions'][0]['ask'].startswith("Do the team's records hold Patient one by one")
+    assert asked[:2] == ['link', 'records'] and asked[2:7] == ['moment-interval', 'moment-interval-detail', 'role', 'description', 'party-place-thing']
+    assert by['Patient']['questions'][1]['ask'].startswith("Do the team's records hold Patient one by one")
     # The draft: concepts in a scheme, classes with archetypes and usual rules, links as the hierarchy gives them, all proposed.
     store = ox.Store()
     store.load(told['draft'].encode(), ox.RdfFormat.TURTLE)
@@ -460,3 +460,33 @@ def test_a_harness_classifies_a_hierarchy_into_a_draft_it_then_reviews(tmp_path)
     assert 'draft' in bare.table['classify_hierarchy'][3]({'hierarchy': OUTLINE})
     with pytest.raises(Exception, match='workspace'):
         bare.table['classify_hierarchy'][3]({'hierarchy': OUTLINE, 'name': 'clinic'})
+
+
+def test_a_link_in_a_hierarchy_is_proposed_as_a_link_from_its_class():
+    """Change 051, O-15: an entry that reads as a link, such as "booked by", is proposed as a link from the class above
+    it, never as a concept or a class, and is asked where it starts and where it leads; the class it starts from is a
+    class because links start from it. A declared property keeps its kind and sits with the class its domain names. The
+    planted defect, a one-word entry, is not taken for a link."""
+    told = builder.classify_hierarchy("""Clinic
+  Appointment
+    booked by
+    has room
+  Booking
+""", 'https://example.org/clinic#', 'Clinic')
+    by = {n['label']: n for n in told['nodes']}
+    assert by['booked by']['proposal']['kind'] == 'link' and by['has room']['proposal']['kind'] == 'link'
+    assert by['booked by']['proposal']['archetype'] is None
+    assert by['Appointment']['proposal']['kind'] == 'class' and 'links start from it' in by['Appointment']['proposal']['why']
+    assert by['Booking']['proposal']['kind'] == 'class'
+    assert {'link', 'from', 'to', 'how-many'} <= {q['id'] for q in by['booked by']['questions']}
+    store = ox.Store()
+    store.load(told['draft'].encode(), ox.RdfFormat.TURTLE)
+    C = 'https://example.org/clinic#'
+    types = {q.object.value for q in store.quads_for_pattern(ox.NamedNode(C + 'BookedBy'), ox.NamedNode(builder.RDF_TYPE), None, None)}
+    assert types == {'http://www.w3.org/2002/07/owl#ObjectProperty'}
+    assert [q.object.value for q in store.quads_for_pattern(ox.NamedNode(C + 'BookedBy'), ox.NamedNode(builder.RDFS + 'domain'), None, None)] == [C + 'Appointment']
+    declared = builder.classify_hierarchy("""@prefix ex: <https://example.org/k#> . @prefix owl: <http://www.w3.org/2002/07/owl#> .
+    @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+    ex:Shift a owl:Class ; rdfs:label "Shift" . ex:atVenue a owl:ObjectProperty ; rdfs:label "venue" ; rdfs:domain ex:Shift .""")
+    venue = next(n for n in declared['nodes'] if n['label'] == 'venue')
+    assert venue['proposal']['kind'] == 'link' and venue['proposal']['confidence'] == 'high' and venue['parent'] == 'Shift'

@@ -28,7 +28,7 @@ READ_ONLY_API = {
     'api/map': ['source', 'iri', 'limit'], 'api/operations': ['source'],
     'api/questions': ['source'], 'api/question': ['source', 'iri'], 'api/facets': ['source'],
     'api/file': ['source', 'iri', 'address'], 'api/compare': ['source', 'other', 'offset'],
-    'api/taxonomy': ['source', 'offset'],
+    'api/taxonomy': ['source', 'offset', 'letter', 'q'],
 }
 
 

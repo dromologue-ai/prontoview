@@ -8,7 +8,7 @@ import N3Parser from 'n3/src/N3Parser';
 import N3Writer from 'n3/src/N3Writer';
 import F from 'n3/src/N3DataFactory';
 import type { Node, RuleStatement } from './rules';
-import type { Brief, ClassGroup, ConceptRow, Detail, Facets, Focus, Group, LinkedFile, Member, Place, QuestionBrief, Range, Row, SourceInfo, Statement, Taxonomy, TermRow, Triple, Part, ShapeBrief } from './api';
+import type { Brief, ClassGroup, ConceptRow, Detail, Facets, Focus, Group, Link, LinkedFile, Member, Place, QuestionBrief, Range, Row, SourceInfo, Statement, Taxonomy, TermRow, Triple, Part, ShapeBrief } from './api';
 import { Checker, Conformance, FAILED } from './conform';
 
 export type Kind = 'ontology' | 'vocabulary' | 'taxonomy' | 'data';
@@ -549,7 +549,31 @@ function summary(graph: Graph) {
 // The taxonomy, read as the server reads it (src/prontoview/views.py, change 049).
 const CLASS_TYPES = [OWL + 'Class', RDFS + 'Class'], CONCEPT = SKOS + 'Concept', SCHEME = SKOS + 'ConceptScheme';
 const NOT_TERMS = [OWL + 'Ontology', SCHEME, SH + 'NodeShape', SH + 'PropertyShape', OWL + 'Restriction'];
-const USE_ORDER = [...CLASS_TYPES, CONCEPT, OWL + 'ObjectProperty', OWL + 'DatatypeProperty', RDF + 'Property', OWL + 'AnnotationProperty'];
+const USE_ORDER = [...CLASS_TYPES, CONCEPT];
+// A link is never a term of the taxonomy (change 051): it is shown with the classes it connects.
+const LINK_TYPES = [OWL + 'ObjectProperty', OWL + 'DatatypeProperty', RDF + 'Property'];
+NOT_TERMS.push(...LINK_TYPES, OWL + 'AnnotationProperty');
+const LINKS_SHOWN = 20;
+const lower = (s: string) => s.toLowerCase();
+// Python's order of tuples: each part compared by code point, as the server sorts them.
+const before = (a: string[], b: string[]) => { for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] < b[i] ? -1 : 1; return 0; };
+const linkKey = (l: Link) => [l.direction === 'out' ? '0' : '1', lower(l.label), lower(l.other?.label || '')];
+function linksOf(graph: Graph, iri: string): Link[] {
+  const found: Link[] = [];
+  for (const [here, there, direction] of [[RDFS + 'domain', RDFS + 'range', 'out'], [RDFS + 'range', RDFS + 'domain', 'in']] as const)
+    for (const p of linked(graph, iri, here, 'in')) {
+      const others = linked(graph, p, there, 'out');
+      for (const o of others.length ? others : [null])
+        found.push({ ...member(graph, p), direction, other: o ? member(graph, o) : null });
+    }
+  return found.sort((a, b) => before(linkKey(a), linkKey(b))).slice(0, LINKS_SHOWN);
+}
+const withLinks = (graph: Graph, m: Member) => ({ ...m, links: linksOf(graph, m.iri) });
+function looseLinks(graph: Graph): { total: number; items: Member[] } {
+  const loose = graph.sorted([...graph.terms.values()].filter(t => t.out > 0 && t.layer === 'ontology' && LINK_TYPES.includes(t.kind || '')
+    && !linked(graph, t.iri, RDFS + 'domain', 'out').length && !linked(graph, t.iri, RDFS + 'range', 'out').length).map(t => t.iri));
+  return { total: loose.length, items: loose.slice(0, MEMBERS_SHOWN).map(t => member(graph, t.iri)) };
+}
 const MEMBERS_SHOWN = 50;
 export function termKey(label: string): string {
   const words = (label || '').match(/[A-Z]?[a-z]+|[A-Z]+(?![a-z])|[0-9]+|\p{L}+/gu) || [];
@@ -585,7 +609,24 @@ function taxonomyPlace(graph: Graph, iri: string): Place {
            classes: { total: direct.length ? groupedFrom(graph, direct.map(t => t.iri)).size : 0,
                       items: direct.slice(0, MEMBERS_SHOWN).map(t => member(graph, t.iri)) } };
 }
-function taxonomy(graph: Graph, offset: number): Taxonomy {
+// A large taxonomy is browsed by letter and by words (change 052), as the server files them.
+export function initial(text: string): string {
+  const first = Array.from((text || '').trim().normalize('NFKD'))[0] || '';
+  const up = Array.from(first.toUpperCase())[0] || '';
+  return /^\p{L}$/u.test(up) ? up : '#';
+}
+const wordsIn = (text: string) => (text || '').toLowerCase().match(/[\p{L}\p{N}_]+/gu) || [];
+const kept = (label: string, letter: string | null, words: string[]) => {
+  const folded = (label || '').toLowerCase();
+  return (!letter || initial(label) === letter) && words.every(w => folded.includes(w));
+};
+function lettersOf(labels: string[]): { letter: string; count: number }[] {
+  const counted = new Map<string, number>();
+  for (const l of labels) { const k = initial(l); counted.set(k, (counted.get(k) || 0) + 1); }
+  return [...counted.keys()].sort((a, b) => before([a === '#' ? '1' : '0', a], [b === '#' ? '1' : '0', b])).map(letter => ({ letter, count: counted.get(letter)! }));
+}
+function taxonomy(graph: Graph, offset: number, chosen = '', q = ''): Taxonomy {
+  const letter = Array.from(chosen.trim().toUpperCase())[0] || null, words = wordsIn(q);
   const named = [...graph.terms.values()].filter(t => t.out > 0);
   const ofType = (types: string[]) => named.filter(t => typesOf(graph, t.iri).some(k => types.includes(k)));
   const concepts = ofType([CONCEPT]), classes = ofType(CLASS_TYPES), classSet = new Set(classes.map(t => t.iri));
@@ -597,13 +638,18 @@ function taxonomy(graph: Graph, offset: number): Taxonomy {
   const result: Taxonomy = { declared: concepts.length > 0, offset,
     counts: { schemes: ofType([SCHEME]).length, concepts: concepts.length, classes: classes.length, grouped: groupedClasses,
               ungrouped: classes.length - groupedClasses },
-    ungrouped: { total: lone.length, items: lone.slice(offset, offset + PAGE).map(t => member(graph, t.iri)) } };
+    ungrouped: { total: 0, items: [] }, loose_links: looseLinks(graph), letter, q, letters: [] };
+  const loneKept = lone.filter(t => kept(t.label, letter, words));
+  result.ungrouped = { total: loneKept.length, items: loneKept.slice(offset, offset + PAGE).map(t => withLinks(graph, member(graph, t.iri))) };
   if (result.declared) {
-    const page = graph.sorted(concepts.map(t => t.iri)).slice(offset, offset + PAGE);
-    result.concepts = { total: concepts.length, offset, items: page.map((t): ConceptRow => ({ ...member(graph, t.iri), definition: t.definition,
+    const every = graph.sorted(concepts.map(t => t.iri));
+    result.letters = lettersOf(every.map(t => t.label));
+    const chosenConcepts = every.filter(t => kept(t.label, letter, words));
+    const page = chosenConcepts.slice(offset, offset + PAGE);
+    result.concepts = { total: chosenConcepts.length, offset, items: page.map((t): ConceptRow => ({ ...member(graph, t.iri), definition: t.definition,
       schemes: graph.sorted([...linked(graph, t.iri, SKOS + 'inScheme', 'out'), ...linked(graph, t.iri, SKOS + 'topConceptOf', 'out')]).slice(0, 5).map(s => member(graph, s.iri)),
       broader: graph.sorted([...linked(graph, t.iri, SKOS + 'broader', 'out'), ...linked(graph, t.iri, SKOS + 'narrower', 'in')]).slice(0, 5).map(s => member(graph, s.iri)),
-      classes: taxonomyPlace(graph, t.iri).classes })) };
+      classes: (c => ({ ...c, items: c.items.map(m => withLinks(graph, m)) }))(taxonomyPlace(graph, t.iri).classes) })) };
   } else {
     const keys = new Map<string, Term[]>();
     for (const t of graph.sorted(named.filter(t => t.layer === 'ontology' && !NOT_TERMS.includes(t.kind || '')).map(t => t.iri))) {
@@ -612,14 +658,17 @@ function taxonomy(graph: Graph, offset: number): Taxonomy {
       keys.get(key)!.push(t);
     }
     const order = (t: Term) => { const at = USE_ORDER.indexOf(t.kind || ''); return at < 0 ? USE_ORDER.length : at; };
-    const items = [...keys.entries()].slice(offset, offset + PAGE).map(([key, all]): TermRow => {
+    result.letters = lettersOf([...keys.keys()]);
+    const keptKeys = [...keys.entries()].filter(([key]) => kept(key, letter, words));
+    const items = keptKeys.slice(offset, offset + PAGE).map(([key, all]): TermRow => {
       const uses = all.slice(0, MEMBERS_SHOWN).sort((a, b) => order(a) - order(b)), main = uses[0];
       const above = graph.sorted(main.parents)[0];
       return { key, iri: main.iri, label: main.label, definition: main.definition, synonyms: main.synonyms,
                broader: above ? member(graph, above.iri) : null,
-               uses: uses.map(u => ({ ...member(graph, u.iri), kind: u.kind, kind_label: u.kind ? graph.terms.get(u.kind)?.label || local(u.kind) : null })) };
+               uses: uses.map(u => ({ ...member(graph, u.iri), kind: u.kind, kind_label: u.kind ? graph.terms.get(u.kind)?.label || local(u.kind) : null })),
+               links: linksOf(graph, main.iri) };
     });
-    result.terms = { total: keys.size, offset, items };
+    result.terms = { total: keptKeys.length, offset, items };
   }
   return result;
 }
@@ -660,8 +709,10 @@ export function answer(source: string, path: string, q: Record<string, string | 
       if (q.table) {
         const offset = num('offset', 0), limit = Math.min(num('limit', 50), PAGE);
         const cls = q.class ? String(q.class) : '';
-        if (cls && !graph.terms.has(cls)) throw new Error('There is no such class in this draft');
-        const ofClass = (t: Term) => !cls || (graph.bySubject.get(t.iri) || []).some(st => st.p === TYPE && st.o.iri === cls);
+        // The concepts or the classes of an ontology (change 052): owl:Class and rdfs:Class are both classes.
+        const kinds = CLASS_TYPES.includes(cls) ? CLASS_TYPES : [cls];
+        if (cls && !kinds.some(k => graph.terms.has(k)) && !CLASS_TYPES.includes(cls) && cls !== CONCEPT) throw new Error('There is no such class in this draft');
+        const ofClass = (t: Term) => !cls || (graph.bySubject.get(t.iri) || []).some(st => st.p === TYPE && kinds.includes(st.o.iri || ''));
         const rows = graph.sorted(named().filter(t => !HEADERS.includes(t.kind || '') && inLayer(t) && ofClass(t) && (!words.length || matches(t, words))).map(t => t.iri));
         return { query: q.q, total: rows.length, offset, rows: rows.slice(offset, offset + limit).map((t): Row => ({ iri: t.iri, label: t.label, kind: t.kind,
           definition: t.definition, synonyms: t.synonyms, deprecated: t.deprecated, layer: t.layer,
@@ -743,7 +794,7 @@ export function answer(source: string, path: string, q: Record<string, string | 
         .sort((a, b) => b.size - a.size).slice(0, num('limit', 2000));
       return { centre: iri ? graph.brief(graph.get(iri)) : null, total: level.length, shown: items.length, outside: [], items };
     }
-    case 'taxonomy': return taxonomy(graph, num('offset', 0));
+    case 'taxonomy': return taxonomy(graph, num('offset', 0), String(q.letter || ''), String(q.q || ''));
     case 'operations': return { operations: [], editable: false };
     case 'questions': return readings.get(draft.id)?.questions || { total: 0, items: [] };
     case 'question': {

@@ -317,13 +317,16 @@ def _graph_hierarchy(store: ox.Store) -> tuple[list[tuple[str, str, str | None]]
     """(key, label, parent) for each term of an RDF hierarchy, by subclass, broader, narrower and top-concept links, and
     the kind each term already declares (class or concept), so a declared kind is kept."""
     edges = []   # (child, parent)
+    # A link (a property) sits with the class it starts from, its rdfs:domain, never on its own (change 051).
     for p, child_is_subject in ((RDFS + 'subClassOf', True), (SKOS + 'broader', True), (SKOS + 'narrower', False),
-                                (SKOS + 'topConceptOf', True), (SKOS + 'hasTopConcept', False), (ARC + 'inGroup', True)):
+                                (SKOS + 'topConceptOf', True), (SKOS + 'hasTopConcept', False), (ARC + 'inGroup', True),
+                                (RDFS + 'domain', True)):
         for q in store.quads_for_pattern(None, ox.NamedNode(p), None, None):
             if isinstance(q.subject, ox.NamedNode) and isinstance(q.object, ox.NamedNode) and q.subject != q.object:
                 edges.append((q.subject.value, q.object.value) if child_is_subject else (q.object.value, q.subject.value))
     declared = {}
-    for kind, name in ((OWL + 'Class', 'class'), (RDFS + 'Class', 'class'), (SKOS + 'Concept', 'concept'), (SKOS + 'ConceptScheme', 'scheme')):
+    for kind, name in ((OWL + 'Class', 'class'), (RDFS + 'Class', 'class'), (SKOS + 'Concept', 'concept'), (SKOS + 'ConceptScheme', 'scheme'),
+                       (OWL + 'ObjectProperty', 'link'), (OWL + 'DatatypeProperty', 'link'), (RDF_TYPE.rsplit('#', 1)[0] + '#Property', 'link')):
         for q in store.quads_for_pattern(None, ox.NamedNode(RDF_TYPE), ox.NamedNode(kind), None):
             if isinstance(q.subject, ox.NamedNode):
                 declared.setdefault(q.subject.value, name)
@@ -340,13 +343,26 @@ def _words(label: str) -> list[str]:
     return [w.casefold() for w in re.findall(r'[A-Z]?[a-z]+|[A-Z]+(?![a-z])|\d+|[^\W\d_]+', label)]
 
 
+def _reads_as_link(words: list[str]) -> bool:
+    """A name such as "booked by" or "has venue": a link between things, by the kit's link cues."""
+    cues = classify_kit().get('link_cues', {})
+    return len(words) > 1 and (words[0] in cues.get('starts', ()) or words[-1] in cues.get('ends', ()))
+
+
 def _guess(label: str, children: int, parent_label: str | None, child_labels: list[str], declared: str | None) -> dict:
     """The builder's first answer for one entry: class or concept, the archetype of a class, how sure, and why."""
     cues = classify_kit()['cues']
     words = _words(label)
     stems = {w[:-1] if w.endswith('s') and len(w) > 3 else w for w in words}
-    if declared == 'class' or declared == 'concept':
+    links = [c for c in child_labels if _reads_as_link(_words(c))]
+    child_labels = [c for c in child_labels if c not in links]
+    children = len(child_labels)
+    if declared in ('class', 'concept', 'link'):
         kind, confidence, why = declared, 'high', f'the hierarchy already declares it a {declared}'
+    elif not children and not links and _reads_as_link(words):
+        kind, confidence, why = 'link', 'medium', 'its name reads as a link between things, not as a thing or a group of them'
+    elif links and not children:
+        kind, confidence, why = 'class', 'medium', 'links start from it, as they start from a class'
     elif stems & set(classify_kit()['concept_cues']):
         kind, confidence, why = 'concept', 'medium', 'its name is a word for a kind or a grouping'
     elif children and all(_words(c)[-1:] == words[-1:] for c in child_labels if _words(c)):
@@ -372,6 +388,8 @@ def _questions(kind: str, label: str, parent: str | None) -> list[dict]:
     kit = classify_kit()
     fill = lambda q: {'id': q['id'], 'ask': q['ask'].format(label=label, parent=parent or ''), **({'archetype': ARC + q['archetype']} if 'archetype' in q else {})}  # noqa: E731
     asked = [fill(q) for q in kit['first']] + [fill(q) for q in kit['class']] + [fill(q) for q in kit['concept']]
+    if kind == 'link':
+        asked += [fill(q) for q in kit.get('link', [])]
     if parent:
         asked += [fill(q) for q in kit['under']]
     return asked
@@ -450,6 +468,15 @@ def _draft(nodes: list[dict], by_name: dict, namespace: str, title: str) -> str:
         where = 'At the top of the hierarchy' if not n['path'] else 'In the hierarchy under ' + ' > '.join(n['path'])
         marks = (f'  rv:status rv:Proposed ; rv:confidence {_text(p["confidence"])} ;\n'
                  f'  rv:evidence {_text(where + "; proposed a " + p["kind"] + " because " + p["why"] + ".")} .')
+        if p['kind'] == 'link':
+            # A link runs from the nearest class above it; its range is a question for the person.
+            start, seen = up, set()
+            while start and start['proposal']['kind'] != 'class' and start['name'] not in seen:
+                seen.add(start['name']); start = by_name.get(start['parent']) if start['parent'] else None
+            domain = f' rdfs:domain :{start["name"]} ;' if start else ''
+            lines.append(f':{n["name"]} a owl:ObjectProperty ;{domain}\n  rdfs:label {_text(n["label"])} ;\n{marks}')
+            lines.append('')
+            continue
         if p['kind'] == 'concept':
             link = ''
             if up and up['proposal']['kind'] == 'concept':
@@ -462,7 +489,7 @@ def _draft(nodes: list[dict], by_name: dict, namespace: str, title: str) -> str:
             link = ''
             if up and up['proposal']['kind'] == 'concept':
                 link = f' arc:inGroup :{up["name"]} ;'
-            elif up:
+            elif up and up['proposal']['kind'] == 'class':
                 link = f' rdfs:subClassOf :{up["name"]} ;'
             arche = p['archetype'].removeprefix(ARC)
             lines.append(f':{n["name"]} a owl:Class ; arc:archetype arc:{arche} ;{link}\n'

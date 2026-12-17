@@ -69,18 +69,75 @@ def test_a_source_without_concepts_is_given_a_taxonomy_of_its_distinct_terms(tmp
     terms = {t['key']: t for t in told['terms']['items']}
     assert list(terms) == ['booking', 'booking line', 'guest'] and told['terms']['total'] == 3
     line = terms['booking line']
-    # The class names the term, before the property that reads the same, and the term sits under its superclass.
-    assert line['iri'] == BOOK + 'BookingLine' and [u['kind_label'] for u in line['uses']] == ['Class', 'ObjectProperty']
+    # A link is never a term (change 051, V-32): the class BookingLine is the term, and the link "booking line", which
+    # reads the same, is not merged into it but shown with the classes it connects.
+    assert line['iri'] == BOOK + 'BookingLine' and [u['kind_label'] for u in line['uses']] == ['Class']
     assert line['broader'] == {'iri': BOOK + 'Booking', 'label': 'Booking'}
+    link = {'iri': BOOK + 'bookingLine', 'label': 'booking line'}
+    assert terms['booking']['links'] == [{**link, 'direction': 'out', 'other': {'iri': BOOK + 'BookingLine', 'label': 'BookingLine'}}]
+    assert line['links'] == [{**link, 'direction': 'in', 'other': {'iri': BOOK + 'Booking', 'label': 'Booking'}}]
+    assert terms['guest']['links'] == [] and told['loose_links'] == {'total': 0, 'items': []}
     assert labels(told['ungrouped']['items']) == ['Booking', 'Guest']
     # Labels that do not read the same stay two terms.
     assert index.term_key('Booking') != index.term_key('Bookings') and index.term_key('BookingLine') == index.term_key('booking_line')
+
+
+def test_links_are_shown_with_the_classes_they_connect(tmp_path):
+    """Change 051, V-32: a link is listed with the class it starts from and the class it leads to, and a link that names
+    neither is listed apart. The planted defect, the same link without its domain and range, belongs to no class."""
+    told = views.taxonomy(opened(FIXTURES / 'clinic.ttl', tmp_path))
+    at_room = {'iri': CLINIC + 'atRoom', 'label': 'at room'}
+    assert told['ungrouped']['items'][0]['links'] == [{**at_room, 'direction': 'out', 'other': {'iri': CLINIC + 'Room', 'label': 'Room'}}]
+    resources = next(c for c in told['concepts']['items'] if c['label'] == 'Resources')
+    room = next(m for m in resources['classes']['items'] if m['label'] == 'Room')
+    assert room['links'] == [{**at_room, 'direction': 'in', 'other': {'iri': CLINIC + 'Appointment', 'label': 'Appointment'}}]
+    assert told['loose_links'] == {'total': 1, 'items': [{'iri': CLINIC + 'note', 'label': 'note'}]}
+    planted = tmp_path / 'planted.ttl'
+    planted.write_text((FIXTURES / 'clinic.ttl').read_text().replace('rdfs:domain :Appointment ; rdfs:range :Room ', ''))
+    told = views.taxonomy(opened(planted, tmp_path / 'planted'))
+    assert told['ungrouped']['items'][0]['links'] == [] and labels(told['loose_links']['items']) == ['at room', 'note']
+
+
+def test_a_large_taxonomy_is_browsed_by_letter_and_by_words(tmp_path):
+    """Change 052, V-33: the taxonomy counts its concepts or terms under each initial, and a letter or words keep only
+    those that match, lone classes too. A letter that files nothing shows nothing."""
+    ix = opened(FIXTURES / 'clinic.ttl', tmp_path)
+    told = views.taxonomy(ix)
+    assert told['letters'] == [{'letter': 'E', 'count': 1}, {'letter': 'R', 'count': 1}]
+    assert labels(views.taxonomy(ix, letter='r')['concepts']['items']) == ['Resources']
+    found = views.taxonomy(ix, q='EQUIP')
+    assert labels(found['concepts']['items']) == ['Equipment'] and found['ungrouped']['total'] == 0
+    assert labels(views.taxonomy(ix, letter='A')['ungrouped']['items']) == ['Appointment']
+    none = views.taxonomy(ix, letter='Z')
+    assert none['concepts']['total'] == 0 and none['ungrouped']['total'] == 0
+    terms = views.taxonomy(opened(FIXTURES / 'bookings.ttl', tmp_path / 'b'), letter='B')
+    assert terms['letters'] == [{'letter': 'B', 'count': 2}, {'letter': 'G', 'count': 1}] and terms['terms']['total'] == 2
+    assert views.initial('Équipe') == 'E' and views.initial('2nd floor') == '#'
+
+
+def test_the_concepts_and_the_classes_of_an_ontology_are_listed_on_their_own(tmp_path):
+    """Change 052, V-34: the table lists only the concepts, or only the classes, owl:Class and rdfs:Class alike; a
+    source with none of a kind lists none rather than failing, and an unknown class is still refused."""
+    ix = opened(FIXTURES / 'clinic.ttl', tmp_path)
+    assert labels(views.table(ix, of_class=SKOS + 'Concept', layer='ontology')['rows']) == ['Equipment', 'Resources']
+    classes = views.table(ix, of_class='http://www.w3.org/2002/07/owl#Class', layer='ontology')['rows']
+    assert sorted(labels(classes)) == ['Appointment', 'Clinician', 'MRI scanner', 'Room', 'Scanner']
+    mixed = tmp_path / 'mixed.ttl'
+    mixed.write_text('@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> . @prefix owl: <http://www.w3.org/2002/07/owl#> .\n'
+                     '<https://example.org/m#A> a owl:Class ; rdfs:label "A" . <https://example.org/m#B> a rdfs:Class ; rdfs:label "B" .\n')
+    mix = opened(mixed, tmp_path / 'm')
+    assert labels(views.table(mix, of_class='http://www.w3.org/2002/07/owl#Class')['rows']) == ['A', 'B']
+    assert views.table(mix, of_class=SKOS + 'Concept')['total'] == 0
+    with pytest.raises(KeyError):
+        views.table(mix, of_class='https://example.org/m#Nothing')
 
 
 def test_a_host_answers_the_taxonomy_read_only(tmp_path):
     viewer = ReadOnlyViewer({'clinic': FIXTURES / 'clinic.ttl'}, tmp_path / 'cache')
     status, told = viewer.answer('api/taxonomy', {'source': 'clinic'})
     assert status == 200 and told['counts']['concepts'] == 2
+    status, told = viewer.answer('api/taxonomy', {'source': 'clinic', 'letter': 'E'})
+    assert status == 200 and labels(told['concepts']['items']) == ['Equipment']
     assert viewer.answer('api/taxonomy', {'source': 'nowhere'})[0] == 404
 
 
@@ -106,12 +163,23 @@ def test_terms_are_described_and_given_synonyms_in_the_page_and_a_draft_reads_it
     line = f'<{BOOK}BookingLine>'
     assert (line, f'<{SKOS}definition>', '"One item of a booking."@en') in graph
     assert {o for s, p, o in graph if s == line and p == f'<{SKOS}altLabel>'} == {'"Order line"@en', '"Booking item"@en'}
+    # The link was named beside its class (change 052, V-35): its label replaced, nothing else of it changed.
+    assert seen['named'] == ['has line']
+    assert {o for s, p, o in graph if s == f'<{BOOK}bookingLine>' and p.endswith('rdf-schema#label>')} == {'"has line"@en'}
+    assert (f'<{BOOK}bookingLine>', '<http://www.w3.org/2000/01/rdf-schema#domain>', f'<{BOOK}Booking>') in graph
     assert seen['rowAfter'] == ['BookingLine', 'Booking', 'One item of a booking.', 'Order line, Booking item'] or \
         seen['rowAfter'][2] == 'One item of a booking.'
     # The same taxonomy, read in the browser from a draft as the server reads it.
     assert seen['draftConcepts'] == [['Equipment', 'Resources', 'Groupings', 'Scanner and 1 class through their superclasses'],
                                      ['Resources', '', 'Groupings', 'Clinician, Room']]
     assert seen['draftLone'] == ['Appointment']
+    # Links with their classes, a link with no class apart, the letters, and the source's parts in the list (051, 052).
+    assert seen['draftLinks'] == ['at room from Appointment', 'at room to Room'] and seen['loose'] == ['note']
+    assert seen['letters'] == ['All', 'E', 'R'] and seen['lettered'] == ['Resources']
+    assert seen['parts'] == ['Example clinic (ontology)'] + [f'Example clinic (ontology): {p}' for p in ('taxonomy', 'concepts', 'classes')]
+    assert seen['concepts'] == ['Equipment', 'Resources'] and seen['conceptCount'].startswith('2 concepts')
+    assert seen['classes'] == 5 and seen['classCount'].startswith('5 classes') and seen['backToTaxonomy']
+    assert seen['serverLinks'] == ['booking line to BookingLine']
     assert seen['roles'] == ['scheme']
     assert seen['place'] == 'Falls into Equipment through Scanner'
     assert seen['errors'] == []

@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 import math
+import unicodedata
 import re
 
 import pyoxigraph as ox
@@ -460,10 +461,14 @@ def table(index: Index, text: str = '', offset: int = 0, limit: int = 50, layer:
     if _layer(layer):
         where += ' AND t.layer = ?'; args.append(layer)
     if of_class:
-        type_id, class_id = index.term_id(TYPE), index.term_id(of_class)
-        if class_id is None:
+        # The concepts or the classes of an ontology (change 052): owl:Class and rdfs:Class are both classes, and a
+        # source with none of a kind has none to list rather than an unknown class.
+        kinds = CLASSES if of_class in CLASSES else (of_class,)
+        type_id, class_ids = index.term_id(TYPE), _ids(index, *kinds)
+        if not class_ids and of_class not in (*CLASSES, CONCEPT):
             raise KeyError(of_class)
-        where += ' AND t.id IN (SELECT s FROM edges WHERE p = ? AND o = ?)'; args += [type_id, class_id]
+        where += f' AND t.id IN (SELECT s FROM edges WHERE p = ? AND o IN ({_marks(class_ids) or "NULL"}))'
+        args += [type_id if type_id is not None else -1, *class_ids]
     source = 'terms t'
     if words:
         source = 'search JOIN terms t ON t.id = search.rowid'
@@ -483,14 +488,63 @@ def table(index: Index, text: str = '', offset: int = 0, limit: int = 50, layer:
 # declares SKOS concepts is read as it says: its concept schemes, their concepts from broad to narrow, and the classes
 # that fall into each concept, by the builder kit's arc:inGroup or by dcterms:subject (Skill-O 1.1), directly or through
 # a superclass. A source that declares
-# no concept has a taxonomy inferred for it: its distinct terms, one for each set of labels that read the same (so a
-# class "BookingLine" and a property "booking line" are one term), each placed under the broader term of its first use.
+# no concept has a taxonomy inferred for it: its distinct classes and concepts, one for each set of labels that read the
+# same, each placed under the broader term of its first use. A link (a property) is never a term of the taxonomy
+# (change 051): it is shown with the classes it connects, out of the class its rdfs:domain names and into the class its
+# rdfs:range names, so a class "BookingLine" and a link "booking line" stay apart. A link that names no class it connects
+# is listed on its own, so the person can see it has nothing to belong to.
 TAXONOMY_PAGE = 200
 MEMBERS_SHOWN = 50
 SUBCLASS = RDFS + 'subClassOf'
 NOT_TERMS = (ONTOLOGY, SCHEME, NODE_SHAPE, PROPERTY_SHAPE, OWL + 'Restriction')
 # Which use of a term names it in the inferred taxonomy: a class before a concept, a concept before a property.
-USE_ORDER = (*CLASSES, CONCEPT, OWL + 'ObjectProperty', OWL + 'DatatypeProperty', RDF + 'Property', OWL + 'AnnotationProperty')
+USE_ORDER = (*CLASSES, CONCEPT)
+LINKS = (OWL + 'ObjectProperty', OWL + 'DatatypeProperty', RDF + 'Property')
+NOT_TERMS = NOT_TERMS + LINKS + (OWL + 'AnnotationProperty',)
+LINKS_SHOWN = 20
+
+
+def link_order(link: dict) -> tuple:
+    """Links out of a class before links into it, then by the link's label and the other class's, ignoring case."""
+    return (link['direction'] != 'out', link['label'].lower(), ((link['other'] or {}).get('label') or '').lower())
+
+
+def links_of(index: Index, iris: list[str]) -> dict[str, list[dict]]:
+    """The links each term connects: out of it, where a link's rdfs:domain names it, to the class its rdfs:range names;
+    and into it, where a link's rdfs:range names it, from the class its rdfs:domain names."""
+    out: dict[str, list[dict]] = {i: [] for i in iris}
+    domain, range_ = index.term_id(RDFS + 'domain'), index.term_id(RDFS + 'range')
+    ids = {t: i for i, t in ((i, index.term_id(i)) for i in iris) if t is not None}
+    if not ids or (domain is None and range_ is None):
+        return out
+    for here, there, direction in ((domain, range_, 'out'), (range_, domain, 'in')):
+        if here is None:
+            continue
+        rows = index.db.execute(
+            f'SELECT a.o, p.iri, p.label, o.iri, o.label FROM edges a JOIN terms p ON p.id = a.s '
+            f'LEFT JOIN edges b ON b.s = a.s AND b.p = ? LEFT JOIN terms o ON o.id = b.o '
+            f'WHERE a.p = ? AND a.o IN ({_marks(ids)})', (there if there is not None else -1, here, *ids)).fetchall()
+        for tid, piri, plabel, oiri, olabel in rows:
+            out[ids[tid]].append({'iri': piri, 'label': plabel, 'direction': direction,
+                                  'other': {'iri': oiri, 'label': olabel} if oiri else None})
+    return {i: sorted(v, key=link_order)[:LINKS_SHOWN] for i, v in out.items()}
+
+
+def _with_links(index: Index, members: list[dict]) -> list[dict]:
+    found = links_of(index, [m['iri'] for m in members])
+    return [{**m, 'links': found.get(m['iri'], [])} for m in members]
+
+
+def loose_links(index: Index, limit: int = MEMBERS_SHOWN) -> dict:
+    """The links of the ontology layer that name no class they connect: neither an rdfs:domain nor an rdfs:range."""
+    attach = _ids(index, RDFS + 'domain', RDFS + 'range')
+    where = (f"layer = 'ontology' AND out_degree > 0 AND kind IN ({_marks(LINKS)})"
+             + (f' AND NOT EXISTS (SELECT 1 FROM edges e WHERE e.s = terms.id AND e.p IN ({_marks(attach)}))' if attach else ''))
+    args = (*LINKS, *attach)
+    total = index.db.execute(f'SELECT count(*) FROM terms WHERE {where}', args).fetchone()[0]
+    items = [{'iri': r[0], 'label': r[1]} for r in index.db.execute(
+        f'SELECT iri, label FROM terms WHERE {where} ORDER BY rank LIMIT ?', (*args, limit))]
+    return {'total': total, 'items': items}
 
 
 def _ids(index: Index, *iris: str) -> list[int]:
@@ -545,10 +599,36 @@ def taxonomy_place(index: Index, iri: str) -> dict:
     return place
 
 
-def taxonomy(index: Index, offset: int = 0, limit: int = TAXONOMY_PAGE) -> dict:
+def initial(text: str) -> str:
+    """The letter a label is filed under in the taxonomy's index: its first letter without accents, in capitals, or #."""
+    first = unicodedata.normalize('NFKD', (text or '').strip())[:1].upper()[:1]
+    return first if first.isalpha() else '#'
+
+
+def _words(text: str) -> list[str]:
+    return re.findall(r'\w+', (text or '').casefold())
+
+
+def _kept(label: str, letter: str | None, words: list[str]) -> bool:
+    folded = (label or '').casefold()
+    return (not letter or initial(label) == letter) and all(w in folded for w in words)
+
+
+def _letters(labels) -> list[dict]:
+    counted: dict[str, int] = defaultdict(int)
+    for label in labels:
+        counted[initial(label)] += 1
+    return [{'letter': k, 'count': counted[k]} for k in sorted(counted, key=lambda k: (k == '#', k))]
+
+
+def taxonomy(index: Index, offset: int = 0, limit: int = TAXONOMY_PAGE, letter: str | None = None, q: str = '') -> dict:
     """The taxonomy of a source, a page at a time: what it declares when it declares concepts, and otherwise the
-    taxonomy inferred from its distinct terms. Classes that fall into no concept are listed either way."""
+    taxonomy inferred from its distinct terms. Classes that fall into no concept are listed either way. A large taxonomy
+    is browsed by letter (change 052): `letters` counts the concepts or terms filed under each initial, and a letter, or
+    words, keep only the concepts, terms and lone classes whose labels begin with it or hold them all."""
     limit, offset = max(1, min(int(limit), TAXONOMY_PAGE)), max(0, int(offset))
+    letter = (letter or '').strip().upper()[:1] or None
+    words = _words(q)
     db = index.db
     concepts_q, classes_q, schemes_q = _of_type(index, (CONCEPT,)), _of_type(index, CLASSES), _of_type(index, (SCHEME,))
     count = lambda q: db.execute(f'SELECT count(*) FROM ({q})').fetchone()[0] if q else 0
@@ -565,23 +645,34 @@ def taxonomy(index: Index, offset: int = 0, limit: int = TAXONOMY_PAGE) -> dict:
                 'AND tree.parent NOT IN (SELECT id FROM grouped))')
         prefix, args = (grouped_q, grouped_args) if grouped_q else ('WITH grouped(id) AS (SELECT NULL WHERE 0) ', [])
         args = args + [sub if sub is not None else -1]
-        ungrouped['total'] = db.execute(prefix + f'SELECT count(*) FROM ({lone})', args).fetchone()[0]
-        ungrouped['items'] = [{'iri': r[0], 'label': r[1]} for r in db.execute(
-            prefix + f'SELECT t.iri, t.label FROM terms t WHERE t.id IN ({lone}) ORDER BY t.rank LIMIT ? OFFSET ?', args + [limit, offset])]
+        if letter or words:
+            found = [{'iri': r[0], 'label': r[1]} for r in db.execute(
+                prefix + f'SELECT t.iri, t.label FROM terms t WHERE t.id IN ({lone}) ORDER BY t.rank', args) if _kept(r[1], letter, words)]
+            ungrouped['total'], page = len(found), found[offset:offset + limit]
+        else:
+            ungrouped['total'] = db.execute(prefix + f'SELECT count(*) FROM ({lone})', args).fetchone()[0]
+            page = [{'iri': r[0], 'label': r[1]} for r in db.execute(
+                prefix + f'SELECT t.iri, t.label FROM terms t WHERE t.id IN ({lone}) ORDER BY t.rank LIMIT ? OFFSET ?', args + [limit, offset])]
+        ungrouped['items'] = _with_links(index, page)
     counts['ungrouped'] = counts['classes'] - counts['grouped']
-    result = {'declared': counts['concepts'] > 0, 'counts': counts, 'offset': offset, 'ungrouped': ungrouped}
+    result = {'declared': counts['concepts'] > 0, 'counts': counts, 'offset': offset, 'ungrouped': ungrouped,
+              'loose_links': loose_links(index)}
+    result.update(letter=letter, q=q or '')
     if result['declared']:
-        result['concepts'] = _concept_page(index, concepts_q, offset, limit)
+        result['concepts'] = _concept_page(index, concepts_q, offset, limit, letter, words, result)
     else:
-        result['terms'] = inferred_terms(index, offset, limit)
+        result['terms'] = inferred_terms(index, offset, limit, letter, words, result)
     return result
 
 
-def _concept_page(index: Index, concepts_q: str, offset: int, limit: int) -> dict:
+def _concept_page(index: Index, concepts_q: str, offset: int, limit: int, letter: str | None = None, words=(),
+                  told: dict | None = None) -> dict:
     db = index.db
-    total = db.execute(f'SELECT count(*) FROM ({concepts_q})').fetchone()[0]
-    rows = db.execute(f'SELECT id, iri, label, definition FROM terms WHERE id IN ({concepts_q}) ORDER BY rank LIMIT ? OFFSET ?',
-                      (limit, offset)).fetchall()
+    every = db.execute(f'SELECT id, iri, label, definition FROM terms WHERE id IN ({concepts_q}) ORDER BY rank').fetchall()
+    if told is not None:
+        told['letters'] = _letters(r[2] for r in every)
+    kept = [r for r in every if _kept(r[2], letter, words)]
+    total, rows = len(kept), kept[offset:offset + limit]
     schemes = _ids(index, SKOS + 'inScheme', SKOS + 'topConceptOf')
     broader = _ids(index, SKOS + 'broader', SKOS + 'narrower')
     items = []
@@ -593,20 +684,25 @@ def _concept_page(index: Index, concepts_q: str, offset: int, limit: int) -> dic
         place = taxonomy_place(index, iri)
         items.append({'iri': iri, 'label': label, 'definition': definition,
                       'schemes': [{'iri': r[0], 'label': r[1]} for r in in_scheme],
-                      'broader': [{'iri': r[0], 'label': r[1]} for r in above], 'classes': place['classes']})
+                      'broader': [{'iri': r[0], 'label': r[1]} for r in above],
+                      'classes': {**place['classes'], 'items': _with_links(index, place['classes']['items'])}})
     return {'total': total, 'offset': offset, 'items': items}
 
 
-def inferred_terms(index: Index, offset: int = 0, limit: int = TAXONOMY_PAGE) -> dict:
+def inferred_terms(index: Index, offset: int = 0, limit: int = TAXONOMY_PAGE, letter: str | None = None, words=(),
+                   told: dict | None = None) -> dict:
     """The distinct terms of a source's ontology layer, in label order: one for each set of labels that read the same,
-    named by its first use (a class before a concept before a property), with that use's definition and synonyms and the
-    broader term it sits under. These are what a person describes and gives synonyms to when a source has no taxonomy."""
+    named by its first use (a class before a concept), with that use's definition, synonyms and links, and the broader
+    term it sits under. A link is never a term: it is listed with the terms it connects. These are what a person
+    describes and gives synonyms to when a source has no taxonomy."""
     db = index.db
     excluded = list(NOT_TERMS)
     where = f"layer = 'ontology' AND out_degree > 0 AND (kind IS NULL OR kind NOT IN ({_marks(excluded)}))"
-    total = db.execute(f'SELECT count(DISTINCT term_key) FROM terms WHERE {where}', excluded).fetchone()[0]
-    keys = [r[0] for r in db.execute(f'SELECT term_key FROM terms WHERE {where} GROUP BY term_key ORDER BY min(rank) LIMIT ? OFFSET ?',
-                                     (*excluded, limit, offset))]
+    every = [r[0] for r in db.execute(f'SELECT term_key FROM terms WHERE {where} GROUP BY term_key ORDER BY min(rank)', excluded)]
+    if told is not None:
+        told['letters'] = _letters(every)
+    kept = [k for k in every if _kept(k, letter, words)]
+    total, keys = len(kept), kept[offset:offset + limit]
     order = {k: i for i, k in enumerate(USE_ORDER)}
     items = []
     for key in keys:
@@ -621,4 +717,4 @@ def inferred_terms(index: Index, offset: int = 0, limit: int = TAXONOMY_PAGE) ->
                       'synonyms': [x for x in (main[6] or '').split('\n') if x],
                       'broader': {'iri': up[0], 'label': up[1]} if up else None,
                       'uses': [{'iri': u[1], 'label': u[2], 'kind': u[3], 'kind_label': u[4] or (local_name(u[3]) if u[3] else None)} for u in uses]})
-    return {'total': total, 'offset': offset, 'items': items}
+    return {'total': total, 'offset': offset, 'items': _with_links(index, items)}

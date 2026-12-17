@@ -9,14 +9,14 @@ import { RuleReader, RuleStatement, RuleView, ShapeView, Words, SH } from './rul
 import { itemPanel, addItemPanel, ItemContext } from './items';
 import * as address from './address';
 import { comparison, drawn, facetPanel, linkedBlock, questionList } from './readings';
-import type { Comparison, LinkedFile, Place, QuestionBrief, TermRow } from './api';
+import type { Comparison, Link, LinkedFile, Place, QuestionBrief, TermRow } from './api';
 
 interface Drill { side: 'left' | 'right'; group: Group; direction: 'in' | 'out'; start: number; end: number; depth: number;
                   label: string; parent?: Drill; cls?: string; byClass?: boolean }
 
 const state: { session?: SessionInfo; focus?: Focus; drill?: Drill; history: { iri: string; label: string }[]; operations: Operation[]; editable: boolean;
-               token: string; notice: string; layer: Layer; mapping: Mapping | null; dataClass: string; layers: Record<Layer, number> } =
-  { history: [], operations: [], editable: false, token: '', notice: '', layer: 'ontology', mapping: null, dataClass: '', layers: { ontology: 0, data: 0 } };
+               token: string; notice: string; layer: Layer; mapping: Mapping | null; dataClass: string; ontologyClass: string; layers: Record<Layer, number> } =
+  { history: [], operations: [], editable: false, token: '', notice: '', layer: 'ontology', mapping: null, dataClass: '', ontologyClass: '', layers: { ontology: 0, data: 0 } };
 
 const main = document.getElementById('app')!;
 const searchBox = el('input', { id: 'search', type: 'search', role: 'combobox', 'aria-expanded': 'false', 'aria-controls': 'results',
@@ -64,7 +64,7 @@ const tableFilter = el('input', { id: 'table-filter', type: 'search', placeholde
 const classFilter = el('select', { id: 'class-filter', 'aria-label': 'Only the items of one class', hidden: true });
 const tableHead = el('tr', {});
 const tableBody = el('tbody', {});
-const tableCount = el('p', { class: 'note', role: 'status' });
+const tableCount = el('p', { class: 'note table-count', role: 'status' });
 const tableMore = el('button', { type: 'button', class: 'toggle', hidden: true }, 'Show more');
 const tableAdd = el('div', { class: 'table-add' });
 const tablePane = el('div', { id: 'table', class: 'table-pane', role: 'region', 'aria-label': 'Terms as a table' },
@@ -113,6 +113,7 @@ const map = new MapView(mapPane, mapTwin, tile => { mapPath.push(tile); void sho
 // One view at a time: the picture, the table of terms, the map of the whole source, or the picture as text.
 let view: View = 'picture';
 function setView(next: View) {
+  if (next !== 'table') state.ontologyClass = '';
   view = next;
   for (const [name, button] of viewButtons) button.setAttribute('aria-pressed', String(name === next));
   for (const [name] of VIEWS) document.body.classList.toggle(`${name}-view`, name === next);
@@ -442,6 +443,8 @@ function showDetail(term: Detail) {
     if (!term.rules!.complete) detail.append(el('p', { class: 'note' }, 'Only the first rules are shown; the shape has more.'));
   }
   const isClass = term.types.some(t => CLASS_TYPES.includes(t)), isShape = term.types.includes(SH + 'NodeShape');
+  if (fileEditable() && !term.iri.startsWith('_:') && term.types.some(t => LINK_TYPES.includes(t)))
+    detail.append(el('p', {}, nameLink({ iri: term.iri, label: term.label })));
   if (itemsEditable() && isClass && !term.iri.startsWith('_:')) detail.append(addItemPanel(term.iri, term.label, itemContext));
   if (fileEditable() && !term.iri.startsWith('_:') && (isClass || isShape))
     detail.append(el('details', { class: 'add-rule' }, el('summary', {}, 'Add a rule'), ruleForm(term, isShape)));
@@ -519,7 +522,7 @@ function setLayer(next: Layer, refresh = true) {
   if (!refresh) return;
   const mine = opening;
   void (async () => {
-    mapPath.length = 0; state.dataClass = '';
+    mapPath.length = 0; state.dataClass = ''; state.ontologyClass = '';
     await loadTree();
     if (view === 'table') await showTable(true);
     if (view === 'map') await showMap();
@@ -709,11 +712,12 @@ function byAddress(name?: string): SourceInfo | undefined {
   return name ? all.find(s => s.name === name) || all.find(s => s.name === `draft:${name}`) : undefined;
 }
 function keepAddress(push: boolean) {
+  if (state.session) showPart();
   if (restoring || !state.session) return;
   const source = currentSource();
   if (!source) return;
   address.write({ source: source.name.replace(/^draft:/, ''), layer: state.layers.data ? state.layer : undefined, view: view === 'picture' ? undefined : view,
-                  focus: state.focus?.focus.iri, class: view === 'table' && state.layer === 'data' ? state.dataClass || undefined : undefined,
+                  focus: state.focus?.focus.iri, class: view === 'table' ? (state.layer === 'data' ? state.dataClass : state.ontologyClass) || undefined : undefined,
                   q: view === 'table' ? tableFilter.value.trim() || undefined : undefined,
                   question: view === 'questions' ? chosenQuestion || undefined : undefined,
                   other: view === 'compare' ? compareWith || undefined : undefined }, push);
@@ -733,7 +737,7 @@ async function applyAddress(wanted: address.Address) {
 }
 // The parts of an address that do not change the source: the view, the focus, the class and words of the table, the question.
 async function settle(wanted: address.Address) {
-  if (wanted.class) state.dataClass = wanted.class;
+  if (wanted.class) { if (state.layer === 'data') state.dataClass = wanted.class; else state.ontologyClass = wanted.class; }
   if (wanted.q !== undefined) tableFilter.value = wanted.q;
   if (wanted.question) chosenQuestion = wanted.question;
   if (wanted.other) compareWith = wanted.other;
@@ -869,7 +873,7 @@ const CLASS_TYPES = ['http://www.w3.org/2002/07/owl#Class', 'http://www.w3.org/2
 
 // Whether the open source's items can be changed through their owner: a data authoring service, or a file of one's own.
 function itemsEditable(): boolean {
-  const name = sourcePicker.value || state.session?.sources[0]?.name;
+  const name = pickedSource() || state.session?.sources[0]?.name;
   return !!state.session?.sources.find(s => s.name === name)?.items_editable;
 }
 const itemContext: ItemContext = {
@@ -887,7 +891,7 @@ const itemContext: ItemContext = {
 };
 
 function fileEditable(): boolean {
-  const name = sourcePicker.value || state.session?.sources[0]?.name;
+  const name = pickedSource() || state.session?.sources[0]?.name;
   return !!state.session?.sources.find(s => s.name === name)?.file_editable;
 }
 
@@ -1037,9 +1041,37 @@ const classesOf = (n: number) => `${n.toLocaleString('en-GB')} ${n === 1 ? 'clas
 // The taxonomy view: a source's concept schemes, their concepts and the classes in each, with the classes in no concept;
 // or, for a source that declares no concept, the taxonomy inferred from its distinct terms, which a person can describe
 // and give synonyms to. It is a text view, so it is its own text equivalent.
-let taxonomyShown = 0;
+let taxonomyShown = 0, taxonomyLetter = '', taxonomyTimer = 0, taxonomyChosen = false;
+// Browsing a large taxonomy (change 052): an index of initial letters, each with how many concepts or terms it holds,
+// and a box of words. A taxonomy larger than one page opens at its first letter rather than as one long list.
+const taxonomyFind = el('input', { type: 'search', class: 'taxonomy-find', placeholder: 'Find in the taxonomy', 'aria-label': 'Find in the taxonomy' });
+taxonomyFind.addEventListener('input', () => {
+  window.clearTimeout(taxonomyTimer);
+  taxonomyTimer = window.setTimeout(() => { taxonomyChosen = true; void showTaxonomy(true); }, 250);
+});
+function letterIndex(letters: { letter: string; count: number }[], chosen: string): HTMLElement {
+  const pick = (letter: string) => { taxonomyLetter = letter; taxonomyChosen = true; void showTaxonomy(true); };
+  const all = el('button', { type: 'button', class: 'letter', 'aria-pressed': String(!chosen) }, 'All');
+  all.addEventListener('click', () => pick(''));
+  return el('nav', { class: 'letter-index', 'aria-label': 'Letters of the taxonomy' }, all, ...letters.map(({ letter, count }) => {
+    const button = el('button', { type: 'button', class: 'letter', 'aria-pressed': String(letter === chosen),
+      'aria-label': `${letter === '#' ? 'Other' : letter}: ${count.toLocaleString('en-GB')}`, title: count.toLocaleString('en-GB') }, letter);
+    button.addEventListener('click', () => pick(letter));
+    return button;
+  }));
+}
+const initialOf = (text: string) => {
+  const up = Array.from(Array.from((text || '').trim().normalize('NFKD'))[0]?.toUpperCase() || '')[0] || '';
+  return /^\p{L}$/u.test(up) ? up : '#';
+};
 async function showTaxonomy(fresh: boolean) {
-  const told = await api.taxonomy(fresh ? 0 : taxonomyShown);
+  const typing = document.activeElement === taxonomyFind;
+  if (fresh && !taxonomyChosen) { taxonomyLetter = ''; taxonomyFind.value = ''; }
+  let told = await api.taxonomy(fresh ? 0 : taxonomyShown, taxonomyLetter, taxonomyFind.value.trim());
+  if (fresh && !taxonomyChosen && told.letters.length > 1 && told.letters.reduce((n, l) => n + l.count, 0) > 200) {
+    taxonomyLetter = told.letters[0].letter;
+    told = await api.taxonomy(0, taxonomyLetter, '');
+  }
   if (view !== 'taxonomy') return;
   if (fresh) {
     clear(taxonomyPane); taxonomyShown = 0;
@@ -1048,7 +1080,10 @@ async function showTaxonomy(fresh: boolean) {
       ? `${plural(c.schemes, 'concept scheme')}, ${plural(c.concepts, 'concept')} and ${classesOf(c.classes)}. ` +
         `${c.grouped.toLocaleString('en-GB')} of the classes fall into a concept, directly or through a superclass.`
       : `This source declares no concepts, so its taxonomy is inferred: ${plural(told.terms?.total || 0, 'distinct term')}, ` +
-        'each placed under the broader term of its first use. Labels that read the same, such as "BookingLine" and "booking line", are one term.'));
+        'each a class or a concept placed under the broader term of its first use. Labels that read the same are one term. ' +
+        'A link is not a term: each is shown with the classes it connects.'));
+    taxonomyPane.append(el('div', { class: 'taxonomy-tools' }, taxonomyFind, letterIndex(told.letters, taxonomyLetter)));
+    if (typing) taxonomyFind.focus();
     if (told.declared) taxonomyPane.append(el('h3', {}, 'Concepts and the classes in them'),
       el('table', { class: 'terms taxonomy-concepts' }, el('caption', { class: 'visually-hidden' }, 'Concepts, their broader concepts, schemes and classes'),
         el('thead', {}, el('tr', {}, ...['Concept', 'Broader', 'Scheme', 'Classes in it'].map(h => el('th', { scope: 'col' }, h)))), el('tbody', {})));
@@ -1056,25 +1091,43 @@ async function showTaxonomy(fresh: boolean) {
       taxonomyPane.append(el('h3', {}, 'Terms found in this source'));
       if (!fileEditable()) taxonomyPane.append(el('p', { class: 'note' },
         'To describe these terms and give them synonyms, open your own copy of the file with Open a file, or start ProntoView on a file of your own.'));
-      taxonomyPane.append(el('table', { class: 'terms taxonomy-terms' }, el('caption', { class: 'visually-hidden' }, 'Distinct terms, the broader term of each, its uses, definition and synonyms'),
-        el('thead', {}, el('tr', {}, ...['Term', 'Broader', 'Used as', 'Definition', 'Synonyms', ...(fileEditable() ? [''] : [])].map(h => el('th', { scope: 'col' }, h)))),
+      taxonomyPane.append(el('table', { class: 'terms taxonomy-terms' }, el('caption', { class: 'visually-hidden' }, 'Distinct terms, the broader term of each, its kind, its links, definition and synonyms'),
+        el('thead', {}, el('tr', {}, ...['Term', 'Broader', 'Kind', 'Links', 'Definition', 'Synonyms', ...(fileEditable() ? [''] : [])].map(h => el('th', { scope: 'col' }, h)))),
         el('tbody', {})));
     }
     taxonomyPane.append(el('h3', {}, 'Classes in no concept'), el('ul', { class: 'taxonomy-lone' }));
+    if (told.loose_links.total) {
+      const loose = el('ul', { class: 'taxonomy-loose' }, ...told.loose_links.items.map(m => el('li', {}, termButton(m))));
+      if (told.loose_links.total > told.loose_links.items.length)
+        loose.append(el('li', {}, `and ${(told.loose_links.total - told.loose_links.items.length).toLocaleString('en-GB')} more`));
+      taxonomyPane.append(el('h3', {}, 'Links that connect no class'), el('p', { class: 'note' },
+        'These links name neither the class they start from (rdfs:domain) nor the class they lead to (rdfs:range), so they belong to no class yet.'), loose);
+    }
     keepAddress(false);
   }
   const body = taxonomyPane.querySelector('tbody')!, lone = taxonomyPane.querySelector('.taxonomy-lone')!;
+  // Without a chosen letter the rows are filed under a heading for each letter.
+  let heading = taxonomyLetter ? '' : (body.dataset.letter || '');
+  const file = (label: string, columns: number) => {
+    if (taxonomyLetter) return;
+    const letter = initialOf(label);
+    if (letter === heading) return;
+    heading = letter; body.dataset.letter = letter;
+    body.append(el('tr', { class: 'letter-row' }, el('th', { colspan: columns, scope: 'rowgroup' }, letter === '#' ? 'Other' : letter)));
+  };
   for (const concept of told.concepts?.items || []) {
-    const inside = el('td', {}, ...concept.classes.items.flatMap((m, i) => [i ? ', ' : '', termButton(m)]));
+    file(concept.label, 4);
+    const inside = el('td', {}, el('ul', { class: 'taxonomy-classes' }, ...concept.classes.items.map(m => el('li', {}, termButton(m), linkList(m.links)))));
     const more = concept.classes.total - concept.classes.items.length;
     if (more > 0) inside.append(` and ${classesOf(more)} through their superclasses`);
     body.append(el('tr', {}, el('th', { scope: 'row' }, termButton(concept)),
       el('td', {}, ...concept.broader.flatMap((m, i) => [i ? ', ' : '', termButton(m)])),
       el('td', {}, ...concept.schemes.flatMap((m, i) => [i ? ', ' : '', termButton(m)])), inside));
   }
-  for (const term of told.terms?.items || []) body.append(...termRows(term));
-  for (const m of told.ungrouped.items) lone.append(el('li', {}, termButton(m)));
-  if (fresh && !told.ungrouped.total) lone.append(el('li', { class: 'empty' }, told.counts.classes ? 'Every class falls into a concept.' : 'This source declares no classes.'));
+  for (const term of told.terms?.items || []) { file(term.key, fileEditable() ? 7 : 6); body.append(...termRows(term)); }
+  for (const m of told.ungrouped.items) lone.append(el('li', {}, termButton(m), linkList(m.links)));
+  if (fresh && !told.ungrouped.total) lone.append(el('li', { class: 'empty' }, taxonomyLetter || told.q ? 'None here.'
+    : told.counts.classes ? 'Every class falls into a concept.' : 'This source declares no classes.'));
   const page = Math.max(told.concepts?.items.length || 0, told.terms?.items.length || 0, told.ungrouped.items.length);
   taxonomyShown += page;
   taxonomyPane.querySelector('.taxonomy-more')?.remove();
@@ -1086,13 +1139,50 @@ async function showTaxonomy(fresh: boolean) {
   }
 }
 
+// The links a class takes part in (change 051), in words: "booking line to Booking line" for a link that starts from the
+// class, "booking line from Booking" for one that leads to it. A link is always shown with the classes it connects.
+function linkList(links: Link[]): HTMLElement | null {
+  if (!links.length) return null;
+  return el('ul', { class: 'term-links', 'aria-label': 'Links' }, ...links.map(l => el('li', { 'data-direction': l.direction },
+    termButton(l), l.direction === 'out' ? ' to ' : ' from ', l.other ? termButton(l.other) : 'no class named',
+    fileEditable() ? nameLink(l) : null)));
+}
+// Naming a link (change 052): a person clicks Name beside a link and gives it the words the team uses. The link's own
+// rdfs:label is replaced through the same checked, undoable change as every other edit; nothing else of it changes.
+const LINK_TYPES = ['http://www.w3.org/2002/07/owl#ObjectProperty', 'http://www.w3.org/2002/07/owl#DatatypeProperty',
+                    'http://www.w3.org/1999/02/22-rdf-syntax-ns#Property'];
+function nameLink(link: Member): HTMLElement {
+  const holder = el('span', { class: 'name-link' });
+  const open = el('button', { type: 'button', class: 'secondary small', 'aria-expanded': 'false', 'aria-label': `Name the link ${link.label}` }, 'Name');
+  const input = el('input', { type: 'text', name: 'label', required: true, 'aria-label': `New name for ${link.label}` });
+  input.value = link.label;
+  const form = el('form', { class: 'operation name-link-form', hidden: true, 'aria-label': `Name the link ${link.label}` },
+    input, el('button', { type: 'submit' }, 'Save'));
+  open.addEventListener('click', () => {
+    form.hidden = !form.hidden;
+    open.setAttribute('aria-expanded', String(!form.hidden));
+    if (!form.hidden) input.focus();
+  });
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    const wanted = input.value.trim();
+    if (!wanted || wanted === link.label) { form.hidden = true; return; }
+    const told = await api.term(link.iri);
+    const remove = told.statements.filter(st => st.predicate === RDFS + 'label' && st.value !== undefined).map(st => triple(link.iri, st));
+    const add: Triple[] = [{ subject: { iri: link.iri }, predicate: { iri: RDFS + 'label' }, object: { value: wanted, language: 'en' } }];
+    await sendChange(add, remove, `Name the link ${link.label} ${wanted}`);
+  });
+  holder.append(open, form);
+  return holder;
+}
+
 // One distinct term of an inferred taxonomy, and, in a file of one's own, the form that describes it and gives it synonyms.
 function termRows(term: TermRow): HTMLTableRowElement[] {
   const uses = el('td', {}, ...term.uses.flatMap((u, i) => [i ? ', ' : '', termButton(u), ` (${u.kind_label || 'no type'})`]));
   const row = el('tr', { 'data-key': term.key }, el('th', { scope: 'row' }, termButton(term)), el('td', {}, term.broader ? termButton(term.broader) : ''),
-    uses, el('td', {}, term.definition || ''), el('td', {}, term.synonyms.join(', ')));
+    uses, el('td', {}, linkList(term.links)), el('td', {}, term.definition || ''), el('td', {}, term.synonyms.join(', ')));
   if (!fileEditable()) return [row];
-  const formRow = el('tr', { class: 'describe-row', hidden: true }, el('td', { colspan: 6 }, describeForm(term)));
+  const formRow = el('tr', { class: 'describe-row', hidden: true }, el('td', { colspan: 7 }, describeForm(term)));
   const describe = el('button', { type: 'button', class: 'secondary', 'aria-expanded': 'false' }, 'Describe');
   describe.setAttribute('aria-label', `Describe ${term.label}`);
   describe.addEventListener('click', () => {
@@ -1154,15 +1244,15 @@ async function showTable(fresh: boolean) {
       el('option', { value: c.iri }, `${c.label} (${c.count.toLocaleString('en-GB')})`)));
     classFilter.value = state.dataClass;
   }
-  const query = tableFilter.value.trim(), ofClass = data ? state.dataClass : '';
+  const query = tableFilter.value.trim(), ofClass = data ? state.dataClass : state.ontologyClass;
   const page = await api.table(query, tableShown, ofClass);
   if (tableFilter.value.trim() !== query) return;
   for (const row of page.rows) tableBody.append(tableRow(row, data));
   tableShown += page.rows.length;
   tableMore.hidden = tableShown >= page.total;
   if (fresh) keepAddress(false);
-  const noun = data ? 'item' : 'term';
-  tableCount.textContent = page.total ? `${plural(page.total, noun)}${query ? ' match' : ''}, ${tableShown.toLocaleString('en-GB')} shown`
+  const noun = data ? 'item' : state.ontologyClass === SKOS_CONCEPT ? 'concept' : state.ontologyClass ? 'class' : 'term';
+  tableCount.textContent = page.total ? `${page.total.toLocaleString('en-GB')} ${page.total === 1 ? noun : noun === 'class' ? 'classes' : noun + 's'}${query ? ' match' : ''}, ${tableShown.toLocaleString('en-GB')} shown`
                                       : (query ? `No ${noun} matches.` : data ? 'There is no data here yet.' : 'This source has no terms yet.');
   clear(tableAdd);
   if (data && itemsEditable()) {
@@ -1319,7 +1409,7 @@ openButton.addEventListener('click', () => filePicker.click());
 // ontology's classes, properties and rules. Nothing is sent anywhere.
 mapButton.addEventListener('click', () => dataPicker.click());
 dataPicker.addEventListener('change', async () => {
-  const file = dataPicker.files?.[0], onto = sourcePicker.value;
+  const file = dataPicker.files?.[0], onto = pickedSource();
   dataPicker.value = '';
   if (!file) return;
   const answer = drafts.open(file.name, await file.text(), onto);
@@ -1335,7 +1425,7 @@ filePicker.addEventListener('change', async () => {
   await opened(answer.source!, `Opened ${file.name} as a draft`);
 });
 downloadButton.addEventListener('click', async () => {
-  const { name, text } = await drafts.turtle(sourcePicker.value);
+  const { name, text } = await drafts.turtle(pickedSource());
   const url = URL.createObjectURL(new Blob([text], { type: 'text/turtle' }));
   const save = el('a', { href: url, download: `${name}.ttl`, hidden: true });
   document.body.append(save); save.click(); save.remove();
@@ -1352,7 +1442,7 @@ deleteButton.addEventListener('click', async () => {
   }
   window.clearTimeout(deleteTimer);
   deleteButton.dataset.armed = ''; deleteButton.textContent = 'Delete this draft';
-  const gone = sourcePicker.value;
+  const gone = pickedSource();
   drafts.remove(gone);
   state.session = await api.session();
   fillPicker();
@@ -1361,7 +1451,7 @@ deleteButton.addEventListener('click', async () => {
 });
 
 function currentSource(): SourceInfo | undefined {
-  const name = sourcePicker.value || state.session?.sources[0]?.name;
+  const name = pickedSource() || state.session?.sources[0]?.name;
   return state.session?.sources.find(s => s.name === name);
 }
 
@@ -1370,11 +1460,44 @@ function fillPicker() {
   for (const [kind, title] of [['ontology', 'Ontologies'], ['taxonomy', 'Taxonomies'], ['vocabulary', 'Vocabularies'], ['data', 'Data']] as const) {
     const own = state.session!.sources.filter(s => !s.draft && (s.kind || 'ontology') === kind);
     if (own.length) sourcePicker.append(el('optgroup', { label: title },
-      ...own.map(s => el('option', { value: s.name }, s.title || s.name))));
+      ...own.flatMap(s => withParts(s, s.title || s.name))));
   }
   const mine = state.session!.sources.filter(s => s.draft);
   if (mine.length) sourcePicker.append(el('optgroup', { label: 'Your drafts in this browser' },
-    ...mine.map(s => el('option', { value: s.name }, `${s.title || s.name} (${s.kind})`))));
+    ...mine.flatMap(s => withParts(s, `${s.title || s.name} (${s.kind})`))));
+}
+// Each ontology, taxonomy and vocabulary is listed with its parts (change 052): its taxonomy, its concepts and its
+// classes, each opening the view that shows it. The option's value is the source's name and the part.
+const PART = '\u001f';
+const PARTS: [string, string][] = [['taxonomy', 'taxonomy'], ['concepts', 'concepts'], ['classes', 'classes']];
+const OWL_CLASS = CLASS_TYPES[0], SKOS_CONCEPT = 'http://www.w3.org/2004/02/skos/core#Concept';
+function withParts(source: SourceInfo, title: string): HTMLOptionElement[] {
+  const whole = el('option', { value: source.name }, title);
+  if (source.kind === 'data') return [whole];
+  return [whole, ...PARTS.map(([part, words]) => el('option', { value: source.name + PART + part }, `${title}: ${words}`))];
+}
+function pickedSource(): string {
+  return sourcePicker.value.split(PART)[0];
+}
+// The picker says which part is shown, or the source alone when the view shows all of it.
+function showPart() {
+  const name = currentSource()?.name;
+  if (!name) return;
+  const part = view === 'taxonomy' ? 'taxonomy' : view === 'table' && state.ontologyClass === SKOS_CONCEPT ? 'concepts'
+    : view === 'table' && state.ontologyClass ? 'classes' : '';
+  const wanted = part ? name + PART + part : name;
+  if ([...sourcePicker.options].some(o => o.value === wanted)) sourcePicker.value = wanted;
+}
+async function openPart(value: string) {
+  const [name, part] = value.split(PART);
+  const wanted: address.Address = { source: name, layer: part ? 'ontology' : undefined,
+    view: part === 'taxonomy' ? 'taxonomy' : part ? 'table' : undefined,
+    class: part === 'concepts' ? SKOS_CONCEPT : part === 'classes' ? OWL_CLASS : undefined };
+  taxonomyChosen = false; taxonomyLetter = '';
+  if (!part) { await openSource(name); return; }
+  if (name !== currentSource()?.name) { await openSource(name, wanted); return; }
+  if (state.layers.data && state.layer !== 'ontology') setLayer('ontology', false);
+  await settle(wanted);
 }
 
 function showBanner(source?: SourceInfo) {
@@ -1437,7 +1560,7 @@ async function start() {
   if (back && href) { home.href = href; home.textContent = back.label; home.hidden = false; }
   showBanner();
   fillPicker();
-  sourcePicker.addEventListener('change', () => void openSource(sourcePicker.value));
+  sourcePicker.addEventListener('change', () => void openPart(sourcePicker.value));
   if (!state.session.sources.length) {
     status.textContent = 'No source is open.';
     newButton.click();
@@ -1455,14 +1578,14 @@ async function start() {
 let opening = 0;
 async function openSource(name: string, wanted?: address.Address) {
   const mine = ++opening, stale = () => mine !== opening, focusBefore = focusAsked, moved = () => focusAsked !== focusBefore;
-  questions = []; chosenQuestion = ''; compared = null; compareWith = '';
+  questions = []; chosenQuestion = ''; compared = null; compareWith = ''; taxonomyChosen = false; taxonomyLetter = '';
   useSource(name);
   const source = state.session!.sources.find(s => s.name === name)!;
   showStatus(source);
   showBanner(source);
   const overview = await api.overview();
   if (stale()) return;
-  state.mapping = overview.data || null; state.dataClass = '';
+  state.mapping = overview.data || null; state.dataClass = ''; state.ontologyClass = '';
   state.layers = overview.layers || { ontology: source.terms, data: 0 };
   const layer = wanted?.layer === 'data' || wanted?.layer === 'ontology' ? wanted.layer as Layer : null;
   setLayer(layer && state.layers.data ? layer : source.kind === 'data' && state.layers.data ? 'data' : 'ontology', false);

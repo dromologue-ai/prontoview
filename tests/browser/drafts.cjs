@@ -78,7 +78,7 @@ const { chromium } = require('playwright');
   // The drafts outlive a reload.
   await page.reload();
   await page.waitForSelector('#source optgroup[label="Your drafts in this browser"]', { state: 'attached' });
-  seen.kept = await page.$$eval('#source optgroup[label="Your drafts in this browser"] option', o => o.map(x => x.textContent));
+  seen.kept = await page.$$eval('#source optgroup[label="Your drafts in this browser"] option', o => o.filter(x => !x.value.includes('\u001f')).map(x => x.textContent));
   // A file from the computer opens as a draft.
   await page.setInputFiles('.title-row input[type="file"]', upload);
   await page.waitForFunction(() => document.querySelector('.banner h1')?.textContent === 'Kit terms');
@@ -90,7 +90,7 @@ const { chromium } = require('playwright');
   seen.armed = await page.textContent('.title-row [data-action="delete"]');
   await page.click('text=Delete it: press again');
   await page.waitForFunction(() => ![...document.querySelectorAll('#source option')].some(o => o.textContent.startsWith('Kit terms')));
-  seen.left = await page.$$eval('#source optgroup[label="Your drafts in this browser"] option', o => o.map(x => x.textContent));
+  seen.left = await page.$$eval('#source optgroup[label="Your drafts in this browser"] option', o => o.filter(x => !x.value.includes('\u001f')).map(x => x.textContent));
   seen.title = await title();
   seen.writes = writes;
   seen.errors = errors;

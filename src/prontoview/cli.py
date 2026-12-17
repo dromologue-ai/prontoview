@@ -185,7 +185,7 @@ def main(argv=None) -> int:
         print(builder.CREDIT)
         for node in told['nodes']:
             p = node['proposal']
-            what = 'a concept' if p['kind'] == 'concept' else f"a class, {p['archetype'].rsplit('#', 1)[-1]}"
+            what = 'a concept' if p['kind'] == 'concept' else 'a link' if p['kind'] == 'link' else f"a class, {p['archetype'].rsplit('#', 1)[-1]}"
             print(f"{'  ' * len(node['path'])}{node['label']}: proposed {what} ({p['confidence']}), because {p['why']}")
         print(f"{told['entries']} entries. Ask the person of each: {told['nodes'][0]['questions'][0]['ask']}")
         if args.out:
