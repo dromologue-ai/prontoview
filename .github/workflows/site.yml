@@ -1,7 +1,9 @@
 # The acceptance test on the Pronto site's hosted viewer (spec 002 R-06): daily, by hand, and after each release.
-# A release reaches the site only at Pronto's next deploy, so the run first finds the release the site serves and holds
-# the page to that release's checks (change 019); a build that matches no release is held to main's. The preview password, while the site has one, is the PRONTO_PREVIEW_PASSWORD
-# secret, sent as the X-Pronto-Preview header.
+# A release reaches the site only at Pronto's next deploy, so the run first finds the release the site serves (change
+# 019) and passes it to main's check, which holds the page only to the checks that release already had (change 054):
+# a fix to how the check drives the page then reaches the site at once, whichever release it serves. A build that
+# matches no release is held to every check. The preview password, while the site has one, is the
+# PRONTO_PREVIEW_PASSWORD secret, sent as the X-Pronto-Preview header.
 name: site
 on:
   schedule:
@@ -32,7 +34,7 @@ jobs:
             ref=HEAD
           fi
           echo "The site serves $ref; it is held to that release's checks." >> "$GITHUB_STEP_SUMMARY"
-          if [ "$ref" != HEAD ]; then git checkout "$ref" -- tests/site; fi
+          echo "SERVED=$ref" >> "$GITHUB_ENV"
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22"
