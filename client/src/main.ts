@@ -249,12 +249,16 @@ async function loadTree() {
 }
 
 // The focus view and its text twin, built from one list of nodes.
-// Counts every focus asked for, so a source still opening does not take the focus from a term the person has opened.
+// Counts every focus asked for, so a source still opening does not take the focus from a term the person has opened,
+// and an answer that arrives after a later focus was asked is dropped rather than drawn over it. The detail panel is
+// marked busy from the moment a focus is asked until the last one asked is drawn (change 048).
 let focusAsked = 0;
 async function focusOn(iri: string, remember = true) {
-  focusAsked++;
+  const mine = ++focusAsked;
+  detail.setAttribute('aria-busy', 'true');
   try {
     const [shown, term] = await Promise.all([api.focus(iri), api.term(iri)]);
+    if (mine !== focusAsked) return;
     state.focus = shown; state.drill = undefined;
     document.body.classList.toggle('focus-data', term.layer === 'data');
     if (remember && state.history[state.history.length - 1]?.iri !== iri) state.history.push({ iri, label: shown.focus.label });
@@ -263,7 +267,9 @@ async function focusOn(iri: string, remember = true) {
     keepAddress(remember);
     announce(`Focus: ${shown.focus.label}`);
   } catch (error) {
-    status.textContent = (error as Error).message;
+    if (mine === focusAsked) status.textContent = (error as Error).message;
+  } finally {
+    if (mine === focusAsked) detail.removeAttribute('aria-busy');
   }
 }
 

@@ -35,7 +35,7 @@ const { chromium } = require('playwright');
   if (shot) await page.screenshot({ path: shot });
   await page.focus('#search'); await page.fill('#search', ''); await page.keyboard.type('Vessel');
   await page.waitForSelector('#results li'); await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter');
-  await page.waitForFunction(() => document.querySelector('.detail .iri')?.textContent === 'https://example.org/onto#Vessel');
+  await page.waitForFunction(() => !document.querySelector('.detail[aria-busy]') && document.querySelector('.detail .iri')?.textContent === 'https://example.org/onto#Vessel');
   await page.click('button[aria-label="Remove label: Ship"]');
   seen.removed = await notice('Remove label');
   await page.click('button:text("Undo the last change")');

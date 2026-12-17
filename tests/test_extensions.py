@@ -121,3 +121,26 @@ def test_a_term_opened_while_a_source_opens_keeps_the_focus(tmp_path, monkeypatc
     finally:
         server.shutdown(); server.server_close()
     assert seen == {'shown': D + 'bea', 'errors': []}
+
+
+@pytest.mark.skipif(node_playwright() is None, reason='needs Node with Playwright')
+def test_a_focus_answered_late_does_not_draw_over_a_later_one(tmp_path, monkeypatch):
+    # A planted slow answer: every focus but Bea's takes two seconds, so the source's start point is answered after the
+    # person has opened Bea. The late answer must be dropped, leaving Bea's panel as it was drawn (change 048).
+    import time
+    from prontoview import views
+    quick = views.focus
+    monkeypatch.setattr(views, 'focus', lambda index, iri: (iri != D + 'bea' and time.sleep(2), quick(index, iri))[1])
+    (tmp_path / 'org.ttl').write_text(r.ONTOLOGY)
+    (tmp_path / 'records.ttl').write_text(r.DATA)
+    s = Session({'org': tmp_path / 'org.ttl', 'records': tmp_path / 'records.ttl'}, tmp_path / 'cache', about={'records': {'ontology': 'org'}})
+    server = make_server(s)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        drive = subprocess.run(['node', str(HERE / 'browser/latefocus.cjs'), f'http://127.0.0.1:{server.server_port}', s.token, D + 'bea'],
+                               capture_output=True, text=True, timeout=120, env=dict(os.environ, NODE_PATH=node_playwright()))
+        assert drive.returncode == 0, drive.stderr
+        seen = json.loads(drive.stdout.strip().splitlines()[-1])
+    finally:
+        server.shutdown(); server.server_close()
+    assert seen == {'shown': D + 'bea', 'kept': True, 'errors': []}
