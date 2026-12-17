@@ -40,14 +40,25 @@ SYNONYMS = (SKOS + 'altLabel', SKOS + 'hiddenLabel', 'http://www.geneontology.or
 # (change 036); ProntoView names no implementer's terms itself.
 DEFINITIONS = (SKOS + 'definition', 'http://purl.obolibrary.org/obo/IAO_0000115', RDFS + 'comment', DCT + 'description')
 # Hierarchy edges: (predicate, True when the subject is the child).
+ARC = 'https://dromologue.ai/ns/archetypes#'
+IN_GROUP = ARC + 'inGroup'
 HIERARCHY = ((RDFS + 'subClassOf', True), (RDFS + 'subPropertyOf', True), (SKOS + 'broader', True),
              (SKOS + 'narrower', False))
+# The taxonomy (change 049): a concept scheme holds its top concepts, a collection its members, and a concept the classes
+# that fall into it (the builder kit's arc:inGroup). These are hierarchy edges too, so the tree, the map and the focus
+# show terms, concepts and classes as one taxonomy.
+TAXONOMY = ((SKOS + 'topConceptOf', True), (SKOS + 'hasTopConcept', False), (SKOS + 'member', False), (IN_GROUP, True))
+# Skill-O 1.1 lets a class name its concept with dcterms:subject as well. Since dcterms:subject also gives the subject of
+# a document or any other item, it is read as a place in the taxonomy only where the term it describes is a class.
+SUBJECT = DCT + 'subject'
+GROUPING = (IN_GROUP, SUBJECT)
+CLASS_TYPES = (OWL + 'Class', RDFS + 'Class')
 # What the provenance view shows: the PROV vocabulary and the Dublin Core source terms, with any a declaration adds.
 PROVENANCE = (PROV, DCT + 'source', DCT + 'created', DCT + 'creator', DCT + 'modified', OWL + 'versionInfo')
 FORMATS = {'.ttl': ox.RdfFormat.TURTLE, '.nt': ox.RdfFormat.N_TRIPLES, '.nq': ox.RdfFormat.N_QUADS, '.trig': ox.RdfFormat.TRIG,
            '.rdf': ox.RdfFormat.RDF_XML, '.owl': ox.RdfFormat.RDF_XML, '.xml': ox.RdfFormat.RDF_XML,
            '.jsonld': ox.RdfFormat.JSON_LD, '.json': ox.RdfFormat.JSON_LD, '.n3': ox.RdfFormat.N3}
-INDEX_VERSION = 6
+INDEX_VERSION = 7
 
 # The two layers of a source (design: layers). The ontology is the structure and the rules: classes, properties, shapes,
 # headers, concept schemes and their concepts, and every term the data uses as a type or a property. The data is
@@ -70,6 +81,15 @@ _DIGITS = re.compile(r'(\d+)')
 def natural_key(label: str) -> str:
     """A sort key that puts Test 2 before Test 10: case folded, with each run of digits padded to a fixed width."""
     return _DIGITS.sub(lambda m: m.group(1).zfill(12), label.casefold())
+
+
+_WORDS = re.compile(r'[A-Z]?[a-z]+|[A-Z]+(?![a-z])|\d+|[^\W\d_]+', re.UNICODE)
+
+
+def term_key(label: str) -> str:
+    """The words of a label, case folded, so that a class "BookingLine", a property "booking_line" and a concept
+    "Booking line" are one term of the taxonomy inferred from a source that declares none (change 049)."""
+    return ' '.join(w.casefold() for w in _WORDS.findall(label or '')) or (label or '').casefold()
 
 
 def namespace_of(iri: str) -> str:
@@ -161,7 +181,7 @@ SCHEMA = """
 CREATE TABLE terms (id INTEGER PRIMARY KEY, iri TEXT NOT NULL UNIQUE, label TEXT NOT NULL, has_label INTEGER NOT NULL, rank INTEGER,
   kind TEXT, namespace TEXT NOT NULL, out_degree INTEGER NOT NULL, in_degree INTEGER NOT NULL,
   children INTEGER NOT NULL DEFAULT 0, parents INTEGER NOT NULL DEFAULT 0, size INTEGER NOT NULL DEFAULT 1, definition TEXT, synonyms TEXT, deprecated INTEGER NOT NULL DEFAULT 0,
-  layer TEXT NOT NULL DEFAULT 'ontology');
+  layer TEXT NOT NULL DEFAULT 'ontology', term_key TEXT);
 CREATE TABLE links (s INTEGER NOT NULL, p INTEGER NOT NULL, o INTEGER NOT NULL);
 CREATE TABLE tree (parent INTEGER NOT NULL, child INTEGER NOT NULL, via INTEGER NOT NULL);
 CREATE TABLE shapes (shape INTEGER NOT NULL, target INTEGER NOT NULL);
@@ -181,6 +201,7 @@ CREATE INDEX edges_in ON edges (o, p, s_rank);
 CREATE INDEX shapes_target ON shapes (target);
 CREATE UNIQUE INDEX terms_rank ON terms (rank);
 CREATE INDEX terms_layer ON terms (layer, rank);
+CREATE INDEX terms_key ON terms (layer, term_key);
 """
 
 
@@ -285,10 +306,11 @@ def _tables(store, shape_store, path: Path, digest: str, names: list[str], defin
     deprecated = set()
     db = sqlite3.connect(path)
     db.executescript('PRAGMA journal_mode = OFF; PRAGMA synchronous = OFF;' + SCHEMA)
-    hierarchy = dict(HIERARCHY, **{p: bool(child) for p, child in roles.get('hierarchy', [])})
+    hierarchy = dict(HIERARCHY + TAXONOMY, **{p: bool(child) for p, child in roles.get('hierarchy', [])})
     label_order = {p: i for i, p in enumerate(LABELS)}
     definition_order = {p: i for i, p in enumerate(tuple(DEFINITIONS) + tuple(roles.get('definition', [])))}
-    links, tree = [], []
+    links, tree, subjects = [], [], []
+    class_ids = set()
     triples = 0
 
     def ident(iri):
@@ -324,12 +346,16 @@ def _tables(store, shape_store, path: Path, digest: str, names: list[str], defin
                 schema.add(oid)
             if predicate == TYPE:
                 schema.add(oid)
+                if o in CLASS_TYPES:
+                    class_ids.add(sid)
                 if o in SCHEMA_TYPES:
                     schema.add(sid)
                 if sid not in kinds:
                     kinds[sid] = o
             if predicate in hierarchy:
                 tree.append((oid, sid, pid) if hierarchy[predicate] else (sid, oid, pid))
+            elif predicate == SUBJECT:
+                subjects.append((oid, sid, pid))
             if len(links) >= 200_000:
                 flush()
         elif isinstance(obj, ox.Literal):
@@ -348,6 +374,7 @@ def _tables(store, shape_store, path: Path, digest: str, names: list[str], defin
             elif predicate == OWL + 'deprecated' and obj.value in ('true', '1'):
                 deprecated.add(sid)
     flush()
+    db.executemany('INSERT INTO tree VALUES (?, ?, ?)', [edge for edge in subjects if edge[1] in class_ids])
     db.executescript(TREE_INDEXES)
     children = dict(db.execute('SELECT parent, count(DISTINCT child) FROM tree GROUP BY parent'))
     parents = dict(db.execute('SELECT child, count(DISTINCT parent) FROM tree GROUP BY child'))
@@ -358,10 +385,11 @@ def _tables(store, shape_store, path: Path, digest: str, names: list[str], defin
         rows.append((tid, iri, label if label is not None else local_name(iri), int(label is not None),
                      kinds.get(tid), namespace_of(iri), out_degree.get(tid, 0), in_degree.get(tid, 0),
                      children.get(tid, 0), parents.get(tid, 0), definitions.get(tid, (0, None))[1],
-                     '\n'.join(synonyms.get(tid, ())) or None, int(tid in deprecated), layer))
+                     '\n'.join(synonyms.get(tid, ())) or None, int(tid in deprecated), layer,
+                     term_key(label if label is not None else local_name(iri))))
     sizes = _subtree_sizes(db)
     rows = [r[:10] + (sizes.get(r[0], 1),) + r[10:] for r in rows]
-    db.executemany('INSERT INTO terms VALUES (?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', rows)
+    db.executemany('INSERT INTO terms VALUES (?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', rows)
     db.executemany('INSERT INTO search (rowid, label, synonyms, local, definition) VALUES (?, ?, ?, ?, ?)',
                    ((r[0], r[2], r[12] or '', local_name(r[1]), r[11] or '') for r in rows if r[6]))
     shape_rows = []

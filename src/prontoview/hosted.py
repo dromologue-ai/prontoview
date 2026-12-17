@@ -11,7 +11,7 @@ from . import contract as contract_module
 from .server import Session
 
 READ_ONLY = frozenset({'session', 'kit', 'review', 'overview', 'search', 'roots', 'children', 'focus', 'groups', 'term', 'map', 'operations',
-                       'questions', 'question', 'facets', 'file', 'compare'})
+                       'questions', 'question', 'facets', 'file', 'compare', 'taxonomy'})
 
 
 class ReadOnlyViewer:

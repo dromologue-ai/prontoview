@@ -9,6 +9,7 @@ interface, which holds its rules. Source text is returned as data and never as i
 from __future__ import annotations
 
 import json
+import re
 import sys
 from typing import Any, Callable
 
@@ -174,6 +175,17 @@ class Tools:
                            _schema({}), read, lambda a: {'archetypes': builder.archetypes(),
                                                          'offered': {x['iri']: builder.offered(x['iri']) for x in builder.archetypes()},
                                                          'credit': builder.CREDIT}),
+            'classify_hierarchy': ('Read a hierarchy a team already has, such as a taxonomy, a class tree or an outline (one entry to a '
+                                   'line, indented under its parent, or Turtle), and propose for each entry a concept (a name that sorts or '
+                                   'gathers things) or a class (a kind of item the records hold one by one) of one archetype. Each entry '
+                                   'comes with the questions to ask the person, in order, to decide. With a name, the draft is written to '
+                                   'the workspace with every entry marked as proposed and opened, so review_list and review_decide settle it.',
+                                   _schema({'hierarchy': {'type': 'string', 'description': 'The hierarchy as text: an indented outline or Turtle'},
+                                            'namespace': {'type': 'string', 'description': 'The IRI the draft\'s terms start with, ending in # or /'},
+                                            'title': {'type': 'string'},
+                                            'name': {'type': 'string', 'description': 'Write and open the draft as this file in the workspace: letters, digits, - and _'}},
+                                           ['hierarchy']),
+                                   write, self._classify),
             'add_thing': ('Add a class that follows an archetype to a file opened with --edit: the class with its label, definition and '
                           'arc:archetype, and a shape that attaches the archetype\'s usual rules as warnings. The archetype is named, '
                           'never made a superclass.',
@@ -216,6 +228,20 @@ class Tools:
                                 'to give the person. The page shows the same session the harness edits, so a change made here appears there.',
                                 _schema({}), read, lambda a: self._view()),
         }
+
+    def _classify(self, a: dict) -> dict:
+        told = builder.classify_hierarchy(a['hierarchy'], a.get('namespace') or 'https://example.org/draft#',
+                                          a.get('title') or 'Draft from a hierarchy')
+        if not a.get('name'):
+            return told
+        if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_-]{0,63}', a['name']):
+            raise editing.EditError('Give the draft a name of letters, digits, - and _')
+        path = self._workspace() / f'{a["name"]}.ttl'
+        if path.exists():
+            raise editing.EditError(f'{path.name} is already in the workspace: choose another name')
+        path.write_text(told['draft'], encoding='utf-8')
+        told['opened'] = self.session.open_wizard({'ontology': path})
+        return {k: v for k, v in told.items() if k != 'draft'}
 
     def _workspace(self):
         if self.session.workspace is None:

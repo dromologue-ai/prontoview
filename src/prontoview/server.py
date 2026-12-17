@@ -280,6 +280,8 @@ class Session:
             if told.get('layer') == 'data' and self.about.get(source, {}).get('note'):
                 told['note'] = self.about[source]['note']
             return told
+        if name == 'taxonomy':
+            return views.taxonomy(ix, number('offset', 0))
         if name == 'map':
             return views.map_view(ix, q.get('iri') or None, number('limit', 2000), layer)
         if name == 'review':

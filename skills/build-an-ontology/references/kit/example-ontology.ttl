@@ -20,23 +20,35 @@
   owl:versionInfo "1.0.0" ;
   owl:versionIRI <https://dromologue.ai/ns/examples/tool-library/1.0.0> .
 
+# The taxonomy: the library's areas as SKOS concepts, and each class placed in
+# one with arc:inGroup.
+:Areas a skos:ConceptScheme ; skos:prefLabel "Library areas"@en ;
+  skos:definition "The areas of the library's work, from broad to narrow."@en ;
+  skos:hasTopConcept :Lending, :People, :Tools .
+:Lending a skos:Concept ; skos:inScheme :Areas ; skos:topConceptOf :Areas ; skos:prefLabel "Lending"@en ;
+  skos:definition "Tools going out to members and coming back."@en .
+:People a skos:Concept ; skos:inScheme :Areas ; skos:topConceptOf :Areas ; skos:prefLabel "People"@en ;
+  skos:definition "The members and the ways they take part."@en .
+:Tools a skos:Concept ; skos:inScheme :Areas ; skos:topConceptOf :Areas ; skos:prefLabel "Tools"@en ;
+  skos:definition "The tools the library holds and the models they are."@en .
+
 prov:Activity a owl:Class ; rdfs:label "Activity" ; rdfs:isDefinedBy <http://www.w3.org/ns/prov#> .
 foaf:Person a owl:Class ; rdfs:label "Person" ; rdfs:isDefinedBy <http://xmlns.com/foaf/0.1/> .
 
-:Loan a owl:Class ; arc:archetype arc:MomentInterval ; rdfs:subClassOf prov:Activity ;
+:Loan a owl:Class ; arc:archetype arc:MomentInterval ; arc:inGroup :Lending ; rdfs:subClassOf prov:Activity ;
   rdfs:label "Loan" ; skos:definition "A period when a member has tools out of the library." ;
   arc:madeBy "lend-tools" .
-:Reservation a owl:Class ; arc:archetype arc:MomentInterval ;
+:Reservation a owl:Class ; arc:archetype arc:MomentInterval ; arc:inGroup :Lending ;
   rdfs:label "Reservation" ; skos:definition "A member's plan to borrow tools on given dates." .
-:LoanLine a owl:Class ; arc:archetype arc:MomentIntervalDetail ;
+:LoanLine a owl:Class ; arc:archetype arc:MomentIntervalDetail ; arc:inGroup :Lending ;
   rdfs:label "Loan line" ; skos:definition "One tool on a loan." .
-:Borrower a owl:Class ; arc:archetype arc:Role ;
+:Borrower a owl:Class ; arc:archetype arc:Role ; arc:inGroup :People ;
   rdfs:label "Borrower" ; skos:definition "A member taking part in a loan or reservation." .
-:Member a owl:Class ; arc:archetype arc:Party ; rdfs:subClassOf foaf:Person ;
+:Member a owl:Class ; arc:archetype arc:Party ; arc:inGroup :People ; rdfs:subClassOf foaf:Person ;
   rdfs:label "Member" ; skos:definition "A person who has joined the library." .
-:ToolCopy a owl:Class ; arc:archetype arc:Thing ;
+:ToolCopy a owl:Class ; arc:archetype arc:Thing ; arc:inGroup :Tools ;
   rdfs:label "Tool copy" ; skos:definition "One physical tool, tracked by its own serial number." .
-:ToolModel a owl:Class ; arc:archetype arc:Description ;
+:ToolModel a owl:Class ; arc:archetype arc:Description ; arc:inGroup :Tools ;
   rdfs:label "Tool model" ; skos:definition "A kind of tool the library holds, with the deposit every copy of it carries." ;
   arc:assessedBy "assess-tool-wear" .
 

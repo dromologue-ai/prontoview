@@ -9,7 +9,7 @@ import { RuleReader, RuleStatement, RuleView, ShapeView, Words, SH } from './rul
 import { itemPanel, addItemPanel, ItemContext } from './items';
 import * as address from './address';
 import { comparison, drawn, facetPanel, linkedBlock, questionList } from './readings';
-import type { Comparison, LinkedFile, QuestionBrief } from './api';
+import type { Comparison, LinkedFile, Place, QuestionBrief, TermRow } from './api';
 
 interface Drill { side: 'left' | 'right'; group: Group; direction: 'in' | 'out'; start: number; end: number; depth: number;
                   label: string; parent?: Drill; cls?: string; byClass?: boolean }
@@ -29,8 +29,8 @@ const tree = el('ul', { id: 'tree', role: 'tree', 'aria-label': 'Hierarchy' });
 const picture = el('div', { id: 'picture', class: 'picture' });
 const twin = el('div', { id: 'twin', class: 'twin', role: 'region', 'aria-label': 'Focus view as text' });
 const detail = el('aside', { id: 'detail', class: 'detail', 'aria-label': 'Detail', tabindex: '-1' });
-type View = 'picture' | 'table' | 'map' | 'text' | 'rules' | 'questions' | 'compare';
-const VIEWS: [View, string][] = [['picture', 'Picture'], ['table', 'Table'], ['map', 'Map'], ['text', 'Text'], ['rules', 'Rules'],
+type View = 'picture' | 'table' | 'taxonomy' | 'map' | 'text' | 'rules' | 'questions' | 'compare';
+const VIEWS: [View, string][] = [['picture', 'Picture'], ['table', 'Table'], ['taxonomy', 'Taxonomy'], ['map', 'Map'], ['text', 'Text'], ['rules', 'Rules'],
                                   ['questions', 'Questions'], ['compare', 'Compare']];
 const viewButtons = new Map<View, HTMLButtonElement>(VIEWS.map(([view, name]) =>
   [view, el('button', { type: 'button', class: 'view', 'aria-pressed': 'false', 'data-view': view }, name)]));
@@ -84,6 +84,8 @@ let shapes: { total: number; items: ShapeBrief[] } = { total: 0, items: [] };
 // The questions the source declares, the one open, and the comparison with another data source (changes 040 to 044).
 const questionsPane = el('div', { id: 'questions', class: 'questions-pane', role: 'region', 'aria-label': 'Questions' });
 const comparePane = el('div', { id: 'compare', class: 'compare-pane', role: 'region', 'aria-label': 'Compare' });
+// The taxonomy of terms, concepts and classes (change 049), or the one inferred from the source's distinct terms.
+const taxonomyPane = el('div', { id: 'taxonomy', class: 'taxonomy-pane', role: 'region', 'aria-label': 'Taxonomy' });
 const facetsPane = el('div', { class: 'facets-pane' });
 let questions: QuestionBrief[] = [], chosenQuestion = '', compareWith = '', compared: Comparison | null = null;
 
@@ -98,7 +100,7 @@ main.append(
     viewSwitch, resetButton, contrastToggle, status),
   el('div', { class: 'layout' },
     el('nav', { class: 'tree-pane', 'aria-label': 'Hierarchy' }, facetsPane, el('h2', {}, 'Hierarchy'), tree),
-    el('main', { class: 'focus-pane' }, crumbs, picture, twin, mapCrumbs, mapPane, mapTwin, tablePane, rulesPane, questionsPane, comparePane),
+    el('main', { class: 'focus-pane' }, crumbs, picture, twin, mapCrumbs, mapPane, mapTwin, tablePane, taxonomyPane, rulesPane, questionsPane, comparePane),
     detail),
   el('div', { id: 'announce', class: 'visually-hidden', 'aria-live': 'polite' }));
 
@@ -117,6 +119,7 @@ function setView(next: View) {
   resetButton.hidden = next !== 'picture';
   if (next === 'map') void showMap();
   else if (next === 'table') void showTable(true);
+  else if (next === 'taxonomy') void showTaxonomy(true);
   else if (next === 'rules') showRules();
   else if (next === 'questions') void showQuestions();
   else if (next === 'compare') void showCompare(true);
@@ -199,13 +202,19 @@ searchBox.addEventListener('keydown', event => {
 function hideResults() { results.hidden = true; searchBox.setAttribute('aria-expanded', 'false'); searchBox.removeAttribute('aria-activedescendant'); }
 function choose(item: Brief) { hideResults(); searchBox.value = ''; void focusOn(item.iri); }
 
+// What a term is in the taxonomy, said in words beside it in the tree: a concept scheme, a concept, a collection or a class.
+const ROLES: Record<string, string> = { 'http://www.w3.org/2004/02/skos/core#ConceptScheme': 'scheme', 'http://www.w3.org/2004/02/skos/core#Concept': 'concept',
+  'http://www.w3.org/2004/02/skos/core#Collection': 'collection', 'http://www.w3.org/2002/07/owl#Class': 'class', 'http://www.w3.org/2000/01/rdf-schema#Class': 'class' };
+function roleOf(kind?: string | null): string { return (kind && ROLES[kind]) || ''; }
+
 // The tree: lazy, a page at a time, navigated with the arrow keys.
 function treeItem(item: Brief & { other_parents?: number }, level: number): HTMLLIElement {
   const label = el('span', { class: 'tree-label' }, item.label);
   const count = item.children ? el('span', { class: 'tree-count' }, ` ${item.children.toLocaleString('en-GB')}`) : null;
   const also = item.other_parents ? el('span', { class: 'tree-also', title: 'Also under other parents' }, ` (+${item.other_parents})`) : null;
+  const role = roleOf(item.kind);
   const node = el('li', { role: 'treeitem', tabindex: '-1', 'aria-level': level, 'data-iri': item.iri,
-                          ...(item.children ? { 'aria-expanded': 'false' } : {}) }, label, count, also);
+                          ...(item.children ? { 'aria-expanded': 'false' } : {}) }, label, role ? el('span', { class: 'tree-role', 'data-role': role }, ` ${role}`) : null, count, also);
   node.addEventListener('click', event => { event.stopPropagation(); void focusOn(item.iri); if (item.children) void toggle(node, item, level); });
   return node;
 }
@@ -392,6 +401,7 @@ function showDetail(term: Detail) {
   if (term.conformance) detail.append(conformanceBlock(term));
   if (term.deprecated) detail.append(el('p', { class: 'warning' }, 'Deprecated'));
   if (term.definition) detail.append(el('p', { class: 'definition' }, term.definition));
+  if (term.taxonomy) detail.append(placeBlock(term.taxonomy));
   const table = el('table', {}, el('caption', {}, 'Statements'),
     el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, 'Property'), el('th', { scope: 'col' }, 'Value'))));
   const body = el('tbody', {});
@@ -729,7 +739,7 @@ async function settle(wanted: address.Address) {
   if (wanted.other) compareWith = wanted.other;
   const next = VIEWS.some(([v]) => v === wanted.view) ? wanted.view as View : 'picture';
   if (wanted.focus && wanted.focus !== state.focus?.focus.iri) await focusOn(wanted.focus, true);
-  if (next !== view || next === 'table' || next === 'questions' || next === 'compare') setView(next);
+  if (next !== view || next === 'table' || next === 'taxonomy' || next === 'questions' || next === 'compare') setView(next);
 }
 window.addEventListener('popstate', () => void applyAddress(address.read()));
 
@@ -912,6 +922,7 @@ async function afterChange(answer: { accepted: boolean; refusal?: string; number
   if (target) await focusOn(target, false);
   else { emptySource(); detail.prepend(el('p', { class: 'notice', role: 'status' }, state.notice)); state.notice = ''; }
   if (view === 'table') void showTable(true);
+  if (view === 'taxonomy') void showTaxonomy(true);
 }
 
 function fileForms(term: { iri: string; types: string[] }): HTMLElement[] {
@@ -1000,6 +1011,130 @@ function operationForm(op: Operation, inputs: Inputs, revision: string): HTMLEle
                                           : `Refused: ${answer.refusal}`;
     announce(message.textContent);
     if (answer.accepted && state.focus) { state.notice = message.textContent; void focusOn(state.focus.focus.iri, false); }
+  });
+  return form;
+}
+
+// Where a term sits in the taxonomy (change 049): the concepts a class falls into, and the classes in a concept.
+function placeBlock(place: Place): HTMLElement {
+  const block = el('section', { class: 'place', 'aria-label': 'In the taxonomy' });
+  if (place.concepts.length) block.append(el('h3', {}, 'Falls into'), el('ul', {}, ...place.concepts.map(c =>
+    el('li', {}, termButton(c), c.through ? el('span', { class: 'note' }, ' through ', termButton(c.through)) : null))));
+  if (place.classes.total) {
+    block.append(el('h3', {}, 'Classes in this concept'), el('ul', {}, ...place.classes.items.map(c => el('li', {}, termButton(c)))));
+    const more = place.classes.total - place.classes.items.length;
+    if (more > 0) block.append(el('p', { class: 'note' }, `and ${classesOf(more)} more through their superclasses`));
+  }
+  return block;
+}
+function termButton(term: Member, inPicture = false): HTMLButtonElement {
+  const button = el('button', { type: 'button', class: 'link', title: term.iri }, term.label);
+  button.addEventListener('click', () => { if (inPicture) setView('picture'); void focusOn(term.iri); });
+  return button;
+}
+const classesOf = (n: number) => `${n.toLocaleString('en-GB')} ${n === 1 ? 'class' : 'classes'}`;
+
+// The taxonomy view: a source's concept schemes, their concepts and the classes in each, with the classes in no concept;
+// or, for a source that declares no concept, the taxonomy inferred from its distinct terms, which a person can describe
+// and give synonyms to. It is a text view, so it is its own text equivalent.
+let taxonomyShown = 0;
+async function showTaxonomy(fresh: boolean) {
+  const told = await api.taxonomy(fresh ? 0 : taxonomyShown);
+  if (view !== 'taxonomy') return;
+  if (fresh) {
+    clear(taxonomyPane); taxonomyShown = 0;
+    const c = told.counts;
+    taxonomyPane.append(el('h2', {}, 'Taxonomy'), el('p', { class: 'note', role: 'status' }, told.declared
+      ? `${plural(c.schemes, 'concept scheme')}, ${plural(c.concepts, 'concept')} and ${classesOf(c.classes)}. ` +
+        `${c.grouped.toLocaleString('en-GB')} of the classes fall into a concept, directly or through a superclass.`
+      : `This source declares no concepts, so its taxonomy is inferred: ${plural(told.terms?.total || 0, 'distinct term')}, ` +
+        'each placed under the broader term of its first use. Labels that read the same, such as "BookingLine" and "booking line", are one term.'));
+    if (told.declared) taxonomyPane.append(el('h3', {}, 'Concepts and the classes in them'),
+      el('table', { class: 'terms taxonomy-concepts' }, el('caption', { class: 'visually-hidden' }, 'Concepts, their broader concepts, schemes and classes'),
+        el('thead', {}, el('tr', {}, ...['Concept', 'Broader', 'Scheme', 'Classes in it'].map(h => el('th', { scope: 'col' }, h)))), el('tbody', {})));
+    else {
+      taxonomyPane.append(el('h3', {}, 'Terms found in this source'));
+      if (!fileEditable()) taxonomyPane.append(el('p', { class: 'note' },
+        'To describe these terms and give them synonyms, open your own copy of the file with Open a file, or start ProntoView on a file of your own.'));
+      taxonomyPane.append(el('table', { class: 'terms taxonomy-terms' }, el('caption', { class: 'visually-hidden' }, 'Distinct terms, the broader term of each, its uses, definition and synonyms'),
+        el('thead', {}, el('tr', {}, ...['Term', 'Broader', 'Used as', 'Definition', 'Synonyms', ...(fileEditable() ? [''] : [])].map(h => el('th', { scope: 'col' }, h)))),
+        el('tbody', {})));
+    }
+    taxonomyPane.append(el('h3', {}, 'Classes in no concept'), el('ul', { class: 'taxonomy-lone' }));
+    keepAddress(false);
+  }
+  const body = taxonomyPane.querySelector('tbody')!, lone = taxonomyPane.querySelector('.taxonomy-lone')!;
+  for (const concept of told.concepts?.items || []) {
+    const inside = el('td', {}, ...concept.classes.items.flatMap((m, i) => [i ? ', ' : '', termButton(m)]));
+    const more = concept.classes.total - concept.classes.items.length;
+    if (more > 0) inside.append(` and ${classesOf(more)} through their superclasses`);
+    body.append(el('tr', {}, el('th', { scope: 'row' }, termButton(concept)),
+      el('td', {}, ...concept.broader.flatMap((m, i) => [i ? ', ' : '', termButton(m)])),
+      el('td', {}, ...concept.schemes.flatMap((m, i) => [i ? ', ' : '', termButton(m)])), inside));
+  }
+  for (const term of told.terms?.items || []) body.append(...termRows(term));
+  for (const m of told.ungrouped.items) lone.append(el('li', {}, termButton(m)));
+  if (fresh && !told.ungrouped.total) lone.append(el('li', { class: 'empty' }, told.counts.classes ? 'Every class falls into a concept.' : 'This source declares no classes.'));
+  const page = Math.max(told.concepts?.items.length || 0, told.terms?.items.length || 0, told.ungrouped.items.length);
+  taxonomyShown += page;
+  taxonomyPane.querySelector('.taxonomy-more')?.remove();
+  const total = Math.max(told.concepts?.total || 0, told.terms?.total || 0, told.ungrouped.total);
+  if (taxonomyShown < total) {
+    const more = el('button', { type: 'button', class: 'toggle taxonomy-more' }, 'Show more');
+    more.addEventListener('click', () => void showTaxonomy(false));
+    taxonomyPane.append(more);
+  }
+}
+
+// One distinct term of an inferred taxonomy, and, in a file of one's own, the form that describes it and gives it synonyms.
+function termRows(term: TermRow): HTMLTableRowElement[] {
+  const uses = el('td', {}, ...term.uses.flatMap((u, i) => [i ? ', ' : '', termButton(u), ` (${u.kind_label || 'no type'})`]));
+  const row = el('tr', { 'data-key': term.key }, el('th', { scope: 'row' }, termButton(term)), el('td', {}, term.broader ? termButton(term.broader) : ''),
+    uses, el('td', {}, term.definition || ''), el('td', {}, term.synonyms.join(', ')));
+  if (!fileEditable()) return [row];
+  const formRow = el('tr', { class: 'describe-row', hidden: true }, el('td', { colspan: 6 }, describeForm(term)));
+  const describe = el('button', { type: 'button', class: 'secondary', 'aria-expanded': 'false' }, 'Describe');
+  describe.setAttribute('aria-label', `Describe ${term.label}`);
+  describe.addEventListener('click', () => {
+    formRow.hidden = !formRow.hidden;
+    describe.setAttribute('aria-expanded', String(!formRow.hidden));
+    if (!formRow.hidden) formRow.querySelector<HTMLTextAreaElement>('textarea')?.focus();
+  });
+  row.append(el('td', {}, describe));
+  return [row, formRow];
+}
+
+const SKOS_NS = 'http://www.w3.org/2004/02/skos/core#';
+function describeForm(term: TermRow): HTMLFormElement {
+  const definition = el('textarea', { name: 'definition', rows: 2 }), synonyms = el('textarea', { name: 'synonyms', rows: 2 });
+  definition.value = term.definition || '';
+  const form = el('form', { class: 'operation describe', 'aria-label': `Describe ${term.label}` },
+    el('label', {}, `What ${term.label} means`, definition),
+    el('label', {}, 'Synonyms, one per line', synonyms),
+    el('button', { type: 'submit' }, 'Save'));
+  // Only the term's own skos:definition and skos:altLabel are changed; other synonyms and definitions are left as they are.
+  void api.term(term.iri).then(told => {
+    synonyms.value = told.statements.filter(st => st.predicate === SKOS_NS + 'altLabel' && st.value !== undefined).map(st => st.value).join('\n');
+    const own = told.statements.find(st => st.predicate === SKOS_NS + 'definition' && st.value !== undefined);
+    if (own) definition.value = own.value || '';
+  });
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    const told = await api.term(term.iri);
+    const add: Triple[] = [], remove: Triple[] = [];
+    const said = (p: string, value: string): Triple => ({ subject: { iri: term.iri }, predicate: { iri: p }, object: { value, language: 'en' } });
+    const meant = definition.value.trim();
+    const defined = told.statements.filter(st => st.predicate === SKOS_NS + 'definition' && st.value !== undefined);
+    if (!defined.some(st => st.value === meant) || defined.length > 1) {
+      remove.push(...defined.map(st => triple(term.iri, st)));
+      if (meant) add.push(said(SKOS_NS + 'definition', meant));
+    }
+    const wanted = [...new Set(synonyms.value.split('\n').map(x => x.trim()).filter(Boolean))];
+    const kept = told.statements.filter(st => st.predicate === SKOS_NS + 'altLabel' && st.value !== undefined);
+    remove.push(...kept.filter(st => !wanted.includes(st.value!)).map(st => triple(term.iri, st)));
+    add.push(...wanted.filter(w => !kept.some(st => st.value === w)).map(w => said(SKOS_NS + 'altLabel', w)));
+    if (!add.length && !remove.length) { announce('Nothing to save: the definition and synonyms are as they were.'); return; }
+    await sendChange(add, remove, `Describe ${term.label}`, term.iri);
   });
   return form;
 }

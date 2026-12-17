@@ -86,6 +86,13 @@ def main(argv=None) -> int:
     sko.add_argument('folders', nargs='+', type=Path)
     sko.add_argument('--json', action='store_true')
     sub.add_parser('kit', help='Show the builder kit: its archetypes, its version and whether it matches its lock')
+    classify = sub.add_parser('classify', help='Read a hierarchy (an indented outline or Turtle), propose for each entry a '
+                              'concept or a class of an archetype, list the questions to ask, and write a draft to review')
+    classify.add_argument('hierarchy', type=Path, help='A text file with one entry to a line, indented under its parent, or a Turtle file')
+    classify.add_argument('--namespace', default='https://example.org/draft#', help='The address the draft\'s terms start with')
+    classify.add_argument('--title', default='Draft from a hierarchy')
+    classify.add_argument('--out', type=Path, help='Write the draft ontology here, every entry marked as proposed')
+    classify.add_argument('--json', action='store_true', help='Print every entry, its proposal and its questions as JSON')
     pub = sub.add_parser('publish', help='Write a static site that shows a few small sources, read-only, for any static host')
     pub.add_argument('out', type=Path, help='The folder to write the site into')
     pub.add_argument('--source', action='append', default=[], metavar='NAME=FILE', required=True,
@@ -164,6 +171,26 @@ def main(argv=None) -> int:
             print(f"{a['label']:24} {a['colour']:7} usual rules: {a['usual_label']}")
         print(f"kit {builder.open_terms().get('version')}: " + ('matches KIT-LOCK.json' if not drift else '; '.join(drift)))
         return 1 if drift else 0
+    if args.command == 'classify':
+        from . import builder
+        try:
+            told = builder.classify_hierarchy(args.hierarchy.read_text(encoding='utf-8'), args.namespace, args.title)
+        except (OSError, UnicodeDecodeError, ValueError) as exc:
+            parser.error(str(exc))
+        if args.out:
+            args.out.write_text(told['draft'], encoding='utf-8')
+        if args.json:
+            print(json.dumps({k: v for k, v in told.items() if k != 'draft'}, indent=2, ensure_ascii=False))
+            return 0
+        print(builder.CREDIT)
+        for node in told['nodes']:
+            p = node['proposal']
+            what = 'a concept' if p['kind'] == 'concept' else f"a class, {p['archetype'].rsplit('#', 1)[-1]}"
+            print(f"{'  ' * len(node['path'])}{node['label']}: proposed {what} ({p['confidence']}), because {p['why']}")
+        print(f"{told['entries']} entries. Ask the person of each: {told['nodes'][0]['questions'][0]['ask']}")
+        if args.out:
+            print(f"Wrote the draft to {args.out}; open it with prontoview serve --edit and decide each proposal in the review queue.")
+        return 0
     if args.command == 'contract':
         from .contract import load
         pinned = load()

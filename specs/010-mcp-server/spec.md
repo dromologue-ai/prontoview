@@ -53,7 +53,8 @@ into the specification. They are written here for the first time, under the pref
   file, and a change tool says why.
 - MCP-04 (written by change 031): The server offers exactly these change tools, each marked destructive: `map_data`,
   `add_rule`, `create_file`, `change_file`, `undo_file_change`, `apply_operation`, `add_thing`, `review_decide`,
-  `wizard_start`, `wizard_answer`, and `edit_item`, `add_item` and `forget_pending` (added by change 030, I-07). Each makes the same statements, and meets the same refusals, as the page's matching
+  `wizard_start`, `wizard_answer`, `edit_item`, `add_item` and `forget_pending` (added by change 030, I-07), and
+  `classify_hierarchy` (added by change 049, O-13). Each makes the same statements, and meets the same refusals, as the page's matching
   form (specs 006 to 009); a refused change alters nothing.
 - MCP-05 (written by change 031, from change 009; changed by change 036): An implementer's record is changed only by
   `apply_operation`, through its authoring service, with an operation its vocabulary declaration lists, and its refusal

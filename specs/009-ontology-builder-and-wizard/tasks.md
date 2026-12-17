@@ -16,6 +16,8 @@
 - [x] T007 [US2] `wizard_start`, `wizard_answer`, `wizard_status`, `view_in_browser`, `prontoview wizard` (change 022)
 - [x] T008 [US4] `skills/`, `prontoview skills --install` and `--zip`, release assets (change 024)
 - [x] T011 Kit 1.2.0: `arc:inGroup` and `arc:GroupIsAConcept`, and the skill's section on groupings (O-11, change 047)
+- [x] T012 Kit 1.3.0: `arc:inGroup` under `dcterms:subject`, `arc:ClassHasAPlaceInTheTaxonomy`, and the skill's taxonomy step (O-12, change 049)
+- [x] T013 `classify.json`, `prontoview classify`, the MCP tool `classify_hierarchy`, and the skill's "Concept or class?" and "From a hierarchy" (O-13, change 049)
 
 ## Phase 3: specification and release
 

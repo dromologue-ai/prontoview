@@ -1,0 +1,27 @@
+# A taxonomy of terms, concepts and classes (change 049): the made-up clinic of
+# tests/kit/grouping.ttl, with a narrower concept, a subclass that falls into
+# its superclass's concept, a class placed with dcterms:subject, a class in no
+# concept, and an item of data whose dcterms:subject is not a place in the
+# taxonomy because the item is not a class.
+
+@prefix : <https://example.org/clinic#> .
+@prefix arc: <https://dromologue.ai/ns/archetypes#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+
+<https://example.org/clinic#> a owl:Ontology ; rdfs:label "Example clinic" .
+
+:Groupings a skos:ConceptScheme ; skos:prefLabel "Groupings"@en ; skos:hasTopConcept :Resources .
+:Resources a skos:Concept ; skos:inScheme :Groupings ; skos:prefLabel "Resources"@en ;
+  skos:definition "The people, rooms and equipment an appointment uses."@en .
+:Equipment a skos:Concept ; skos:inScheme :Groupings ; skos:prefLabel "Equipment"@en ; skos:broader :Resources .
+
+:Appointment a owl:Class ; rdfs:label "Appointment" .
+:Clinician a owl:Class ; arc:inGroup :Resources ; rdfs:label "Clinician" .
+:Room a owl:Class ; arc:inGroup :Resources ; rdfs:label "Room" .
+:Scanner a owl:Class ; dcterms:subject :Equipment ; rdfs:label "Scanner" .
+:MriScanner a owl:Class ; rdfs:subClassOf :Scanner ; rdfs:label "MRI scanner" .
+
+:leaflet-1 a :Leaflet ; rdfs:label "Leaflet about scans" ; dcterms:subject :Equipment .

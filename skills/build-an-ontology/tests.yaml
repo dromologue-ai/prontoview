@@ -3,7 +3,7 @@
 # against the stored standards by tools/compliance.py: parsing, terms, SHACL,
 # OWL 2 DL, the reasoner and the records broken on purpose.
 skill: build-an-ontology
-version: 2.0.1
+version: 2.1.0
 good: references/worked-example.md
 require:
   - id: questions
@@ -15,6 +15,12 @@ require:
   - id: colours
     says: Each thing's archetype is named with its colour.
     pattern: '(?s)(?=.*Moment-interval, pink)(?=.*Role, yellow)(?=.*, green)(?=.*Description, blue)'
+  - id: taxonomy-table
+    says: The things are placed in a taxonomy of concepts, from broad to narrow.
+    pattern: '(?m)^\| Concept \| Broader \| Things in it \|'
+  - id: taxonomy
+    says: The ontology carries a concept scheme of its own, and each thing names its concept.
+    pattern: '(?s)a skos:ConceptScheme.*a owl:Class ; arc:archetype arc:\w+ ; arc:inGroup :\w+'
   - id: how-many
     says: Every link and detail says how many values a record has.
     pattern: '(?m)^\| From \| Link or detail \| To \| Means \| How many \|'

@@ -57,10 +57,27 @@ open the tree with the arrow keys.
 1. **Given** any text and ground pair, normal or high contrast, **when** its ratio is computed, **then** it meets WCAG
    2.2 AA; a planted failing pair is caught.
 
+### User story 6: see the taxonomy of any source (priority P1)
+
+Every source is shown as a taxonomy of its terms, its concepts and its classes (change 049).
+
+**Acceptance scenarios**:
+
+1. **Given** a source with SKOS concepts and classes placed in them, **when** the Taxonomy view is opened, **then** it lists
+   each concept with its broader concepts, its schemes and the classes in it, directly or through a superclass, and the
+   classes in no concept; the tree reads scheme, concept and class as one hierarchy, saying which each is.
+2. **Given** a class, **when** it is opened, **then** its panel says which concepts it falls into, and through which
+   superclass.
+3. **Given** a source with no concepts, **when** the Taxonomy view is opened, **then** it lists the source's distinct
+   terms, each under its broader term, and in a file of one's own each can be described and given synonyms.
+
 ### Edge cases
 
 - No WebGL: the picture and the map fall back to a 2D canvas.
 - A window too small for every label: crowded labels are cut, with the full text in the title and the twin.
+- A document or other item whose `dcterms:subject` names a concept: it is not placed in the taxonomy, since only a class is.
+- Labels that read the same once split into words and case folded (`BookingLine`, `booking_line`): one inferred term. A
+  plural is not folded: `Booking` and `Bookings` are two terms.
 
 ## Requirements
 
@@ -89,9 +106,14 @@ open the tree with the arrow keys.
 - M-04: The map draws up to 50,000 tiles at one level.
 - B-03: The map's frame rate with 50,000 tiles is measured in a browser on every run of the page tests.
 
+- V-28 (added by change 049): The hierarchy follows, beside the broader, narrower, subclass and sub-property links, `skos:topConceptOf` and `skos:hasTopConcept` (scheme over concept), `skos:member` (collection over member), `arc:inGroup` (concept over class) and `dcterms:subject` where its subject is a class (concept over class). The tree says in words whether each entry is a scheme, a concept, a collection or a class.
+- V-29 (added by change 049): The Taxonomy view, answered at `api/taxonomy` by the local server, the read-only web build and the page for drafts and published sites alike, lists a source's concepts, a page of 200 at a time, each with its broader concepts, its schemes and the classes that fall into it directly or through a superclass; and the topmost classes that fall into no concept, with counts of schemes, concepts, classes and placed classes.
+- V-30 (added by change 049): The detail panel of a class lists the concepts it falls into, naming the superclass through which it falls into each it inherits; that of a concept lists the classes in it.
+- V-31 (added by change 049): A source that declares no concept is given a taxonomy inferred from the named terms of its ontology layer: one term for each set of labels that read the same once split into words and case folded, named by its first use (a class, then a concept, then a property) and placed under the broader term of that use. In a file of one's own or a draft, each term can be described and given synonyms, written as its `skos:definition` and `skos:altLabel` in one checked, undoable change that touches nothing else.
+
 ### Key entities
 
-- **View**: one of picture, table, map, text twin, rules (spec 007), each built from one list the server gives.
+- **View**: one of picture, table, taxonomy, map, text twin, rules (spec 007), each built from one list the server gives.
 - **Layout**: the positions of the picture's nodes, with any a person has moved.
 
 ## Success criteria
@@ -119,3 +141,7 @@ open the tree with the arrow keys.
 | V-24 | `tests/test_publish.py::test_a_published_site_carries_its_readings_and_no_local_path`; `tests/test_extensions.py::test_the_page_offers_every_new_reading` (the published site's picture) |
 | M-01, M-04 | `tests/test_views.py::test_the_map_sizes_each_cluster_by_what_lies_under_it_and_counts_what_lies_outside` |
 | M-02, M-03, B-03 | `tests/test_page.py::test_the_map_opens_clusters_and_reports_its_frame_rate` |
+| V-28 | `tests/test_taxonomy.py::test_a_declared_taxonomy_holds_its_concepts_and_the_classes_in_them` (a document's `dcterms:subject` is not placed); `::test_terms_are_described_and_given_synonyms_in_the_page_and_a_draft_reads_its_taxonomy` (the tree says "scheme") |
+| V-29 | `tests/test_taxonomy.py::test_a_declared_taxonomy_holds_its_concepts_and_the_classes_in_them`; `::test_without_its_grouping_links_the_classes_fall_into_no_concept` (the planted defect); `::test_a_host_answers_the_taxonomy_read_only`; `::test_terms_are_described_and_given_synonyms_in_the_page_and_a_draft_reads_its_taxonomy` (a draft read alike in the browser) |
+| V-30 | `tests/test_taxonomy.py::test_a_declared_taxonomy_holds_its_concepts_and_the_classes_in_them` (through a superclass; an unplaced class and a document have none); `::test_terms_are_described_and_given_synonyms_in_the_page_and_a_draft_reads_its_taxonomy` |
+| V-31 | `tests/test_taxonomy.py::test_a_source_without_concepts_is_given_a_taxonomy_of_its_distinct_terms` (labels that differ stay two terms); `::test_terms_are_described_and_given_synonyms_in_the_page_and_a_draft_reads_its_taxonomy` (described and given synonyms, written to the file) |

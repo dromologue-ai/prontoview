@@ -34,6 +34,15 @@ She has no web address of the pantry's own yet, and chose CC BY 4.0 as the licen
 | Venue | Place, green | A place where the pantry hands out food | St Mark's Hall | None: Priya declined `schema:Place` |
 | Course | Description, blue | A training course, the same for everyone who takes it | Food Hygiene Level 2 | None |
 
+**Taxonomy**
+
+| Concept | Broader | Things in it |
+|---|---|---|
+| Rota | None, top of the scheme | Shift |
+| People | None, top of the scheme | Volunteer, Venue coordinator, Person |
+| Venues | None, top of the scheme | Venue |
+| Training | None, top of the scheme | Training completion, Course |
+
 **Links and details**
 
 | From | Link or detail | To | Means | How many |
@@ -84,25 +93,39 @@ She has no web address of the pantry's own yet, and chose CC BY 4.0 as the licen
   owl:versionInfo "1.0.0" ;
   owl:versionIRI <https://dromologue.ai/ns/examples/riverside-pantry/1.0.0> .
 
+# The taxonomy: the areas of the rota as SKOS concepts. Each thing names its
+# concept with arc:inGroup; a subclass would share its superclass's.
+:Areas a skos:ConceptScheme ; skos:prefLabel "Rota areas"@en ;
+  skos:definition "The areas of the pantry's rota, from broad to narrow."@en ;
+  skos:hasTopConcept :Rota, :People, :Venues, :Training .
+:Rota a skos:Concept ; skos:inScheme :Areas ; skos:topConceptOf :Areas ; skos:prefLabel "Rota"@en ;
+  skos:definition "The shifts the pantry plans and staffs."@en .
+:People a skos:Concept ; skos:inScheme :Areas ; skos:topConceptOf :Areas ; skos:prefLabel "People"@en ;
+  skos:definition "The people who take part and the ways they take part."@en .
+:Venues a skos:Concept ; skos:inScheme :Areas ; skos:topConceptOf :Areas ; skos:prefLabel "Venues"@en ;
+  skos:definition "The places the pantry hands out food."@en .
+:Training a skos:Concept ; skos:inScheme :Areas ; skos:topConceptOf :Areas ; skos:prefLabel "Training"@en ;
+  skos:definition "The courses volunteers take and their completions."@en .
+
 # Open terms, declared one by one rather than imported.
 prov:Activity a owl:Class ; rdfs:label "Activity" ; rdfs:isDefinedBy <http://www.w3.org/ns/prov#> .
 foaf:Person a owl:Class ; rdfs:label "Person" ; rdfs:isDefinedBy <http://xmlns.com/foaf/0.1/> .
 org:Membership a owl:Class ; rdfs:label "Membership" ; rdfs:isDefinedBy <http://www.w3.org/ns/org#> .
 
-:Shift a owl:Class ; arc:archetype arc:MomentInterval ; rdfs:subClassOf prov:Activity ;
+:Shift a owl:Class ; arc:archetype arc:MomentInterval ; arc:inGroup :Rota ; rdfs:subClassOf prov:Activity ;
   rdfs:label "Shift" ; skos:definition "A period when a venue is open and needs volunteers." ;
   arc:madeBy "plan-rota" .
-:TrainingCompletion a owl:Class ; arc:archetype arc:MomentInterval ;
+:TrainingCompletion a owl:Class ; arc:archetype arc:MomentInterval ; arc:inGroup :Training ;
   rdfs:label "Training completion" ; skos:definition "A volunteer finishing a course on a given day." .
-:Volunteer a owl:Class ; arc:archetype arc:Role ; skos:closeMatch org:Membership ;
+:Volunteer a owl:Class ; arc:archetype arc:Role ; arc:inGroup :People ; skos:closeMatch org:Membership ;
   rdfs:label "Volunteer" ; skos:definition "A person's taking part in the pantry as a volunteer." .
-:VenueCoordinator a owl:Class ; arc:archetype arc:Role ;
+:VenueCoordinator a owl:Class ; arc:archetype arc:Role ; arc:inGroup :People ;
   rdfs:label "Venue coordinator" ; skos:definition "The person who opens a venue and signs off its shifts." .
-:Person a owl:Class ; arc:archetype arc:Party ; rdfs:subClassOf foaf:Person ;
+:Person a owl:Class ; arc:archetype arc:Party ; arc:inGroup :People ; rdfs:subClassOf foaf:Person ;
   rdfs:label "Person" ; skos:definition "Someone who volunteers or coordinates." .
-:Venue a owl:Class ; arc:archetype arc:Place ;
+:Venue a owl:Class ; arc:archetype arc:Place ; arc:inGroup :Venues ;
   rdfs:label "Venue" ; skos:definition "A place where the pantry hands out food." .
-:Course a owl:Class ; arc:archetype arc:Description ;
+:Course a owl:Class ; arc:archetype arc:Description ; arc:inGroup :Training ;
   rdfs:label "Course" ; skos:definition "A training course, the same for everyone who takes it." .
 
 :atVenue a owl:ObjectProperty ; rdfs:label "at venue" ;
