@@ -16,10 +16,10 @@
       "url": "https://agentskills.io/specification.md"
     },
     "skill-o": {
-      "bytes": 14746,
+      "bytes": 16389,
       "file": "skill-o-specification.md",
-      "retrieved": "2026-12-13",
-      "sha256": "632fdbb7f744345bb79f9a6166f1286fe610b9b679054b7d61722d8e2e92e003",
+      "retrieved": "2026-12-17",
+      "sha256": "fbd3a8b16c9173c9675058618053a02f2346c214a4a8e0c4cc39a9d7cd4aba57",
       "url": "https://raw.githubusercontent.com/dromologue-ai/Skill-O/main/SPECIFICATION.md"
     }
   },

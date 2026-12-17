@@ -1,6 +1,6 @@
 # Feature specification: the ontology builder, the wizard and the shipped skills
 
-**Folder**: `specs/009-ontology-builder-and-wizard/` | **Status**: Active | **Changes**: 020, 021, 022, 024, 029, 034, 047, 049
+**Folder**: `specs/009-ontology-builder-and-wizard/` | **Status**: Active | **Changes**: 020, 021, 022, 024, 029, 034, 047, 049, 050
 
 The **build-an-ontology skill** (authored here since change 034) builds an ontology by the archetypes of modelling in
 colour, from Peter Coad, Eric Lefebvre and Jeff De Luca, *Java Modeling in Color with UML* (Prentice Hall, 1999): a
@@ -69,6 +69,8 @@ validate`.
 
 - O-13 (added by change 049): The kit can take in a hierarchy a team already has and ask, with the archetypes, what each entry is. The kit's `classify.json` holds the questions that tell a concept from a class and give a class its archetype, in the book's order, and cue words for a first proposal. `prontoview classify` and the MCP tool `classify_hierarchy` read an indented outline or Turtle, keep any kind the hierarchy declares, propose every other entry as a concept or as a class of an archetype with a confidence and a reason, list the questions to ask of it, and write a draft in which every proposal is marked as proposed. The draft passes the kit's syntax and term checks; an entry's text is written only as a literal. The MCP tool writes into the workspace only with a name not already there, and opens the draft in the review queue. The build-an-ontology skill gives the same questions as "Concept or class?" and the hierarchy as a third way of working.
 
+- O-14 (added by change 050): The wizard has a taxonomy step after the things are named. It takes the areas of the work as SKOS concepts, each with the things that fall into it and, where it has one, a broader concept, and writes a concept scheme of the ontology's own with each thing placed by `arc:inGroup`, so a finished wizard draws no taxonomy warning. It refuses a concept named as a thing, a thing that is not one, and a concept broader than itself. The step may be skipped, so a wizard begun before it was added still runs.
+
 The checker's SHACL requirement, O-03, lives with the other rules in spec 007.
 
 ### Key entities
@@ -95,5 +97,6 @@ The checker's SHACL requirement, O-03, lives with the other rules in spec 007.
 | O-08 | `tests/test_wizard.py::test_the_person_sees_it_in_the_browser_from_the_harness` |
 | O-09 | `tests/test_wizard.py::test_the_skills_ship_with_prontoview_and_match_the_skills_own` (a changed skill file caught by the lock; zips stable) and `::test_every_shipped_skill_meets_the_agent_skills_standard` |
 | O-11 | `tests/test_builder.py::test_a_grouping_is_a_concept_and_a_grouping_made_a_class_is_refused` (a grouping made a class, and a member grouped under a well-formed class, each refused); `::test_validate_passes_the_kits_example_and_fails_a_planted_defect` (an ontology without groupings judged as before) |
+| O-14 | `tests/test_wizard.py::test_a_harness_builds_an_ontology_step_by_step_and_it_passes_every_check` (each thing placed, a narrower concept under its broader, no taxonomy warning); `::test_an_answer_the_wizard_cannot_take_is_refused_with_what_to_change` (three planted bad taxonomies refused, state unchanged) |
 | O-13 | `tests/test_builder.py::test_a_hierarchy_is_read_and_each_entry_proposed_as_a_concept_or_a_class_of_an_archetype` (an outline proposed and drafted, from the API and the command line); `::test_a_hierarchy_in_turtle_keeps_the_kinds_it_declares_and_text_stays_text` (a planted label that reads as Turtle stays a literal; an empty hierarchy refused); `::test_a_harness_classifies_a_hierarchy_into_a_draft_it_then_reviews` (the draft opened for review; a name already in the workspace refused) |
 | O-12 | `tests/test_builder.py::test_every_class_is_asked_for_a_place_in_the_taxonomy` (a class with no place named, as a warning; a subclass and an ontology without the archetypes not asked); `::test_the_skills_worked_example_has_a_taxonomy_and_passes_its_own_tests` (the example without `arc:inGroup` fails the skill's test) |

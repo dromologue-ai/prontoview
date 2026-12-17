@@ -1,6 +1,6 @@
 ---
 title: Skill-O specification
-version: "1.0"
+version: "1.1"
 status: Released
 description: The Skill-O specification: where a skill keeps its ontology, the SKILL.md keys that name it, its SHACL shapes, versions, records and validation.
 ---
@@ -9,7 +9,7 @@ description: The Skill-O specification: where a skill keeps its ontology, the SK
 
 > How an Agent Skills skill carries an ontology, so that skills can share records and an app can check them.
 
-Version 1.0, released 13 December 2026. It makes no change to the rules of version 0.1, the draft of 11 December 2026, so a skill that names `"0.1"` conforms to 1.0. Canonical address: https://skill-ontology.ai/specification
+Version 1.1, released 17 December 2026. It adds the recommendations in [Taxonomy](#taxonomy) and changes no requirement of version 1.0, released 13 December 2026, so every skill that conforms to 1.0 conforms to 1.1. Version 1.0 made no change to the rules of version 0.1, the draft of 11 December 2026, so a skill that names `"0.1"` conforms too. Canonical address: https://skill-ontology.ai/specification
 
 Skill-O extends the [Agent Skills specification](https://agentskills.io/specification). Every skill that conforms to Skill-O is also a valid Agent Skills skill, and an app that knows nothing about ontologies loads it unchanged. It carries the same ontology in an [AIP](https://github.com/zach-blumenfeld/aip) procedure, as [AIP procedures](#aip-procedures) describes. The ontology itself is written in W3C standards, RDF, Turtle, OWL 2, SHACL and SKOS, and [STANDARDS.md](STANDARDS.md) sets out how Skill-O relates to each standard it implements and each format it targets.
 
@@ -66,7 +66,7 @@ metadata:
 |---|---|---|
 | `ontology` | Yes, for a skill that uses an ontology | The IRI of the ontology. |
 | `ontology-version` | Yes, with `ontology` | The ontology's version, as a [semantic version](https://semver.org/). |
-| `skill-o` | No | The version of Skill-O the skill follows, `"1.0"`. `"0.1"`, the draft with the same rules, is also accepted. |
+| `skill-o` | No | The version of Skill-O the skill follows, `"1.1"` or `"1.0"`. `"0.1"`, the draft with the rules of 1.0, is also accepted. |
 
 #### `ontology`
 
@@ -161,6 +161,18 @@ To import an open vocabulary, a skill SHOULD carry a module that holds only the 
 
 A closed list of values, such as the statuses an action can have, SHOULD be a SKOS concept scheme, with the shape listing its concepts in `sh:in`.
 
+## Taxonomy
+
+People find their way into an ontology by its areas before its links. A taxonomy is a hierarchy of SKOS concepts that names those areas, with each class placed in the concepts it falls into. A concept gathers classes, or names a value; it is not itself a class of records.
+
+- An ontology SHOULD carry a taxonomy: a `skos:ConceptScheme` of its own whose concepts name the areas of its classes, broader concepts first, with `skos:topConceptOf` and `skos:broader`.
+- Each of the ontology's own classes SHOULD name the concept it falls into with `dcterms:subject`, or with a property declared `rdfs:subPropertyOf` `dcterms:subject`, unless it is an `rdfs:subClassOf` a class of the ontology's own that does. A class MAY fall into more than one concept.
+- A value named this way SHOULD be a `skos:Concept` the ontology or its imports declare.
+
+`dcterms:subject` on a class is an annotation: it gives the class's place in the taxonomy and adds no constraint on records. A grouping that would gather classes of different kinds, such as people, rooms and equipment as "resources", SHOULD be such a concept rather than a superclass, so that each class keeps its own meaning.
+
+An ontology without a taxonomy still conforms. The reference validator reports a missing taxonomy, and a class with no place in it, as advice, which never fails validation, even with `--strict`.
+
 ## Practices
 
 Skills that name the same `ontology` IRI with the same major version form a practice: each can read the records the others write.
@@ -213,7 +225,7 @@ pip install skill-o
 skill-o validate ./skills
 ```
 
-It reports each fault with the file it is in, lists the practices it finds, and exits with status 1 on any error (`--strict` counts warnings too, `--json` prints the result as JSON). It checks AIP procedures in the same pass. To check records against the shapes a skill or procedure carries:
+It reports each fault with the file it is in, and each piece of advice, such as a class with no place in the taxonomy, lists the practices it finds, and exits with status 1 on any error (`--strict` counts warnings too, `--json` prints the result as JSON). It checks AIP procedures in the same pass. To check records against the shapes a skill or procedure carries:
 
 ```bash
 skill-o check ./skills/record-meeting-actions records.ttl

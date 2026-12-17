@@ -18,8 +18,8 @@ GOOD = {'SKILL.md': '---\nname: rota\ndescription: "Keep a rota. Use when asked 
 
 def test_skill_o_is_pinned_by_version_in_the_validate_extra():
     extras = tomllib.loads((ROOT / 'pyproject.toml').read_text())['project']['optional-dependencies']
-    assert 'skill-o==1.0.0' in extras['validate'] and 'skill-o==1.0.0' in extras['dev']
-    assert skillo.version() == '1.0.0'
+    assert 'skill-o==1.1.0' in extras['validate'] and 'skill-o==1.1.0' in extras['dev']
+    assert skillo.version() == '1.1.0'
 
 
 def test_a_skill_that_meets_skill_o_has_no_errors_and_a_planted_fault_is_refused():

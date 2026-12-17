@@ -142,7 +142,7 @@ pages:
     url: https://agentskills.io/specification.md
     file: agent-skills-specification.md
   - id: skill-o
-    title: Skill-O specification, 1.0 (an ontology carried in an Agent Skills skill)
+    title: Skill-O specification, 1.1 (an ontology carried in an Agent Skills skill)
     url: https://raw.githubusercontent.com/dromologue-ai/Skill-O/main/SPECIFICATION.md
     file: skill-o-specification.md
 

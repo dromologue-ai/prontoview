@@ -50,7 +50,17 @@ Each thing has a name used in the file, your own word for it, and a one-sentence
 
 A thing is never made a subclass of its archetype. It names the archetype with `arc:archetype`, because the authors say a class follows its archetype "more or less".
 
-### 7. `links`: links, details and how many
+### 7. `taxonomy`: sort the things into areas
+
+Name the areas of your team's work in your own words, and say which things fall into each. An area is a SKOS concept: it gathers things and is never a thing itself, so it has no colour. Put a narrower area under a broader one with `broader`. Every thing should fall into an area, and may fall into more than one; the check at the end warns of a thing that falls into none. ProntoView shows the result in its Taxonomy view.
+
+```json
+{"concepts": [
+  {"name": "Rota", "label": "Rota", "definition": "Running the pantry's shifts.", "things": ["Shift"]},
+  {"name": "Volunteering", "label": "Volunteering", "broader": "Rota", "things": ["Volunteer"]}]}
+```
+
+### 8. `links`: links, details and how many
 
 A link goes from one thing to another; a detail is a value such as a date or a number. For each, say how many one record has: `exactly one`, `at most one`, `at least one` or `any number`. These become your rules.
 
@@ -67,7 +77,7 @@ A link goes from one thing to another; a detail is a value such as a date or a n
 
 A detail's `to` is one of `text`, `number`, `whole`, `date`, `datetime`, `boolean` or `web`.
 
-### 8. `open_terms`: reuse open vocabularies
+### 9. `open_terms`: reuse open vocabularies
 
 The wizard offers terms from SKOS, PROV-O, ORG, FOAF, schema.org, OWL-Time and Dublin Core that fit each thing's archetype. For each you choose to `specialise` it (your thing is a kind of it) or `align` with it (it means much the same), or leave it. Nothing is imported whole. Send an empty list to reuse none.
 
@@ -75,7 +85,7 @@ The wizard offers terms from SKOS, PROV-O, ORG, FOAF, schema.org, OWL-Time and D
 {"reuse": [{"thing": "Shift", "term": "prov:Activity", "mode": "specialise"}]}
 ```
 
-### 9. `records`: sample records, and one broken for each rule
+### 10. `records`: sample records, and one broken for each rule
 
 Make two or three records that meet every rule, and for each thing with rules, one record that breaks a rule on purpose, with one fault. A rule no record breaks has not been shown to work, so the check at the end fails until each has one. The step lists the things still waiting, under `rules_to_break`. Use made-up records only.
 
@@ -86,7 +96,7 @@ Make two or three records that meet every rule, and for each thing with rules, o
   {"id": "sun", "thing": "Shift", "values": {"startsAt": "2027-03-15T10:00:00"}, "breaks": true, "note": "no venue"}]}
 ```
 
-### 10. `finish`: write, check and open
+### 11. `finish`: write, check and open
 
 Send an empty answer, `{}`. The wizard writes the files and runs every check of `prontoview validate`. It answers with the result of each check and the way to open the files:
 

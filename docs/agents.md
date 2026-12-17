@@ -21,7 +21,7 @@ Without `--workspace`, the wizard tools refuse with a message that says so. Ever
 
 ## Build an ontology with a person
 
-The wizard is the build-an-ontology skill's method in ten steps, one at a time. Each step tells you what to ask the person, what to do with their answer, the answer's JSON schema and an example. Call the tools in this order:
+The wizard is the build-an-ontology skill's method in eleven steps, one at a time. Each step tells you what to ask the person, what to do with their answer, the answer's JSON schema and an example. Call the tools in this order:
 
 1. `wizard_start` with a `name` of lower-case letters, digits and hyphens, such as `pantry-rota`. Calling it again with the same name resumes where the person left off.
 2. Read `next` in the answer. Ask the person what `next.ask` says, in your own words if that helps them. Follow `next.agent` when you turn their reply into an answer.
@@ -32,7 +32,7 @@ The wizard is the build-an-ontology skill's method in ten steps, one at a time. 
 
 `wizard_status` returns the same picture as any answer, without changing anything. Use it after a break or when the person asks where they are.
 
-## The ten steps
+## The eleven steps
 
 | Step | What the person decides | Answer shape |
 |---|---|---|
@@ -42,6 +42,7 @@ The wizard is the build-an-ontology skill's method in ten steps, one at a time. 
 | `roles` | Who takes part, and in what capacity (yellow) | `{things: [...]}` |
 | `descriptions` | What is described the same way many times (blue); may be empty | `{things: [...]}` |
 | `parties` | Who and what plays the roles (green) | `{things: [...]}`, archetype `Party`, `Place` or `Thing` |
+| `taxonomy` | The areas of the work, as concepts, and the things in each | `{concepts: [{name, label, things, definition?, broader?}]}` |
 | `links` | Links and details, and how many each record has | `{links: [{from, to, how_many, name?, use?, kind_of?, ...}]}` |
 | `open_terms` | Which offered open vocabulary terms to reuse; may be empty | `{reuse: [{thing, term, mode}]}`, mode `specialise` or `align` |
 | `records` | Made-up records, and one broken on purpose for each rule | `{records: [{id, thing, values, breaks?, note?}]}` |
@@ -67,7 +68,7 @@ The files are written after every answer, so the ontology is always on disk and 
 
 ## Changing an answer
 
-Send `wizard_answer` again for any earlier step. The new answer replaces the old one and the files are written again. Steps must be answered in order the first time, except `descriptions` and `open_terms`, which may be skipped.
+Send `wizard_answer` again for any earlier step. The new answer replaces the old one and the files are written again. Steps must be answered in order the first time, except `descriptions`, `taxonomy` and `open_terms`, which may be skipped. Ask the `taxonomy` step all the same: without it the kit warns that each thing has no place in a taxonomy.
 
 ## Refusals
 

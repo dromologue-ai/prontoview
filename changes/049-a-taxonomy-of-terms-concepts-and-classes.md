@@ -1,6 +1,6 @@
 # 049 A taxonomy of terms, concepts and classes
 
-Tier: medium. 17 December 2026. Spec 005-views-and-layout (V-28 to V-31 added), spec 009-ontology-builder-and-wizard (O-12 and O-13 added). Kit 1.3.0, build-an-ontology skill 2.1.0. Not yet released.
+Tier: medium. 17 December 2026. Spec 005-views-and-layout (V-28 to V-31 added), spec 009-ontology-builder-and-wizard (O-12 and O-13 added). Kit 1.3.0, build-an-ontology skill 2.1.0. Released as 0.20.0.
 
 ## Scope
 
@@ -40,4 +40,4 @@ Spec 005: user story 6, V-28 to V-31 with their acceptance rows, edge cases and 
 
 ## Ship
 
-`npm run build` rebuilt the page; `tools/builder_kit.py --lock` rewrote `KIT-LOCK.json`, and `--check` and `--verify` report no findings. Not released: a release raises the version in `src/prontoview/__init__.py`, and the skills pack and install lines with it, in a pull request of its own.
+`npm run build` rebuilt the page; `tools/builder_kit.py --lock` rewrote `KIT-LOCK.json`, and `--check` and `--verify` report no findings. Released in 0.20.0 with changes 048 and 050.

@@ -66,6 +66,11 @@ def test_a_harness_builds_an_ontology_step_by_step_and_it_passes_every_check(tmp
     assert call(tools, 'data_on_ontology', {'source': 'pantry-rota-records'})['undefined_properties'] == []
     checked = call(tools, 'check_data', {'source': 'pantry-rota-records'})
     assert checked['failing'] == 2
+    # Every thing falls into a concept of the taxonomy (spec 009 O-14), so the kit's taxonomy warning is not raised.
+    files = [Path(done['written']['ontology']), Path(done['written']['records'])]
+    assert not [f for f in builder.validate(files)['findings'] if 'taxonomy' in f['message']]
+    concept = lambda thing: {q.object.value for q in store.quads_for_pattern(  # noqa: E731
+        ox.NamedNode('https://example.org/pantry#' + thing), ox.NamedNode(builder.ARC + 'inGroup'), None)}
     # The class names its archetype and is never a subclass of it.
     store = ox.Store()
     store.load(Path(done['written']['ontology']).read_bytes(), ox.RdfFormat.TURTLE)
@@ -73,6 +78,10 @@ def test_a_harness_builds_an_ontology_step_by_step_and_it_passes_every_check(tmp
     assert {q.object.value for q in store.quads_for_pattern(shift, ox.NamedNode(builder.ARC + 'archetype'), None)} == {builder.ARC + 'MomentInterval'}
     assert {q.object.value for q in store.quads_for_pattern(shift, ox.NamedNode('http://www.w3.org/2000/01/rdf-schema#subClassOf'), None)} == {
         'http://www.w3.org/ns/prov#Activity'}
+    assert concept('Shift') == {'https://example.org/pantry#Rota'} and concept('Volunteer') == {'https://example.org/pantry#Volunteering'}
+    volunteering = ox.NamedNode('https://example.org/pantry#Volunteering')
+    assert [q.object.value for q in store.quads_for_pattern(volunteering, ox.NamedNode('http://www.w3.org/2004/02/skos/core#broader'), None)] == [
+        'https://example.org/pantry#Rota']
 
 
 def test_the_person_sees_it_in_the_browser_from_the_harness(tmp_path):
@@ -98,6 +107,10 @@ def test_the_person_sees_it_in_the_browser_from_the_harness(tmp_path):
     ('start', {'title': 'X', 'namespace': 'https://dromologue.ai/ns/pronto#'}, 'not one under https://dromologue.ai/'),
     ('moments', {'things': [{'name': '1Shift', 'label': 'Shift', 'definition': 'x'}]}, 'cannot be a name'),
     ('parties', {'things': [{'name': 'Venue', 'label': 'Venue', 'definition': 'x'}]}, 'Party, a Place or a Thing'),
+    ('taxonomy', {'concepts': [{'name': 'Shift', 'label': 'Shift', 'things': []}]}, 'is already a thing'),
+    ('taxonomy', {'concepts': [{'name': 'Rota', 'label': 'Rota', 'things': ['Ghost']}]}, 'Ghost is not one of the things'),
+    ('taxonomy', {'concepts': [{'name': 'A', 'label': 'A', 'broader': 'B', 'things': []},
+                               {'name': 'B', 'label': 'B', 'broader': 'A', 'things': []}]}, 'broader than itself'),
     ('links', {'links': [{'from': 'Ghost', 'name': 'x', 'label': 'x', 'to': 'text', 'how_many': 'exactly one'}]}, 'not one of the things'),
     ('links', {'links': [{'from': 'Shift', 'use': 'nonsense', 'to': 'text', 'how_many': 'exactly one'}]}, 'not a usual link'),
     ('open_terms', {'reuse': [{'thing': 'Shift', 'term': 'foaf:Person', 'mode': 'align'}]}, 'not offered for Shift'),
@@ -135,7 +148,7 @@ def test_the_terminal_wizard_takes_an_answers_file_and_resumes(tmp_path, capsys)
     partial = {k: v for k, v in answers().items() if k != 'records'}
     given.write_text(json.dumps(partial))
     assert main(['wizard', 'pantry-rota', '--workspace', str(tmp_path / 'ws'), '--answers', str(given)]) == 1
-    assert 'Step 9 of 10: Sample records' in capsys.readouterr().out
+    assert 'Step 10 of 11: Sample records' in capsys.readouterr().out
     given.write_text(json.dumps({**partial, 'records': RECORDS, 'finish': {}}))
     assert main(['wizard', 'pantry-rota', '--workspace', str(tmp_path / 'ws'), '--answers', str(given)]) == 0
     out = capsys.readouterr().out
