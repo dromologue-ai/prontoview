@@ -21,7 +21,7 @@ from urllib.request import Request, build_opener, HTTPRedirectHandler
 
 import pyoxigraph as ox
 
-from . import builder, conform, contract as contract_module, editing, index as index_module, items, readings, rules, views
+from . import builder, conform, contract as contract_module, editing, index as index_module, items, personal, readings, rules, views
 
 STATIC = Path(__file__).resolve().parent / 'static'
 MAX_BODY = 256 * 1024
@@ -412,6 +412,51 @@ class Session:
         self._keep_pending(name, left)
         return {'forgotten': reference, 'pending': len(left)}
 
+    # A person's own marks on a source: colours, tags and notes on its terms and how they like it laid out, kept in a
+    # JSON file beside the source and never in it (change 053). Only the local server reads and writes them; a host's
+    # read-only build has no such path, and the page then keeps them in the visitor's browser.
+    def personal_file(self, name: str | None) -> Path:
+        name = self.source_name(name)
+        if name not in self.paths:
+            raise PermissionError('Marks are kept beside a source file; this source is read through its authoring service')
+        return personal.path_for(Path(self.paths[name]))
+
+    def personal_reason(self, name: str | None) -> str:
+        if self.read_only:
+            return 'This view is read-only, so marks are kept in this browser.'
+        folder = self.personal_file(name).parent
+        if not os.access(folder, os.W_OK):
+            return f'The folder of {self.personal_file(name).name} cannot be written, so marks are kept in this browser.'
+        return ''
+
+    def personal(self, name: str | None) -> dict:
+        name = self.source_name(name)
+        if name not in self.paths:
+            return {'file': None, 'writable': False, 'reason': 'This source is read through its authoring service, so marks are kept in this browser.',
+                    'elements': {}, 'layout': {}, 'absent': [], 'tags': []}
+        ix = self.index(name)
+        reason = self.personal_reason(name)
+        return personal.describe(self.personal_file(name), lambda iri: ix.term_id(iri) is not None, not reason, reason)
+
+    def personalise(self, name: str | None, told: dict) -> dict:
+        name = self.source_name(name)
+        reason = self.personal_reason(name)
+        if reason:
+            raise PermissionError(reason)
+        path = self.personal_file(name)
+        label = Path(self.paths[name]).name
+        with self.lock:
+            if 'layout' in told:
+                kept = personal.lay_out(path, label, told['layout'])
+                return {'layout': kept, 'file': path.name}
+            if told.get('forget'):
+                personal.forget(path, str(told['forget']))
+                return {'forgotten': told['forget'], 'file': path.name}
+            if 'iri' in told:
+                kept = personal.mark(path, label, told['iri'], told.get('marks') or {})
+                return {'iri': told['iri'], 'marks': kept, 'file': path.name}
+        raise personal.PersonalError('Send the marks of one term, a term to forget, or a layout')
+
     def item_form(self, name: str | None, iri: str = '', of_class: str = '') -> dict:
         name = self.source_name(name)
         owner, why = self.item_owner(name)
@@ -633,6 +678,8 @@ def make_server(session: Session, host: str = '127.0.0.1', port: int = 0) -> Thr
                 return self.record(q)
             if name == 'changes':
                 return session.changes(q.get('source'))
+            if name == 'personal':
+                return session.personal(q.get('source'))
             if name == 'item':
                 return session.item_form(q.get('source'), q.get('iri', ''), q.get('class', ''))
             return session.answer(name, q)
@@ -655,7 +702,7 @@ def make_server(session: Session, host: str = '127.0.0.1', port: int = 0) -> Thr
                 return self.json(403, {'error': 'Changes must come from ProntoView\'s own page'})
             if not secrets.compare_digest(self.headers.get('X-ProntoView-Token', '').encode(), session.token.encode()):
                 return self.json(403, {'error': 'The session token is missing or wrong'})
-            if url.path not in ('/api/edit', '/api/change', '/api/undo', '/api/new', '/api/item', '/api/forget'):
+            if url.path not in ('/api/edit', '/api/change', '/api/undo', '/api/new', '/api/item', '/api/forget', '/api/personal'):
                 return self.json(404, {'error': 'Not found'})
             length = int(self.headers.get('Content-Length', '0') or 0)
             if length <= 0 or length > MAX_BODY or self.headers.get('Content-Type', '').split(';')[0] != 'application/json':
@@ -675,6 +722,8 @@ def make_server(session: Session, host: str = '127.0.0.1', port: int = 0) -> Thr
                                                  edit.get('values', {}), edit.get('add', []), edit.get('remove', []),
                                                  str(edit.get('note', '')), str(edit.get('class', '') or ''), bool(edit.get('check_only')))
                     return self.json(200, dict(answer, accepted=answer['outcome'] in ('applied', 'checked')))
+                if url.path == '/api/personal':
+                    return self.json(200, dict(session.personalise(edit.get('source'), edit), accepted=True))
                 if url.path == '/api/forget':
                     return self.json(200, dict(session.forget_pending(edit.get('source'), str(edit.get('reference', ''))), accepted=True))
                 if url.path == '/api/undo':

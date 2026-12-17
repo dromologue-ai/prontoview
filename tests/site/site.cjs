@@ -102,7 +102,8 @@ const overlaps = page => page.$$eval('.ring-node', nodes => {
     seen.picture = await page.$$eval('.ring-node', nodes => nodes.map(n => n.dataset.key).sort());
     seen.twin = await page.$$eval('#twin button', nodes => nodes.map(n => n.dataset.key).sort());
     check(seen.picture.length > 1 && JSON.stringify(seen.picture) === JSON.stringify(seen.twin), 'the picture and its text twin agree');
-    seen.forms = await page.$$eval('form', forms => forms.map(f => f.getAttribute('aria-label')));
+    // A visitor's own colour, tags and note (change 053) are kept in their browser and change nothing on the host.
+    seen.forms = await page.$$eval('form:not(.personal-form)', forms => forms.map(f => f.getAttribute('aria-label')));
     check(seen.forms.length === 0, 'no edit form is offered');
     seen.injected = await page.evaluate(() => document.querySelectorAll('#app script, #app img, #app iframe').length);
     check(seen.injected === 0, 'source text is never markup');
@@ -151,6 +152,8 @@ const overlaps = page => page.$$eval('.ring-node', nodes => {
     const writes = [];
     page.on('request', r => { if (r.method() !== 'GET') writes.push(r.method()); });
     await page.evaluate(() => window.scrollTo(0, 0));
+    // From 0.21.0 the actions sit in a menu (change 053); a host still serving an earlier release shows them at once.
+    if (await page.$('.actions-toggle')) await page.click('.actions-toggle');
     await page.click('.title-row .action');
     await page.click('.card[data-kind="vocabulary"]');
     await page.fill('form[aria-label="Create"] input[name="title"]', 'Site check terms');

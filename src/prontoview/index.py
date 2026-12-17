@@ -110,7 +110,9 @@ def source_files(source) -> list[Path]:
     source = Path(source)
     if source.is_file():
         return [source]
-    return sorted(p for p in source.rglob('*') if p.is_file() and _format(p) is not None and '.index' not in p.parts)
+    # A person's own marks beside a source (change 053) are JSON, and never read as JSON-LD statements of the source.
+    return sorted(p for p in source.rglob('*') if p.is_file() and _format(p) is not None and '.index' not in p.parts
+                  and not p.name.lower().endswith('.prontoview.json'))
 
 
 def _format(path: Path):

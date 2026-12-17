@@ -71,11 +71,30 @@ Every source is shown as a taxonomy of its terms, its concepts and its classes (
 3. **Given** a source with no concepts, **when** the Taxonomy view is opened, **then** it lists the source's distinct
    terms, each under its broader term, and in a file of one's own each can be described and given synonyms.
 
+### User story 7: mark a source as one's own (priority P2)
+
+A person colours terms, tags them and writes notes on them, and the picture keeps the terms they moved, without changing
+the source (change 053).
+
+**Acceptance scenarios**:
+
+1. **Given** an open source, **when** the person gives a term a colour, tags and a note, **then** the term's panel says
+   them in words, the picture and its text twin show the colour and say it, the tags are listed with their counts beside
+   the hierarchy, and the marks are kept in a JSON file beside the source while the source itself is unchanged.
+2. **Given** a term that has marks, **when** it leaves the source, **then** its marks are kept and listed as being on a
+   term no longer in the source, until the person forgets them.
+3. **Given** a picture in which the person moved terms, **when** the page opens again at that term, **then** the moved
+   terms are where they were left; Reset layout forgets them.
+4. **Given** a read-only or published view, or a draft, **when** the person marks a term, **then** the marks are kept in
+   their browser, and can be downloaded as the same file.
+
 ### Edge cases
 
 - No WebGL: the picture and the map fall back to a 2D canvas.
 - A window too small for every label: crowded labels are cut, with the full text in the title and the twin.
 - A document or other item whose `dcterms:subject` names a concept: it is not placed in the taxonomy, since only a class is.
+- A file named like a personal file that holds something else: it is refused and never written over.
+- A personal file written by a later ProntoView: it is read for what this version understands and never written.
 - Labels that read the same once split into words and case folded (`BookingLine`, `booking_line`): one inferred term. A
   plural is not folded: `Booking` and `Bookings` are two terms.
 
@@ -114,11 +133,17 @@ Every source is shown as a taxonomy of its terms, its concepts and its classes (
 - V-33 (added by change 052): A large taxonomy is browsed by letter and by words. The taxonomy counts its concepts, or its inferred terms, under the initial each is filed by (the first letter without accents, in capitals, else #); a chosen letter, or words, keep only the concepts, terms and lone classes that match. A taxonomy larger than one page opens at its first letter, and without a chosen letter its rows are filed under a heading for each letter.
 - V-34 (added by change 052): The list of sources names, under each ontology, taxonomy and vocabulary, its taxonomy, its concepts and its classes, each opening the view that shows it: the Taxonomy view, or the table of only its concepts or only its classes (`owl:Class` and `rdfs:Class` alike). The list says which part is shown.
 - V-35 (added by change 052): In a file of one's own or a draft, a link is named where it is shown, in the taxonomy beside its classes and in its own detail panel: its `rdfs:label` is replaced in one checked, undoable change that touches nothing else of it.
+- V-36 (added by change 053): A person may give any term a colour, tags and a note. They are kept in a JSON file beside the source (`clinic.ttl` has `clinic.prontoview.json`), keyed by the term's IRI, and never in the source; a personal file is never read as a source, even in a folder opened as one. The term's panel says the marks in words, the picture marks the term in its colour and the text twin says the colour and the tags, and the tags are listed with how many terms carry each.
+- V-37 (added by change 053): The personal file is versioned. Marks on a term that has left the source are kept and listed as absent until the person forgets them; a damaged mark drops only itself; keys this version does not know are kept when the file is written; a file of a later version is read and never written.
+- V-38 (added by change 053): A mark that cannot be kept is refused with the reason, and nothing is written: a colour that is not `#` and six hexadecimal digits, more than 20 tags, a tag over 40 characters, a note over 4,000 characters, a control character, an unknown mark, or a file of that name that is not a personal file. A note is text and never markup. Only the local server writes the file, through the same token and same-origin checks as every change; a read-only session writes nothing, a host's read-only build has no path for marks, and there, and for a draft, the marks are kept in the person's browser and can be downloaded as the same file.
+- V-39 (added by change 053): The terms a person moves in the picture are kept, for each focus, as fractions of the picture's width and height, and are where they were left when the page opens at that focus again; Reset layout forgets them. The view a person last chose for a source is kept too, and the source opens in it.
 
 ### Key entities
 
 - **View**: one of picture, table, taxonomy, map, text twin, rules (spec 007), each built from one list the server gives.
-- **Layout**: the positions of the picture's nodes, with any a person has moved.
+- **Layout**: the positions of the picture's nodes, with any a person has moved, which are kept with their marks (change 053).
+- **Personal file**: a person's own marks on one source, kept beside it as JSON: `prontoview`, `version`, `source`,
+  `elements` (each term's `label`, `colour`, `tags` and `note`, by IRI) and `layout` (`view` and `pinned`).
 
 ## Success criteria
 
@@ -153,3 +178,7 @@ Every source is shown as a taxonomy of its terms, its concepts and its classes (
 | V-33 | `tests/test_taxonomy.py::test_a_large_taxonomy_is_browsed_by_letter_and_by_words` (a letter that files nothing shows nothing); `::test_terms_are_described_and_given_synonyms_in_the_page_and_a_draft_reads_its_taxonomy` (the letters in the page) |
 | V-34 | `tests/test_taxonomy.py::test_the_concepts_and_the_classes_of_an_ontology_are_listed_on_their_own` (an unknown class still refused); `::test_terms_are_described_and_given_synonyms_in_the_page_and_a_draft_reads_its_taxonomy` (each part opens its view) |
 | V-35 | `tests/test_taxonomy.py::test_terms_are_described_and_given_synonyms_in_the_page_and_a_draft_reads_its_taxonomy` (the link's label replaced, its domain kept) |
+| V-36 | `tests/test_personal.py::test_marks_are_kept_beside_the_source_and_never_in_it` (the source byte for byte unchanged); `::test_a_folder_opened_as_a_source_does_not_read_marks_as_statements` (an ordinary JSON-LD file beside it is still read); `::test_a_person_marks_terms_in_the_page` (the colour said in the twin) |
+| V-37 | `tests/test_personal.py::test_a_mark_on_a_term_that_has_gone_is_kept_and_said_to_be_absent` (forgetting it twice refused); `::test_a_later_version_is_read_and_never_written_and_unknown_keys_are_kept` (a damaged colour dropped alone) |
+| V-38 | `tests/test_personal.py::test_a_mark_that_cannot_be_kept_is_refused_and_nothing_is_written` (seven planted marks); `::test_a_file_of_the_same_name_that_is_not_ours_is_never_written_over`; `::test_a_note_is_kept_as_text_and_never_as_markup`; `::test_a_read_only_view_keeps_no_marks_on_disk`; `::test_on_a_read_only_host_marks_are_kept_in_the_browser` (no request but GETs) |
+| V-39 | `tests/test_personal.py::test_the_layout_is_kept_and_checked` (five planted layouts refused); `::test_a_person_marks_terms_in_the_page` (a moved term in place after a reload) |

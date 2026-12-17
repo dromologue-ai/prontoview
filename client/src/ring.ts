@@ -10,7 +10,12 @@ import { el, clear } from './dom';
 export interface RingNode {
   key: string; label: string; detail: string; side: 'centre' | 'up' | 'down' | 'left' | 'right';
   kind: 'focus' | 'term' | 'group' | 'more'; activate: () => void;
+  /** The person's own colour for the term (change 053), as #rrggbb; the text twin says it in words. */
+  colour?: string;
 }
+
+/** Where a node is kept when the person moves it: its side and what it shows, which stay the same when the page opens again. */
+export const pinKey = (node: RingNode) => `${node.side} ${node.detail}`;
 
 const COLOURS: Record<RingNode['kind'], [number, number, number]> = {
   focus: [0.761, 0.255, 0.047], term: [0.71, 0.69, 0.66], group: [0.29, 0.149, 0.376], more: [0.6, 0.58, 0.55],
@@ -33,6 +38,9 @@ export class RingView {
   private bodies: Body[] = [];
   private size = { width: 0, height: 0 };
   private dragged = false;
+  private saved: Record<string, [number, number]> = {};
+  /** Told the terms the person has moved, as fractions of the picture, each time one moves (change 053). */
+  onMoved: (pins: Record<string, [number, number]>) => void = () => undefined;
 
   constructor(private host: HTMLElement) {
     this.canvas = el('canvas', { class: 'ring-canvas', 'aria-hidden': 'true' });
@@ -46,12 +54,14 @@ export class RingView {
     new ResizeObserver(() => this.draw()).observe(host);
   }
 
-  show(nodes: RingNode[]) {
+  show(nodes: RingNode[], saved: Record<string, [number, number]> = {}) {
+    this.saved = saved;
     clear(this.labels);
     this.bodies = nodes.map(node => {
       const label = el('button', { class: `ring-node ring-${node.kind} ring-${node.side}`, type: 'button', title: node.detail,
                                    'data-key': node.key }, node.label);
       if (node.kind === 'focus') label.setAttribute('aria-current', 'true');
+      if (node.colour) { label.classList.add('marked'); label.style.setProperty('--mark', node.colour); }
       this.labels.append(label);
       const body: Body = { node, label, w: 0, h: 0, x: 0, y: 0, tx: 0, ty: 0, pinned: false };
       this.wire(body);
@@ -64,6 +74,7 @@ export class RingView {
   /** Put every term back where the layout first placed it. */
   reset() {
     for (const body of this.bodies) body.pinned = false;
+    this.saved = {};
     this.size = { width: 0, height: 0 };
     this.draw();
   }
@@ -109,6 +120,10 @@ export class RingView {
     body.pinned = true;
     this.settle(400);
     this.paint();
+    const { width: w, height: h } = this.size, pins: Record<string, [number, number]> = {};
+    for (const b of this.bodies) if (b.pinned && b.node.kind !== 'focus')
+      pins[pinKey(b.node)] = [Math.round((b.x / w) * 1e4) / 1e4, Math.round((b.y / h) * 1e4) / 1e4];
+    this.onMoved(pins);
   }
 
   draw() {
@@ -159,6 +174,12 @@ export class RingView {
       if (body.pinned && old.width) {
         body.x = clamp(cx + (body.x - old.width / 2), body.w / 2 + EDGE, width - body.w / 2 - EDGE);
         body.y = clamp(cy + (body.y - old.height / 2), body.h / 2 + EDGE, height - body.h / 2 - EDGE);
+      } else if (!old.width && this.saved[pinKey(body.node)]) {
+        // A term the person moved before stays where they put it, in a window of any size.
+        const [fx, fy] = this.saved[pinKey(body.node)];
+        body.x = clamp(fx * width, body.w / 2 + EDGE, width - body.w / 2 - EDGE);
+        body.y = clamp(fy * height, body.h / 2 + EDGE, height - body.h / 2 - EDGE);
+        body.pinned = true;
       } else { body.x = body.tx; body.y = body.ty; body.pinned = false; }
     });
     this.settle(400);
@@ -244,7 +265,8 @@ export class RingView {
     const points: number[] = [], lines: number[] = [];
     for (const body of this.bodies) {
       body.label.style.left = `${body.x - body.w / 2}px`; body.label.style.top = `${body.y - body.h / 2}px`;
-      points.push(body.x * ratio, body.y * ratio, ...COLOURS[body.node.kind], body.node.kind === 'focus' ? 16 * ratio : 8 * ratio);
+      points.push(body.x * ratio, body.y * ratio, ...(body.node.colour ? rgb(body.node.colour) : COLOURS[body.node.kind]),
+                  body.node.kind === 'focus' ? 16 * ratio : 8 * ratio);
       if (centre && body !== centre)
         lines.push(centre.x * ratio, centre.y * ratio, 0.32, 0.3, 0.27, 1, body.x * ratio, body.y * ratio, 0.32, 0.3, 0.27, 1);
     }
@@ -306,4 +328,9 @@ export class RingView {
 
 function clamp(value: number, low: number, high: number): number {
   return high < low ? (low + high) / 2 : Math.max(low, Math.min(high, value));
+}
+
+function rgb(hex: string): [number, number, number] {
+  const n = parseInt(hex.slice(1), 16);
+  return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
 }

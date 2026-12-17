@@ -10,7 +10,7 @@ const { chromium } = require('playwright');
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   await page.goto(url);
   const seen = {};
-  await page.click('.title-row .action');
+  await page.click('.actions-toggle'); await page.click('.title-row .action');
   const form = page.locator('form[aria-label="Create"]');
   await page.click('.card[data-kind="vocabulary"]');
   await form.locator('input[name="title"]').fill('Kit terms');

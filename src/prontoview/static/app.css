@@ -388,3 +388,24 @@ body.high-contrast { --band: #33183f; }
 .taxonomy-pane .letter-row th { text-align: left; font-family: var(--mono); padding-top: 14px; border-bottom: 1px solid var(--line-strong); }
 .name-link { margin-left: 6px; } .name-link-form { display: inline-flex; gap: 4px; margin-left: 4px; }
 .name-link-form[hidden] { display: none; } .secondary.small { font-size: 12px; padding: 0 6px; }
+/* The actions in one menu beside the title (change 053): a button that opens a short list, laid over the page. */
+.title-row .actions { position: relative; padding-bottom: 8px; }
+.actions-menu { position: absolute; right: 0; top: calc(100% + 2px); z-index: 20; min-width: 220px; display: flex; flex-direction: column; gap: 4px;
+                padding: 8px; background: var(--raised); border: 1px solid var(--line-strong); border-radius: 6px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18); }
+.actions-menu[hidden] { display: none; }
+.actions-menu button { text-align: left; width: 100%; }
+.actions-menu button[hidden] { display: none; }
+.actions-menu hr { width: 100%; border: 0; border-top: 1px solid var(--line); margin: 4px 0; }
+/* A person's own marks (change 053): a colour beside words that say it, tags, and a note shown as text. */
+.marks { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 6px 0 10px; padding: 6px 10px; border-left: 3px solid var(--line-strong); font-size: 14px; }
+.marks .swatch { display: inline-block; width: 12px; height: 12px; border-radius: 2px; border: 1px solid var(--line-strong); }
+.marks .mark-note { flex-basis: 100%; white-space: pre-wrap; }
+.personalise summary { cursor: pointer; color: var(--muted); font-size: 14px; margin: 4px 0; }
+.personal-form input[type="color"] { width: 44px; height: 30px; padding: 2px; vertical-align: middle; }
+.personal-form textarea { width: 100%; }
+.ring-node.marked { border-left: 6px solid var(--mark); }
+.your-tags-pane h2 { margin-top: 0; } .your-tags-pane h3 { font-size: 13px; }
+.your-tags, .tagged, .absent { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; }
+.tagged, .absent { flex-direction: column; }
+.your-tags .tag { background: transparent; color: var(--ink); border: 1px solid var(--line-strong); border-radius: 999px; padding: 1px 9px; font: inherit; font-size: 13px; cursor: pointer; }
+.your-tags .tag[aria-pressed="true"] { background: var(--ink); color: var(--bg); }

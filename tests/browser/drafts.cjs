@@ -20,7 +20,7 @@ const { chromium } = require('playwright');
   };
   const title = () => page.textContent('.banner h1');
   const create = async (kind, name, namespace) => {
-    await page.click('.title-row .action');
+    await page.click('.actions-toggle'); await page.click('.title-row .action');
     await page.click(`.card[data-kind="${kind}"]`);
     await page.fill('form[aria-label="Create"] input[name="title"]', name);
     if (namespace) await page.fill('form[aria-label="Create"] input[name="namespace"]', namespace);
@@ -29,7 +29,7 @@ const { chromium } = require('playwright');
   };
   await page.goto(url);
   await page.waitForSelector('.ring-focus');
-  seen.firstForms = await page.$$eval('form', f => f.length);
+  seen.firstForms = await page.$$eval('form:not(.personal-form)', f => f.length);
   // A taxonomy: two terms, the second narrower than the first.
   await create('taxonomy', 'Fleet kinds', 'https://example.org/fleet-kinds#');
   seen.taxonomy = { eyebrow: await page.textContent('.banner .eyebrow'), view: await page.getAttribute('.view[aria-pressed="true"]', 'data-view'),
@@ -73,6 +73,7 @@ const { chromium } = require('playwright');
   seen.shapes = await page.$$eval('.shape-entry > summary .rule-path', s => s.map(x => x.textContent));
   await page.click('[data-view="picture"]');
   if (shot) await page.screenshot({ path: shot });
+  await page.click('.actions-toggle');
   const [download] = await Promise.all([page.waitForEvent('download'), page.click('text=Download as Turtle')]);
   seen.download = { name: download.suggestedFilename(), text: fs.readFileSync(await download.path(), 'utf8') };
   // The drafts outlive a reload.
@@ -86,6 +87,7 @@ const { chromium } = require('playwright');
   seen.opened = { view: await page.getAttribute('.view[aria-pressed="true"]', 'data-view'), eyebrow: await page.textContent('.banner .eyebrow'),
                   rows: await page.$$eval('.terms tbody th', r => r.map(x => x.textContent)) };
   // Deleting asks twice.
+  await page.click('.actions-toggle');
   await page.click('text=Delete this draft');
   seen.armed = await page.textContent('.title-row [data-action="delete"]');
   await page.click('text=Delete it: press again');
