@@ -16,7 +16,9 @@ const { chromium } = require('playwright');
   const open = async (p, words, iri) => {
     await p.focus('#search'); await p.fill('#search', ''); await p.keyboard.type(words);
     await p.waitForSelector('#results li'); await p.keyboard.press('ArrowDown'); await p.keyboard.press('Enter');
-    await p.waitForFunction(i => document.querySelector('.detail .iri')?.textContent === i, iri);
+    // The panel is busy until the last focus asked for is drawn, so a start point already showing this term does not
+    // pass for the person's own opening of it, which would redraw the panel under the next step (change 048).
+    await p.waitForFunction(i => !document.querySelector('.detail[aria-busy]') && document.querySelector('.detail .iri')?.textContent === i, iri);
   };
   const statement = p => page.$$eval('.detail table tbody tr', (rows, name) =>
     rows.map(r => [r.querySelector('th')?.textContent, r.querySelector('td')?.textContent]).find(([k]) => k === name)?.[1], p);

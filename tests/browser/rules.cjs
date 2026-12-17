@@ -16,7 +16,7 @@ const { chromium } = require('playwright');
   const open = async (word, iri) => {
     await page.focus('#search'); await page.fill('#search', ''); await page.keyboard.type(word);
     await page.waitForSelector('#results li'); await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter');
-    await page.waitForFunction(i => document.querySelector('.detail .iri')?.textContent === i, iri);
+    await page.waitForFunction(i => !document.querySelector('.detail[aria-busy]') && document.querySelector('.detail .iri')?.textContent === i, iri);
   };
   // Each rule of the detail panel as one line, said as the page says it.
   const rules = () => page.$$eval('.detail .shape > ul.rules > li', items => items.map(li =>
