@@ -92,6 +92,25 @@ STEPS = [
      'schema': _things_schema(('Party', 'Place', 'Thing')),
      'example': {'things': [{'name': 'Person', 'label': 'Person', 'definition': 'Someone who volunteers or coordinates.', 'archetype': 'Party'},
                             {'name': 'Venue', 'label': 'Venue', 'definition': 'A place where the pantry hands out food.', 'archetype': 'Place'}]}},
+    {'step': 'taxonomy', 'title': 'Sort the things into areas (the taxonomy)',
+     'ask': 'How would your team sort these things into areas of its work? Name each area in your own words, say which '
+            'things fall into it, and put any narrower area under a broader one.',
+     'agent': 'Each area is a SKOS concept, never a class: it gathers things and names no archetype. Every thing should '
+              'fall into at least one concept; a thing may fall into more than one. broader names another concept of this '
+              'answer. Where the team has no view, propose one concept for each moment-interval and the things that take '
+              'part in it, and let the person rename or merge them.',
+     'schema': {'type': 'object', 'required': ['concepts'], 'additionalProperties': False, 'properties': {'concepts': {'type': 'array', 'items': {
+         'type': 'object', 'required': ['name', 'label', 'things'], 'additionalProperties': False, 'properties': {
+             'name': {'type': 'string'}, 'label': {'type': 'string'}, 'definition': {'type': 'string'},
+             'broader': {'type': 'string', 'description': 'The name of a broader concept in this answer'},
+             'things': {'type': 'array', 'items': {'type': 'string'}, 'description': 'Names of the things in it'}}}}}},
+     'example': {'concepts': [
+         {'name': 'Rota', 'label': 'Rota', 'definition': 'Running the pantry\'s shifts.', 'things': ['Shift']},
+         {'name': 'Volunteering', 'label': 'Volunteering', 'definition': 'Taking part in the rota.', 'broader': 'Rota',
+          'things': ['Volunteer']},
+         {'name': 'People', 'label': 'People', 'definition': 'Who takes part.', 'things': ['Person']},
+         {'name': 'Venues', 'label': 'Venues', 'definition': 'Where the pantry opens.', 'things': ['Venue']},
+         {'name': 'Training', 'label': 'Training', 'definition': 'What volunteers learn.', 'things': ['Course']}]}},
     {'step': 'links', 'title': 'Links and details, and how many',
      'ask': 'For each question, which links between these things and which details of them answer it? For each, how many '
             'does one record have: exactly one, at most one, at least one, or any number?',
@@ -147,6 +166,8 @@ STEPS = [
      'schema': {'type': 'object', 'additionalProperties': False, 'properties': {}}, 'example': {}},
 ]
 ORDER = [s['step'] for s in STEPS]
+OPTIONAL = ('open_terms', 'descriptions', 'taxonomy')  # may be skipped, so a wizard begun before a step was added still runs
+SCHEME = 'Taxonomy'
 
 
 class WizardError(ValueError):
@@ -227,6 +248,7 @@ def summary(state: dict) -> dict:
             'questions': state['answers'].get('questions', {}).get('questions', []),
             'things': [f"{t['label']} ({t['archetype']}, {t['colour']})" for t in things.values()],
             'links': len(state['answers'].get('links', {}).get('links', [])),
+            'concepts': len(_concepts(state)),
             'records': len(state['answers'].get('records', {}).get('records', []))}
 
 
@@ -235,7 +257,7 @@ def answer(workspace: Path, name: str, step: str, given: dict, session=None) -> 
     state = load(workspace, name)
     if step not in ORDER:
         raise WizardError('step must be one of ' + ', '.join(ORDER))
-    earlier = [s for s in ORDER[:ORDER.index(step)] if s not in state['answers'] and s not in ('open_terms', 'descriptions')]
+    earlier = [s for s in ORDER[:ORDER.index(step)] if s not in state['answers'] and s not in OPTIONAL]
     if earlier:
         raise WizardError(f'Answer {earlier[0]} first')
     if not isinstance(given, dict):
@@ -293,6 +315,30 @@ def _check(state: dict, step: str, given: dict) -> None:
         names = [t['name'] for t in given['things']]
         if len(set(names)) != len(names):
             raise WizardError('Each thing needs its own name')
+    elif step == 'taxonomy':
+        things, names = _all_things(state), [c.get('name') for c in given['concepts'] if isinstance(c, dict)]
+        if len(names) != len(given['concepts']) or len(set(names)) != len(names):
+            raise WizardError('Each concept needs its own name')
+        for c in given['concepts']:
+            if set(c) - set(spec['properties']['concepts']['items']['properties']) or not c.get('label') or not isinstance(c.get('things'), list):
+                raise WizardError('Each concept has a name, a label and a list of the things in it')
+            if not NAME.fullmatch(str(c['name'])) or c['name'] == SCHEME:
+                raise WizardError(f'{c["name"]!r} cannot be a concept\'s name: start with a letter, then letters, digits, - or _')
+            if c['name'] in things:
+                raise WizardError(f'{c["name"]} is already a thing; a concept gathers things and is never one of them')
+            if c.get('broader') is not None and (c['broader'] not in names or c['broader'] == c['name']):
+                raise WizardError(f'broader names another concept of this answer, not {c["broader"]!r}')
+            for t in c['things']:
+                if t not in things:
+                    raise WizardError(f'{t} is not one of the things')
+        up = {c['name']: c.get('broader') for c in given['concepts']}
+        for n in up:
+            seen = set()
+            while n is not None:
+                if n in seen:
+                    raise WizardError('A concept cannot be broader than itself, even through others')
+                seen.add(n)
+                n = up[n]
     elif step == 'links':
         things = _all_things(state)
         seen = set()
@@ -314,7 +360,7 @@ def _check(state: dict, step: str, given: dict) -> None:
                     raise WizardError('A link of the team\'s own has a name and a label')
                 if link.get('kind_of') and link['kind_of'] not in _usual_properties():
                     raise WizardError(f'{link["kind_of"]} is not a usual link or detail')
-                if link['name'] in things:
+                if link['name'] in things or link['name'] in _concepts(state):
                     raise WizardError(f'{link["name"]} is already a thing\'s name')
                 key = link['name']
             if (link['from'], key) in seen:
@@ -348,6 +394,10 @@ def _check(state: dict, step: str, given: dict) -> None:
                 raise WizardError('values maps a link or detail to a value')
         if not any(r.get('breaks') for r in given['records']):
             raise WizardError('Plant at least one record that breaks a rule, so the rules are shown to catch it')
+
+
+def _concepts(state: dict) -> dict[str, dict]:
+    return {c['name']: c for c in state['answers'].get('taxonomy', {}).get('concepts', [])}
 
 
 def _usual_properties() -> set[str]:
@@ -412,10 +462,20 @@ def write(workspace: Path, state: dict) -> dict[str, Path]:
             kind = 'owl:ObjectProperty' if local[:1].islower() else 'owl:Class'
             lines.append(f'{term} a {kind} ; rdfs:label {_text(local)} ; rdfs:isDefinedBy <{vocabularies[prefix]}> .')
         lines.append('')
+    concepts = _concepts(state)
+    if concepts:
+        lines += ['# The taxonomy: the areas of the work, as SKOS concepts. A concept gathers things and is never one.',
+                  f':{SCHEME} a skos:ConceptScheme ; skos:prefLabel {_text("Areas of " + start_["title"])} .']
+        for n, c in concepts.items():
+            place = f'skos:broader :{c["broader"]}' if c.get('broader') else f'skos:topConceptOf :{SCHEME}'
+            definition = f' ; skos:definition {_text(c["definition"])}' if c.get('definition') else ''
+            lines.append(f':{n} a skos:Concept ; skos:inScheme :{SCHEME} ; {place} ; skos:prefLabel {_text(c["label"])}{definition} .')
+        lines.append('')
     lines.append(f'# Things, each with its archetype of modelling in colour (Coad, Lefebvre and De Luca, 1999).')
     for n, t in things.items():
         extra = ''.join(f' rdfs:subClassOf {r["term"]} ;' if r['mode'] == 'specialise' else f' skos:closeMatch {r["term"]} ;'
                         for r in reuse if r['thing'] == n)
+        extra += ''.join(f' arc:inGroup :{c} ;' for c, v in concepts.items() if n in v['things'])
         lines.append(f':{n} a owl:Class ; arc:archetype arc:{t["archetype"]} ;{extra}')
         lines.append(f'  rdfs:label {_text(t["label"])} ; skos:definition {_text(t["definition"])} .')
     own = [l for l in links if not l.get('use')]

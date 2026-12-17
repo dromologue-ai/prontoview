@@ -1,6 +1,6 @@
 # 048 A focus answered late is dropped
 
-Tier: small. 17 December 2026. Spec 005-views-and-layout (V-18 changed, evidence added). Not yet released.
+Tier: small. 17 December 2026. Spec 005-views-and-layout (V-18 changed, evidence added). Released as 0.20.0.
 
 ## Scope
 
@@ -24,4 +24,4 @@ Spec 005: V-18 states that a late answer never replaces a later focus and that t
 
 ## Ship
 
-Not released on its own; it goes out with the next version.
+Released in 0.20.0 with changes 049 and 050.

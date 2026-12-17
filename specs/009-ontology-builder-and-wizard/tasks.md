@@ -18,6 +18,7 @@
 - [x] T011 Kit 1.2.0: `arc:inGroup` and `arc:GroupIsAConcept`, and the skill's section on groupings (O-11, change 047)
 - [x] T012 Kit 1.3.0: `arc:inGroup` under `dcterms:subject`, `arc:ClassHasAPlaceInTheTaxonomy`, and the skill's taxonomy step (O-12, change 049)
 - [x] T013 `classify.json`, `prontoview classify`, the MCP tool `classify_hierarchy`, and the skill's "Concept or class?" and "From a hierarchy" (O-13, change 049)
+- [x] T014 The wizard's taxonomy step (O-14, change 050), and skill-o pinned at 1.1.0
 
 ## Phase 3: specification and release
 

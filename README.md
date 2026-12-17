@@ -21,7 +21,7 @@ When you download ProntoView you get three things.
 You need Python 3.11 or later and [uv](https://docs.astral.sh/uv/getting-started/installation/), a small installer for Python programs.
 
 ```sh
-uv tool install 'prontoview[validate] @ git+https://github.com/dromologue-ai/prontoview@v0.19.0'
+uv tool install 'prontoview[validate] @ git+https://github.com/dromologue-ai/prontoview@v0.20.0'
 prontoview --help
 ```
 
@@ -111,7 +111,7 @@ prontoview wizard pantry-rota --workspace ~/ontologies --open
 
 Each step shows its question and an example. Type `example` to see one, `skip` for an optional step, or `quit` to stop; run the same command again to carry on where you stopped.
 
-The ten steps are:
+The eleven steps are:
 
 1. Name the ontology and the web address its terms live under.
 2. The questions your records must answer.
@@ -119,10 +119,11 @@ The ten steps are:
 4. Who or what takes part, and in what capacity: roles (yellow).
 5. What you describe the same way many times: descriptions (blue).
 6. Who and what plays the roles: parties, places and things (green).
-7. The links and details between them, and how many each record has.
-8. Terms from open vocabularies such as SKOS, PROV-O and ORG you want to reuse.
-9. Made-up sample records, with one broken on purpose for each rule.
-10. Write the files, check them, and open them.
+7. The areas of your work, as a taxonomy of concepts, and the things that fall into each.
+8. The links and details between them, and how many each record has.
+9. Terms from open vocabularies such as SKOS, PROV-O and ORG you want to reuse.
+10. Made-up sample records, with one broken on purpose for each rule.
+11. Write the files, check them, and open them.
 
 The colours are the four archetypes of modelling in colour, from Peter Coad, Eric Lefebvre and Jeff De Luca, *Java Modeling in Color with UML* (Prentice Hall, 1999). An archetype says in advance which links, details and rules a kind of thing usually needs, so the wizard adds those as warnings for you.
 
