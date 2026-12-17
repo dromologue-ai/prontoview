@@ -8,6 +8,7 @@ from pathlib import Path
 import subprocess
 import sys
 import threading
+import time
 from urllib.parse import parse_qsl, urlsplit
 
 import pytest
@@ -39,7 +40,7 @@ RECORDS = ('@prefix ex: <https://example.org/onto#> .\n@prefix rdfs: <http://www
 TYPES = {'.css': 'text/css', '.js': 'application/javascript', '.woff2': 'font/woff2'}
 
 
-def host(viewer, password, csp=CSP, plant_form=False):
+def host(viewer, password, csp=CSP, plant_form=False, slow=0.0):
     files = web_build.build()
     if plant_form:  # a planted defect: a page that offers a form on a read-only site
         files['app.js'] += b'\ndocument.addEventListener("DOMContentLoaded",()=>{});setTimeout(()=>document.body.append(document.createElement("form")),0);\n'
@@ -62,6 +63,8 @@ def host(viewer, password, csp=CSP, plant_form=False):
             if path.startswith('static/') and path[7:] in files:
                 return self.send(200, files[path[7:]], TYPES[path[path.rfind('.'):]])
             if path.startswith('api/'):
+                if slow and path == 'api/focus':  # a planted slow host: every focus answers late
+                    time.sleep(slow)
                 status, body = viewer.answer(path, dict(parse_qsl(url.query)))
                 return self.send(status, json.dumps(body).encode(), 'application/json')
             self.send(404, b'{}', 'application/json')
@@ -74,9 +77,9 @@ def host(viewer, password, csp=CSP, plant_form=False):
     return server
 
 
-def run_site(url, password):
+def run_site(url, password, served='HEAD'):
     run = subprocess.run(['node', str(HERE / 'site/site.cjs'), url], capture_output=True, text=True, timeout=180,
-                         env=dict(os.environ, NODE_PATH=node_playwright(), PRONTO_PREVIEW_PASSWORD=password))
+                         env=dict(os.environ, NODE_PATH=node_playwright(), PRONTO_PREVIEW_PASSWORD=password, SERVED=served))
     return run.returncode, json.loads(run.stdout.strip().splitlines()[-1])
 
 
@@ -136,3 +139,30 @@ def test_the_site_check_passes_on_a_good_host_and_catches_planted_defects(viewer
     finally:
         for server in (good, loose, formed, bare):
             server.shutdown(); server.server_close()
+
+
+@pytest.mark.skipif(node_playwright() is None, reason='needs Node with Playwright')
+def test_the_site_check_waits_for_a_slow_site(viewer):
+    # Change 054: on a slow host each source's starting term answers after the check has seen the source's table or
+    # banner, and redraws the page under the next click. The check waits until nothing the page asked for is in flight.
+    # Without that wait, this host fails it with a click that times out, as the live site did one run in four.
+    slow = host(viewer, 'secret', slow=1.5)
+    try:
+        code, seen = run_site(f'http://127.0.0.1:{slow.server_port}/pronto/viewer/', 'secret')
+    finally:
+        slow.shutdown(); slow.server_close()
+    assert code == 0, (seen.get('failures'), seen.get('errors'))
+    assert seen['draft'] == {'row': ['Retention', 'How long records are kept.'], 'writes': []}
+
+
+@pytest.mark.skipif(node_playwright() is None, reason='needs Node with Playwright')
+def test_the_site_check_holds_a_release_to_the_checks_it_had(viewer):
+    # Change 054: main's check names the release served and refuses one older than the oldest it knows.
+    good = host(viewer, 'secret')
+    try:
+        code, seen = run_site(f'http://127.0.0.1:{good.server_port}/pronto/viewer/', 'secret', served='v0.16.0')
+        assert code == 0 and seen['served'] == 'v0.16.0', seen.get('failures')
+        code, seen = run_site(f'http://127.0.0.1:{good.server_port}/pronto/viewer/', 'secret', served='v0.15.2')
+        assert code == 1 and 'the site serves v0.16.0 or later, the oldest release this check knows' in seen['failures']
+    finally:
+        good.shutdown(); good.server_close()

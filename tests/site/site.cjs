@@ -1,6 +1,9 @@
 // The acceptance test on the Pronto site's hosted viewer: the read-only web build, served by Pronto, showing the
 // Calderbank demo ontology. Prints one JSON line of what it saw and exits non-zero when a check fails.
 // Usage: node site.cjs URL [screenshot]; the preview password, while the site has one, comes from PRONTO_PREVIEW_PASSWORD.
+// SERVED names the release the site serves (tools/served_release.py), HEAD when it is main's build or none is known.
+// Change 054: main's check runs whichever release is served, so a check added after v0.16.0 must say the release it
+// starts at, as `if (since('v0.21.0')) check(...)`, and the page is held only to the checks its release already had.
 const { chromium } = require('playwright');
 const overlaps = page => page.$$eval('.ring-node', nodes => {
   const boxes = nodes.filter(n => n.offsetParent).map(n => [n.textContent, n.getBoundingClientRect()]), found = [];
@@ -18,6 +21,29 @@ const overlaps = page => page.$$eval('.ring-node', nodes => {
   const page = await context.newPage();
   const errors = [], seen = {}, failures = [];
   const check = (ok, what) => { if (!ok) failures.push(what); };
+  const served = process.env.SERVED || 'HEAD';
+  const parts = v => v === 'HEAD' ? [Infinity] : v.replace(/^v/, '').split('.').map(Number);
+  const since = v => { const [a, b] = [parts(served), parts(v)]; for (let i = 0; i < 3; i++) if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0); return true; };
+  seen.served = served;
+  check(since('v0.16.0'), 'the site serves v0.16.0 or later, the oldest release this check knows');
+  // The page is settled when nothing it asked for is still on its way and nothing it shows is marked busy. Each step
+  // that acts on what a source shows waits for this first: a source still opening redraws the picture, the detail and
+  // the title row when its answers arrive, and a click or drag made in that moment lands on what is about to go. Built
+  // only from what any release of the page does, so it holds whichever release the site serves (change 054).
+  // Playwright's own 'networkidle' is a state of the page's first load and is passed at once afterwards, so the page's
+  // requests are counted here instead, and settled means none in flight for half a second.
+  let inFlight = 0, quietSince = Date.now();
+  const done = () => { inFlight = Math.max(0, inFlight - 1); if (!inFlight) quietSince = Date.now(); };
+  page.on('request', () => { inFlight++; });
+  page.on('requestfinished', done);
+  page.on('requestfailed', done);
+  const settled = async () => {
+    for (const end = Date.now() + 60000; Date.now() < end;) {
+      if (!inFlight && Date.now() - quietSince >= 500) break;
+      await page.waitForTimeout(100);
+    }
+    await page.waitForFunction(() => !document.querySelector('[aria-busy="true"]'), null, { timeout: 60000 });
+  };
   page.on('pageerror', e => errors.push(String(e)));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   try {
@@ -47,6 +73,7 @@ const overlaps = page => page.$$eval('.ring-node', nodes => {
     await page.selectOption('#source', 'calderbank');
     await page.waitForFunction(() => /calderbank/i.test(document.querySelector('#source')?.value || ''));
     await page.waitForFunction(() => document.querySelector('.banner h1, .banner h2')?.textContent);
+    await settled();
     seen.banner = await page.textContent('.banner h1, .banner h2');
     // The site's look (change 023): its white workspace, ProntoView's plum masthead (change 025) and its own typefaces, shipped with the viewer and served by the site.
     seen.look = await page.evaluate(async () => {
@@ -71,8 +98,10 @@ const overlaps = page => page.$$eval('.ring-node', nodes => {
     seen.startOverlaps = await overlaps(page);
     check(seen.startOverlaps.length === 0, 'no two labels overlap on the starting view');
     // Dragging a term moves it and leaves no overlap.
-    const moved = await page.$('.ring-node:not(.ring-focus)');
-    if (moved) {
+    await settled();
+    const moved = page.locator('.ring-node:not(.ring-focus)').first();
+    if (await moved.count()) {
+      await moved.waitFor({ state: 'visible', timeout: 30000 });
       const box = await moved.boundingBox(), area = await page.$eval('.picture', n => { const r = n.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; });
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down();
       for (let i = 1; i <= 8; i++) await page.mouse.move(box.x + (area[0] + area[2] * 0.2 - box.x) * i / 8, box.y + (area[1] + area[3] * 0.85 - box.y) * i / 8);
@@ -81,6 +110,7 @@ const overlaps = page => page.$$eval('.ring-node', nodes => {
       check(seen.dragOverlaps.length === 0, 'a dragged term leaves no overlap');
       await page.click('text=Reset layout');
     }
+    await settled();
     await page.focus('#search');
     await page.keyboard.type('practice');
     await page.waitForSelector('#results li', { timeout: 30000 });
@@ -96,6 +126,7 @@ const overlaps = page => page.$$eval('.ring-node', nodes => {
     await page.keyboard.press('Enter');
     await page.waitForFunction(c => document.querySelector('.ring-focus')?.textContent.trim() === c
                                     && document.querySelector('.detail h2')?.textContent.trim() === c, chosen, { timeout: 30000 });
+    await settled();
     seen.focus = await page.textContent('.ring-focus');
     seen.overlaps = await overlaps(page);
     check(seen.overlaps.length === 0, 'no two labels in the picture overlap');
@@ -123,6 +154,7 @@ const overlaps = page => page.$$eval('.ring-node', nodes => {
     check(!!mapped, 'the demo\'s records are offered as data mapped onto its ontology');
     if (mapped) {
       await page.selectOption('#source', mapped.name);
+      await settled();
       await page.waitForSelector('.layer[data-layer="data"][aria-pressed="true"]', { timeout: 30000 });
       await page.waitForSelector('.data-panel:not([hidden]) .class-counts li', { timeout: 30000 });
       seen.data = { name: mapped.name, title: mapped.title, layers: await page.$$eval('.layers .layer', b => b.map(x => x.textContent)),
@@ -136,12 +168,14 @@ const overlaps = page => page.$$eval('.ring-node', nodes => {
       check(/^[\d,]+ of [\d,]+ items? checked meet every rule/.test(seen.data.check), 'the data is checked against the rules');
       await page.selectOption('#source', 'calderbank');
       await page.waitForFunction(() => document.querySelector('#source')?.value === 'calderbank');
+      await settled();
     }
     check(seen.startLayer === 'ontology', 'the demo opens on its ontology');
     // A vocabulary opens as a table of terms with their definitions.
     seen.vocabularies = {};
     for (const source of session.sources.filter(s => s.kind === 'vocabulary')) {
       await page.selectOption('#source', source.name);
+      await settled();
       await page.waitForFunction(() => document.querySelectorAll('.terms tbody tr').length > 0, null, { timeout: 30000 });
       const shown = { view: await page.getAttribute('.view[aria-pressed="true"]', 'data-view'), rows: await page.locator('.terms tbody tr').count(),
                       defined: await page.$$eval('.terms tbody td:nth-child(2)', cells => cells.filter(c => c.textContent.trim()).length) };
@@ -151,6 +185,7 @@ const overlaps = page => page.$$eval('.ring-node', nodes => {
     // A visitor creates a vocabulary of their own in the page; it stays in their browser and the site receives no write.
     const writes = [];
     page.on('request', r => { if (r.method() !== 'GET') writes.push(r.method()); });
+    await settled();
     await page.evaluate(() => window.scrollTo(0, 0));
     // From 0.21.0 the actions sit in a menu (change 053); a host still serving an earlier release shows them at once.
     if (await page.$('.actions-toggle')) await page.click('.actions-toggle');
@@ -169,7 +204,8 @@ const overlaps = page => page.$$eval('.ring-node', nodes => {
     check(writes.length === 0, 'creating sends nothing to the site');
     if (shot) await page.screenshot({ path: shot });
   } catch (error) {
-    failures.push(String(error).split('\n')[0]);
+    // Where it stopped, so a failure names its step.
+    failures.push(`${String(error).split('\n')[0]} (site.cjs line ${((error.stack || '').match(/site\.cjs:(\d+)/) || [])[1] || '?'})`);
   }
   seen.errors = errors;
   check(errors.length === 0, 'no console errors');

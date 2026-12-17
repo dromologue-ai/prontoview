@@ -1437,6 +1437,9 @@ async function opened(source: string, note: string) {
   announce(note);
 }
 newButton.addEventListener('click', () => {
+  // The Create panel takes the detail's place as a focus would, so a focus answered after it is dropped (change 054).
+  focusAsked++;
+  detail.removeAttribute('aria-busy');
   clear(detail);
   detail.append(el('h2', {}, 'Create'), el('p', { class: 'note' },
     'Make your own vocabulary, taxonomy or ontology. Add terms from the table or the detail panel, set rules on classes, ' +

@@ -208,3 +208,12 @@ def test_the_wheel_carries_the_release_number():
 def test_a_missing_dependabot_merge_is_found():
     texts = {k: v for k, v in _texts().items() if k != "dependabot-merge.yml"}
     assert "dependabot-merge.yml: Dependabot's updates are not merged on their own" in problems(texts)
+
+
+def test_a_release_survives_a_failed_publish():
+    # Change 054: GitHub's API answered 500 when v0.20.0 was published. The publish step tries again, and a retry after
+    # an attempt that half succeeded uploads to the release it left rather than failing on it.
+    text = (FLOWS / "release.yml").read_text()
+    step = text[text.index("      - name: Publish the release"):]
+    assert "for attempt in 1 2 3 4; do" in step and 'gh release view "$TAG"' in step and "--clobber" in step
+    assert step.rstrip().endswith("exit 1")

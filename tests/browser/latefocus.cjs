@@ -1,5 +1,6 @@
 // A focus answered after a later one was asked is dropped, so the term the person opened, and anything they began in
-// its panel, stays as they left it (spec 005 V-18, change 048). Prints one JSON line.
+// its panel, stays as they left it (spec 005 V-18, change 048); so does the Create panel (change 054). Given `create`
+// instead of a term, it opens the Create panel. Prints one JSON line.
 const { chromium } = require('playwright');
 (async () => {
   const [base, token, iri] = process.argv.slice(2);
@@ -14,6 +15,16 @@ const { chromium } = require('playwright');
   const asked = page.waitForRequest(r => /\/api\/focus\?source=records&/.test(r.url()));
   await page.selectOption('#source', 'records');
   await asked;
+  if (iri === 'create') {
+    // The person asks to create a source of their own instead: the Create panel stays (change 054).
+    await page.click('.actions-toggle'); await page.click('.title-row .action');
+    await page.waitForSelector('.card[data-kind="vocabulary"]');
+    await page.waitForTimeout(3000);  // longer than the planted slow answer
+    const shown = await page.$$eval('.detail h2', h => h.map(x => x.textContent));
+    console.log(JSON.stringify({ shown, busy: !!(await page.$('.detail[aria-busy]')), errors }));
+    await browser.close();
+    return;
+  }
   await page.focus('#search'); await page.keyboard.type('Bea');
   await page.waitForSelector('#results li'); await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter');
   await page.waitForFunction(i => !document.querySelector('.detail[aria-busy]') && document.querySelector('.detail .iri')?.textContent === i, iri);

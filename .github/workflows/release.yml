@@ -150,5 +150,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           (cd dist && sha256sum *.whl *.tar.gz *.zip large.nt.gz conformance.json > SHA256SUMS)
-          gh release create "$TAG" dist/*.whl dist/*.tar.gz dist/*.zip dist/large.nt.gz dist/conformance.json dist/SHA256SUMS --target "$SHA" \
-            --repo "$GITHUB_REPOSITORY" --title "ProntoView $TAG" --notes-file meta/notes.md
+          files=(dist/*.whl dist/*.tar.gz dist/*.zip dist/large.nt.gz dist/conformance.json dist/SHA256SUMS)
+          # Change 054: GitHub's API sometimes answers 500 (it did for v0.20.0). An attempt that half succeeded leaves a
+          # release, so each retry first looks for it and then only uploads the files, replacing any already there.
+          for attempt in 1 2 3 4; do
+            if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+              gh release upload "$TAG" "${files[@]}" --clobber --repo "$GITHUB_REPOSITORY" && exit 0
+            else
+              gh release create "$TAG" "${files[@]}" --target "$SHA" \
+                --repo "$GITHUB_REPOSITORY" --title "ProntoView $TAG" --notes-file meta/notes.md && exit 0
+            fi
+            echo "::warning::Publishing $TAG failed on attempt $attempt; trying again."
+            sleep $((attempt * 20))
+          done
+          exit 1

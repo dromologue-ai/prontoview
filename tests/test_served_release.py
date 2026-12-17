@@ -41,4 +41,6 @@ def test_a_build_from_no_release_is_named_as_none(tmp_path):
 
 def test_the_site_workflow_checks_with_the_served_release():
     text = (ROOT / '.github/workflows/site.yml').read_text()
-    assert 'tools/served_release.py' in text and 'git checkout "$ref" -- tests/site' in text and 'fetch-depth: 0' in text
+    # Change 054: main's check runs, told which release is served, so a fix to how it drives the page reaches the site.
+    assert 'tools/served_release.py' in text and 'echo "SERVED=$ref" >> "$GITHUB_ENV"' in text and 'fetch-depth: 0' in text
+    assert 'git checkout' not in text

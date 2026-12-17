@@ -123,10 +123,9 @@ def test_a_term_opened_while_a_source_opens_keeps_the_focus(tmp_path, monkeypatc
     assert seen == {'shown': D + 'bea', 'errors': []}
 
 
-@pytest.mark.skipif(node_playwright() is None, reason='needs Node with Playwright')
-def test_a_focus_answered_late_does_not_draw_over_a_later_one(tmp_path, monkeypatch):
+def _late_focus(tmp_path, monkeypatch, what):
     # A planted slow answer: every focus but Bea's takes two seconds, so the source's start point is answered after the
-    # person has opened Bea. The late answer must be dropped, leaving Bea's panel as it was drawn (change 048).
+    # person has moved on.
     import time
     from prontoview import views
     quick = views.focus
@@ -137,10 +136,21 @@ def test_a_focus_answered_late_does_not_draw_over_a_later_one(tmp_path, monkeypa
     server = make_server(s)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     try:
-        drive = subprocess.run(['node', str(HERE / 'browser/latefocus.cjs'), f'http://127.0.0.1:{server.server_port}', s.token, D + 'bea'],
+        drive = subprocess.run(['node', str(HERE / 'browser/latefocus.cjs'), f'http://127.0.0.1:{server.server_port}', s.token, what],
                                capture_output=True, text=True, timeout=120, env=dict(os.environ, NODE_PATH=node_playwright()))
         assert drive.returncode == 0, drive.stderr
-        seen = json.loads(drive.stdout.strip().splitlines()[-1])
+        return json.loads(drive.stdout.strip().splitlines()[-1])
     finally:
         server.shutdown(); server.server_close()
-    assert seen == {'shown': D + 'bea', 'kept': True, 'errors': []}
+
+
+@pytest.mark.skipif(node_playwright() is None, reason='needs Node with Playwright')
+def test_a_focus_answered_late_does_not_draw_over_a_later_one(tmp_path, monkeypatch):
+    # The person opens Bea; the late answer must be dropped, leaving Bea's panel as it was drawn (change 048).
+    assert _late_focus(tmp_path, monkeypatch, D + 'bea') == {'shown': D + 'bea', 'kept': True, 'errors': []}
+
+
+@pytest.mark.skipif(node_playwright() is None, reason='needs Node with Playwright')
+def test_a_focus_answered_late_does_not_draw_over_the_create_panel(tmp_path, monkeypatch):
+    # The person asks to create a source; the late answer must not replace the Create panel (change 054).
+    assert _late_focus(tmp_path, monkeypatch, 'create') == {'shown': ['Create'], 'busy': False, 'errors': []}
