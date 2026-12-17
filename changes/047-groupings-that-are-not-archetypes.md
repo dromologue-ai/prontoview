@@ -1,6 +1,6 @@
 # 047 Groupings that are not archetypes
 
-Tier: small. 17 December 2026. Spec 009-ontology-builder-and-wizard (O-11 added). Kit 1.2.0; not yet released.
+Tier: small. 17 December 2026. Spec 009-ontology-builder-and-wizard (O-11 added). Kit 1.2.0. Released as 0.19.0.
 
 ## Scope
 
@@ -28,4 +28,4 @@ Spec 009: O-11 added with its acceptance row, an edge case, task T011 and the re
 
 ## Ship
 
-`tools/builder_kit.py --lock` rewrote `KIT-LOCK.json`; `--check` and `--verify` report no findings. The package version is unchanged, so this ships with the next release.
+`tools/builder_kit.py --lock` rewrote `KIT-LOCK.json`; `--check` and `--verify` report no findings. Released as 0.19.0 in a following commit, which raises the package version, the skills pack and the install lines in the README and the wizard skill.
