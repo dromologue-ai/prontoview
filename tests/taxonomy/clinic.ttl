@@ -25,3 +25,7 @@
 :MriScanner a owl:Class ; rdfs:subClassOf :Scanner ; rdfs:label "MRI scanner" .
 
 :leaflet-1 a :Leaflet ; rdfs:label "Leaflet about scans" ; dcterms:subject :Equipment .
+
+# Links (change 051): one connects two classes and is shown with both; one names no class it connects.
+:atRoom a owl:ObjectProperty ; rdfs:label "at room" ; rdfs:domain :Appointment ; rdfs:range :Room .
+:note a owl:DatatypeProperty ; rdfs:label "note" .

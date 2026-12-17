@@ -30,6 +30,7 @@
 - [x] T015 `views.py`: a crowded relation grouped by class first; `api/groups` takes `class=` (change 042)
 - [x] T016 `readings.py`, `server.py`, `hosted.py`: a term's linked files and `api/file`; `publish.py` copies them (change 043)
 - [x] T017 [US6] The taxonomy: hierarchy links, `api/taxonomy` and the Taxonomy view, a term's place, the inferred taxonomy with Describe (change 049)
+- [x] T018 [US6] Links shown with the classes they connect (change 051); the letter index, the source list's parts and naming a link (change 052)
 
 ## Open
 

@@ -1,6 +1,6 @@
 # Feature specification: the ontology builder, the wizard and the shipped skills
 
-**Folder**: `specs/009-ontology-builder-and-wizard/` | **Status**: Active | **Changes**: 020, 021, 022, 024, 029, 034, 047, 049, 050
+**Folder**: `specs/009-ontology-builder-and-wizard/` | **Status**: Active | **Changes**: 020, 021, 022, 024, 029, 034, 047, 049, 050, 051
 
 The **build-an-ontology skill** (authored here since change 034) builds an ontology by the archetypes of modelling in
 colour, from Peter Coad, Eric Lefebvre and Jeff De Luca, *Java Modeling in Color with UML* (Prentice Hall, 1999): a
@@ -71,6 +71,8 @@ validate`.
 
 - O-14 (added by change 050): The wizard has a taxonomy step after the things are named. It takes the areas of the work as SKOS concepts, each with the things that fall into it and, where it has one, a broader concept, and writes a concept scheme of the ontology's own with each thing placed by `arc:inGroup`, so a finished wizard draws no taxonomy warning. It refuses a concept named as a thing, a thing that is not one, and a concept broader than itself. The step may be skipped, so a wizard begun before it was added still runs.
 
+- O-15 (added by change 051): The hierarchy classifier proposes a link as a link. An entry that reads as one by the kit's link cues (such as "booked by" or "has room") and gathers nothing, or a property a Turtle hierarchy declares, is proposed as a link from the nearest class above it, its `rdfs:domain`, never as a concept or a class, and is asked where it starts, where it leads and how many; an entry with links under it is proposed as a class. `classify.json` (1.1.0) asks first whether an entry is a link.
+
 The checker's SHACL requirement, O-03, lives with the other rules in spec 007.
 
 ### Key entities
@@ -97,6 +99,7 @@ The checker's SHACL requirement, O-03, lives with the other rules in spec 007.
 | O-08 | `tests/test_wizard.py::test_the_person_sees_it_in_the_browser_from_the_harness` |
 | O-09 | `tests/test_wizard.py::test_the_skills_ship_with_prontoview_and_match_the_skills_own` (a changed skill file caught by the lock; zips stable) and `::test_every_shipped_skill_meets_the_agent_skills_standard` |
 | O-11 | `tests/test_builder.py::test_a_grouping_is_a_concept_and_a_grouping_made_a_class_is_refused` (a grouping made a class, and a member grouped under a well-formed class, each refused); `::test_validate_passes_the_kits_example_and_fails_a_planted_defect` (an ontology without groupings judged as before) |
+| O-15 | `tests/test_builder.py::test_a_link_in_a_hierarchy_is_proposed_as_a_link_from_its_class` (a one-word entry is not taken for a link) |
 | O-14 | `tests/test_wizard.py::test_a_harness_builds_an_ontology_step_by_step_and_it_passes_every_check` (each thing placed, a narrower concept under its broader, no taxonomy warning); `::test_an_answer_the_wizard_cannot_take_is_refused_with_what_to_change` (three planted bad taxonomies refused, state unchanged) |
 | O-13 | `tests/test_builder.py::test_a_hierarchy_is_read_and_each_entry_proposed_as_a_concept_or_a_class_of_an_archetype` (an outline proposed and drafted, from the API and the command line); `::test_a_hierarchy_in_turtle_keeps_the_kinds_it_declares_and_text_stays_text` (a planted label that reads as Turtle stays a literal; an empty hierarchy refused); `::test_a_harness_classifies_a_hierarchy_into_a_draft_it_then_reviews` (the draft opened for review; a name already in the workspace refused) |
 | O-12 | `tests/test_builder.py::test_every_class_is_asked_for_a_place_in_the_taxonomy` (a class with no place named, as a warning; a subclass and an ontology without the archetypes not asked); `::test_the_skills_worked_example_has_a_taxonomy_and_passes_its_own_tests` (the example without `arc:inGroup` fails the skill's test) |

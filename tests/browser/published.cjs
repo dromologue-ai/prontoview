@@ -13,7 +13,7 @@ const { chromium } = require('playwright');
   await page.goto(url);
   await page.waitForFunction(() => document.querySelector('.banner h1')?.textContent);
   const seen = { first: await page.textContent('.banner h1') };
-  seen.sources = await page.$$eval('select option', o => o.map(x => x.textContent));
+  seen.sources = await page.$$eval('select#source option', o => o.filter(x => !x.value.includes('\u001f')).map(x => x.textContent));
   await page.selectOption('select', { label: 'First draft' });
   await page.waitForFunction(() => document.querySelector('.banner h1')?.textContent === 'First draft');
   seen.eyebrow = (await page.textContent('.banner .eyebrow') || '').trim();

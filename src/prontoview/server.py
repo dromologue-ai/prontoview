@@ -281,7 +281,7 @@ class Session:
                 told['note'] = self.about[source]['note']
             return told
         if name == 'taxonomy':
-            return views.taxonomy(ix, number('offset', 0))
+            return views.taxonomy(ix, number('offset', 0), letter=q.get('letter') or None, q=q.get('q', ''))
         if name == 'map':
             return views.map_view(ix, q.get('iri') or None, number('limit', 2000), layer)
         if name == 'review':

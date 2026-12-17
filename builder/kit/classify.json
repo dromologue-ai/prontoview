@@ -1,7 +1,12 @@
 {
-  "about": "Concept or class, and which archetype: the questions the build-an-ontology skill asks of each entry of a hierarchy a team already has, such as a taxonomy, a class tree, a menu or a spreadsheet's categories. ProntoView's builder reads this file to propose a draft (the command prontoview classify, and the MCP tool classify_hierarchy); the skill asks the same questions in conversation. {label} is the entry and {parent} the entry above it. A class is a kind of item the records hold one by one, each with details of its own. A concept is a name that sorts or gathers things, or one value a record picks from a list; it holds no records of its own. The class questions follow the order of the book's checklist: pink, yellow, blue, else green. The cues are words that suggest an archetype, or a concept, in a label, for the builder's first proposal only: the person decides.",
-  "version": "1.0.0",
+  "about": "Concept or class, and which archetype: the questions the build-an-ontology skill asks of each entry of a hierarchy a team already has, such as a taxonomy, a class tree, a menu or a spreadsheet's categories. ProntoView's builder reads this file to propose a draft (the command prontoview classify, and the MCP tool classify_hierarchy); the skill asks the same questions in conversation. {label} is the entry and {parent} the entry above it. A class is a kind of item the records hold one by one, each with details of its own. A concept is a name that sorts or gathers things, or one value a record picks from a list; it holds no records of its own. The class questions follow the order of the book's checklist: pink, yellow, blue, else green. A link is a third answer: a name such as \"booked by\" or \"has a venue\" says how two things connect, so it becomes a property that runs from one class to another, never a concept or a class. The cues are words that suggest an archetype, or a concept, in a label, for the builder's first proposal only: the person decides.",
+  "version": "1.1.0",
   "first": [
+    {
+      "id": "link",
+      "ask": "Does {label} name a link between things, such as \"booked by\" or \"holds\", rather than a thing or a group of things?",
+      "if_yes": "link"
+    },
     {
       "id": "records",
       "ask": "Do the team's records hold {label} one by one, each with details of its own, such as a date, a number, a name or a status?",
@@ -46,6 +51,20 @@
       "id": "party-place-thing",
       "ask": "Then a {label} is tracked one by one and plays roles: is it a party (a person or organisation), a place, or a thing?",
       "archetype": "PartyPlaceThing"
+    }
+  ],
+  "link": [
+    {
+      "id": "from",
+      "ask": "Which thing does {label} start from? That class is the link's domain, and the link is shown with it."
+    },
+    {
+      "id": "to",
+      "ask": "Which thing, or which kind of value, does {label} lead to? That is the link's range."
+    },
+    {
+      "id": "how-many",
+      "ask": "How many {label} does one record have: exactly one, at most one, at least one, or any number?"
     }
   ],
   "under": [
@@ -180,5 +199,49 @@
     "group",
     "family",
     "tag"
-  ]
+  ],
+  "link_cues": {
+    "starts": [
+      "has",
+      "have",
+      "holds",
+      "owns",
+      "contains",
+      "includes",
+      "uses",
+      "belongs",
+      "is",
+      "are",
+      "made",
+      "held",
+      "booked",
+      "assigned",
+      "located",
+      "refers",
+      "linked",
+      "part",
+      "member",
+      "requires",
+      "needs",
+      "served",
+      "taught",
+      "led",
+      "run",
+      "managed",
+      "supplied"
+    ],
+    "ends": [
+      "by",
+      "of",
+      "to",
+      "for",
+      "in",
+      "at",
+      "from",
+      "with",
+      "on",
+      "into",
+      "about"
+    ]
+  }
 }
