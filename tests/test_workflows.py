@@ -23,6 +23,27 @@ def _steps(job: dict) -> list[dict]:
     return job.get("steps", [])
 
 
+def notify_problems(texts: dict[str, str]) -> list[str]:
+    """Change 064 (spec 012 R-05): a published release tells each subscriber the owner lists, and only the notify job holds
+    the notify token; it has no permissions of its own, checks nothing out, runs no project code and sends one signal."""
+    found = []
+    for name, text in texts.items():
+        for job_name, job in (yaml.safe_load(text).get("jobs") or {}).items():
+            if "RELEASE_NOTIFY_TOKEN" in str(job) and (name, job_name) != ("release.yml", "notify"):
+                found.append(f"{name}: the {job_name} job holds the notify token")
+    notify = yaml.safe_load(texts["release.yml"])["jobs"].get("notify")
+    if not notify:
+        return found + ["release.yml: a release tells no subscriber"]
+    run = " ".join(str(step.get("run", "")) for step in _steps(notify))
+    if "publish" not in notify.get("needs", []):
+        found.append("release.yml: subscribers are told before the release is published")
+    if notify.get("permissions") != {} or any("uses" in step for step in _steps(notify)) or PROJECT_CODE.search(run):
+        found.append("release.yml: the notify job can do more than send its signal")
+    if "event_type=viewer-released" not in run or "vars.RELEASE_SUBSCRIBERS" not in str(notify.get("if", "")):
+        found.append("release.yml: a release tells no subscriber")
+    return found
+
+
 def problems(texts: dict[str, str]) -> list[str]:
     found = []
     for name, text in texts.items():
@@ -55,6 +76,7 @@ def problems(texts: dict[str, str]) -> list[str]:
     for name, text in texts.items():
         if re.search(r"^\s*repository:\s*[\w.-]+/[\w.-]+", text, re.M) or re.search(r"secrets\.PRONTO_(READ|DISPATCH)_TOKEN", text):
             found.append(f"{name}: a workflow reaches another repository")
+    found += notify_problems(texts)
     ci = yaml.safe_load(texts["ci.yml"])["jobs"]["test"]
     for needed in ("Conformance kit", "Budgets on the large fixture", "The contract's source, record, archive and lock agree"):
         step = next((st for st in _steps(ci) if st.get("name") == needed), None)
@@ -132,6 +154,14 @@ CHECKOUT = "actions/checkout@" + "0" * 40 + " # v0.0.0"
     ("release.yml", lambda t: t.replace("      - name: Tests and the conformance kit\n", "      - name: Tests and the conformance kit\n"
                                         "        env:\n          LEAK: ${{ secrets.PRONTO_DISPATCH_TOKEN }}\n"),
      "release.yml: a workflow reaches another repository"),
+    ("release.yml", lambda t: t.replace("    needs: [release, publish]\n    if: needs.release.outputs.skip != 'true' && vars.RELEASE_SUBSCRIBERS", "    needs: [release]\n    if: needs.release.outputs.skip != 'true' && vars.RELEASE_SUBSCRIBERS"),
+     "release.yml: subscribers are told before the release is published"),
+    ("release.yml", lambda t: t.replace("    permissions: {}\n    steps:\n      - name: Tell each subscriber", "    permissions: {}\n    steps:\n      - uses: actions/checkout@" + "0" * 40 + " # v0.0.0\n        with:\n          persist-credentials: false\n      - name: Tell each subscriber"),
+     "release.yml: the notify job can do more than send its signal"),
+    ("release.yml", lambda t: t.replace("event_type=viewer-released", "event_type=other"), "release.yml: a release tells no subscriber"),
+    ("release.yml", lambda t: t.replace("      - name: Tests and the conformance kit\n", "      - name: Tests and the conformance kit\n"
+                                        "        env:\n          LEAK: ${{ secrets.RELEASE_NOTIFY_TOKEN }}\n"),
+     "release.yml: the release job holds the notify token"),
     ("release.yml", lambda t: t.replace("          python3 tools/contract_build.py write --out dist\n", ""),
      "release.yml: the release does not publish the viewer contract and its large fixture"),
     ("release.yml", lambda t: t.replace("          (cd dist && sha256sum", "          uv run --frozen python tools/web_build.py --notes\n          (cd dist && sha256sum"),
