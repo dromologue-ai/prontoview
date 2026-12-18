@@ -30,7 +30,7 @@ Builds on: change 062. Extends: `client/src/diagram.ts`, `client/src/main.ts`, `
 
 ## Specify
 
-Spec 005: V-51 with its acceptance row and task T024; the register in `specs/README.md` lists it. `docs/using.md` says where the zoom buttons are.
+Spec 005: V-51 with its acceptance row and task T025; the register in `specs/README.md` lists it. `docs/using.md` says where the zoom buttons are.
 
 ## Ship
 

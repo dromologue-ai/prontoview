@@ -90,7 +90,7 @@ const home = el('a', { class: 'home', hidden: true }, '');
 const siteHeader = el('header', { class: 'site-header' });
 // The actions sit in one menu beside the title, so they take no room until wanted (change 053): a button that opens a
 // list of the actions, closed again by Escape, by a click outside it, or by choosing an action.
-const marksButton = el('button', { type: 'button', 'data-action': 'marks', class: 'secondary' }, 'Download my marks');
+const marksButton = el('button', { type: 'button', 'data-action': 'marks', class: 'secondary' }, 'Download my annotations');
 const menuButton = el('button', { type: 'button', class: 'secondary actions-toggle', 'aria-expanded': 'false', 'aria-controls': 'actions-menu' },
   'Menu', el('span', { 'aria-hidden': 'true' }, ' \u25BE'));
 const menuPanel = el('div', { id: 'actions-menu', class: 'actions-menu', role: 'group', 'aria-label': 'Actions', hidden: true },
