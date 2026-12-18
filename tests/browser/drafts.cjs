@@ -28,7 +28,7 @@ const { chromium } = require('playwright');
     await page.waitForFunction(n => document.querySelector('.banner h1')?.textContent === n, name);
   };
   await page.goto(url);
-  await page.waitForSelector('.ring-focus');
+  await page.waitForSelector('.detail h2');
   seen.firstForms = await page.$$eval('form:not(.personal-form)', f => f.length);
   // A taxonomy: two terms, the second narrower than the first.
   await create('taxonomy', 'Fleet kinds', 'https://example.org/fleet-kinds#');
@@ -44,13 +44,19 @@ const { chromium } = require('playwright');
   };
   await term('Vessel');
   await term('Tanker', 'https://example.org/fleet-kinds#vessel');
-  seen.tree = await page.$$eval('#tree > li', items => items.map(li => li.querySelector('.tree-label').textContent + li.querySelector('.tree-count')?.textContent));
-  seen.taxonomyFocus = await page.textContent('.ring-focus');
-  seen.parents = await page.$$eval('.ring-up', n => n.map(x => x.textContent));
+  // A taxonomy opens in the vocabulary perspective (change 060): its diagram draws the scheme, and Tanker under Vessel.
+  const lines = async count => {
+    await page.waitForFunction(n => new RegExp(`^Vocabulary in VOWL: ${n} terms?`).test(document.querySelector('.diagram-note')?.textContent || ''), count, { timeout: 5000 })
+      .catch(async e => { console.error(await page.evaluate(() => [document.body.className, document.querySelector('.diagram-note')?.textContent, document.querySelector('#diagram-twin')?.textContent])); throw e; });
+    return page.$$eval('#diagram-twin li[data-edge]', l => l.map(x => x.textContent));
+  };
+  seen.tree = await lines(3);
+  seen.taxonomyFocus = await page.textContent('.detail h2');
+  seen.parents = await page.$$eval('#diagram .dg-node:not(.dg-focus)', n => n.map(x => x.getAttribute('aria-label').split(',')[0]));
   // Undo the last change, then make it again.
   await page.click('button:text("Undo the last change")');
   seen.undone = await notice('Undo the last change');
-  seen.afterUndo = await page.$$eval('#tree > li .tree-label', n => n.map(x => x.textContent));
+  seen.afterUndo = await lines(2);
   // An ontology: a class with a rule.
   await create('ontology', 'Fleet', 'https://example.org/fleet#');
   const add = page.locator('.detail form[aria-label="Add a class to the ontology"]');
@@ -68,10 +74,10 @@ const { chromium } = require('playwright');
   await notice('Add a rule to Ship');
   await page.waitForSelector('.detail .shape li');
   seen.rule = await page.$eval('.detail .shape li', li => [...li.childNodes].filter(n => !(n.matches && n.matches('button'))).map(n => n.textContent).join('').trim());
-  await page.click('[data-view="rules"]');
+  await page.click('[data-perspective="rules"]'); await page.click('[data-view="outline"]');
   await page.waitForSelector('.shape-entry');
   seen.shapes = await page.$$eval('.shape-entry > summary .rule-path', s => s.map(x => x.textContent));
-  await page.click('[data-view="picture"]');
+  await page.click('[data-perspective="hierarchy"]'); await page.click('[data-view="picture"]');
   if (shot) await page.screenshot({ path: shot });
   await page.click('.actions-toggle');
   const [download] = await Promise.all([page.waitForEvent('download'), page.click('text=Download as Turtle')]);

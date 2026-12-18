@@ -45,7 +45,9 @@ MAX_IRI = 2_000
 MAX_PINNED_FOCI = 500           # focus terms whose picture keeps moved terms
 MAX_PINNED = 100                # moved terms kept for one focus
 MAX_KEY = 2_100
-VIEWS = {'picture', 'table', 'taxonomy', 'map', 'text', 'rules', 'questions', 'compare'}
+# The views a person can open a source in; taxonomy and rules are kept for files written before perspectives (change 060).
+VIEWS = {'picture', 'uml', 'outline', 'table', 'taxonomy', 'map', 'text', 'rules', 'questions', 'compare'}
+PERSPECTIVES = {'vocabulary', 'hierarchy', 'links', 'rules'}
 COLOUR = re.compile(r'^#[0-9a-f]{6}$')
 
 
@@ -128,11 +130,11 @@ def clean_iri(iri) -> str:
 
 
 def clean_layout(layout: dict) -> dict:
-    """How the person likes the source laid out: the view it opens in, and the terms they moved in each picture, as
+    """How the person likes the source laid out: the perspective and view it opens in, and the terms they moved in each picture, as
     fractions of the picture's width and height so they land in the same place in a window of another size."""
     if not isinstance(layout, dict):
         raise PersonalError('Send the layout as one object')
-    unknown = set(layout) - {'view', 'pinned'}
+    unknown = set(layout) - {'view', 'perspective', 'pinned'}
     if unknown:
         raise PersonalError(f'Unknown layout settings: {", ".join(sorted(unknown))}')
     kept: dict = {}
@@ -140,6 +142,10 @@ def clean_layout(layout: dict) -> dict:
         if layout['view'] not in VIEWS:
             raise PersonalError(f'There is no view called {str(layout["view"])[:40]}')
         kept['view'] = layout['view']
+    if layout.get('perspective'):
+        if layout['perspective'] not in PERSPECTIVES:
+            raise PersonalError(f'There is no perspective called {str(layout["perspective"])[:40]}')
+        kept['perspective'] = layout['perspective']
     pinned = layout.get('pinned') or {}
     if not isinstance(pinned, dict) or len(pinned) > MAX_PINNED_FOCI:
         raise PersonalError(f'Moved terms are kept for at most {MAX_PINNED_FOCI} focus terms')

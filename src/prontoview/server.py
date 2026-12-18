@@ -21,7 +21,7 @@ from urllib.request import Request, build_opener, HTTPRedirectHandler
 
 import pyoxigraph as ox
 
-from . import builder, conform, contract as contract_module, editing, index as index_module, items, personal, readings, rules, views
+from . import builder, conform, contract as contract_module, diagram, editing, index as index_module, items, personal, readings, rules, views
 
 STATIC = Path(__file__).resolve().parent / 'static'
 MAX_BODY = 256 * 1024
@@ -265,8 +265,10 @@ class Session:
             return views.search(ix, q.get('q', ''), number('limit', 20), q.get('kind') or None, q.get('namespace') or None, layer)
         if name == 'roots':
             return views.roots(ix, number('offset', 0), layer=layer, section=q.get('section') or None)
+        if name == 'diagram':
+            return diagram.diagram(ix, q.get('perspective') or None, q.get('iri') or None, number('limit', diagram.LIMIT))
         if name == 'children':
-            return views.children(ix, q['iri'], number('offset', 0))
+            return views.children(ix, q['iri'], number('offset', 0), section=q.get('section') or None)
         if name == 'focus':
             return views.focus(ix, q['iri'])
         if name == 'groups':
@@ -283,7 +285,7 @@ class Session:
         if name == 'taxonomy':
             return views.taxonomy(ix, number('offset', 0), letter=q.get('letter') or None, q=q.get('q', ''))
         if name == 'map':
-            return views.map_view(ix, q.get('iri') or None, number('limit', 2000), layer)
+            return views.map_view(ix, q.get('iri') or None, number('limit', 2000), layer, q.get('perspective') or None)
         if name == 'review':
             return {'proposals': builder.proposals(ix.store)}
         if name == 'questions':

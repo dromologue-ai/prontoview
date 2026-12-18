@@ -32,13 +32,16 @@ def labels(items):
 
 def test_a_declared_taxonomy_holds_its_concepts_and_the_classes_in_them(tmp_path):
     ix = opened(FIXTURES / 'clinic.ttl', tmp_path)
-    # The tree reads scheme, concept, narrower concept and class as one hierarchy; a class in no concept stands at the top
-    # of it, so every class is shown (change 056), and the links are listed apart.
-    assert labels(views.roots(ix)['items']) == ['Groupings', 'Appointment']
+    # The vocabulary reads scheme, concept, narrower concept and the classes in them as one outline; the hierarchy holds
+    # the classes alone, every class shown (changes 056 and 060); the links are listed apart.
+    assert labels(views.roots(ix, section='vocabulary')['items']) == ['Groupings']
+    assert labels(views.roots(ix)['items']) == ['Scanner', 'Appointment', 'Clinician', 'Room']
     assert labels(views.roots(ix, section='links')['items']) == ['at room', 'note']
-    assert labels(views.children(ix, CLINIC + 'Groupings')['items']) == ['Resources']
-    assert labels(views.children(ix, CLINIC + 'Resources')['items']) == ['Clinician', 'Equipment', 'Room']
-    assert labels(views.children(ix, CLINIC + 'Equipment')['items']) == ['Scanner']
+    assert labels(views.children(ix, CLINIC + 'Groupings', section='vocabulary')['items']) == ['Resources']
+    assert labels(views.children(ix, CLINIC + 'Resources', section='vocabulary')['items']) == ['Clinician', 'Equipment', 'Room']
+    assert labels(views.children(ix, CLINIC + 'Equipment', section='vocabulary')['items']) == ['Scanner']
+    assert labels(views.children(ix, CLINIC + 'Scanner', section='hierarchy')['items']) == ['MRI scanner']
+    assert labels(views.children(ix, CLINIC + 'Resources', section='hierarchy')['items']) == []
     told = views.taxonomy(ix)
     assert told['declared'] and told['counts'] == {'schemes': 1, 'concepts': 2, 'classes': 5, 'grouped': 4, 'ungrouped': 1}
     concepts = {c['label']: c for c in told['concepts']['items']}
@@ -182,6 +185,6 @@ def test_terms_are_described_and_given_synonyms_in_the_page_and_a_draft_reads_it
     assert seen['concepts'] == ['Equipment', 'Resources'] and seen['conceptCount'].startswith('2 concepts')
     assert seen['classes'] == 5 and seen['classCount'].startswith('5 classes') and seen['backToTaxonomy']
     assert seen['serverLinks'] == ['booking line to BookingLine']
-    assert seen['roles'] == ['scheme', 'class']
+    assert seen['roles'] == ['class', 'class', 'class', 'class']  # the hierarchy's outline holds classes alone (change 060)
     assert seen['place'] == 'Falls into Equipment through Scanner'
     assert seen['errors'] == []

@@ -9,7 +9,7 @@ const { chromium } = require('playwright');
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));
   await page.goto(`${base}/?token=${token}`);
-  await page.waitForFunction(() => document.querySelector('.ring-focus'));
+  await page.waitForFunction(() => document.querySelector('.detail h2'));
   await page.waitForSelector('#source option[value="records"]', { state: 'attached' });
   // The source's start point is asked for, and answered slowly, before the person opens a term of their own.
   const asked = page.waitForRequest(r => /\/api\/focus\?source=records&/.test(r.url()));

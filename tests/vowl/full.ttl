@@ -1,0 +1,48 @@
+# The whole of the VOWL notation and the four perspectives (change 060), on a made-up lending library: a vocabulary of
+# concepts with classes in them, a hierarchy with equivalent, union, complement and disjoint classes, links with an
+# inverse, characteristics and restrictions that give cardinalities, and SHACL rules with counts.
+
+@prefix : <https://example.org/library#> .
+@prefix arc: <https://dromologue.ai/ns/archetypes#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<https://example.org/library#> a owl:Ontology ; rdfs:label "Lending library" .
+
+# The vocabulary.
+:Areas a skos:ConceptScheme ; skos:prefLabel "Areas"@en ; skos:hasTopConcept :Holdings , :People .
+:Holdings a skos:Concept ; skos:prefLabel "Holdings"@en ; skos:topConceptOf :Areas .
+:Printed a skos:Concept ; skos:prefLabel "Printed"@en ; skos:broader :Holdings .
+:People a skos:Concept ; skos:prefLabel "People"@en ; skos:topConceptOf :Areas .
+
+# The hierarchy.
+:Item a owl:Class ; rdfs:label "Item" ; arc:inGroup :Holdings .
+:Book a owl:Class ; rdfs:subClassOf :Item ; rdfs:label "Book" ; owl:equivalentClass :Volume ; arc:inGroup :Printed .
+:Volume a owl:Class ; rdfs:label "Volume" .
+:Journal a owl:Class ; rdfs:subClassOf :Item ; rdfs:label "Journal" ; owl:disjointWith :Book .
+:Recording a owl:Class ; rdfs:subClassOf :Item ; rdfs:label "Recording" .
+:Lendable a owl:Class ; rdfs:label "Lendable" ; owl:equivalentClass [ a owl:Class ; owl:unionOf ( :Book :Recording ) ] .
+:ReferenceOnly a owl:Class ; rdfs:label "Reference only" ; owl:equivalentClass [ a owl:Class ; owl:complementOf :Lendable ] .
+:Member a owl:Class ; rdfs:label "Member" ; arc:inGroup :People ;
+  rdfs:subClassOf [ a owl:Restriction ; owl:onProperty :borrows ; owl:maxCardinality "5"^^xsd:nonNegativeInteger ] .
+:Loan a owl:Class ; rdfs:label "Loan" ;
+  rdfs:subClassOf [ a owl:Restriction ; owl:onProperty :ofItem ; owl:someValuesFrom :Lendable ] ,
+                  [ a owl:Restriction ; owl:onProperty :ofItem ; owl:cardinality "1"^^xsd:nonNegativeInteger ] .
+
+# The links.
+:borrows a owl:ObjectProperty ; rdfs:label "borrows" ; rdfs:domain :Member ; rdfs:range :Item ; owl:inverseOf :borrowedBy .
+:borrowedBy a owl:ObjectProperty ; rdfs:label "borrowed by" ; rdfs:domain :Item ; rdfs:range :Member .
+:ofItem a owl:ObjectProperty , owl:FunctionalProperty ; rdfs:label "of item" ; rdfs:domain :Loan ; rdfs:range :Item .
+:title a owl:DatatypeProperty ; rdfs:label "title" ; rdfs:domain :Item ; rdfs:range xsd:string .
+:due a owl:DatatypeProperty ; rdfs:label "due" ; rdfs:domain :Loan ; rdfs:range xsd:date .
+:mentions a owl:ObjectProperty ; rdfs:label "mentions" .
+
+# The rules.
+:LoanShape a sh:NodeShape ; rdfs:label "Loan rules" ; sh:targetClass :Loan ;
+  sh:property [ sh:path :due ; sh:datatype xsd:date ; sh:minCount 1 ; sh:maxCount 1 ] ,
+              [ sh:path :ofItem ; sh:class :Item ; sh:minCount 1 ] .
+:MemberShape a sh:NodeShape ; rdfs:label "Member rules" ; sh:targetClass :Member ;
+  sh:property [ sh:path :borrows ; sh:class :Item ; sh:maxCount 5 ] .

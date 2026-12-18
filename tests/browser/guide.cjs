@@ -23,7 +23,7 @@ const { chromium } = require('playwright');
   await page.waitForSelector('.detail h2:text("Build your own")');
   seen.byAddress = await page.textContent('.detail h2');
   await page.goto(url);
-  await page.waitForSelector('.ring-focus');
+  await page.waitForSelector('.detail h2');
   // The button is in sight without opening the menu, and reached by the keyboard.
   seen.visible = await page.isVisible('.title-row .build-own');
   await page.focus('.title-row .build-own');

@@ -5,8 +5,15 @@
 // Change 054: main's check runs whichever release is served, so a check added after v0.16.0 must say the release it
 // starts at, as `if (since('v0.21.0')) check(...)`, and the page is held only to the checks its release already had.
 const { chromium } = require('playwright');
-const overlaps = page => page.$$eval('.ring-node', nodes => {
-  const boxes = nodes.filter(n => n.offsetParent).map(n => [n.textContent, n.getBoundingClientRect()]), found = [];
+// From v0.24.0 an ontology is drawn as a VOWL diagram of one perspective (change 060); before, as a ring round the focus.
+// The page says which it has by offering perspectives.
+const ITEMS = { ring: { all: '.ring-node', shapes: '.ring-node', other: '.ring-node:not(.ring-focus)', area: '.picture', twin: '#twin button' },
+                vowl: { all: '#diagram .dg-node, #diagram .dg-edge', shapes: '#diagram .dg-node .dg-shape, #diagram .dg-label .dg-label-box',
+                        other: '#diagram .dg-node:not(.dg-focus) .dg-shape', area: '#diagram', twin: '#diagram-twin li' } };
+let drawing = ITEMS.ring;
+const overlaps = page => page.$$eval(drawing.shapes, nodes => {
+  const visible = n => n.getBoundingClientRect().width > 0 && (n.offsetParent !== undefined ? (n.offsetParent || n.closest('svg')) : true);
+  const boxes = nodes.filter(visible).map(n => [n.textContent || n.parentNode.dataset.id, n.getBoundingClientRect()]), found = [];
   for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
     const [a, p] = boxes[i], [b, q] = boxes[j];
     if (p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1 && q.top < p.bottom - 1) found.push([a, b]);
@@ -54,7 +61,10 @@ const overlaps = page => page.$$eval('.ring-node', nodes => {
     if (seen.status !== 200) throw new Error(`The page answered ${seen.status}`);
     check(/script-src[^;]*'self'/.test(seen.csp) && !/unsafe-inline|unsafe-eval/.test(seen.csp.split(';').find(d => d.trim().startsWith('script-src')) || ''),
           'scripts only from the site itself');
-    await page.waitForSelector('.ring-focus', { timeout: 60000 });
+    await page.waitForSelector('.detail h2', { timeout: 60000 });
+    // Which drawing the page has is read from the page itself, so the check holds whichever release is served.
+    const perspectives = !!(await page.$('[data-perspective]'));
+    if (perspectives) drawing = ITEMS.vowl;
     const session = await page.evaluate(async () => (await fetch('api/session', { credentials: 'same-origin' })).json());
     seen.contract = session.contract.version;
     seen.sources = session.sources.map(s => s.name);
@@ -99,10 +109,11 @@ const overlaps = page => page.$$eval('.ring-node', nodes => {
     check(seen.startOverlaps.length === 0, 'no two labels overlap on the starting view');
     // Dragging a term moves it and leaves no overlap.
     await settled();
-    const moved = page.locator('.ring-node:not(.ring-focus)').first();
+    const moved = page.locator(drawing.other).first();
     if (await moved.count()) {
       await moved.waitFor({ state: 'visible', timeout: 30000 });
-      const box = await moved.boundingBox(), area = await page.$eval('.picture', n => { const r = n.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; });
+      await moved.scrollIntoViewIfNeeded();
+      const box = await moved.boundingBox(), area = await page.$eval(drawing.area, n => { const r = n.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; });
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down();
       for (let i = 1; i <= 8; i++) await page.mouse.move(box.x + (area[0] + area[2] * 0.2 - box.x) * i / 8, box.y + (area[1] + area[3] * 0.85 - box.y) * i / 8);
       await page.mouse.up();
@@ -115,7 +126,7 @@ const overlaps = page => page.$$eval('.ring-node', nodes => {
     await page.keyboard.type('practice');
     await page.waitForSelector('#results li', { timeout: 30000 });
     // Step down the results to the first that is not already the focus, so the search must move the picture.
-    const before = (await page.textContent('.ring-focus')).trim();
+    const before = (await page.textContent('.detail h2')).trim();
     let chosen = '';
     for (let step = 0; step < 5 && (!chosen || chosen === before); step++) {
       await page.keyboard.press('ArrowDown');
@@ -124,14 +135,13 @@ const overlaps = page => page.$$eval('.ring-node', nodes => {
     seen.chosen = chosen;
     check(chosen && chosen !== before, 'search offers a term other than the starting focus');
     await page.keyboard.press('Enter');
-    await page.waitForFunction(c => document.querySelector('.ring-focus')?.textContent.trim() === c
-                                    && document.querySelector('.detail h2')?.textContent.trim() === c, chosen, { timeout: 30000 });
+    await page.waitForFunction(c => document.querySelector('.detail h2')?.textContent.trim() === c, chosen, { timeout: 30000 });
     await settled();
-    seen.focus = await page.textContent('.ring-focus');
+    seen.focus = await page.textContent('.detail h2');
     seen.overlaps = await overlaps(page);
     check(seen.overlaps.length === 0, 'no two labels in the picture overlap');
-    seen.picture = await page.$$eval('.ring-node', nodes => nodes.map(n => n.dataset.key).sort());
-    seen.twin = await page.$$eval('#twin button', nodes => nodes.map(n => n.dataset.key).sort());
+    seen.picture = await page.$$eval(drawing.all, nodes => nodes.map(n => n.dataset.key || n.dataset.id || n.dataset.edge).sort());
+    seen.twin = await page.$$eval(drawing.twin, nodes => nodes.map(n => n.dataset.key || n.dataset.id || n.dataset.edge).sort());
     check(seen.picture.length > 1 && JSON.stringify(seen.picture) === JSON.stringify(seen.twin), 'the picture and its text twin agree');
     // A visitor's own colour, tags and note (change 053) are kept in their browser and change nothing on the host.
     seen.forms = await page.$$eval('form:not(.personal-form)', forms => forms.map(f => f.getAttribute('aria-label')));
@@ -139,13 +149,16 @@ const overlaps = page => page.$$eval('.ring-node', nodes => {
     seen.injected = await page.evaluate(() => document.querySelectorAll('#app script, #app img, #app iframe').length);
     check(seen.injected === 0, 'source text is never markup');
     // The demo's rules, its SHACL shapes, are listed and said in words.
-    await page.click('[data-view="rules"]');
+    // From v0.24.0 the rules are a perspective, and their list is its outline (change 060).
+    if (perspectives) { await page.click('[data-perspective="rules"]'); await page.click('[data-view="outline"]'); }
+    else await page.click('[data-view="rules"]');
     await page.waitForSelector('.rules-pane .note[role="status"]');
     const entry = await page.$('.shape-entry > summary');
     if (entry) { await entry.click(); await page.waitForSelector('.shape-entry .shape li', { timeout: 30000 }).catch(() => null); }
     seen.rules = { shapes: await page.$$eval('.shape-entry', e => e.length),
                    first: await page.$$eval('.shape-entry .shape li', items => items.slice(0, 3).map(i => i.textContent)) };
     check(seen.rules.shapes > 0 && seen.rules.first.length > 0, 'the demo\'s rules are shown in words');
+    if (perspectives) await page.click('[data-perspective="hierarchy"]');
     await page.click('[data-view="picture"]');
     // The ontology and its data apart: the demo's starting term is part of its ontology, and the demo's own records
     // are offered as data mapped onto it, counted by class and checked against its rules.

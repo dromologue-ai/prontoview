@@ -8,7 +8,7 @@ import * as drafts from './local';
 export type Layer = 'ontology' | 'data';
 /** The VOWL 2 element a term is drawn as (change 056), as src/prontoview/notation.py names it; none for a term VOWL has no element for. */
 export type Element = 'class' | 'rdfs-class' | 'external' | 'thing' | 'deprecated' | 'datatype' | 'literal' | 'object-property' | 'datatype-property'
-  | 'rdf-property' | 'annotation-property';
+  | 'rdf-property' | 'annotation-property' | 'concept' | 'scheme' | 'shape';
 export interface Brief { iri: string; label: string; kind?: string | null; children?: number; namespace?: string; deprecated?: boolean; layer?: Layer;
   element?: Element | null }
 /** A class at one end of a link, with its VOWL element. */
@@ -17,7 +17,20 @@ export interface End { iri: string; label: string; element?: Element | null }
 export interface TreeItem extends Brief { other_parents?: number; domain?: End[]; range?: End[] }
 /** A link drawn in the picture of a class: the link, which way it runs, and the class at its other end. */
 export interface FocusLink extends Member { direction: 'out' | 'in'; element?: Element | null; other: End | null }
-export type Section = 'classes' | 'links';
+export type Section = 'hierarchy' | 'vocabulary' | 'links';
+/** What is looked at (change 060): the vocabulary, the hierarchy, the links or the rules. */
+export type Perspective = 'vocabulary' | 'hierarchy' | 'links' | 'rules';
+/** A node of a perspective's graph: a term, a copy of Thing, Literal or a datatype for one link, or a class made by a set operator. */
+export interface DiagramNode { id: string; iri: string | null; label: string | null;
+  element: Element | 'union' | 'intersection' | 'complement' | null; copy?: boolean; operator?: 'union' | 'intersection' | 'complement';
+  shape?: boolean; focus?: boolean; equivalent?: { iri: string; label: string | null }[] }
+/** An edge: a link (property), a subclass, a disjointness, a set operator's member, a broader concept, a concept a class
+ * falls into, a shape's target, a property rule, or a hierarchy a vocabulary declaration names. */
+export interface DiagramEdge { id: string; kind: 'property' | 'subclass' | 'disjoint' | 'set' | 'broader' | 'top' | 'member' | 'in-concept'
+  | 'related' | 'targets' | 'constraint' | 'parent'; from: string; to: string; iri: string | null; label: string | null; element: Element | null;
+  characteristics?: string[]; inverse?: { iri: string; label: string | null; cardinality?: string; quantifier?: 'some' | 'all' };
+  cardinality?: string | null; quantifier?: 'some' | 'all'; operator?: 'union' | 'intersection' | 'complement'; focus?: boolean }
+export interface Diagram { perspective: Perspective; focus: string | null; nodes: DiagramNode[]; edges: DiagramEdge[]; complete: boolean; limit: number }
 export interface Member { iri: string; label: string }
 export interface Range { label: string; start: number; end: number; count: number; open?: boolean }
 export interface ClassGroup { label: string; class: string; count: number; open: boolean }
@@ -168,8 +181,9 @@ export const api = {
   table: (q: string, offset = 0, ofClass = '', inLayer?: Layer) => get<{ total: number; offset: number; rows: Row[] }>('search',
     inLayer ? { q, table: 1, offset, limit: 100, layer: inLayer } : layered({ q, table: 1, offset, limit: 100, ...(ofClass ? { class: ofClass } : {}) })),
   check: () => get<CheckSummary>('search', { check: 1 }),
-  roots: (offset = 0, section: Section = 'classes') => get<{ total: number; items: TreeItem[] }>('roots', layered(section === 'links' ? { offset, section } : { offset })),
-  children: (iri: string, offset = 0) => get<{ total: number; items: TreeItem[] }>('children', { iri, offset }),
+  roots: (offset = 0, section: Section = 'hierarchy') => get<{ total: number; items: TreeItem[] }>('roots', layered({ offset, section })),
+  children: (iri: string, offset = 0, section?: Section) => get<{ total: number; items: TreeItem[] }>('children', section ? { iri, offset, section } : { iri, offset }),
+  diagram: (perspective: Perspective, iri = '', limit = 80) => get<Diagram>('diagram', iri ? { perspective, iri, limit } : { perspective, limit }),
   focus: (iri: string) => get<Focus>('focus', { iri }),
   groups: (iri: string, predicate: string, direction: 'in' | 'out', start: number, end: number, depth: number, ofClass = '') =>
     get<{ groups?: Range[]; members?: Member[]; count: number; more?: number }>('groups',
@@ -180,8 +194,8 @@ export const api = {
   // A picture or document beside the source, as data the page shows; a published site gives its address instead.
   file: (iri: string, address: string) => get<{ name: string; type: string | null; data?: string; url?: string }>('file', { iri, address }),
   compare: (other: string, offset = 0) => get<Comparison>('compare', { other, offset }),
-  map: (iri?: string, limit = 2000) => get<{ centre: Brief | null; total: number; shown: number; outside: { namespace: string; count: number }[];
-    items: { iri: string; label: string; size: number; children: number }[] }>('map', iri ? { iri, limit } : layered({ limit })),
+  map: (iri?: string, limit = 2000, perspective?: Perspective) => get<{ centre: Brief | null; total: number; shown: number; outside: { namespace: string; count: number }[];
+    items: { iri: string; label: string; size: number; children: number }[] }>('map', { ...(iri ? { iri, limit } : layered({ limit })), ...(perspective ? { perspective } : {}) }),
   term: (iri: string) => get<Detail>('term', { iri }),
   taxonomy: (offset = 0, letter = '', q = '') => get<Taxonomy>('taxonomy', { offset, ...(letter ? { letter } : {}), ...(q ? { q } : {}) }),
   operations: () => get<{ operations: Operation[]; editable: boolean }>('operations'),

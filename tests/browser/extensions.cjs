@@ -13,11 +13,11 @@ const { chromium } = require('playwright');
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text() + ' ' + (m.location().url || '')); });
   const seen = {};
   const hash = params => '#' + new URLSearchParams(params).toString();
-  const ready = () => page.waitForFunction(() => document.querySelector('.ring-focus') || document.querySelector('.answer') || document.querySelector('.comparison'));
+  const ready = () => page.waitForFunction(() => document.querySelector('.detail h2') || document.querySelector('.answer') || document.querySelector('.comparison'));
 
   // An address opens the questions view at one question: the heat map, with its numbers as text and its table.
   await page.goto(`${base}/?token=${token}`);
-  await page.waitForFunction(() => document.querySelector('.ring-focus') && location.hash.includes('source='));
+  await page.waitForFunction(() => document.querySelector('.detail h2') && location.hash.includes('source='));
   seen.first = await page.evaluate(() => ({ search: location.search, hash: decodeURIComponent(location.hash) }));
   await page.goto(`${base}/${hash({ source: 'records', view: 'questions', question: O + 'Q-heat' })}`);
   await page.waitForFunction(() => document.querySelector('.heat-map'));
@@ -44,6 +44,8 @@ const { chromium } = require('playwright');
   // Facets and start points; a class under a facet opens the table of its items, and the address says so.
   await page.getByRole('button', { name: 'Picture', exact: true }).click();
   await page.waitForFunction(() => document.querySelector('.facets-pane h2'));
+  // Start points and facets are folded away beside the switches (change 060) until opened.
+  if (!(await page.$('.side-extras[open]'))) await page.click('.side-extras > summary');
   seen.start = await page.$$eval('.start-points button', b => b.map(x => x.textContent));
   seen.facets = await page.$$eval('.facet summary', s => s.map(x => x.textContent));
   await page.click('.facet button:text("Person")');

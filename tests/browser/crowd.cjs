@@ -1,4 +1,5 @@
-// Focuses a term with many children and many parents and measures whether any two labels in the picture overlap.
+// Focuses a term with many children and many parents and measures whether any two shapes or labels in the VOWL diagram
+// overlap (the ring before change 060).
 // Prints one JSON line of what it saw; the Python test judges it.
 const { chromium } = require('playwright');
 (async () => {
@@ -9,17 +10,17 @@ const { chromium } = require('playwright');
   page.on('pageerror', e => errors.push(String(e)));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   await page.goto(url);
-  await page.waitForSelector('.ring-focus');
+  await page.waitForSelector('#diagram .dg-node');
   await page.focus('#search');
   await page.keyboard.type(word);
   await page.waitForSelector('#results li');
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
-  await page.waitForFunction(w => document.querySelector('.ring-focus')?.textContent.includes(w), word);
-  const seen = { focus: await page.textContent('.ring-focus') };
-  seen.labels = await page.$$eval('.ring-node', nodes => nodes.length);
-  seen.overlaps = await page.$$eval('.ring-node', nodes => {
-    const boxes = nodes.map(n => [n.textContent, n.getBoundingClientRect()]);
+  await page.waitForFunction(w => document.querySelector('#diagram .dg-focus')?.getAttribute('aria-label')?.includes(w), word);
+  const seen = { focus: await page.getAttribute('#diagram .dg-node.dg-focus', 'aria-label') };
+  seen.labels = await page.$$eval('#diagram .dg-node, #diagram .dg-label', nodes => nodes.length);
+  seen.overlaps = await page.$$eval('#diagram .dg-node .dg-shape, #diagram .dg-label .dg-label-box', nodes => {
+    const boxes = nodes.map(n => [n.parentNode.getAttribute('aria-label') || n.parentNode.dataset.id, n.getBoundingClientRect()]);
     const found = [];
     for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
       const [a, p] = boxes[i], [b, q] = boxes[j];

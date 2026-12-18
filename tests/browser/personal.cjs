@@ -10,12 +10,12 @@ const { chromium } = require('playwright');
   page.on('pageerror', e => errors.push(String(e)));
   const seen = {};
   await page.goto(`${base}/?token=${token}`);
-  await page.waitForFunction(() => document.querySelector('.ring-focus'));
+  await page.waitForFunction(() => document.querySelector('#diagram .dg-node'));
   const open = async label => {
     await page.focus('#search'); await page.fill('#search', label);
     await page.waitForSelector(`#results li:has-text("${label}")`);
     await page.click(`#results li:has-text("${label}")`);
-    await page.waitForFunction(l => document.querySelector('.detail h2')?.textContent === l && document.querySelector('.ring-focus')?.textContent.startsWith(l), label);
+    await page.waitForFunction(l => document.querySelector('.detail h2')?.textContent === l && document.querySelector('#diagram .dg-focus')?.getAttribute('aria-label').startsWith(l + ','), label);
   };
   await open('Room');
 
@@ -38,27 +38,31 @@ const { chromium } = require('playwright');
   seen.saved = await page.textContent('.personal-form [role="status"]');
   seen.marks = await page.textContent('.detail .marks');
   seen.noteIsText = (await page.$$('.detail .marks b')).length === 0;
-  seen.twin = await page.textContent('.twin .twin-focus');
-  seen.ringColour = await page.$eval('.ring-focus', n => getComputedStyle(n).borderLeftColor);
+  await page.waitForSelector('#diagram .dg-focus .dg-mark');
+  seen.twin = await page.textContent('#diagram-twin .dg-twin-focus');
+  seen.ringColour = await page.$eval('#diagram .dg-focus .dg-mark', n => getComputedStyle(n).stroke);
   seen.tagList = await page.$$eval('.your-tags .tag', b => b.map(x => x.textContent));
 
-  // A term moved in the picture, and the picture chosen as the view, stay as they were left.
+  // A term moved in the diagram, and the diagram chosen as the view, stay as they were left.
   await page.click('[data-view="table"]'); await page.click('[data-view="picture"]');
-  const moved = await page.$('.ring-node:not(.ring-focus)');
-  const key = await moved.getAttribute('title');
-  const box = await moved.boundingBox();
+  await page.waitForSelector('#diagram .dg-node:not(.dg-focus)');
+  await page.$eval('#diagram', n => n.scrollIntoView({ block: 'end' }));
+  const key = await page.$eval('#diagram .dg-node:not(.dg-focus)', n => n.dataset.id);
+  const place = () => page.$eval(`#diagram .dg-node[data-id="${key}"]`, n => { const r = n.getBoundingClientRect(), d = document.querySelector('#diagram').getBoundingClientRect(); return [r.left - d.left, r.top - d.top]; });
+  const box = await (await page.$(`#diagram .dg-node[data-id="${key}"] .dg-shape`)).boundingBox();
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
   await page.mouse.move(box.x + box.width / 2 + 70, box.y + box.height / 2 + 50, { steps: 8 });
   await page.mouse.up();
-  const where = await page.$eval(`.ring-node[title="${key}"]`, n => [parseFloat(n.style.left), parseFloat(n.style.top)]);
+  const where = await place();
   await page.waitForTimeout(1200);
   if (shot) await page.screenshot({ path: shot });
   await page.reload();
-  await page.waitForFunction(() => document.querySelector('.ring-focus'));
-  if (!(await page.textContent('.ring-focus')).startsWith('Room')) await open('Room');
+  await page.waitForFunction(() => document.querySelector('#diagram .dg-focus'));
+  if (!(await page.textContent('.detail h2')).startsWith('Room')) await open('Room');
   await page.waitForTimeout(300);
-  const after = await page.$eval(`.ring-node[title="${key}"]`, n => [parseFloat(n.style.left), parseFloat(n.style.top)]);
+  await page.$eval('#diagram', n => n.scrollIntoView({ block: 'end' }));
+  const after = await place();
   seen.pinnedAfterReload = Math.abs(after[0] - where[0]) < 10 && Math.abs(after[1] - where[1]) < 10;
   seen.where = [where, after];
   seen.url = page.url(); seen.pressed = await page.$$eval('.view', b => b.map(x => x.dataset.view + ':' + x.getAttribute('aria-pressed')));

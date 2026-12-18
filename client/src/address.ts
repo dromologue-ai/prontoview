@@ -5,7 +5,8 @@
 export interface Address {
   source?: string;   // the source shown
   layer?: string;    // ontology or data
-  view?: string;     // picture, table, taxonomy, map, text, rules, questions or compare
+  view?: string;     // picture (the VOWL diagram), uml, map, outline, text, table, questions or compare
+  perspective?: string; // vocabulary, links or rules; the hierarchy when none is given (change 060)
   focus?: string;    // the term at the centre
   class?: string;    // the class the data table shows
   q?: string;        // the words the table is filtered by
@@ -13,7 +14,7 @@ export interface Address {
   other?: string;    // the source compared with
 }
 
-const KEYS: (keyof Address)[] = ['source', 'layer', 'view', 'focus', 'class', 'q', 'question', 'other'];
+const KEYS: (keyof Address)[] = ['source', 'layer', 'view', 'perspective', 'focus', 'class', 'q', 'question', 'other'];
 
 export function read(hash = location.hash): Address {
   const out: Address = {};

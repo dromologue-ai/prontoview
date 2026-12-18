@@ -9,7 +9,7 @@ const { chromium } = require('playwright');
   page.on('pageerror', e => errors.push(String(e)));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   await page.goto(url);
-  await page.waitForSelector('.ring-focus');
+  await page.waitForSelector('.detail h2');
   await page.focus('#search');
   await page.keyboard.type('retention');
   await page.waitForSelector('#results li');

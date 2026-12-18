@@ -8,7 +8,7 @@ import N3Parser from 'n3/src/N3Parser';
 import N3Writer from 'n3/src/N3Writer';
 import F from 'n3/src/N3DataFactory';
 import type { Node, RuleStatement } from './rules';
-import type { Brief, ClassGroup, Element, End, FocusLink, TreeItem, ConceptRow, Detail, Facets, Focus, Group, Link, LinkedFile, Member, Place, QuestionBrief, Range, Row, SourceInfo, Statement, Taxonomy, TermRow, Triple, Part, ShapeBrief } from './api';
+import type { Brief, ClassGroup, Diagram, DiagramEdge, DiagramNode, Element, End, FocusLink, TreeItem, ConceptRow, Detail, Facets, Focus, Group, Link, LinkedFile, Member, Place, QuestionBrief, Range, Row, SourceInfo, Statement, Taxonomy, TermRow, Triple, Part, ShapeBrief } from './api';
 import { Checker, Conformance, FAILED } from './conform';
 
 export type Kind = 'ontology' | 'vocabulary' | 'taxonomy' | 'data';
@@ -102,6 +102,8 @@ class Graph {
   terms = new Map<string, Term>();
   bySubject = new Map<string, RuleStatement[]>();
   byObject = new Map<string, RuleStatement[]>();
+  /** Every hierarchy edge with the predicate that makes it, so each section of the tree keeps its own (change 060). */
+  tree: { child: string; parent: string; via: string }[] = [];
   readonly statements: RuleStatement[];
   private checker?: Checker;
   // `ontology` is what the draft is mapped onto: every term it describes is in the ontology layer.
@@ -147,6 +149,7 @@ class Graph {
         if (childIsSubject !== undefined && st.o.iri !== st.s.iri) {
           const [child, parent] = childIsSubject ? [subject, object] : [object, subject];
           child.parents.add(parent.iri); parent.children.add(child.iri);
+          this.tree.push({ child: child.iri, parent: parent.iri, via: st.p });
         }
       } else if (st.o.value !== undefined) {
         const english = !st.o.language || st.o.language.startsWith('en');
@@ -165,6 +168,7 @@ class Graph {
     for (const st of statements) if (st.p === SUBJECT && st.s.iri && st.o.iri && classes.has(st.s.iri) && st.o.iri !== st.s.iri) {
       const child = term(st.s.iri), parent = term(st.o.iri);
       child.parents.add(parent.iri); parent.children.add(child.iri);
+      this.tree.push({ child: child.iri, parent: parent.iri, via: SUBJECT });
     }
     for (const st of ontology) if (st.s.iri) term(st.s.iri).schema = true;
     for (const t of this.terms.values()) t.layer = t.schema ? 'ontology' : 'data';
@@ -695,6 +699,9 @@ function elementOf(graph: Graph, iri: string): Element | null {
   else if (types.has(RDF + 'Property')) kind = 'rdf-property';
   else if (types.has(OWL + 'Class')) kind = 'class';
   else if (types.has(RDFS + 'Class')) kind = 'rdfs-class';
+  else if (types.has(SH + 'NodeShape') || types.has(SH + 'PropertyShape')) kind = 'shape';
+  else if (types.has(SKOS + 'ConceptScheme')) kind = 'scheme';
+  else if (types.has(SKOS + 'Concept') || types.has(SKOS + 'Collection')) kind = 'concept';
   else if (!t || t.out === 0) return 'external';
   return kind && t?.deprecated ? 'deprecated' : kind;
 }
@@ -716,6 +723,329 @@ function focusLinks(graph: Graph, iri: string): { total: number; items: FocusLin
     other: l.other ? { ...l.other, element: elementOf(graph, l.other.iri) } : null })) };
 }
 
+// The perspectives (change 060), read as src/prontoview/views.py and diagram.py read them: each section of the tree keeps
+// its own edges, and each perspective is a graph of nodes and edges for the VOWL and UML visualisations.
+const VOCABULARY_VIA = [SKOS + 'broader', SKOS + 'narrower', SKOS + 'topConceptOf', SKOS + 'hasTopConcept', SKOS + 'member', IN_GROUP, SUBJECT];
+const LINKS_VIA = [RDFS + 'subPropertyOf'];
+const CONCEPT_KINDS = [SKOS + 'Concept', SKOS + 'ConceptScheme', SKOS + 'Collection'];
+type Section = 'hierarchy' | 'vocabulary' | 'links';
+type Perspective = 'vocabulary' | 'hierarchy' | 'links' | 'rules';
+function sectionOf(value: unknown): Section {
+  if (value === undefined || value === '' || value === 'classes') return 'hierarchy';
+  if (value === 'hierarchy' || value === 'vocabulary' || value === 'links') return value;
+  throw new Error('Ask for the hierarchy, the vocabulary or the links');
+}
+const inSection = (via: string, section: Section) => section === 'vocabulary' ? VOCABULARY_VIA.includes(via)
+  : section === 'links' ? LINKS_VIA.includes(via) : !VOCABULARY_VIA.includes(via) && !LINKS_VIA.includes(via);
+function sectionTree(graph: Graph, section: Section) {
+  const children = new Map<string, Set<string>>(), parents = new Map<string, Set<string>>();
+  for (const e of graph.tree) if (inSection(e.via, section)) {
+    if (!children.has(e.parent)) children.set(e.parent, new Set());
+    if (!parents.has(e.child)) parents.set(e.child, new Set());
+    children.get(e.parent)!.add(e.child); parents.get(e.child)!.add(e.parent);
+  }
+  return { children: (iri: string) => children.get(iri) || new Set<string>(), parents: (iri: string) => parents.get(iri) || new Set<string>() };
+}
+function sectionItem(graph: Graph, t: Term, section: Section, withParents = false): TreeItem {
+  const tree = sectionTree(graph, section);
+  const item = treeItem(graph, t, withParents);
+  item.children = tree.children(t.iri).size;
+  if (withParents) item.other_parents = tree.parents(t.iri).size - 1;
+  return item;
+}
+function sectionTops(graph: Graph, section: Section, inLayer: (t: Term) => boolean): Term[] {
+  const tree = sectionTree(graph, section);
+  const named = [...graph.terms.values()].filter(t => t.out > 0 && inLayer(t) && tree.parents(t.iri).size === 0);
+  const kind = (t: Term) => t.kind || '';
+  const bySize = (a: Term, b: Term) => graph.size(b.iri) - graph.size(a.iri) || naturalKey(a.label).localeCompare(naturalKey(b.label));
+  if (section === 'links') return graph.sorted(named.filter(t => PROPERTY_TYPES.includes(kind(t))).map(t => t.iri));
+  if (section === 'vocabulary') return named.filter(t => CONCEPT_KINDS.includes(kind(t))).sort(bySize);
+  return named.filter(t => !PROPERTY_TYPES.includes(kind(t)) && !CONCEPT_KINDS.includes(kind(t))
+                           && (CLASS_TYPES.includes(kind(t)) || tree.children(t.iri).size > 0)).sort(bySize);
+}
+function perspectiveOf(value: unknown): Perspective {
+  if (value === undefined || value === '') return 'hierarchy';
+  if (value === 'vocabulary' || value === 'hierarchy' || value === 'links' || value === 'rules') return value;
+  throw new Error('Ask for the vocabulary, the hierarchy, the links or the rules');
+}
+function mapOf(graph: Graph, perspective: Perspective, iri: string, limit: number, inLayer: (t: Term) => boolean) {
+  if (perspective === 'links' || perspective === 'rules') {
+    const counts = new Map<string, number>();
+    let loose = 0;
+    if (perspective === 'links') {
+      for (const t of graph.terms.values()) if (t.out > 0 && t.layer === 'ontology' && PROPERTY_TYPES.includes(t.kind || '')) {
+        const domains = linked(graph, t.iri, RDFS + 'domain', 'out');
+        if (!domains.length) loose++;
+        for (const d of domains) counts.set(d, (counts.get(d) || 0) + 1);
+      }
+    } else {
+      for (const st of graph.statements) if (st.p === SH + 'targetClass' && st.o.iri)
+        counts.set(st.o.iri, (counts.get(st.o.iri) || 0) + (graph.bySubject.get(keyOf(st.s)) || []).filter(x => x.p === SH + 'property').length);
+    }
+    const rows = [...counts.entries()].map(([i, n]) => ({ iri: i, label: graph.terms.get(i)?.label || local(i), n }))
+      .sort((a, b) => b.n - a.n || before([lower(a.label)], [lower(b.label)]));
+    return { centre: null, total: rows.length, shown: Math.min(rows.length, limit), perspective,
+             outside: loose ? [{ namespace: 'links from no named class', count: loose }] : [],
+             items: rows.slice(0, limit).map(r => ({ iri: r.iri, label: r.label, size: Math.max(1, r.n), children: 0, kind: graph.terms.get(r.iri)?.kind || null })) };
+  }
+  const section = sectionOf(perspective), tree = sectionTree(graph, section);
+  // A tile is sized by the distinct terms under it in this perspective alone, as the server sizes it.
+  const sizeOf = (start: string) => {
+    const seen = new Set<string>([start]), queue = [start];
+    while (queue.length) for (const c of tree.children(queue.pop()!)) if (!seen.has(c)) { seen.add(c); queue.push(c); }
+    return seen.size;
+  };
+  const brief = (t: Term, children: number) => ({ iri: t.iri, label: t.label, size: sizeOf(t.iri), children, kind: t.kind });
+  if (iri) {
+    const level = graph.sorted(tree.children(graph.get(iri).iri)).sort((a, b) => sizeOf(b.iri) - sizeOf(a.iri));
+    return { centre: graph.brief(graph.get(iri)), total: level.length, shown: Math.min(level.length, limit), outside: [], perspective,
+             items: level.slice(0, limit).map(t => brief(t, tree.children(t.iri).size)) };
+  }
+  const tops = sectionTops(graph, section, inLayer);
+  const level = tops.filter(t => tree.children(t.iri).size > 0), lone = tops.length - level.length;
+  return { centre: null, total: level.length, shown: Math.min(level.length, limit), perspective,
+           outside: lone ? [{ namespace: section === 'hierarchy' ? 'in no hierarchy' : 'in no broader term', count: lone }] : [],
+           items: level.slice(0, limit).map(t => brief(t, tree.children(t.iri).size)) };
+}
+
+const CHARACTERISTICS: Record<string, string> = { FunctionalProperty: 'functional', InverseFunctionalProperty: 'inverse functional',
+  TransitiveProperty: 'transitive', SymmetricProperty: 'symmetric', AsymmetricProperty: 'asymmetric', ReflexiveProperty: 'reflexive',
+  IrreflexiveProperty: 'irreflexive' };
+const OPERATORS: [string, 'union' | 'intersection' | 'complement'][] = [[OWL + 'unionOf', 'union'], [OWL + 'intersectionOf', 'intersection'], [OWL + 'complementOf', 'complement']];
+const DIAGRAM_LIMIT = 80, DIAGRAM_MAX = 300;
+function cardinality(low: number | null, high: number | null): string | null {
+  if (low === null && high === null) return null;
+  if (low !== null && high !== null && low === high) return String(low);
+  return `${low ?? 0}..${high ?? '*'}`;
+}
+function diagramOf(graph: Graph, perspective: Perspective, focus: string, limit: number): Diagram {
+  // Nodes are kept by their key: an IRI, or a blank node's key in the draft.
+  const nodes = new Map<string, DiagramNode>(), edges = new Map<string, DiagramEdge>(), alias = new Map<string, string>();
+  const queue: string[] = [], seen = new Set<string>();
+  let more = false;
+  const blanks = new Set<string>();
+  for (const st of graph.statements) { if (st.s.blank) blanks.add(st.s.blank); if (st.o.blank) blanks.add(st.o.blank); }
+  const named = (k: string) => !blanks.has(k);
+  const objects = (s: string, p: string) => (graph.bySubject.get(s) || []).filter(st => st.p === p && (st.o.iri || st.o.blank)).map(st => keyOf(st.o));
+  const literals = (s: string, p: string) => (graph.bySubject.get(s) || []).filter(st => st.p === p && st.o.value !== undefined).map(st => st.o.value!);
+  const subjects = (p: string, o: string) => (graph.byObject.get(o) || []).filter(st => st.p === p).map(st => keyOf(st.s));
+  const types = (k: string) => new Set(objects(k, TYPE));
+  const items = (head: string | undefined) => {
+    const found: string[] = [], visited = new Set<string>();
+    while (head && head !== RDF + 'nil' && !visited.has(head) && found.length < 50) {
+      visited.add(head);
+      const first = objects(head, RDF + 'first'); if (first.length) found.push(first[0]);
+      head = objects(head, RDF + 'rest')[0];
+    }
+    return found;
+  };
+  const number = (k: string, ...ps: string[]) => {
+    for (const p of ps) for (const v of literals(k, p)) { const n = parseInt(v, 10); if (!Number.isNaN(n)) return n; }
+    return null;
+  };
+  const keyFor = (k: string) => alias.get(k) || k;
+  const idOf = (k: string) => (named(k) ? k : `_:${k}`);
+  const node = (k: string, enqueue = true, extra: Partial<DiagramNode> = {}) => {
+    const key = keyFor(k);
+    if (!nodes.has(key)) {
+      nodes.set(key, { id: idOf(key), iri: named(key) ? key : null, label: null, element: null, ...extra });
+      if (enqueue && !seen.has(key)) queue.push(key);
+    }
+    return key;
+  };
+  const copy = (iri: string, owner: string) => {
+    const key = `${iri}~${owner}`;
+    if (!nodes.has(key)) nodes.set(key, { id: key, iri, label: null, element: null, copy: true });
+    return key;
+  };
+  const edge = (kind: DiagramEdge['kind'], from: string, to: string, iri: string | null = null, extra: Partial<DiagramEdge> = {}) => {
+    const key = kind === 'disjoint' ? `${kind} ${[from, to].sort().join(' ')}` : `${kind} ${from} ${to} ${iri || ''}`;
+    if (!edges.has(key)) edges.set(key, { id: `e${edges.size}`, kind, from, to, iri, label: null, element: null, ...extra });
+    return edges.get(key)!;
+  };
+  const full = () => nodes.size >= limit;
+  const hasOperator = (k: string) => OPERATORS.some(([p]) => objects(k, p).length > 0);
+  const operator = (k: string, key: string) => {
+    for (const [p, name] of OPERATORS) for (const head of objects(k, p)) {
+      const members = name === 'complement' ? [head] : items(head);
+      nodes.get(key)!.operator = name;
+      for (const m of members) edge('set', key, node(m), null, { operator: name });
+      return true;
+    }
+    return false;
+  };
+  const isClassKey = (k: string) => CLASS_TYPES.some(c => types(k).has(c));
+  const expandHierarchy = (k: string, key: string) => {
+    if (!named(k)) { operator(k, key); return; }
+    for (const parent of objects(k, RDFS + 'subClassOf')) if (named(parent) || hasOperator(parent)) edge('subclass', key, node(parent));
+    for (const child of subjects(RDFS + 'subClassOf', k)) if (named(child)) edge('subclass', node(child), key);
+    for (const other of [...objects(k, OWL + 'equivalentClass'), ...subjects(OWL + 'equivalentClass', k)]) {
+      if (named(other) && other !== key) {
+        if (!nodes.has(other) && !seen.has(other)) {
+          alias.set(other, key); seen.add(other);
+          const n = nodes.get(key)!; (n.equivalent ||= []).push({ iri: other, label: null });
+          expandHierarchy(other, key);
+        }
+      } else if (!named(other)) operator(other, key);
+    }
+    operator(k, key);
+    for (const other of [...objects(k, OWL + 'disjointWith'), ...subjects(OWL + 'disjointWith', k)]) if (named(other)) edge('disjoint', key, node(other));
+    for (const group of subjects(OWL + 'members', k)) if (types(group).has(OWL + 'AllDisjointClasses'))
+      for (const other of items(objects(group, OWL + 'members')[0]).slice(0, 10)) if (named(other) && other !== key) edge('disjoint', key, node(other));
+    for (const e of graph.tree) if (inSection(e.via, 'hierarchy') && e.via !== RDFS + 'subClassOf') {
+      if (e.child === k) edge('parent', key, node(e.parent), e.via);
+      if (e.parent === k) edge('parent', node(e.child), key, e.via);
+    }
+  };
+  const linkEnd = (ends: string[], datatypeLink: boolean, owner: string) => {
+    const found: string[] = [];
+    for (const end of ends) {
+      if (named(end)) {
+        const el = elementOf(graph, end);
+        found.push(el === 'datatype' || el === 'literal' || el === 'thing' ? copy(end, owner) : node(end));
+      } else if (hasOperator(end)) found.push(node(end));
+    }
+    if (!found.length) found.push(copy(datatypeLink ? RDFS + 'Literal' : OWL + 'Thing', owner));
+    return found;
+  };
+  const link = (p: string, fromKey?: string, toKey?: string) => {
+    const ts = types(p);
+    const sources = fromKey ? [fromKey] : linkEnd(objects(p, RDFS + 'domain'), false, `${p} domain`);
+    const targets = toKey ? [toKey] : linkEnd(objects(p, RDFS + 'range'), ts.has(OWL + 'DatatypeProperty'), p);
+    const characteristics = [...ts].sort().filter(t => t.startsWith(OWL) && CHARACTERISTICS[t.slice(OWL.length)]).map(t => CHARACTERISTICS[t.slice(OWL.length)]);
+    const inverse = [...objects(p, OWL + 'inverseOf'), ...subjects(OWL + 'inverseOf', p)].find(named);
+    const made: DiagramEdge[] = [];
+    for (const s of sources) for (const t of targets) {
+      if (inverse) {
+        const twin = [...edges.values()].find(e => e.kind === 'property' && e.iri === inverse && e.from === t && e.to === s);
+        if (twin) { twin.inverse ||= { iri: p, label: null }; made.push(twin); continue; }
+      }
+      const e = edge('property', s, t, p);
+      if (characteristics.length) e.characteristics = characteristics;
+      made.push(e);
+    }
+    return made;
+  };
+  const expandLinks = (k: string, key: string) => {
+    if (!named(k)) { operator(k, key); return; }
+    if (PROPERTY_TYPES.some(t => types(k).has(t))) { link(k); return; }
+    for (const p of subjects(RDFS + 'domain', k)) if (named(p)) link(p, key);
+    for (const p of subjects(RDFS + 'range', k)) if (named(p)) link(p, undefined, key);
+    for (const r of [...objects(k, RDFS + 'subClassOf'), ...objects(k, OWL + 'equivalentClass')]) {
+      if (named(r)) continue;
+      const on = objects(r, OWL + 'onProperty');
+      if (!on.length || !named(on[0])) continue;
+      const p = on[0];
+      let quantifier: 'some' | 'all' | undefined, filler: string | undefined;
+      for (const [pred, q] of [[OWL + 'someValuesFrom', 'some'], [OWL + 'allValuesFrom', 'all']] as const) {
+        const f = objects(r, pred); if (f.length) { quantifier = q; filler = f[0]; }
+      }
+      filler ||= [...objects(r, OWL + 'onClass'), ...objects(r, OWL + 'onDataRange')][0];
+      const exact = number(r, OWL + 'cardinality', OWL + 'qualifiedCardinality');
+      const low = exact ?? number(r, OWL + 'minCardinality', OWL + 'minQualifiedCardinality');
+      const high = exact ?? number(r, OWL + 'maxCardinality', OWL + 'maxQualifiedCardinality');
+      const target = filler !== undefined ? linkEnd([filler], false, `${p} ${key}`)[0] : undefined;
+      // A restriction that names no class is on the line to the link's range, whatever order it is read in.
+      const ends = new Set(target !== undefined ? [target] : linkEnd(objects(p, RDFS + 'range'), types(p).has(OWL + 'DatatypeProperty'), p));
+      const existing = [...edges.values()].filter(e => e.kind === 'property' && ends.has(e.iri === p ? e.to : e.from)
+        && ((e.iri === p && e.from === key) || (e.inverse?.iri === p && e.to === key)));
+      for (const e of existing.length ? existing : link(p, key, target)) {
+        const said = e.iri === p ? e : e.inverse!;
+        if (quantifier) said.quantifier = quantifier;
+        if (low !== null || high !== null) said.cardinality = cardinality(low, high)!;
+      }
+    }
+  };
+  const expandVocabulary = (k: string, key: string) => {
+    if (!named(k)) return;
+    for (const p of [...objects(k, SKOS + 'broader'), ...subjects(SKOS + 'narrower', k)]) edge('broader', key, node(p));
+    for (const c of [...subjects(SKOS + 'broader', k), ...objects(k, SKOS + 'narrower')]) edge('broader', node(c), key);
+    for (const sc of [...objects(k, SKOS + 'topConceptOf'), ...subjects(SKOS + 'hasTopConcept', k)]) edge('top', key, node(sc));
+    for (const t of [...subjects(SKOS + 'topConceptOf', k), ...objects(k, SKOS + 'hasTopConcept')]) edge('top', node(t), key);
+    for (const m of objects(k, SKOS + 'member')) edge('member', node(m), key);
+    for (const c of [...objects(k, IN_GROUP), ...(isClassKey(k) ? objects(k, SUBJECT) : [])]) if (named(c)) edge('in-concept', key, node(c));
+    for (const c of [...subjects(IN_GROUP, k), ...subjects(SUBJECT, k).filter(isClassKey)]) if (named(c)) edge('in-concept', node(c), key);
+    for (const o of objects(k, SKOS + 'related')) if (named(o)) edge('related', key, node(o));
+  };
+  const constraints = (shape: string, owner: string) => {
+    for (const ps of objects(shape, SH + 'property')) {
+      const path = objects(ps, SH + 'path').find(named);
+      const low = number(ps, SH + 'minCount'), high = number(ps, SH + 'maxCount');
+      const place = `${owner} ${path || idOf(ps)}`;
+      let target: string | undefined;
+      for (const c of objects(ps, SH + 'class')) if (named(c)) target = node(c);
+      for (const d of objects(ps, SH + 'datatype')) if (named(d)) target = copy(d, place);
+      for (const n of objects(ps, SH + 'node')) if (named(n)) target = node(n);
+      target ||= copy(OWL + 'Thing', place);
+      edge('constraint', owner, target, path || null, { cardinality: cardinality(low, high) });
+    }
+  };
+  const expandRules = (k: string, key: string) => {
+    if (!named(k)) return;
+    const ts = types(k), classy = isClassKey(k);
+    if (ts.has(SH + 'NodeShape') && !classy) {
+      const targets = objects(k, SH + 'targetClass').filter(named);
+      for (const t of targets) edge('targets', key, node(t));
+      if (!targets.length) constraints(k, key);
+      return;
+    }
+    for (const shape of subjects(SH + 'targetClass', k)) {
+      const sk = node(shape, false, { shape: true }); seen.add(sk);
+      edge('targets', sk, key); constraints(shape, key);
+    }
+    if (ts.has(SH + 'NodeShape')) constraints(k, key);
+  };
+  const expand = { hierarchy: expandHierarchy, links: expandLinks, vocabulary: expandVocabulary, rules: expandRules }[perspective];
+  const seeds = (): string[] => {
+    const ontology = [...graph.terms.values()].filter(t => t.layer === 'ontology' && t.out > 0);
+    const by = (kinds: string[]) => ontology.filter(t => kinds.includes(t.kind || ''))
+      .sort((a, b) => b.children.size - a.children.size || (b.inn + b.out) - (a.inn + a.out) || naturalKey(a.label).localeCompare(naturalKey(b.label))).map(t => t.iri);
+    if (perspective === 'vocabulary') return by(CONCEPT_KINDS);
+    if (perspective === 'rules') return by([SH + 'NodeShape']);
+    if (perspective === 'links') {
+      const used = new Map<string, number>();
+      for (const st of graph.statements) if ((st.p === RDFS + 'domain' || st.p === RDFS + 'range') && st.o.iri) used.set(st.o.iri, (used.get(st.o.iri) || 0) + 1);
+      const ends = [...used.entries()].filter(([i]) => !['datatype', 'literal', 'thing'].includes(elementOf(graph, i) || ''))
+        .sort((a, b) => b[1] - a[1] || naturalKey(graph.terms.get(a[0])?.label || '').localeCompare(naturalKey(graph.terms.get(b[0])?.label || ''))).map(([i]) => i);
+      return [...ends, ...graph.sorted(ontology.filter(t => PROPERTY_TYPES.includes(t.kind || '')).map(t => t.iri)).map(t => t.iri)];
+    }
+    return by(CLASS_TYPES);
+  };
+  if (focus && perspective === 'links' && PROPERTY_TYPES.some(t => types(focus).has(t))) link(focus);
+  for (const seed of [...(focus ? [focus] : []), ...seeds()]) {
+    if (full()) { more = true; break; }
+    if (seen.has(keyFor(seed))) continue;
+    if (perspective === 'links' && PROPERTY_TYPES.some(t => types(seed).has(t))) { seen.add(seed); link(seed); }
+    else node(seed);
+    while (queue.length) {
+      if (full()) { more = true; break; }
+      const key = queue.shift()!;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      expand(key, key);
+    }
+  }
+  if (queue.length) more = true;
+  // Names and elements, as diagram.py's finish gives them; edges name their ends by the nodes' ids.
+  const name = (i: string) => graph.terms.get(i)?.label || local(i);
+  for (const n of nodes.values()) {
+    if (n.iri) { n.label = name(n.iri); n.element = elementOf(graph, n.iri); }
+    if (n.operator && !n.iri) { n.element = n.operator; n.label = n.operator[0].toUpperCase() + n.operator.slice(1); }
+    if (n.shape && !n.iri) { n.element = 'shape'; n.label = 'Shape'; }
+    for (const q of n.equivalent || []) q.label = name(q.iri);
+    if (focus && n.iri === focus) n.focus = true;
+  }
+  const ids = (k: string) => nodes.get(k)?.id ?? k;
+  for (const e of edges.values()) {
+    e.from = ids(e.from); e.to = ids(e.to);
+    if (e.iri) { e.label = name(e.iri); e.element = elementOf(graph, e.iri); }
+    if (e.inverse) e.inverse.label = name(e.inverse.iri);
+    if (focus && e.iri === focus) e.focus = true;
+  }
+  const sorted = [...nodes.values()].sort((a, b) => Number(!a.focus) - Number(!b.focus) || before([lower(a.label || ''), a.id], [lower(b.label || ''), b.id]));
+  return { perspective, focus: focus || null, nodes: sorted, edges: [...edges.values()], complete: !more, limit };
+}
+
 export function answer(source: string, path: string, q: Record<string, string | number>): unknown {
   const draft = find(source), graph = graphOf(draft);
   const num = (k: string, d: number) => (q[k] === undefined ? d : Number(q[k]));
@@ -723,19 +1053,18 @@ export function answer(source: string, path: string, q: Record<string, string | 
   if (q.layer && !layer) throw new Error('Ask for the ontology layer or the data layer');
   const named = () => [...graph.terms.values()].filter(t => t.out > 0);
   const inLayer = (t: Term) => !layer || t.layer === layer;
-  // The hierarchy in two parts (change 056): its classes and concepts, and its links, as the server gives them.
-  const roots = (offset: number, limit: number, section = 'classes') => {
-    if (section !== 'classes' && section !== 'links') throw new Error('Ask for the classes or the links of the hierarchy');
-    const isLink = (t: Term) => PROPERTY_TYPES.includes(t.kind || '');
-    const tops = section === 'links'
-      ? graph.sorted(named().filter(t => t.parents.size === 0 && isLink(t) && inLayer(t)).map(t => t.iri))
-      : named().filter(t => t.parents.size === 0 && !isLink(t) && (t.children.size > 0 || CLASS_TYPES.includes(t.kind || '')) && inLayer(t))
-        .sort((a, b) => b.children.size - a.children.size || naturalKey(a.label).localeCompare(naturalKey(b.label)));
-    return { total: tops.length, offset, section, items: tops.slice(offset, offset + limit).map(t => treeItem(graph, t)) };
+  // The tree in three sections (changes 056 and 060): the hierarchy, the vocabulary and the links, as the server gives them.
+  const roots = (offset: number, limit: number, section: Section) => {
+    const tops = sectionTops(graph, section, inLayer);
+    return { total: tops.length, offset, section, items: tops.slice(offset, offset + limit).map(t => sectionItem(graph, t, section)) };
   };
-  const children = (iri: string, offset: number, limit: number) => {
-    const all = graph.sorted(graph.get(iri).children);
-    return { iri, total: all.length, offset, items: all.slice(offset, offset + limit).map(t => treeItem(graph, t, true)) };
+  const children = (iri: string, offset: number, limit: number, section?: Section) => {
+    if (!section) {
+      const all = graph.sorted(graph.get(iri).children);
+      return { iri, total: all.length, offset, items: all.slice(offset, offset + limit).map(t => treeItem(graph, t, true)) };
+    }
+    const all = graph.sorted(sectionTree(graph, section).children(graph.get(iri).iri));
+    return { iri, total: all.length, offset, section, items: all.slice(offset, offset + limit).map(t => sectionItem(graph, t, section, true)) };
   };
   switch (path) {
     case 'overview': {
@@ -747,7 +1076,7 @@ export function answer(source: string, path: string, q: Record<string, string | 
       return { triples: draft.statements.length, terms: graph.terms.size, subjects: named().length, files: 1,
                namespaces: [...spaces.entries()].sort((a, b) => b[1] - a[1]),
                kinds: [...kinds.entries()].sort((a, b) => b[1] - a[1]).slice(0, 30).map(([iri, count]) => ({ iri, label: graph.terms.get(iri)?.label || local(iri), count })),
-               roots: roots(0, 20), header: header(graph), namespace: draft.namespace, shapes: shapeList(graph), layers,
+               roots: roots(0, 20, 'hierarchy'), header: header(graph), namespace: draft.namespace, shapes: shapeList(graph), layers,
                ontology_files: [], data: layers.data ? mapping(graph) : null };
     }
     case 'search': {
@@ -772,8 +1101,13 @@ export function answer(source: string, path: string, q: Record<string, string | 
         .sort((a, b) => score(a) - score(b) || naturalKey(a.label).localeCompare(naturalKey(b.label)));
       return { query: q.q, results: found.slice(0, num('limit', 20)).map(t => graph.brief(t)) };
     }
-    case 'roots': return roots(num('offset', 0), PAGE, String(q.section || 'classes'));
-    case 'children': return children(String(q.iri), num('offset', 0), PAGE);
+    case 'roots': return roots(num('offset', 0), PAGE, sectionOf(q.section));
+    case 'children': return children(String(q.iri), num('offset', 0), PAGE, q.section ? sectionOf(q.section) : undefined);
+    case 'diagram': {
+      const iri = q.iri ? String(q.iri) : '';
+      if (iri) graph.get(iri);
+      return diagramOf(graph, perspectiveOf(q.perspective), iri, Math.max(5, Math.min(num('limit', DIAGRAM_LIMIT), DIAGRAM_MAX)));
+    }
     case 'focus': {
       const iri = String(q.iri), centre = graph.get(iri);
       const groups = (direction: 'in' | 'out'): Group[] => {
@@ -839,6 +1173,7 @@ export function answer(source: string, path: string, q: Record<string, string | 
     }
     case 'map': {
       const iri = q.iri ? String(q.iri) : '';
+      if (q.perspective) return mapOf(graph, perspectiveOf(q.perspective), iri, num('limit', 2000), inLayer);
       const level = iri ? graph.sorted(graph.get(iri).children) : named().filter(t => t.children.size > 0 && t.parents.size === 0 && inLayer(t));
       const items = level.map(t => ({ iri: t.iri, label: t.label, size: graph.size(t.iri), children: t.children.size, kind: t.kind }))
         .sort((a, b) => b.size - a.size).slice(0, num('limit', 2000));
