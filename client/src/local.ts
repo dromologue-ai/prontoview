@@ -674,7 +674,7 @@ function taxonomy(graph: Graph, offset: number, chosen = '', q = ''): Taxonomy {
   return result;
 }
 
-// The VOWL 2 notation (change 055), as src/prontoview/notation.py reads it: the element each term is drawn as.
+// The VOWL 2 notation (change 056), as src/prontoview/notation.py reads it: the element each term is drawn as.
 const THING = OWL + 'Thing', LITERAL = RDFS + 'Literal';
 const DATATYPES = [RDF + 'langString', RDF + 'PlainLiteral', RDF + 'XMLLiteral', RDF + 'HTML', RDF + 'JSON'];
 const OBJECT_ONLY = ['ObjectProperty', 'InverseFunctionalProperty', 'TransitiveProperty', 'SymmetricProperty', 'AsymmetricProperty',
@@ -723,7 +723,7 @@ export function answer(source: string, path: string, q: Record<string, string | 
   if (q.layer && !layer) throw new Error('Ask for the ontology layer or the data layer');
   const named = () => [...graph.terms.values()].filter(t => t.out > 0);
   const inLayer = (t: Term) => !layer || t.layer === layer;
-  // The hierarchy in two parts (change 055): its classes and concepts, and its links, as the server gives them.
+  // The hierarchy in two parts (change 056): its classes and concepts, and its links, as the server gives them.
   const roots = (offset: number, limit: number, section = 'classes') => {
     if (section !== 'classes' && section !== 'links') throw new Error('Ask for the classes or the links of the hierarchy');
     const isLink = (t: Term) => PROPERTY_TYPES.includes(t.kind || '');

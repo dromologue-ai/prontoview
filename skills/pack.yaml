@@ -5,6 +5,6 @@ label: ProntoView skills
 description: Skills for building and checking a team's ontology, released with ProntoView, the open viewer and editor for ontologies.
 owner: dromologue
 licence: CC-BY-4.0
-version: 0.22.0
+version: 0.22.1
 skills:
   - build-an-ontology

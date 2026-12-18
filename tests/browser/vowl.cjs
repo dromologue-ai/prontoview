@@ -1,4 +1,4 @@
-// The hierarchy with its links apart and the picture in the VOWL notation (change 055), read once from the server and once
+// The hierarchy with its links apart and the picture in the VOWL notation (change 056), read once from the server and once
 // from the same file opened as a draft, so the page is shown to draw both alike. Prints one JSON line; the Python test
 // judges it.
 const { chromium } = require('playwright');

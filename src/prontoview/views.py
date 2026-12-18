@@ -82,7 +82,7 @@ SECTIONS = ('classes', 'links')
 
 
 def _section(section) -> str:
-    """The part of the hierarchy a request asks for (change 055): its classes and concepts, or its links; anything else is refused."""
+    """The part of the hierarchy a request asks for (change 056): its classes and concepts, or its links; anything else is refused."""
     if section in (None, ''):
         return 'classes'
     if section not in SECTIONS:
@@ -92,7 +92,7 @@ def _section(section) -> str:
 
 def _ends(index: Index, ids: list[int]) -> dict[int, dict]:
     """The classes each link connects: the classes its rdfs:domain names and those its rdfs:range names, with each one's
-    VOWL element (change 055)."""
+    VOWL element (change 056)."""
     found = {i: {'domain': [], 'range': []} for i in ids}
     for name, predicate in (('domain', RDFS + 'domain'), ('range', RDFS + 'range')):
         pid = index.term_id(predicate)
@@ -110,7 +110,7 @@ def _ends(index: Index, ids: list[int]) -> dict[int, dict]:
 
 
 def _tree_items(index: Index, rows, with_parents: bool = False) -> list[dict]:
-    """Tree entries, each with its VOWL element and, for a link, the classes it connects (change 055)."""
+    """Tree entries, each with its VOWL element and, for a link, the classes it connects (change 056)."""
     marks = notation.elements(index, [r[0] for r in rows])
     links = [r for r in rows if marks.get(r[0]) in notation.PROPERTY_ELEMENTS]
     ends = _ends(index, [index.term_id(r[0]) for r in links]) if links else {}
@@ -126,7 +126,7 @@ def _tree_items(index: Index, rows, with_parents: bool = False) -> list[dict]:
 
 
 def roots(index: Index, offset: int = 0, limit: int = PAGE, layer: str | None = None, section: str | None = None) -> dict:
-    """The tops of one part of the hierarchy (change 055), in one layer when asked. The classes and concepts: each term
+    """The tops of one part of the hierarchy (change 056), in one layer when asked. The classes and concepts: each term
     with children and no parent that is not a link, the largest first, then each class that is in no hierarchy at all, so
     every class is shown. The links: each property with no super-property, by label, with the classes it connects."""
     where, args = ('AND layer = ? ', [layer]) if _layer(layer) else ('', [])
@@ -274,7 +274,7 @@ FOCUS_LINKS = 40   # the most links the picture of a class draws
 
 
 def focus_links(index: Index, iri: str) -> dict:
-    """The links of a term drawn in its picture the VOWL way (change 055): each link out of it and into it, with the class
+    """The links of a term drawn in its picture the VOWL way (change 056): each link out of it and into it, with the class
     at its other end, and each with its VOWL element. A link with no class at the other end has none there."""
     every = _all_links(index, [iri])[iri]
     items = every[:FOCUS_LINKS]

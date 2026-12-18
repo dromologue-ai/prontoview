@@ -1,6 +1,6 @@
-# 055 Links apart from the hierarchy, and the picture in the VOWL notation
+# 056 Links apart from the hierarchy, and the picture in the VOWL notation
 
-Tier: medium. 18 December 2026. Spec 005-views-and-layout (user story 8; V-40, V-41 and V-42 added), spec 001-design (the tree). Standards manifest: `notations` added, with VOWL 2.0. Kit lock rewritten for the two standards files. Not yet released.
+Tier: medium. 18 December 2026. Spec 005-views-and-layout (user story 8; V-40, V-41 and V-42 added), spec 001-design (the tree). Standards manifest: `notations` added, with VOWL 2.0. Kit lock rewritten for the two standards files. Released as 0.22.1.
 
 ## Scope
 
@@ -37,3 +37,5 @@ Spec 005: user story 8, V-40 to V-42 with their acceptance rows, the element as 
 ## Ship
 
 `npm run build` rebuilt the page; `tools/builder_kit.py --lock` rewrote `KIT-LOCK.json` for the standards README and manifest. The whole suite was run before pushing.
+
+Merged as pull request 26 under the number 055, which another change merged a moment before also took. This record was then renumbered 056, with every reference to it, in the pull request that releases it as 0.22.1: the package, the skills pack and the install lines move to 0.22.1. The skills are unchanged, so the wizard still needs 0.22.0 or later.

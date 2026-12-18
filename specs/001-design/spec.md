@@ -52,7 +52,7 @@ Reopening an unchanged source reuses the index, checked by the source's digest. 
 **Ways in.** Every view starts from one of these:
 - **Search.** Type-ahead over labels, synonyms, identifiers and definitions, ranked by match quality and by how central the term is, with filters for kind, namespace, module, deprecation and validation state.
 - **The map.** An overview of the whole ontology as nested clusters (treemap or circle packing) with counts and colours by namespace or state. Zooming opens a cluster into its sub-clusters and finally its terms. This is semantic zoom: each level shows labels it can afford, never a hairball.
-- **The tree.** The class or concept hierarchy, with the links (properties) in a part of their own so that no link stands among the classes (change 055), as an outline that loads lazily, with child counts, multiple parents shown as a marked second place, and virtual scrolling for parents with tens of thousands of children, grouped alphabetically or by cluster beyond a threshold.
+- **The tree.** The class or concept hierarchy, with the links (properties) in a part of their own so that no link stands among the classes (change 056), as an outline that loads lazily, with child counts, multiple parents shown as a marked second place, and virtual scrolling for parents with tens of thousands of children, grouped alphabetically or by cluster beyond a threshold.
 
 **Reading a term.** The focus view puts one term at the centre and its relations around it:
 - parents above;

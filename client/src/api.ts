@@ -6,14 +6,14 @@ import * as drafts from './local';
 // with textContent or as an attribute value, never as markup.
 
 export type Layer = 'ontology' | 'data';
-/** The VOWL 2 element a term is drawn as (change 055), as src/prontoview/notation.py names it; none for a term VOWL has no element for. */
+/** The VOWL 2 element a term is drawn as (change 056), as src/prontoview/notation.py names it; none for a term VOWL has no element for. */
 export type Element = 'class' | 'rdfs-class' | 'external' | 'thing' | 'deprecated' | 'datatype' | 'literal' | 'object-property' | 'datatype-property'
   | 'rdf-property' | 'annotation-property';
 export interface Brief { iri: string; label: string; kind?: string | null; children?: number; namespace?: string; deprecated?: boolean; layer?: Layer;
   element?: Element | null }
 /** A class at one end of a link, with its VOWL element. */
 export interface End { iri: string; label: string; element?: Element | null }
-/** An entry of the hierarchy: a link carries the classes it connects (change 055). */
+/** An entry of the hierarchy: a link carries the classes it connects (change 056). */
 export interface TreeItem extends Brief { other_parents?: number; domain?: End[]; range?: End[] }
 /** A link drawn in the picture of a class: the link, which way it runs, and the class at its other end. */
 export interface FocusLink extends Member { direction: 'out' | 'in'; element?: Element | null; other: End | null }
@@ -26,7 +26,7 @@ export interface Literal { predicate: string; label: string; value: string; lang
 export interface Focus {
   focus: Brief & { parents: number; out_degree: number; in_degree: number; definition?: string | null };
   parents: Brief[]; children: { total: number; items: TreeItem[] }; out: Group[]; in: Group[]; literals: Literal[];
-  /** A class's links (change 055); a link's own ends instead. */
+  /** A class's links (change 056); a link's own ends instead. */
   links?: { total: number; items: FocusLink[] }; ends?: { domain: End[]; range: End[] };
 }
 export interface Statement { predicate: string; predicate_label: string; value?: string; language?: string | null; datatype?: string | null; iri?: string; label?: string; blank?: string }
