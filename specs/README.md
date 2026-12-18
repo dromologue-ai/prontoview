@@ -114,6 +114,7 @@ first written down by change 031. `SC-NN` numbers a success criterion inside one
 | V-48 | [005-views-and-layout](005-views-and-layout/spec.md) |
 | V-49 | [005-views-and-layout](005-views-and-layout/spec.md) |
 | V-50 | [005-views-and-layout](005-views-and-layout/spec.md) |
+| V-51 | [005-views-and-layout](005-views-and-layout/spec.md) |
 | P-01 | [005-views-and-layout](005-views-and-layout/spec.md) |
 | P-02 | [005-views-and-layout](005-views-and-layout/spec.md) |
 | P-03 | [005-views-and-layout](005-views-and-layout/spec.md) |

@@ -73,6 +73,10 @@ const { chromium } = require('playwright');
   // alike, and zoom steps by half again about the term last chosen.
   await page.click('[data-perspective="hierarchy"]'); await page.click('.view[data-view="picture"]');
   await page.waitForFunction(() => document.querySelector('.diagram-note')?.textContent.startsWith('Hierarchy in VOWL'));
+  // The first focus may still be arriving: act only once the detail and the diagram are both drawn (change 061's signal),
+  // or a late redraw round a new focus starts the folds afresh under the test (change 064).
+  await page.waitForSelector('.detail:not([aria-busy]) h2');
+  await page.waitForSelector('#diagram:not([aria-busy]) .dg-node');
   const count = () => page.evaluate(() => ({ nodes: document.querySelectorAll('#diagram .dg-node').length,
     twin: document.querySelectorAll('#diagram-twin .dg-terms > li').length,
     folds: [...document.querySelectorAll('#diagram .dg-fold')].map(f => [f.dataset.fold, f.getAttribute('aria-expanded')]),
