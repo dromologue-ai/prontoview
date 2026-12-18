@@ -31,6 +31,10 @@ Five views are offered for every source, chosen at the top of the page: Picture,
 
 **The picture** puts one term at the centre with the terms around it on a circle: its parents from the top, its outgoing relations to the right, its children below and its incoming relations to the left. Labels never overlap; where the window is small, a crowded label is cut shorter and its full text is in its tooltip and in the text view. Drag any term to move it, or press Alt with an arrow key; the others make room. Reset layout puts everything back. Each relation is one group. A group of more than ten whose members belong to two or more classes opens by class first, largest first, with a group for members of no class. A group of more than ten opens into ranges named by their first and last labels, at most three levels deep, and then lists its members a page at a time. Click any term to make it the focus. The trail above the view takes you back.
 
+The picture is drawn in VOWL 2, the open Visual Notation for OWL Ontologies. A class is round and light blue; a class from another ontology that this one names but does not describe is dark blue; Thing, any class at all, is white with a dashed border; a datatype is a yellow rectangle; anything deprecated is grey. A link is a rectangle on the line between the two classes it joins, light blue for a link between things and green for a link to a value. Parents and children are joined by dashed lines. When the focus is a link, the class it starts from is on the left and the class it leads to on the right. The text view says each kind in words.
+
+**The hierarchy** on the left lists the classes and concepts, every class included. Its links are listed apart, under **Links**, each with the classes it connects and its own sub-links beneath it.
+
 **The table** lists every named term in label order with its definition and its synonyms, a hundred at a time. Type in its filter to narrow it, and click a name to open the term in the picture.
 
 **The map** shows one level of the hierarchy as tiles, each sized by the number of terms under it. Drag to pan, scroll to zoom, and open a tile to see the level inside it.

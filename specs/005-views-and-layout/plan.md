@@ -55,6 +55,13 @@ Mono and Newsreader from `@fontsource`, shipped as `.woff2` under the SIL Open F
   file.
 - The actions (create, open a file, map data, download, delete, high contrast) sit in one menu beside the title, so the
   heading keeps only what is open and the controls that change the view.
+- The picture follows VOWL 2 (change 055), the open notation for OWL ontologies, rather than a look of ProntoView's own,
+  so a person who knows another VOWL tool reads it at once. The notation's colours and shapes are kept; its
+  force-directed layout is not, since the radial layout keeps every label clear of every other (P-03). A link's label
+  is one more label in that layout, placed half way along its line. Which element a term is, is worked out by the
+  server (`notation.py`) and, for drafts, by the same rules in `local.ts`, so the page only draws.
+- The links are a part of the tree of their own, so the hierarchy of classes holds classes alone, as an OWL hierarchy
+  does. A class in no hierarchy is listed at the top of the classes, so the tree shows every class.
 
 ## Complexity tracking
 

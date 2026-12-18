@@ -8,7 +8,7 @@ import N3Parser from 'n3/src/N3Parser';
 import N3Writer from 'n3/src/N3Writer';
 import F from 'n3/src/N3DataFactory';
 import type { Node, RuleStatement } from './rules';
-import type { Brief, ClassGroup, ConceptRow, Detail, Facets, Focus, Group, Link, LinkedFile, Member, Place, QuestionBrief, Range, Row, SourceInfo, Statement, Taxonomy, TermRow, Triple, Part, ShapeBrief } from './api';
+import type { Brief, ClassGroup, Element, End, FocusLink, TreeItem, ConceptRow, Detail, Facets, Focus, Group, Link, LinkedFile, Member, Place, QuestionBrief, Range, Row, SourceInfo, Statement, Taxonomy, TermRow, Triple, Part, ShapeBrief } from './api';
 import { Checker, Conformance, FAILED } from './conform';
 
 export type Kind = 'ontology' | 'vocabulary' | 'taxonomy' | 'data';
@@ -558,7 +558,8 @@ const lower = (s: string) => s.toLowerCase();
 // Python's order of tuples: each part compared by code point, as the server sorts them.
 const before = (a: string[], b: string[]) => { for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] < b[i] ? -1 : 1; return 0; };
 const linkKey = (l: Link) => [l.direction === 'out' ? '0' : '1', lower(l.label), lower(l.other?.label || '')];
-function linksOf(graph: Graph, iri: string): Link[] {
+function linksOf(graph: Graph, iri: string): Link[] { return allLinks(graph, iri).slice(0, LINKS_SHOWN); }
+function allLinks(graph: Graph, iri: string): Link[] {
   const found: Link[] = [];
   for (const [here, there, direction] of [[RDFS + 'domain', RDFS + 'range', 'out'], [RDFS + 'range', RDFS + 'domain', 'in']] as const)
     for (const p of linked(graph, iri, here, 'in')) {
@@ -566,7 +567,7 @@ function linksOf(graph: Graph, iri: string): Link[] {
       for (const o of others.length ? others : [null])
         found.push({ ...member(graph, p), direction, other: o ? member(graph, o) : null });
     }
-  return found.sort((a, b) => before(linkKey(a), linkKey(b))).slice(0, LINKS_SHOWN);
+  return found.sort((a, b) => before(linkKey(a), linkKey(b)));
 }
 const withLinks = (graph: Graph, m: Member) => ({ ...m, links: linksOf(graph, m.iri) });
 function looseLinks(graph: Graph): { total: number; items: Member[] } {
@@ -673,6 +674,48 @@ function taxonomy(graph: Graph, offset: number, chosen = '', q = ''): Taxonomy {
   return result;
 }
 
+// The VOWL 2 notation (change 055), as src/prontoview/notation.py reads it: the element each term is drawn as.
+const THING = OWL + 'Thing', LITERAL = RDFS + 'Literal';
+const DATATYPES = [RDF + 'langString', RDF + 'PlainLiteral', RDF + 'XMLLiteral', RDF + 'HTML', RDF + 'JSON'];
+const OBJECT_ONLY = ['ObjectProperty', 'InverseFunctionalProperty', 'TransitiveProperty', 'SymmetricProperty', 'AsymmetricProperty',
+  'ReflexiveProperty', 'IrreflexiveProperty'].map(t => OWL + t);
+const PROPERTY_TYPES = [...OBJECT_ONLY, OWL + 'DatatypeProperty', OWL + 'FunctionalProperty', OWL + 'AnnotationProperty', RDF + 'Property'];
+const PROPERTY_ELEMENTS: (Element | null)[] = ['object-property', 'datatype-property', 'rdf-property', 'annotation-property'];
+const FOCUS_LINKS = 40;
+function elementOf(graph: Graph, iri: string): Element | null {
+  if (iri === THING) return 'thing';
+  if (iri === LITERAL) return 'literal';
+  const types = new Set((graph.bySubject.get(iri) || []).filter(st => st.p === TYPE && st.o.iri).map(st => st.o.iri!));
+  if (iri.startsWith(XSD) || DATATYPES.includes(iri) || types.has(RDFS + 'Datatype')) return 'datatype';
+  const t = graph.terms.get(iri);
+  let kind: Element | null = null;
+  if (types.has(OWL + 'DatatypeProperty')) kind = 'datatype-property';
+  else if (OBJECT_ONLY.some(o => types.has(o)) || types.has(OWL + 'FunctionalProperty')) kind = 'object-property';
+  else if (types.has(OWL + 'AnnotationProperty')) kind = 'annotation-property';
+  else if (types.has(RDF + 'Property')) kind = 'rdf-property';
+  else if (types.has(OWL + 'Class')) kind = 'class';
+  else if (types.has(RDFS + 'Class')) kind = 'rdfs-class';
+  else if (!t || t.out === 0) return 'external';
+  return kind && t?.deprecated ? 'deprecated' : kind;
+}
+const endOf = (graph: Graph, iri: string): End => ({ ...member(graph, iri), element: elementOf(graph, iri) });
+function endsOf(graph: Graph, iri: string): { domain: End[]; range: End[] } {
+  const side = (p: string) => graph.sorted(linked(graph, iri, p, 'out')).map(t => endOf(graph, t.iri));
+  return { domain: side(RDFS + 'domain'), range: side(RDFS + 'range') };
+}
+function treeItem(graph: Graph, t: Term, withParents = false): TreeItem {
+  const element = elementOf(graph, t.iri);
+  const item: TreeItem = { iri: t.iri, label: t.label, kind: t.kind, children: t.children.size, element };
+  if (withParents) item.other_parents = t.parents.size - 1;
+  if (PROPERTY_ELEMENTS.includes(element)) Object.assign(item, endsOf(graph, t.iri));
+  return item;
+}
+function focusLinks(graph: Graph, iri: string): { total: number; items: FocusLink[] } {
+  const every = allLinks(graph, iri);
+  return { total: every.length, items: every.slice(0, FOCUS_LINKS).map(l => ({ ...l, element: elementOf(graph, l.iri),
+    other: l.other ? { ...l.other, element: elementOf(graph, l.other.iri) } : null })) };
+}
+
 export function answer(source: string, path: string, q: Record<string, string | number>): unknown {
   const draft = find(source), graph = graphOf(draft);
   const num = (k: string, d: number) => (q[k] === undefined ? d : Number(q[k]));
@@ -680,15 +723,19 @@ export function answer(source: string, path: string, q: Record<string, string | 
   if (q.layer && !layer) throw new Error('Ask for the ontology layer or the data layer');
   const named = () => [...graph.terms.values()].filter(t => t.out > 0);
   const inLayer = (t: Term) => !layer || t.layer === layer;
-  const roots = (offset: number, limit: number) => {
-    const tops = named().filter(t => t.children.size > 0 && t.parents.size === 0 && inLayer(t))
-      .sort((a, b) => b.children.size - a.children.size || naturalKey(a.label).localeCompare(naturalKey(b.label)));
-    return { total: tops.length, offset, items: tops.slice(offset, offset + limit).map(t => ({ iri: t.iri, label: t.label, kind: t.kind, children: t.children.size })) };
+  // The hierarchy in two parts (change 055): its classes and concepts, and its links, as the server gives them.
+  const roots = (offset: number, limit: number, section = 'classes') => {
+    if (section !== 'classes' && section !== 'links') throw new Error('Ask for the classes or the links of the hierarchy');
+    const isLink = (t: Term) => PROPERTY_TYPES.includes(t.kind || '');
+    const tops = section === 'links'
+      ? graph.sorted(named().filter(t => t.parents.size === 0 && isLink(t) && inLayer(t)).map(t => t.iri))
+      : named().filter(t => t.parents.size === 0 && !isLink(t) && (t.children.size > 0 || CLASS_TYPES.includes(t.kind || '')) && inLayer(t))
+        .sort((a, b) => b.children.size - a.children.size || naturalKey(a.label).localeCompare(naturalKey(b.label)));
+    return { total: tops.length, offset, section, items: tops.slice(offset, offset + limit).map(t => treeItem(graph, t)) };
   };
   const children = (iri: string, offset: number, limit: number) => {
     const all = graph.sorted(graph.get(iri).children);
-    return { iri, total: all.length, offset, items: all.slice(offset, offset + limit).map(t => ({ iri: t.iri, label: t.label, kind: t.kind,
-      children: t.children.size, other_parents: t.parents.size - 1 })) };
+    return { iri, total: all.length, offset, items: all.slice(offset, offset + limit).map(t => treeItem(graph, t, true)) };
   };
   switch (path) {
     case 'overview': {
@@ -725,7 +772,7 @@ export function answer(source: string, path: string, q: Record<string, string | 
         .sort((a, b) => score(a) - score(b) || naturalKey(a.label).localeCompare(naturalKey(b.label)));
       return { query: q.q, results: found.slice(0, num('limit', 20)).map(t => graph.brief(t)) };
     }
-    case 'roots': return roots(num('offset', 0), PAGE);
+    case 'roots': return roots(num('offset', 0), PAGE, String(q.section || 'classes'));
     case 'children': return children(String(q.iri), num('offset', 0), PAGE);
     case 'focus': {
       const iri = String(q.iri), centre = graph.get(iri);
@@ -748,10 +795,13 @@ export function answer(source: string, path: string, q: Record<string, string | 
       const literals = (graph.bySubject.get(iri) || []).filter(st => st.o.value !== undefined).slice(0, 200)
         .map(st => ({ predicate: st.p, label: local(st.p), value: st.o.value!, language: st.o.language, datatype: st.o.datatype }));
       const result: Focus = {
-        focus: { ...graph.brief(centre), parents: centre.parents.size, out_degree: centre.out, in_degree: centre.inn, definition: centre.definition },
-        parents: graph.sorted(centre.parents).slice(0, 50).map(t => ({ iri: t.iri, label: t.label, kind: t.kind })),
+        focus: { ...graph.brief(centre), parents: centre.parents.size, out_degree: centre.out, in_degree: centre.inn, definition: centre.definition,
+                 element: elementOf(graph, iri) },
+        parents: graph.sorted(centre.parents).slice(0, 50).map(t => ({ iri: t.iri, label: t.label, kind: t.kind, element: elementOf(graph, t.iri) })),
         children: centre.children.size ? children(iri, 0, GROUP_LIMIT) : { total: 0, items: [] },
         out: groups('out'), in: groups('in'), literals };
+      if (PROPERTY_ELEMENTS.includes(result.focus.element ?? null)) result.ends = endsOf(graph, iri);
+      else result.links = focusLinks(graph, iri);
       return result;
     }
     case 'groups': {

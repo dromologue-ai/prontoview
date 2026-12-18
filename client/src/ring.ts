@@ -6,13 +6,30 @@
 // from the same list of nodes, so the two never disagree.
 
 import { el, clear } from './dom';
+import type { Element } from './api';
 
 export interface RingNode {
   key: string; label: string; detail: string; side: 'centre' | 'up' | 'down' | 'left' | 'right';
   kind: 'focus' | 'term' | 'group' | 'more'; activate: () => void;
   /** The person's own colour for the term (change 053), as #rrggbb; the text twin says it in words. */
   colour?: string;
+  /** The VOWL 2 element the term is drawn as (change 055): its fill and shape come from the notation. */
+  element?: Element | null;
+  /** The link that joins the term to the focus (change 055), drawn as VOWL draws a property: a label on the line between them. */
+  via?: Via;
+  /** Drawn with a dashed line, as VOWL draws "Subclass of" (change 055). */
+  dashed?: boolean;
 }
+export interface Via { label: string; detail: string; element?: Element | null; activate: () => void }
+
+/** The key of the label a link is drawn with, the same in the picture and in the text twin. */
+export const viaKey = (node: RingNode) => `${node.key}~via`;
+/** What each VOWL element is called in words, so the colour is never the only sign of it (WCAG 1.4.1). */
+export const ELEMENT_WORDS: Record<Element, string> = {
+  class: 'class', 'rdfs-class': 'RDF Schema class', external: 'external class', thing: 'Thing, any class', deprecated: 'deprecated',
+  datatype: 'datatype', literal: 'literal', 'object-property': 'object link', 'datatype-property': 'data link', 'rdf-property': 'RDF property',
+  'annotation-property': 'annotation',
+};
 
 /** Where a node is kept when the person moves it: its side and what it shows, which stay the same when the page opens again. */
 export const pinKey = (node: RingNode) => `${node.side} ${node.detail}`;
@@ -28,7 +45,9 @@ const GAP = 8;            // the least space kept between two labels, in pixels
 const EDGE = 10;          // the least space kept between a label and the edge of the picture
 const STEP = 16;          // how far Alt and an arrow key move a label
 
-interface Body { node: RingNode; label: HTMLElement; w: number; h: number; x: number; y: number; tx: number; ty: number; pinned: boolean }
+// A body is one label in the picture. A link's label (`end` set) sits on the line between the focus and the term it joins.
+interface Body { node: RingNode; label: HTMLElement; w: number; h: number; x: number; y: number; tx: number; ty: number; pinned: boolean;
+                 via?: Body; end?: Body }
 
 export class RingView {
   private canvas: HTMLCanvasElement;
@@ -57,16 +76,30 @@ export class RingView {
   show(nodes: RingNode[], saved: Record<string, [number, number]> = {}) {
     this.saved = saved;
     clear(this.labels);
-    this.bodies = nodes.map(node => {
-      const label = el('button', { class: `ring-node ring-${node.kind} ring-${node.side}`, type: 'button', title: node.detail,
-                                   'data-key': node.key }, node.label);
+    const make = (node: RingNode, key: string, extra = ''): Body => {
+      // The element is said in the button's name, after the label it shows, so the colour is never the only sign of it.
+      const label = el('button', { class: `ring-node ring-${node.kind} ring-${node.side}${node.element ? ` vowl vowl-${node.element}` : ''}${extra}`,
+                                   type: 'button', title: node.detail, 'data-key': key,
+                                   ...(node.element ? { 'aria-label': `${node.label}, ${ELEMENT_WORDS[node.element]}` } : {}) }, node.label);
       if (node.kind === 'focus') label.setAttribute('aria-current', 'true');
       if (node.colour) { label.classList.add('marked'); label.style.setProperty('--mark', node.colour); }
       this.labels.append(label);
       const body: Body = { node, label, w: 0, h: 0, x: 0, y: 0, tx: 0, ty: 0, pinned: false };
       this.wire(body);
       return body;
-    });
+    };
+    this.bodies = [];
+    for (const node of nodes) {
+      const body = make(node, node.key);
+      this.bodies.push(body);
+      if (node.via) {
+        const v = node.via;
+        const via = make({ key: viaKey(node), label: v.label, detail: v.detail, side: node.side, kind: 'term', activate: v.activate, element: v.element },
+                         viaKey(node), ' ring-via');
+        via.end = body; body.via = via;
+        this.bodies.push(via);
+      }
+    }
     this.size = { width: 0, height: 0 };
     this.draw();
   }
@@ -118,10 +151,11 @@ export class RingView {
     body.x = clamp(x, body.w / 2 + EDGE, width - body.w / 2 - EDGE);
     body.y = clamp(y, body.h / 2 + EDGE, height - body.h / 2 - EDGE);
     body.pinned = true;
+    if (body.via && !body.via.pinned) this.onLine(body.via);
     this.settle(400);
     this.paint();
     const { width: w, height: h } = this.size, pins: Record<string, [number, number]> = {};
-    for (const b of this.bodies) if (b.pinned && b.node.kind !== 'focus')
+    for (const b of this.bodies) if (b.pinned && b.node.kind !== 'focus' && !b.end)
       pins[pinKey(b.node)] = [Math.round((b.x / w) * 1e4) / 1e4, Math.round((b.y / h) * 1e4) / 1e4];
     this.onMoved(pins);
   }
@@ -143,7 +177,7 @@ export class RingView {
       body.w = body.label.offsetWidth; body.h = body.label.offsetHeight;
     }
     const cx = width / 2, cy = height / 2;
-    const around = ORDER.flatMap(side => this.bodies.filter(b => b.node.side === side));
+    const around = ORDER.flatMap(side => this.bodies.filter(b => b.node.side === side && !b.end));
     const centre = this.bodies.find(b => b.node.side === 'centre');
     if (centre) { centre.x = centre.tx = cx; centre.y = centre.ty = cy; centre.pinned = true; }
     const count = around.length;
@@ -182,7 +216,15 @@ export class RingView {
         body.pinned = true;
       } else { body.x = body.tx; body.y = body.ty; body.pinned = false; }
     });
+    for (const via of this.bodies) if (via.end) { via.pinned = false; this.onLine(via); }
     this.settle(400);
+  }
+
+  // A link's label goes half way along the line from the focus to the term it joins, as VOWL draws a property.
+  private onLine(via: Body) {
+    const centre = this.bodies.find(b => b.node.side === 'centre'), end = via.end!;
+    const cx = centre ? centre.x : this.size.width / 2, cy = centre ? centre.y : this.size.height / 2;
+    via.x = via.tx = (cx + end.x) / 2; via.y = via.ty = (cy + end.y) / 2;
   }
 
   // Relax, and where the picture is too small for the labels to stand apart, narrow them a step at a time and relax
@@ -267,8 +309,11 @@ export class RingView {
       body.label.style.left = `${body.x - body.w / 2}px`; body.label.style.top = `${body.y - body.h / 2}px`;
       points.push(body.x * ratio, body.y * ratio, ...(body.node.colour ? rgb(body.node.colour) : COLOURS[body.node.kind]),
                   body.node.kind === 'focus' ? 16 * ratio : 8 * ratio);
-      if (centre && body !== centre)
-        lines.push(centre.x * ratio, centre.y * ratio, 0.32, 0.3, 0.27, 1, body.x * ratio, body.y * ratio, 0.32, 0.3, 0.27, 1);
+      if (!centre || body === centre || body.end) continue;
+      // A term joined by a link is drawn through the link's label; a subclass line is dashed, as VOWL draws it.
+      const stops = body.via ? [centre, body.via, body] : [centre, body];
+      for (let i = 1; i < stops.length; i++)
+        line(lines, stops[i - 1].x * ratio, stops[i - 1].y * ratio, stops[i].x * ratio, stops[i].y * ratio, body.node.dashed ? 8 * ratio : 0);
     }
     if (this.gl && this.program) this.drawGL(this.gl, this.program, points, lines);
     else this.draw2d(points, lines);
@@ -323,6 +368,18 @@ export class RingView {
       context.fillStyle = `rgb(${points[i + 2] * 255},${points[i + 3] * 255},${points[i + 4] * 255})`;
       context.beginPath(); context.arc(points[i], points[i + 1], points[i + 5] / 2, 0, Math.PI * 2); context.fill();
     }
+  }
+}
+
+// A line from one point to another as pairs of points for gl.LINES, broken into dashes as long as `dash` when it is not 0.
+function line(out: number[], x1: number, y1: number, x2: number, y2: number, dash: number) {
+  const ink = [0.32, 0.3, 0.27, 1];
+  const length = Math.hypot(x2 - x1, y2 - y1);
+  if (!dash || length < dash * 2) { out.push(x1, y1, ...ink, x2, y2, ...ink); return; }
+  for (let at = 0; at < length; at += dash * 2) {
+    const to = Math.min(length, at + dash);
+    out.push(x1 + ((x2 - x1) * at) / length, y1 + ((y2 - y1) * at) / length, ...ink,
+             x1 + ((x2 - x1) * to) / length, y1 + ((y2 - y1) * to) / length, ...ink);
   }
 }
 

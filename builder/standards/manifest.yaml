@@ -146,6 +146,21 @@ pages:
     url: https://raw.githubusercontent.com/dromologue-ai/Skill-O/main/SPECIFICATION.md
     file: skill-o-specification.md
 
+# Notations: the open standards ProntoView draws ontologies in. Unlike a page above,
+# a notation is not stored or locked by digest: VOWL 2.0 is a finished version that
+# will not change, and its original web address no longer belongs to its authors,
+# so the reference is the paper that describes it. tests/test_vowl.py holds the
+# viewer to it, and src/prontoview/notation.py names each element it draws.
+notations:
+  - id: vowl
+    title: "VOWL 2: Visual Notation for OWL Ontologies"
+    version: "2.0"
+    uses: http://vowl.visualdataweb.org/v2/
+    described_in: https://doi.org/10.3233/SW-150200
+    reference_tool: https://github.com/VisualDataWeb/WebVOWL
+    covers: classes, links, datatypes, subclasses, external classes, Thing and Literal, deprecation
+    not_yet: equivalent classes, set operators, disjointness, cardinalities, arrowheads
+
 packages:
   - id: skills-ref
     index: pypi

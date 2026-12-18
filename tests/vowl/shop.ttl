@@ -1,0 +1,29 @@
+# A made-up shop for the VOWL notation and the links section (change 055): a class hierarchy, a class in no hierarchy,
+# a hierarchy of links, links with and without the classes they connect, a data link that is also functional, a class
+# named from elsewhere and never described here, a deprecated class and a class that is only an rdfs:Class.
+
+@prefix : <https://example.org/shop#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix other: <https://example.org/elsewhere#> .
+
+<https://example.org/shop#> a owl:Ontology ; rdfs:label "Shop" .
+
+:Party a owl:Class ; rdfs:label "Party" .
+:Person a owl:Class ; rdfs:subClassOf :Party ; rdfs:label "Person" .
+:Company a owl:Class ; rdfs:subClassOf :Party ; rdfs:label "Company" .
+:Customer a owl:Class ; rdfs:subClassOf :Person ; rdfs:label "Customer" .
+:Order a owl:Class ; rdfs:label "Order" .
+:RushOrder a owl:Class ; rdfs:subClassOf :Order ; rdfs:label "Rush order" .
+:Product a owl:Class ; rdfs:label "Product" .
+:OldProduct a owl:Class ; rdfs:label "Old product" ; owl:deprecated true .
+:Voucher a rdfs:Class ; rdfs:label "Voucher" .
+
+:relatedTo a owl:ObjectProperty ; rdfs:label "related to" .
+:placedBy a owl:ObjectProperty ; rdfs:subPropertyOf :relatedTo ; rdfs:label "placed by" ; rdfs:domain :Order ; rdfs:range :Customer .
+:contains a owl:ObjectProperty ; rdfs:subPropertyOf :relatedTo ; rdfs:label "contains" ; rdfs:domain :Order ; rdfs:range :Product .
+:madeIn a owl:ObjectProperty ; rdfs:label "made in" ; rdfs:domain :Product ; rdfs:range other:Country .
+:name a owl:DatatypeProperty ; rdfs:label "name" ; rdfs:domain :Party ; rdfs:range xsd:string .
+:legalName a owl:DatatypeProperty ; rdfs:subPropertyOf :name ; rdfs:label "legal name" ; rdfs:domain :Company ; rdfs:range xsd:string .
+:sku a owl:FunctionalProperty , owl:DatatypeProperty ; rdfs:label "sku" ; rdfs:domain :Product .

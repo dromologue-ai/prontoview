@@ -88,11 +88,30 @@ the source (change 053).
 4. **Given** a read-only or published view, or a draft, **when** the person marks a term, **then** the marks are kept in
    their browser, and can be downloaded as the same file.
 
+### User story 8: read an ontology in a standard notation (priority P1)
+
+A person reads the classes of an ontology as one hierarchy, with its links listed apart, and sees each term drawn in the
+VOWL 2 notation, the open Visual Notation for OWL Ontologies, so a picture reads the same as in other VOWL tools
+(change 055).
+
+**Acceptance scenarios**:
+
+1. **Given** an ontology with classes, links and a hierarchy of each, **when** it is opened, **then** the hierarchy lists
+   only classes and concepts, every class among them, and a Links part lists every link with its sub-links and the
+   classes it connects.
+2. **Given** a class, **when** it is the focus, **then** the picture joins it to each class it links to by a line that
+   carries the link's label, out of it on the right and into it on the left, and draws each term in the colour and shape
+   VOWL gives its kind; the text twin says the same in words.
+3. **Given** a link, **when** it is the focus, **then** its domain is drawn on the left and its range on the right, with
+   Thing, or a literal for a data link, where none is named.
+
 ### Edge cases
 
 - No WebGL: the picture and the map fall back to a 2D canvas.
 - A window too small for every label: crowded labels are cut, with the full text in the title and the twin.
 - A document or other item whose `dcterms:subject` names a concept: it is not placed in the taxonomy, since only a class is.
+- A link that names no domain or range: listed with "any thing" in words, drawn to Thing (or a literal, for a data link's range), as VOWL draws it.
+- A link whose first type is a characteristic, such as `owl:FunctionalProperty`: still listed as a link, and drawn as a data link when it is also an `owl:DatatypeProperty`.
 - A file named like a personal file that holds something else: it is refused and never written over.
 - A personal file written by a later ProntoView: it is read for what this version understands and never written.
 - Labels that read the same once split into words and case folded (`BookingLine`, `booking_line`): one inferred term. A
@@ -137,10 +156,14 @@ the source (change 053).
 - V-37 (added by change 053): The personal file is versioned. Marks on a term that has left the source are kept and listed as absent until the person forgets them; a damaged mark drops only itself; keys this version does not know are kept when the file is written; a file of a later version is read and never written.
 - V-38 (added by change 053): A mark that cannot be kept is refused with the reason, and nothing is written: a colour that is not `#` and six hexadecimal digits, more than 20 tags, a tag over 40 characters, a note over 4,000 characters, a control character, an unknown mark, or a file of that name that is not a personal file. A note is text and never markup. Only the local server writes the file, through the same token and same-origin checks as every change; a read-only session writes nothing, a host's read-only build has no path for marks, and there, and for a draft, the marks are kept in the person's browser and can be downloaded as the same file.
 - V-39 (added by change 053): The terms a person moves in the picture are kept, for each focus, as fractions of the picture's width and height, and are where they were left when the page opens at that focus again; Reset layout forgets them. The view a person last chose for a source is kept too, and the source opens in it.
+- V-40 (added by change 055): The hierarchy has two parts. The first holds the classes and concepts: each term with children and no parent that is not a link, the largest first, then every class in no hierarchy, so every class is shown; a link is never in it. The second, Links, holds each link (a term typed as any kind of property: `owl:ObjectProperty`, `owl:DatatypeProperty`, `owl:AnnotationProperty`, `rdf:Property` or a property characteristic) with no super-property, in label order, with its sub-links beneath it, and says the classes it connects in words ("Order to Customer"; "any thing" where no domain or range is named, "a literal" for a data link's range). `api/roots` takes `section=links`; any other section is refused. A draft and a published site answer the same.
+- V-41 (added by change 055): Every term the picture and the tree draw is named by its VOWL 2 element and drawn in the notation's colour and shape: a class (`owl:Class`) light blue and round; a class that is only an `rdfs:Class` lilac; a class the source names but does not describe, external, dark blue with white text; `owl:Thing` white with a dashed border; a deprecated term grey; a datatype yellow and square, `rdfs:Literal` the same with a dashed border; an object link light blue and square, a data link green, an `rdf:Property` lilac. A link is a data link when any of its types is `owl:DatatypeProperty`, whatever its first type. The element is also said in words, in the tree, the text twin and each picture button's name, so colour is never the only sign. A term VOWL has no element for keeps the page's own look.
+- V-42 (added by change 055): The picture of a class draws each of its links as VOWL draws a property: a line from the class to the class at the link's other end, out of it on the right and into it on the left, carrying the link's label half way along it, with Thing, or a literal for a data link, where no class is named; up to 40 links, then a note of how many more. The picture of a link draws its domain on the left and its range on the right. A line to a parent or a child is dashed, as VOWL draws "Subclass of". The statements that make a link (`rdfs:domain`, `rdfs:range`) and the type of a term with an element are not drawn again as relations. The labels of links are labels like any other: none overlaps another, and the text twin lists each, before the class it joins.
 
 ### Key entities
 
 - **View**: one of picture, table, taxonomy, map, text twin, rules (spec 007), each built from one list the server gives.
+- **Element**: the VOWL 2 element a term is drawn as (change 055), named by `src/prontoview/notation.py` and, for drafts, `client/src/local.ts`.
 - **Layout**: the positions of the picture's nodes, with any a person has moved, which are kept with their marks (change 053).
 - **Personal file**: a person's own marks on one source, kept beside it as JSON: `prontoview`, `version`, `source`,
   `elements` (each term's `label`, `colour`, `tags` and `note`, by IRI) and `layout` (`view` and `pinned`).
@@ -182,3 +205,6 @@ the source (change 053).
 | V-37 | `tests/test_personal.py::test_a_mark_on_a_term_that_has_gone_is_kept_and_said_to_be_absent` (forgetting it twice refused); `::test_a_later_version_is_read_and_never_written_and_unknown_keys_are_kept` (a damaged colour dropped alone) |
 | V-38 | `tests/test_personal.py::test_a_mark_that_cannot_be_kept_is_refused_and_nothing_is_written` (seven planted marks); `::test_a_file_of_the_same_name_that_is_not_ours_is_never_written_over`; `::test_a_note_is_kept_as_text_and_never_as_markup`; `::test_a_read_only_view_keeps_no_marks_on_disk`; `::test_on_a_read_only_host_marks_are_kept_in_the_browser` (no request but GETs) |
 | V-39 | `tests/test_personal.py::test_the_layout_is_kept_and_checked` (five planted layouts refused); `::test_a_person_marks_terms_in_the_page` (a moved term in place after a reload) |
+| V-40 | `tests/test_vowl.py::test_links_have_their_own_section_and_every_class_is_in_the_hierarchy` (the tops before this change had two links among the classes and three classes missing; an unknown section refused); `tests/test_taxonomy.py::test_a_declared_taxonomy_holds_its_concepts_and_the_classes_in_them` (a class in no concept at the top); `tests/test_vowl.py::test_the_page_draws_vowl_from_the_server_and_from_a_draft` (both parts in the page, from the server and from a draft) |
+| V-41 | `tests/test_vowl.py::test_each_term_is_named_by_its_vowl_element` (the planted defect: a data link whose first type is `owl:FunctionalProperty` would be an object link); `::test_the_page_draws_vowl_from_the_server_and_from_a_draft` (the colours in the page and the words in the twin); `::test_the_notation_s_colours_meet_aa` (a faint ink on the fills caught) |
+| V-42 | `tests/test_vowl.py::test_a_class_is_drawn_with_its_links_and_a_link_between_its_classes`; `::test_the_page_draws_vowl_from_the_server_and_from_a_draft` (link labels on their lines, no overlaps, the twin and the picture the same entries, no domain or range drawn as a relation) |

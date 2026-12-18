@@ -409,3 +409,36 @@ body.high-contrast { --band: #33183f; }
 .tagged, .absent { flex-direction: column; }
 .your-tags .tag { background: transparent; color: var(--ink); border: 1px solid var(--line-strong); border-radius: 999px; padding: 1px 9px; font: inherit; font-size: 13px; cursor: pointer; }
 .your-tags .tag[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+
+/* The VOWL 2 notation (change 055): a class is a round label in light blue, a link a square label on the line it names,
+   light blue for an object link and green for a data link, a datatype yellow, a class from elsewhere dark blue, Thing white
+   with a dashed border, and anything deprecated grey. The fills are the notation's own; the words say the same in the
+   text twin and the tree, so colour is never the only sign. */
+:root { --vowl-class: #aaccff; --vowl-rdf: #cc99cc; --vowl-external: #3366cc; --vowl-datatype: #ffcc33; --vowl-datatype-property: #99cc66;
+        --vowl-deprecated: #cccccc; --vowl-ink: #1d1b19; }
+.ring-node.vowl { color: var(--vowl-ink); border: 2px solid #1d1b19; }
+.ring-node.vowl-class, .ring-node.vowl-rdfs-class, .ring-node.vowl-external, .ring-node.vowl-thing, .ring-node.vowl-deprecated { border-radius: 999px; }
+.vowl-class { background: var(--vowl-class); } .vowl-rdfs-class, .vowl-rdf-property { background: var(--vowl-rdf); }
+.ring-node.vowl-external { background: var(--vowl-external); color: #ffffff; }
+.ring-node.vowl-thing { background: #ffffff; border-style: dashed; }
+.vowl-deprecated { background: var(--vowl-deprecated); }
+.vowl-datatype, .vowl-literal { background: var(--vowl-datatype); } .ring-node.vowl-literal { border-style: dashed; }
+.vowl-object-property { background: var(--vowl-class); } .vowl-datatype-property { background: var(--vowl-datatype-property); }
+.vowl-external { background: var(--vowl-external); } .vowl-thing { background: #ffffff; }
+.vowl-annotation-property { background: var(--raised); }
+.ring-node.ring-via { border-width: 1px; border-radius: 0; font-size: 12px; padding: 2px 8px; }
+.ring-focus.vowl { font-family: var(--serif); color: var(--vowl-ink); border: 3px solid var(--gold); }
+.ring-focus.vowl-external { color: #ffffff; }
+.ring-node.vowl:hover { border-color: var(--gold); }
+.vowl-swatch { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border: 1px solid #1d1b19; border-radius: 999px; vertical-align: -1px; }
+.vowl-swatch.vowl-object-property, .vowl-swatch.vowl-datatype-property, .vowl-swatch.vowl-rdf-property, .vowl-swatch.vowl-annotation-property,
+.vowl-swatch.vowl-datatype, .vowl-swatch.vowl-literal { border-radius: 0; }
+.vowl-swatch.vowl-thing, .vowl-swatch.vowl-literal { border-style: dashed; }
+.tree-ends { display: block; padding-left: 16px; color: var(--muted); font-size: 12px; }
+#links-heading { margin-top: 22px; }
+#links, #links ul { list-style: none; margin: 0; padding-left: 14px; } #links { padding-left: 0; }
+#links li { cursor: pointer; padding: 3px 6px; border-radius: 4px; color: var(--ink); } #links li:hover { background: #f0ede9; }
+#links li[aria-expanded]::before { content: "▸ "; color: var(--gold); } #links li[aria-expanded="true"]::before { content: "▾ "; }
+.ring-node.vowl-object-property, .ring-node.vowl-datatype-property, .ring-node.vowl-rdf-property, .ring-node.vowl-annotation-property,
+.ring-node.vowl-datatype, .ring-node.vowl-literal { border-radius: 0; }
+.ring-node.vowl.marked { border-left: 6px solid var(--mark); }

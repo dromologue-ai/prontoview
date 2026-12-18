@@ -6,7 +6,18 @@ import * as drafts from './local';
 // with textContent or as an attribute value, never as markup.
 
 export type Layer = 'ontology' | 'data';
-export interface Brief { iri: string; label: string; kind?: string | null; children?: number; namespace?: string; deprecated?: boolean; layer?: Layer }
+/** The VOWL 2 element a term is drawn as (change 055), as src/prontoview/notation.py names it; none for a term VOWL has no element for. */
+export type Element = 'class' | 'rdfs-class' | 'external' | 'thing' | 'deprecated' | 'datatype' | 'literal' | 'object-property' | 'datatype-property'
+  | 'rdf-property' | 'annotation-property';
+export interface Brief { iri: string; label: string; kind?: string | null; children?: number; namespace?: string; deprecated?: boolean; layer?: Layer;
+  element?: Element | null }
+/** A class at one end of a link, with its VOWL element. */
+export interface End { iri: string; label: string; element?: Element | null }
+/** An entry of the hierarchy: a link carries the classes it connects (change 055). */
+export interface TreeItem extends Brief { other_parents?: number; domain?: End[]; range?: End[] }
+/** A link drawn in the picture of a class: the link, which way it runs, and the class at its other end. */
+export interface FocusLink extends Member { direction: 'out' | 'in'; element?: Element | null; other: End | null }
+export type Section = 'classes' | 'links';
 export interface Member { iri: string; label: string }
 export interface Range { label: string; start: number; end: number; count: number; open?: boolean }
 export interface ClassGroup { label: string; class: string; count: number; open: boolean }
@@ -14,7 +25,9 @@ export interface Group { predicate: string; label: string; count: number; hierar
 export interface Literal { predicate: string; label: string; value: string; language?: string | null; datatype?: string | null }
 export interface Focus {
   focus: Brief & { parents: number; out_degree: number; in_degree: number; definition?: string | null };
-  parents: Brief[]; children: { total: number; items: Brief[] }; out: Group[]; in: Group[]; literals: Literal[];
+  parents: Brief[]; children: { total: number; items: TreeItem[] }; out: Group[]; in: Group[]; literals: Literal[];
+  /** A class's links (change 055); a link's own ends instead. */
+  links?: { total: number; items: FocusLink[] }; ends?: { domain: End[]; range: End[] };
 }
 export interface Statement { predicate: string; predicate_label: string; value?: string; language?: string | null; datatype?: string | null; iri?: string; label?: string; blank?: string }
 export interface Archetype { iri: string; label: string; colour: string; definition: string; usual: string; usual_label: string }
@@ -155,8 +168,8 @@ export const api = {
   table: (q: string, offset = 0, ofClass = '', inLayer?: Layer) => get<{ total: number; offset: number; rows: Row[] }>('search',
     inLayer ? { q, table: 1, offset, limit: 100, layer: inLayer } : layered({ q, table: 1, offset, limit: 100, ...(ofClass ? { class: ofClass } : {}) })),
   check: () => get<CheckSummary>('search', { check: 1 }),
-  roots: (offset = 0) => get<{ total: number; items: Brief[] }>('roots', layered({ offset })),
-  children: (iri: string, offset = 0) => get<{ total: number; items: (Brief & { other_parents: number })[] }>('children', { iri, offset }),
+  roots: (offset = 0, section: Section = 'classes') => get<{ total: number; items: TreeItem[] }>('roots', layered(section === 'links' ? { offset, section } : { offset })),
+  children: (iri: string, offset = 0) => get<{ total: number; items: TreeItem[] }>('children', { iri, offset }),
   focus: (iri: string) => get<Focus>('focus', { iri }),
   groups: (iri: string, predicate: string, direction: 'in' | 'out', start: number, end: number, depth: number, ofClass = '') =>
     get<{ groups?: Range[]; members?: Member[]; count: number; more?: number }>('groups',
