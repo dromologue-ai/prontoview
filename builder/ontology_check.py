@@ -17,8 +17,8 @@ Each check below has a planted defect in tests that shows it can fail.
   shacl        every shapes graph is valid SHACL (the W3C's shapes for SHACL)
   header       an ontology has a label, one version of three numbers and a licence;
                its own classes and properties have labels and definitions
-  archetypes   in an ontology that imports the archetypes, every own class names
-               exactly one archetype and carries that archetype's usual rules
+  archetypes   in an ontology that imports the archetypes, an own class names at
+               most one archetype, and one that names it carries its usual rules
   records      sample records meet the rules; warnings are reported, not failed
   can-fail     each record marked as breaking a rule on purpose breaks that rule
                and no other, and every rule of the person's own is broken by one

@@ -22,11 +22,12 @@ arc:OntologyHeader a sh:NodeShape ;
       sh:message "The ontology needs a licence" ] .
 
 arc:ClassFollowsOneArchetype a sh:NodeShape ;
-  rdfs:label "Every class names one archetype and says what it means" ;
+  rdfs:label "A class names at most one archetype, and every class says what it means" ;
+  rdfs:comment "The archetypes are an aid to finding the things, not a requirement: a class may name none. One that names an archetype names exactly one, from the kit's list." ;
   sh:targetClass owl:Class ;
-  sh:property [ sh:path arc:archetype ; sh:minCount 1 ; sh:maxCount 1 ;
+  sh:property [ sh:path arc:archetype ; sh:maxCount 1 ;
       sh:in ( arc:MomentInterval arc:MomentIntervalDetail arc:Role arc:PartyPlaceThing arc:Party arc:Place arc:Thing arc:Description ) ;
-      sh:message "A class names exactly one archetype: moment-interval, detail, role, party, place, thing or description" ] ,
+      sh:message "A class names at most one archetype: moment-interval, detail, role, party, place, thing or description" ] ,
     [ sh:path rdfs:label ; sh:minCount 1 ;
       sh:message "A class needs a label" ] ;
   sh:or ( [ sh:path skos:definition ; sh:minCount 1 ] [ sh:path rdfs:comment ; sh:minCount 1 ] ) ;

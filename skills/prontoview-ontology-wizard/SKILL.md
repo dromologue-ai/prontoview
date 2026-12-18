@@ -2,9 +2,9 @@
 name: prontoview-ontology-wizard
 description: "Build an ontology with a person one step at a time through ProntoView's wizard, then show it to them in ProntoView. Use when someone wants to make an ontology, a data model or a set of record rules from inside an AI app that has ProntoView's MCP server, or asks to see an ontology they are building."
 license: Apache-2.0
-compatibility: "Needs ProntoView 0.10.0 or later, its MCP server started with --workspace, and Python 3.11 or later. Install with: uv tool install 'prontoview[validate] @ git+https://github.com/dromologue-ai/prontoview@v0.21.0'"
+compatibility: "Needs ProntoView 0.22.0 or later, its MCP server started with --workspace, and Python 3.11 or later. Install with: uv tool install 'prontoview[validate] @ git+https://github.com/dromologue-ai/prontoview@v0.22.0'"
 metadata:
-  version: 1.1.0
+  version: 1.2.0
   tags: "ontology, prontoview, wizard"
 ---
 
@@ -28,7 +28,7 @@ If the tools `wizard_start`, `wizard_answer` and `view_in_browser` are not avail
 2. Read `next` in the answer. It has `ask`, the question for the person; `agent`, what to do with the answer; `schema`, the shape of the answer; and `example`.
 3. Ask the person the question in `ask`, in your own plain words. Ask one step at a time. Do not answer for them: where they are unsure, offer the example as an illustration and let them decide.
 4. Turn their answer into JSON that fits `schema`, and call `wizard_answer` with the name, the step and that JSON. If the wizard refuses it, tell the person what to change in plain words and ask again.
-5. Repeat from step 2 until the step is `finish`. At the `taxonomy` step, help the person sort every thing into the areas of their work, as concepts that gather things and are never things themselves. At the `open_terms` step, offer the terms in `offered`, and record only those the person agrees to. At the `records` step, make sure every name in `rules_to_break` has a record broken on purpose, with one fault.
+5. Repeat from step 2 until the step is `finish`. At the `way` step, offer the person the three ways to find the things (the nouns) and links (the verbs) of their ontology: from a document they already use, in their own words, or by the colour questions of modelling in colour. None is required. With a document, read it all, collect its nouns as candidate things and its verbs as candidate links, and propose each with the passage it came from for the person to confirm; then the `things` step takes them, each with an archetype only where the person wants one. With the colours, the wizard asks four steps, one for each colour. At the `taxonomy` step, help the person sort every thing into the areas of their work, as concepts that gather things and are never things themselves. At the `open_terms` step, offer the terms in `offered`, and record only those the person agrees to. At the `records` step, make sure every name in `rules_to_break` has a record broken on purpose, with one fault.
 6. At `finish`, send an empty answer. Report the result of every check in `written.checks` in plain words. If a check failed, go back to the step that fixes it, by answering that step again.
 7. Call `view_in_browser` and give the person the address. They see their ontology in colour, each thing in its archetype's colour, and their records checked against the rules.
 
@@ -41,4 +41,4 @@ If the tools `wizard_start`, `wizard_answer` and `view_in_browser` are not avail
 
 ## Credits
 
-The archetypes the wizard uses are from Peter Coad, Eric Lefebvre and Jeff De Luca, *Java Modeling in Color with UML: Enterprise Components and Process* (Prentice Hall, 1999).
+The archetypes the wizard offers are from Peter Coad, Eric Lefebvre and Jeff De Luca, *Java Modeling in Color with UML: Enterprise Components and Process* (Prentice Hall, 1999).

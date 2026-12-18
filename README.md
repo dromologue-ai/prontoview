@@ -13,7 +13,7 @@ When you download ProntoView you get three things.
 - **The viewer and editor**, a page in your browser that shows an ontology as a picture, a table, a map, plain text and its rules. It answers the questions a source declares, drawn as a table, heat map or diagram, shows the pictures and documents beside it, compares two sets of data on one ontology, and gives every view an address you can bookmark or send.
 - **The wizard**, which builds an ontology with you one question at a time, from your AI app or a terminal.
 - **Two skills** in the [`skills/`](skills/) folder, in the open Agent Skills format that AI apps load to learn a task:
-  - [`build-an-ontology`](skills/build-an-ontology/SKILL.md) is the full method for building an ontology in conversation or from your documents. It is an exact copy of the skill's own, and a check fails if the two ever differ.
+  - [`build-an-ontology`](skills/build-an-ontology/SKILL.md) is the full method for building an ontology in conversation or from your documents, with modelling in colour offered as one way to find the things, not required. It is an exact copy of the skill's own, and a check fails if the two ever differ.
   - [`prontoview-ontology-wizard`](skills/prontoview-ontology-wizard/SKILL.md) tells an AI app how to run the wizard with you and show you the result.
 
 ## Install
@@ -21,7 +21,7 @@ When you download ProntoView you get three things.
 You need Python 3.11 or later and [uv](https://docs.astral.sh/uv/getting-started/installation/), a small installer for Python programs.
 
 ```sh
-uv tool install 'prontoview[validate] @ git+https://github.com/dromologue-ai/prontoview@v0.21.0'
+uv tool install 'prontoview[validate] @ git+https://github.com/dromologue-ai/prontoview@v0.22.0'
 prontoview --help
 ```
 
@@ -111,21 +111,19 @@ prontoview wizard pantry-rota --workspace ~/ontologies --open
 
 Each step shows its question and an example. Type `example` to see one, `skip` for an optional step, or `quit` to stop; run the same command again to carry on where you stopped.
 
-The eleven steps are:
+The steps are:
 
 1. Name the ontology and the web address its terms live under.
 2. The questions your records must answer.
-3. What happens that you must track: events, periods, bookings (pink).
-4. Who or what takes part, and in what capacity: roles (yellow).
-5. What you describe the same way many times: descriptions (blue).
-6. Who and what plays the roles: parties, places and things (green).
-7. The areas of your work, as a taxonomy of concepts, and the things that fall into each.
-8. The links and details between them, and how many each record has.
-9. Terms from open vocabularies such as SKOS, PROV-O and ORG you want to reuse.
-10. Made-up sample records, with one broken on purpose for each rule.
-11. Write the files, check them, and open them.
+3. How to find the things your records hold (the nouns) and the links between them (the verbs): from a document you already use, in your own words, or by the colours of modelling in colour.
+4. The things. From a document or in your own words, you name them in one step. By colour, there are four steps: what happens that you must track (pink), who or what takes part and in what capacity (yellow), what you describe the same way many times (blue), and who and what plays the roles (green).
+5. The areas of your work, as a taxonomy of concepts, and the things that fall into each.
+6. The links and details between them, and how many each record has.
+7. Terms from open vocabularies such as SKOS, PROV-O and ORG you want to reuse.
+8. Made-up sample records, with one broken on purpose for each rule.
+9. Write the files, check them, and open them.
 
-The colours are the four archetypes of modelling in colour, from Peter Coad, Eric Lefebvre and Jeff De Luca, *Java Modeling in Color with UML* (Prentice Hall, 1999). An archetype says in advance which links, details and rules a kind of thing usually needs, so the wizard adds those as warnings for you.
+The colours are the four archetypes of modelling in colour, from Peter Coad, Eric Lefebvre and Jeff De Luca, *Java Modeling in Color with UML* (Prentice Hall, 1999). They are a help, never a requirement. An archetype says in advance which links, details and rules a kind of thing usually needs, so for a thing that has one the wizard adds those as warnings for you.
 
 The wizard writes two files in the workspace: `pantry-rota.ttl`, the ontology and its rules, and `pantry-rota-records.ttl`, the sample records. [docs/wizard.md](docs/wizard.md) explains every step and its answer.
 
@@ -140,7 +138,7 @@ The wizard writes two files in the workspace: `pantry-rota.ttl`, the ontology an
 - Give any term your own colour, tags and a note, and move terms in the picture where you want them. These are kept in a JSON file beside the source, such as `clinic.prontoview.json` beside `clinic.ttl`, and never in the source itself. On a read-only view they are kept in your browser, and **Download my marks** in the menu saves them as the same file.
 - **Table** lists every term with its definition. **Text** turns the picture into lists a keyboard and a screen reader can use. **Map** shows a large ontology as tiles.
 
-Each class shows its archetype by colour and in words, and **Add a thing by its archetype** adds a class with its usual rules. Terms an AI app proposed from a document are listed for you to accept or reject one by one.
+A class that has an archetype shows it by colour and in words, and **Add a thing by its archetype** adds a class with its usual rules. Terms an AI app proposed from a document are listed for you to accept or reject one by one.
 
 ## Check records against the rules
 
@@ -148,7 +146,7 @@ An ontology is the structure and the rules; data is the records that fill it in.
 
 ![The pantry rota's sample records checked against its rules: the two broken on purpose are caught](docs/images/pantry-data.png)
 
-`prontoview validate FILES` runs every check of the stored standards: the files parse, each standard term exists, the rules are valid SHACL (the W3C language for record rules), the ontology says what it is, every class names one archetype, each rule is shown to fail on a record broken on purpose, and the files read back the same in other formats. Add `--robot` with Java installed for the OWL 2 DL checks.
+`prontoview validate FILES` runs every check of the stored standards: the files parse, each standard term exists, the rules are valid SHACL (the W3C language for record rules), the ontology says what it is, no class names more than one archetype, each rule is shown to fail on a record broken on purpose, and the files read back the same in other formats. Add `--robot` with Java installed for the OWL 2 DL checks.
 
 ## Publish a view on a website
 

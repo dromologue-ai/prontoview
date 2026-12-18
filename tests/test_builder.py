@@ -262,6 +262,24 @@ def test_a_grouping_is_a_concept_and_a_grouping_made_a_class_is_refused(tmp_path
     assert len(errors) == 1 and errors[0].endswith(f'Clinician: {said}'), errors
 
 
+def test_a_class_may_name_no_archetype_but_never_two(tmp_path, capsys):
+    """Change 055: modelling in colour is an aid, not a requirement. A class that names no archetype passes every check;
+    one that names two is refused, in words that say so."""
+    grouping = ROOT / 'tests' / 'kit' / 'grouping.ttl'
+    text = grouping.read_text()
+    member = ':Clinician a owl:Class ; arc:archetype arc:Role ;'
+    assert text.count(member) == 1
+    plain = tmp_path / 'plain.ttl'
+    plain.write_text(text.replace(member, ':Clinician a owl:Class ;'))
+    assert main(['validate', str(plain)]) == 0
+    assert 'archetypes   passed' in capsys.readouterr().out
+    two = tmp_path / 'two.ttl'
+    two.write_text(text.replace(member, ':Clinician a owl:Class ; arc:archetype arc:Role, arc:Party ;'))
+    assert main(['validate', str(two)]) == 1
+    out = capsys.readouterr().out
+    assert 'Clinician: A class names at most one archetype' in out and 'archetypes   failed' in out
+
+
 # B-06: the builder and the review queue in the page.
 
 @pytest.mark.skipif(shutil.which('node') is None, reason='needs Node with Playwright')
