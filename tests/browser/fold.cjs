@@ -21,9 +21,14 @@ const { chromium } = require('playwright');
     // What was opened in one notation stays open in the other; Unfold all and Fold all start again from the focus.
     if (view === 'uml') {
       await page.click('.diagram-unfold'); await page.click('.diagram-unfold');
-      await page.waitForFunction(() => document.querySelectorAll('#diagram .dg-node').length === 3);
+      await page.waitForFunction(() => document.querySelectorAll('#diagram .dg-node').length === 4);
     }
-    const told = { focus: await page.$eval('#diagram .dg-node.dg-focus', n => n.getAttribute('aria-label').split(',')[0]),
+    // The zoom buttons sit on the picture's corner, in sight (change 063).
+    const zoom = await page.evaluate(() => {
+      const z = document.querySelector('#diagram .diagram-zoom')?.getBoundingClientRect(), d = document.querySelector('#diagram').getBoundingClientRect();
+      return !!z && z.width > 0 && z.left >= d.left && z.right <= d.right && z.top >= d.top && z.bottom <= d.bottom;
+    });
+    const told = { zoom, focus: await page.$eval('#diagram .dg-node.dg-focus', n => n.getAttribute('aria-label').split(',')[0]),
                    start: await names(), signs: await signs(),
                    folded: await page.$eval('#diagram-twin .dg-folded', n => n.textContent).catch(() => '') };
     const tree = await page.$eval('#diagram .dg-node[aria-label^="Tree,"]', n => n.dataset.id);

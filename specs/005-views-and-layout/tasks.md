@@ -35,6 +35,7 @@
 - [x] T021 [US9] Tests first: `tests/test_perspectives.py`, `tests/vowl/full.ttl` and `tests/browser/perspectives.cjs`; the older page tests moved to the diagram (change 060)
 - [x] T022 [US9] Perspectives and visualisations: `diagram.py`, `views.py` sections and maps, `api/diagram`, `diagramOf` in `local.ts`, `client/src/diagram.ts` (VOWL and UML), `main.ts`, `address.ts`, `personal.py`, `personal.ts`, `app.css`; ODM in the standards list (change 060)
 - [x] T023 [US9] Folding, tree and ring layouts, wrapped names, a readable first view and zoom about the chosen term: `client/src/diagram.ts`, `main.ts`, `app.css`; `tests/browser/fold.cjs`, `tests/vowl/deep.ttl` (change 062)
+- [x] T024 [US9] Zoom buttons on the picture, a taller pane, the first view on a term of the source's own, packed loose terms: `client/src/diagram.ts`, `main.ts`, `app.css` (change 063)
 - [x] T020 [US8] The links apart from the hierarchy, every class shown, and the picture in the VOWL 2 notation: `notation.py`, `views.py`, `local.ts`, `ring.ts`, `main.ts`, `app.css` (change 056)
 
 ## Open

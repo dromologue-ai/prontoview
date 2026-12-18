@@ -60,10 +60,13 @@ const diagramText = el('button', { type: 'button', class: 'toggle diagram-as-tex
 const diagramFit = el('button', { type: 'button', class: 'toggle diagram-fit' }, 'Fit');
 // Zoom by a clear step, centred on the shape last pointed at or reached by the keyboard, else the focus (change 062).
 const diagramUnfold = el('button', { type: 'button', class: 'toggle diagram-unfold', 'aria-pressed': 'false' }, 'Unfold all');
-const diagramZoomIn = el('button', { type: 'button', class: 'toggle diagram-zoom-in', 'aria-label': 'Zoom in', title: 'Zoom in on the chosen term (+)' }, '+');
-const diagramZoomOut = el('button', { type: 'button', class: 'toggle diagram-zoom-out', 'aria-label': 'Zoom out', title: 'Zoom out from the chosen term (\u2212)' }, '\u2212');
+const diagramZoomIn = el('button', { type: 'button', class: 'diagram-zoom-in', 'aria-label': 'Zoom in', title: 'Zoom in on the chosen term (+)' }, '+');
+const diagramZoomOut = el('button', { type: 'button', class: 'diagram-zoom-out', 'aria-label': 'Zoom out', title: 'Zoom out from the chosen term (\u2212)' }, '\u2212');
+// The zoom buttons sit on the picture's own corner, as a map's do, so they are in sight wherever the page is scrolled to
+// (change 063).
+const diagramZoom = el('div', { class: 'diagram-zoom', role: 'group', 'aria-label': 'Zoom' }, diagramZoomIn, diagramZoomOut);
 const diagramKey = el('details', { class: 'diagram-key' }, el('summary', {}, 'Key'));
-const diagramBar = el('div', { class: 'diagram-bar' }, diagramNote, diagramText, diagramUnfold, diagramZoomOut, diagramZoomIn, diagramFit, diagramKey);
+const diagramBar = el('div', { class: 'diagram-bar' }, diagramNote, diagramText, diagramUnfold, diagramFit, diagramKey);
 // The outline of the hierarchy and of the links; the vocabulary's outline is the taxonomy and the rules' the list of shapes.
 const outlinePane = el('div', { id: 'outline', class: 'outline-pane', role: 'region', 'aria-label': 'Outline' });
 const contrastToggle = el('button', { type: 'button', class: 'toggle', 'aria-pressed': 'false' }, 'High contrast');
@@ -166,6 +169,7 @@ main.append(
 
 const ring = new RingView(picture);
 const diagramView = new DiagramView(diagramPane, diagramTwin);
+diagramPane.append(diagramZoom);
 outlinePane.append(el('h2', { class: 'outline-hierarchy' }, 'Hierarchy'), tree, linksHeading, linkTree);
 const mapPath: Tile[] = [];
 const map = new MapView(mapPane, mapTwin, tile => { mapPath.push(tile); void showMap(); },
@@ -1935,7 +1939,7 @@ async function openSourceNow(name: string, wanted?: address.Address) {
   shapes = overview.shapes || { total: 0, items: [] };
   if (wanted && (wanted.focus || wanted.view)) {
     if (!wanted.focus) {
-      const top = facets.start[0]?.iri || tops.items[0]?.iri || (await api.table('', 0)).rows[0]?.iri;
+      const top = facets.start[0]?.iri || await ownStart(tops.items) || (await api.table('', 0)).rows[0]?.iri;
       if (stale()) return;
       if (top && !moved()) await focusOn(top);
     }
@@ -1943,7 +1947,9 @@ async function openSourceNow(name: string, wanted?: address.Address) {
     void showReview();
     return;
   }
-  const first = facets.start[0]?.iri || tops.items[0]?.iri;
+  // The first view opens on a term of the source's own (change 063): a class it only borrows, such as one from PROV or DCAT
+  // that many of its classes fall under, is drawn but not chosen as the place to start.
+  const first = facets.start[0]?.iri || await ownStart(tops.items);
   if (source.kind === 'vocabulary') {
     setView('table');
     const top = first || (await api.table('', 0)).rows[0]?.iri;
@@ -2087,3 +2093,13 @@ async function decide(p: Proposal, decision: 'accept' | 'reject') {
 }
 
 void start().catch(error => { status.textContent = (error as Error).message; });
+
+// The first view opens on a term of the source's own (change 063): a top it only borrows, such as a class from PROV or
+// DCAT that its classes fall under, is drawn but not chosen as the place to start; its first child of the source's own is.
+async function ownStart(tops: TreeItem[]): Promise<string | undefined> {
+  const mine = (items: TreeItem[]) => items.find(t => t.element !== 'external');
+  const top = mine(tops);
+  if (top || !tops.length) return top?.iri;
+  const under = await api.children(tops[0].iri).catch(() => ({ items: [] as TreeItem[] }));
+  return (mine(under.items) ?? tops[0]).iri;
+}

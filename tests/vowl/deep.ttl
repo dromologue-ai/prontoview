@@ -1,10 +1,11 @@
 # A made-up tree three levels deep, for folding (change 062): Garden has two kinds, and each of those has kinds of its own.
+# Plant falls under a class borrowed from PROV, which the first view must not start on (change 063).
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix g: <https://example.org/garden#> .
 
 <https://example.org/garden> a owl:Ontology ; rdfs:label "Garden" .
-g:Plant a owl:Class ; rdfs:label "Plant" .
+g:Plant a owl:Class ; rdfs:label "Plant" ; rdfs:subClassOf <http://www.w3.org/ns/prov#Entity> .
 g:Tree a owl:Class ; rdfs:label "Tree" ; rdfs:subClassOf g:Plant .
 g:Flower a owl:Class ; rdfs:label "Flower" ; rdfs:subClassOf g:Plant .
 g:Oak a owl:Class ; rdfs:label "Oak" ; rdfs:subClassOf g:Tree .

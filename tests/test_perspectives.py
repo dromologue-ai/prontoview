@@ -215,10 +215,12 @@ def test_a_tree_opens_folded_below_the_focus_and_unfolds_by_its_signs(pinned, tm
     assert seen['errors'] == []
     for view in ('picture', 'uml'):
         told = seen[view]
-        assert told['focus'] == 'Plant', told
-        assert told['start'] == ['Flower', 'Plant', 'Tree'], told
-        assert told['signs'] == {'Fold away the 2 terms under Plant': '\u2212', 'Show the 2 terms under Tree': '+',
-                                 'Show the 1 term under Flower': '+'}, told
+        # Change 063: the first view starts on the source's own Plant, not on PROV's Entity above it (the planted defect of
+        # starting on the first top shows as Entity in focus), and the zoom buttons are on the picture.
+        assert told['focus'] == 'Plant' and told['zoom'], told
+        assert told['start'] == ['Entity', 'Flower', 'Plant', 'Tree'], told
+        assert told['signs'] == {'Fold away the 1 term under Entity': '\u2212', 'Fold away the 2 terms under Plant': '\u2212',
+                                 'Show the 2 terms under Tree': '+', 'Show the 1 term under Flower': '+'}, told
         assert '3 more terms are folded away' in told['folded'], told
-        assert told['tree'] == ['Ash', 'Flower', 'Oak', 'Plant', 'Tree'], told
-        assert told['both'] == ['Ash', 'Flower', 'Oak', 'Plant', 'Rose', 'Tree'] and told['below'], told
+        assert told['tree'] == ['Ash', 'Entity', 'Flower', 'Oak', 'Plant', 'Tree'], told
+        assert told['both'] == ['Ash', 'Entity', 'Flower', 'Oak', 'Plant', 'Rose', 'Tree'] and told['below'], told
