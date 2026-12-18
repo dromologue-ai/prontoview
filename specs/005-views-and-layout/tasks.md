@@ -32,6 +32,7 @@
 - [x] T017 [US6] The taxonomy: hierarchy links, `api/taxonomy` and the Taxonomy view, a term's place, the inferred taxonomy with Describe (change 049)
 - [x] T018 [US6] Links shown with the classes they connect (change 051); the letter index, the source list's parts and naming a link (change 052)
 - [x] T019 [US7] A person's own marks: `personal.py`, `api/personal`, `client/src/personal.ts`, the moved terms kept, and the actions in one menu (change 053)
+- [x] T020 [US8] The links apart from the hierarchy, every class shown, and the picture in the VOWL 2 notation: `notation.py`, `views.py`, `local.ts`, `ring.ts`, `main.ts`, `app.css` (change 055)
 
 ## Open
 
@@ -39,3 +40,4 @@
 - [ ] Filter the picture, the table and the taxonomy by a person's own tag.
 - [ ] The specialised practice, measure and provenance views of the design (stage 2).
 - [ ] Compare two versions of a source (design stage 4).
+- [ ] The rest of VOWL 2: equivalent classes as a double circle, arrowheads, set operators (union, intersection, complement), disjointness and cardinalities.

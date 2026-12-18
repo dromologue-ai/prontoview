@@ -11,7 +11,7 @@ import re
 
 import pyoxigraph as ox
 
-from . import builder, conform
+from . import builder, conform, notation
 from .index import COMMON, DCT, GROUPING, Index, OWL, PROV, PROVENANCE, RDF, RDFS, SH, SKOS, TYPE, local_name, namespace_of
 
 GROUP_LIMIT = 10      # a group larger than this opens into sub-groups
@@ -78,13 +78,72 @@ def search(index: Index, text: str, limit: int = 20, kind: str | None = None, na
                                         'deprecated': bool(r[5]), 'layer': r[6]} for r in rows]}
 
 
-def roots(index: Index, offset: int = 0, limit: int = PAGE, layer: str | None = None) -> dict:
-    """The tops of the hierarchy: terms with children and no parent, the largest first; in one layer when asked."""
-    where, args = ('AND layer = ?', [layer]) if _layer(layer) else ('', [])
-    total = index.db.execute(f'SELECT count(*) FROM terms WHERE children > 0 AND parents = 0 {where}', args).fetchone()[0]
-    rows = index.db.execute(f'SELECT iri, label, kind, children FROM terms WHERE children > 0 AND parents = 0 {where} '
-                            'ORDER BY children DESC, label LIMIT ? OFFSET ?', (*args, min(limit, PAGE), offset)).fetchall()
-    return {'total': total, 'offset': offset, 'items': [{'iri': r[0], 'label': r[1], 'kind': r[2], 'children': r[3]} for r in rows]}
+SECTIONS = ('classes', 'links')
+
+
+def _section(section) -> str:
+    """The part of the hierarchy a request asks for (change 055): its classes and concepts, or its links; anything else is refused."""
+    if section in (None, ''):
+        return 'classes'
+    if section not in SECTIONS:
+        raise ValueError('Ask for the classes or the links of the hierarchy')
+    return section
+
+
+def _ends(index: Index, ids: list[int]) -> dict[int, dict]:
+    """The classes each link connects: the classes its rdfs:domain names and those its rdfs:range names, with each one's
+    VOWL element (change 055)."""
+    found = {i: {'domain': [], 'range': []} for i in ids}
+    for name, predicate in (('domain', RDFS + 'domain'), ('range', RDFS + 'range')):
+        pid = index.term_id(predicate)
+        if pid is None or not ids:
+            continue
+        for s, iri, label in index.db.execute(f'SELECT e.s, t.iri, t.label FROM edges e JOIN terms t ON t.id = e.o WHERE e.p = ? '
+                                              f'AND e.s IN ({_marks(ids)}) ORDER BY t.rank', (pid, *ids)):
+            found[s][name].append({'iri': iri, 'label': label})
+    marks = notation.elements(index, [m['iri'] for ends in found.values() for side in ends.values() for m in side])
+    for ends in found.values():
+        for side in ends.values():
+            for m in side:
+                m['element'] = marks.get(m['iri'])
+    return found
+
+
+def _tree_items(index: Index, rows, with_parents: bool = False) -> list[dict]:
+    """Tree entries, each with its VOWL element and, for a link, the classes it connects (change 055)."""
+    marks = notation.elements(index, [r[0] for r in rows])
+    links = [r for r in rows if marks.get(r[0]) in notation.PROPERTY_ELEMENTS]
+    ends = _ends(index, [index.term_id(r[0]) for r in links]) if links else {}
+    items = []
+    for r in rows:
+        item = {'iri': r[0], 'label': r[1], 'kind': r[2], 'children': r[3], 'element': marks.get(r[0])}
+        if with_parents:
+            item['other_parents'] = r[4] - 1
+        if item['element'] in notation.PROPERTY_ELEMENTS:
+            item.update(ends.get(index.term_id(r[0]), {'domain': [], 'range': []}))
+        items.append(item)
+    return items
+
+
+def roots(index: Index, offset: int = 0, limit: int = PAGE, layer: str | None = None, section: str | None = None) -> dict:
+    """The tops of one part of the hierarchy (change 055), in one layer when asked. The classes and concepts: each term
+    with children and no parent that is not a link, the largest first, then each class that is in no hierarchy at all, so
+    every class is shown. The links: each property with no super-property, by label, with the classes it connects."""
+    where, args = ('AND layer = ? ', [layer]) if _layer(layer) else ('', [])
+    links = list(notation.PROPERTY_TYPES)
+    if _section(section) == 'links':
+        where = f'parents = 0 AND kind IN ({_marks(links)}) {where}'
+        order = 'rank'
+        args = [*links, *args]
+    else:
+        classes = list(CLASSES)
+        where = (f'parents = 0 AND (kind IS NULL OR kind NOT IN ({_marks(links)})) AND (children > 0 OR kind IN ({_marks(classes)})) {where}')
+        order = 'children DESC, label'
+        args = [*links, *classes, *args]
+    total = index.db.execute(f'SELECT count(*) FROM terms WHERE {where}', args).fetchone()[0]
+    rows = index.db.execute(f'SELECT iri, label, kind, children FROM terms WHERE {where} '
+                            f'ORDER BY {order} LIMIT ? OFFSET ?', (*args, min(limit, PAGE), offset)).fetchall()
+    return {'total': total, 'offset': offset, 'section': _section(section), 'items': _tree_items(index, rows)}
 
 
 def children(index: Index, iri: str, offset: int = 0, limit: int = PAGE) -> dict:
@@ -95,8 +154,7 @@ def children(index: Index, iri: str, offset: int = 0, limit: int = PAGE) -> dict
     total = index.db.execute('SELECT count(DISTINCT child) FROM tree WHERE parent = ?', (tid,)).fetchone()[0]
     rows = index.db.execute('SELECT DISTINCT t.iri, t.label, t.kind, t.children, t.parents FROM tree JOIN terms t ON t.id = tree.child '
                             'WHERE tree.parent = ? ORDER BY t.label, t.iri LIMIT ? OFFSET ?', (tid, min(limit, PAGE), offset)).fetchall()
-    return {'iri': iri, 'total': total, 'offset': offset,
-            'items': [{'iri': r[0], 'label': r[1], 'kind': r[2], 'children': r[3], 'other_parents': r[4] - 1} for r in rows]}
+    return {'iri': iri, 'total': total, 'offset': offset, 'items': _tree_items(index, rows, with_parents=True)}
 
 
 NO_CLASS = '-'   # the class filter that asks for the members with no class
@@ -200,9 +258,32 @@ def focus(index: Index, iri: str) -> dict:
                              'datatype': quad.object.datatype.value if quad.object.datatype else None})
             if len(literals) >= 200:
                 break
-    return {'focus': centre, 'parents': [{'iri': p[0], 'label': p[1], 'kind': p[2]} for p in parents],
-            'children': children(index, iri, 0, GROUP_LIMIT) if centre['children'] else {'total': 0, 'items': []},
-            'out': rings['out'], 'in': rings['in'], 'literals': literals}
+    marks = notation.elements(index, [iri, *(p[0] for p in parents)])
+    centre['element'] = marks[iri]
+    shown = {'focus': centre, 'parents': [{'iri': p[0], 'label': p[1], 'kind': p[2], 'element': marks.get(p[0])} for p in parents],
+             'children': children(index, iri, 0, GROUP_LIMIT) if centre['children'] else {'total': 0, 'items': []},
+             'out': rings['out'], 'in': rings['in'], 'literals': literals}
+    if centre['element'] in notation.PROPERTY_ELEMENTS:
+        shown['ends'] = _ends(index, [tid])[tid]
+    else:
+        shown['links'] = focus_links(index, iri)
+    return shown
+
+
+FOCUS_LINKS = 40   # the most links the picture of a class draws
+
+
+def focus_links(index: Index, iri: str) -> dict:
+    """The links of a term drawn in its picture the VOWL way (change 055): each link out of it and into it, with the class
+    at its other end, and each with its VOWL element. A link with no class at the other end has none there."""
+    every = _all_links(index, [iri])[iri]
+    items = every[:FOCUS_LINKS]
+    marks = notation.elements(index, [x for link in items for x in (link['iri'], (link['other'] or {}).get('iri'))])
+    for link in items:
+        link['element'] = marks.get(link['iri'])
+        if link['other']:
+            link['other']['element'] = marks.get(link['other']['iri'])
+    return {'total': len(every), 'items': items}
 
 
 def groups(index: Index, iri: str, predicate: str, direction: str, start: int = 0, end: int | None = None, depth: int = 0,
@@ -510,6 +591,11 @@ def link_order(link: dict) -> tuple:
 
 
 def links_of(index: Index, iris: list[str]) -> dict[str, list[dict]]:
+    """The first links each term connects, as _all_links finds them."""
+    return {i: v[:LINKS_SHOWN] for i, v in _all_links(index, iris).items()}
+
+
+def _all_links(index: Index, iris: list[str]) -> dict[str, list[dict]]:
     """The links each term connects: out of it, where a link's rdfs:domain names it, to the class its rdfs:range names;
     and into it, where a link's rdfs:range names it, from the class its rdfs:domain names."""
     out: dict[str, list[dict]] = {i: [] for i in iris}
@@ -527,7 +613,7 @@ def links_of(index: Index, iris: list[str]) -> dict[str, list[dict]]:
         for tid, piri, plabel, oiri, olabel in rows:
             out[ids[tid]].append({'iri': piri, 'label': plabel, 'direction': direction,
                                   'other': {'iri': oiri, 'label': olabel} if oiri else None})
-    return {i: sorted(v, key=link_order)[:LINKS_SHOWN] for i, v in out.items()}
+    return {i: sorted(v, key=link_order) for i, v in out.items()}
 
 
 def _with_links(index: Index, members: list[dict]) -> list[dict]:

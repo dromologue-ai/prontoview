@@ -2,7 +2,7 @@
 
 import { api, change, edit, useSource, useLayer, Archetype, Kit, Proposal, FrameLink, Brief, Layer, Mapping, Part, Row, Statement, Triple, Detail, Focus, Group, Member, Inputs, Operation, Range, SessionInfo, ShapeBrief, SourceInfo } from './api';
 import { el, clear, short, plural, announce } from './dom';
-import { RingNode, RingView } from './ring';
+import { ELEMENT_WORDS, RingNode, RingView, viaKey } from './ring';
 import { PersonalStore, marksForm, marksLine, marksWords, tagsPanel, download as downloadMarks } from './personal';
 import { MapView, Tile } from './map';
 import * as drafts from './local';
@@ -10,7 +10,7 @@ import { RuleReader, RuleStatement, RuleView, ShapeView, Words, SH } from './rul
 import { itemPanel, addItemPanel, ItemContext } from './items';
 import * as address from './address';
 import { comparison, drawn, facetPanel, linkedBlock, questionList } from './readings';
-import type { Comparison, Link, LinkedFile, Place, QuestionBrief, TermRow } from './api';
+import type { Comparison, Element as VowlElement, End, Link, LinkedFile, Place, QuestionBrief, TermRow, TreeItem } from './api';
 
 interface Drill { side: 'left' | 'right'; group: Group; direction: 'in' | 'out'; start: number; end: number; depth: number;
                   label: string; parent?: Drill; cls?: string; byClass?: boolean }
@@ -27,6 +27,9 @@ const sourcePicker = el('select', { id: 'source', 'aria-label': 'Source' });
 const status = el('p', { class: 'status' });
 const crumbs = el('nav', { class: 'crumbs', 'aria-label': 'History' });
 const tree = el('ul', { id: 'tree', role: 'tree', 'aria-label': 'Hierarchy' });
+// The links of the source, apart from its hierarchy of classes and concepts (change 055), each with the classes it connects.
+const linkTree = el('ul', { id: 'links', class: 'tree', role: 'tree', 'aria-label': 'Links' });
+const linksHeading = el('h2', { id: 'links-heading', hidden: true }, 'Links');
 const picture = el('div', { id: 'picture', class: 'picture' });
 const twin = el('div', { id: 'twin', class: 'twin', role: 'region', 'aria-label': 'Focus view as text' });
 const detail = el('aside', { id: 'detail', class: 'detail', 'aria-label': 'Detail', tabindex: '-1' });
@@ -126,7 +129,7 @@ main.append(
     el('div', { class: 'search' }, el('label', { for: 'search', class: 'visually-hidden' }, 'Search'), searchBox, results),
     viewSwitch, resetButton, status),
   el('div', { class: 'layout' },
-    el('nav', { class: 'tree-pane', 'aria-label': 'Hierarchy' }, yourTags, facetsPane, el('h2', {}, 'Hierarchy'), tree),
+    el('nav', { class: 'tree-pane', 'aria-label': 'Hierarchy' }, yourTags, facetsPane, el('h2', {}, 'Hierarchy'), tree, linksHeading, linkTree),
     el('main', { class: 'focus-pane' }, crumbs, picture, twin, mapCrumbs, mapPane, mapTwin, tablePane, taxonomyPane, rulesPane, questionsPane, comparePane),
     detail),
   el('div', { id: 'announce', class: 'visually-hidden', 'aria-live': 'polite' }));
@@ -240,14 +243,20 @@ const ROLES: Record<string, string> = { 'http://www.w3.org/2004/02/skos/core#Con
   'http://www.w3.org/2004/02/skos/core#Collection': 'collection', 'http://www.w3.org/2002/07/owl#Class': 'class', 'http://www.w3.org/2000/01/rdf-schema#Class': 'class' };
 function roleOf(kind?: string | null): string { return (kind && ROLES[kind]) || ''; }
 
-// The tree: lazy, a page at a time, navigated with the arrow keys.
-function treeItem(item: Brief & { other_parents?: number }, level: number): HTMLLIElement {
+// The tree: lazy, a page at a time, navigated with the arrow keys. It has two parts (change 055): the hierarchy of classes
+// and concepts, and the links, each link with the classes it connects, so a link never stands in the hierarchy of classes.
+const endWords = (ends: End[], none: string) => ends.length ? ends.map(e => e.label).join(', ') : none;
+function treeItem(item: TreeItem, level: number): HTMLLIElement {
   const label = el('span', { class: 'tree-label' }, item.label);
   const count = item.children ? el('span', { class: 'tree-count' }, ` ${item.children.toLocaleString('en-GB')}`) : null;
   const also = item.other_parents ? el('span', { class: 'tree-also', title: 'Also under other parents' }, ` (+${item.other_parents})`) : null;
-  const role = roleOf(item.kind);
+  const role = roleOf(item.kind) || (item.element ? ELEMENT_WORDS[item.element] : '');
+  const swatch = item.element ? el('span', { class: `vowl-swatch vowl-${item.element}`, 'aria-hidden': 'true' }) : null;
+  const ends = item.domain || item.range
+    ? el('span', { class: 'tree-ends' }, ` ${endWords(item.domain || [], 'any thing')} to ${endWords(item.range || [], item.element === 'datatype-property' ? 'a literal' : 'any thing')}`)
+    : null;
   const node = el('li', { role: 'treeitem', tabindex: '-1', 'aria-level': level, 'data-iri': item.iri,
-                          ...(item.children ? { 'aria-expanded': 'false' } : {}) }, label, role ? el('span', { class: 'tree-role', 'data-role': role }, ` ${role}`) : null, count, also);
+                          ...(item.children ? { 'aria-expanded': 'false' } : {}) }, swatch, label, role ? el('span', { class: 'tree-role', 'data-role': role }, ` ${role}`) : null, count, also, ends);
   node.addEventListener('click', event => { event.stopPropagation(); void focusOn(item.iri); if (item.children) void toggle(node, item, level); });
   return node;
 }
@@ -269,8 +278,8 @@ async function toggle(node: HTMLLIElement, item: Brief, level: number, offset = 
     group.append(more);
   }
 }
-tree.addEventListener('keydown', event => {
-  const items = [...tree.querySelectorAll<HTMLElement>('[role="treeitem"]')];
+for (const list of [tree, linkTree]) list.addEventListener('keydown', event => {
+  const items = [...list.querySelectorAll<HTMLElement>('[role="treeitem"]')];
   const current = document.activeElement as HTMLElement;
   const index = items.indexOf(current);
   const move = (to: number) => { const next = items[Math.max(0, Math.min(items.length - 1, to))]; next?.focus(); };
@@ -282,12 +291,26 @@ tree.addEventListener('keydown', event => {
   else return;
   event.preventDefault();
 });
+// One page of a part of the tree, with a last entry that lists the next page.
+async function fillTree(list: HTMLUListElement, section: 'classes' | 'links', offset = 0): Promise<number> {
+  const tops = await api.roots(offset, section);
+  list.querySelector(':scope > .tree-more')?.remove();
+  tops.items.forEach((item, i) => { const node = treeItem(item, 1); if (i === 0 && offset === 0) node.tabIndex = 0; list.append(node); });
+  const shown = offset + tops.items.length;
+  if (shown < tops.total) {
+    const more = el('li', { role: 'treeitem', tabindex: '-1', class: 'tree-more', 'aria-level': 1 },
+                    `Show more (${(tops.total - shown).toLocaleString('en-GB')} left)`);
+    more.addEventListener('click', event => { event.stopPropagation(); void fillTree(list, section, shown); });
+    list.append(more);
+  }
+  return tops.total;
+}
 async function loadTree() {
-  clear(tree);
-  const tops = await api.roots();
-  tops.items.forEach((item, i) => { const node = treeItem(item, 1); if (i === 0) node.tabIndex = 0; tree.append(node); });
-  if (!tops.items.length) tree.append(el('li', { role: 'none', class: 'empty' },
+  clear(tree); clear(linkTree);
+  const [classes, links] = await Promise.all([fillTree(tree, 'classes'), fillTree(linkTree, 'links')]);
+  if (!classes) tree.append(el('li', { role: 'none', class: 'empty' },
     state.layer === 'data' ? 'The data has no hierarchy of its own. Open the table to list its items by class.' : 'This source has no hierarchy.'));
+  linksHeading.hidden = linkTree.hidden = !links;
 }
 
 // The focus view and its text twin, built from one list of nodes.
@@ -318,26 +341,67 @@ async function focusOn(iri: string, remember = true) {
 function render() {
   const shown = state.focus!;
   const nodes: RingNode[] = [{ key: 'focus', label: shown.focus.label, detail: shown.focus.iri, side: 'centre', kind: 'focus',
-                               activate: () => detail.focus() }];
+                               activate: () => detail.focus(), element: shown.focus.element }];
+  // Parents and children are joined by a dashed line, as VOWL draws "Subclass of" (change 055).
   shown.parents.slice(0, 10).forEach((p, i) =>
-    nodes.push({ key: 'up' + i, label: p.label, detail: p.iri, side: 'up', kind: 'term', activate: () => void focusOn(p.iri) }));
+    nodes.push({ key: 'up' + i, label: p.label, detail: p.iri, side: 'up', kind: 'term', activate: () => void focusOn(p.iri), element: p.element, dashed: true }));
   const kids = shown.children.items;
   kids.forEach((c, i) =>
-    nodes.push({ key: 'down' + i, label: c.label, detail: c.iri, side: 'down', kind: 'term', activate: () => void focusOn(c.iri) }));
+    nodes.push({ key: 'down' + i, label: c.label, detail: c.iri, side: 'down', kind: 'term', activate: () => void focusOn(c.iri), element: c.element, dashed: true }));
   const hidden = shown.children.total - kids.length;
   if (hidden > 0)
     nodes.push({ key: 'down-more', label: `${hidden.toLocaleString('en-GB')} more ${hidden === 1 ? 'child' : 'children'}`,
                  detail: 'Open them in the hierarchy', side: 'down', kind: 'more', activate: () => revealInTree(shown.focus.iri) });
+  const drawn = vowlNodes(shown);
   for (const [side, direction, groups] of [['right', 'out', shown.out], ['left', 'in', shown.in]] as const) {
     const drill = state.drill?.side === side ? state.drill : undefined;
-    // Hierarchy relations are already shown as parents and children.
-    const entries = drill ? drillEntries(drill) : groups.filter(g => !g.hierarchy).map(g => groupEntry(g, side, direction));
+    // Hierarchy relations are already shown as parents and children, and the statements that make a link are drawn as the link.
+    const entries = drill ? drillEntries(drill) : groups.filter(g => !g.hierarchy && !drawn.hides(g, direction)).map(g => groupEntry(g, side, direction));
+    if (!drill) drawn.nodes.filter(n => n.side === side).forEach(n => nodes.push(n));
     entries.forEach(entry => nodes.push({ ...entry, side }));
   }
   for (const node of nodes) { const colour = personalStore.marks(node.detail)?.colour; if (colour) node.colour = colour; }
   ring.show(nodes, personalStore.pins(shown.focus.iri));
   renderTwin(nodes);
   renderCrumbs();
+}
+
+// The focus drawn the VOWL way (change 055). A class is joined to each class it links to, out of it on the right and into
+// it on the left, by a line that carries the link's label. A link is drawn between the classes it connects: its domain on
+// the left and its range on the right, where a missing domain or range is Thing (or a literal, for a data link). The
+// statements that make the link (rdfs:domain and rdfs:range, and the type the colour already says) are not drawn again.
+const DOMAIN = 'http://www.w3.org/2000/01/rdf-schema#domain', RANGE = 'http://www.w3.org/2000/01/rdf-schema#range';
+const TYPE_OF = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type';
+const THING: End = { iri: 'http://www.w3.org/2002/07/owl#Thing', label: 'Thing', element: 'thing' };
+const LITERAL: End = { iri: 'http://www.w3.org/2000/01/rdf-schema#Literal', label: 'Literal', element: 'literal' };
+function endNode(end: End, key: string, side: 'left' | 'right'): RingNode {
+  const known = end !== THING && end !== LITERAL;
+  return { key, label: end.label, detail: end.iri, side, kind: 'term', element: end.element,
+           activate: () => { if (known) void focusOn(end.iri); else announce(`${end.label} stands for any ${end === LITERAL ? 'value' : 'thing'}: no class is named here.`); } };
+}
+function vowlNodes(shown: Focus): { nodes: RingNode[]; hides: (g: Group, direction: 'in' | 'out') => boolean } {
+  const nodes: RingNode[] = [];
+  const schema = !!shown.focus.element;
+  if (shown.ends) {
+    const none = shown.focus.element === 'datatype-property' ? LITERAL : THING;
+    (shown.ends.domain.length ? shown.ends.domain : [THING]).slice(0, 10).forEach((d, i) => nodes.push(endNode(d, `domain${i}`, 'left')));
+    (shown.ends.range.length ? shown.ends.range : [none]).slice(0, 10).forEach((r, i) => nodes.push(endNode(r, `range${i}`, 'right')));
+    return { nodes, hides: (g, direction) => direction === 'out' && (g.predicate === DOMAIN || g.predicate === RANGE || (schema && g.predicate === TYPE_OF)) };
+  }
+  const links = shown.links;
+  if (!links || !links.total) return { nodes, hides: (g, direction) => schema && direction === 'out' && g.predicate === TYPE_OF };
+  links.items.forEach((link, i) => {
+    const side = link.direction === 'out' ? 'right' : 'left';
+    const other = link.other || (link.direction === 'out' && link.element === 'datatype-property' ? LITERAL : THING);
+    nodes.push({ ...endNode(other, `link${i}`, side),
+                 via: { label: link.label, detail: link.iri, element: link.element, activate: () => void focusOn(link.iri) } });
+  });
+  const hidden = links.total - links.items.length;
+  if (hidden > 0) nodes.push({ key: 'links-more', label: `${hidden.toLocaleString('en-GB')} more ${hidden === 1 ? 'link' : 'links'}`,
+                                detail: 'Listed under Links', side: 'right', kind: 'more', activate: () => linkTree.querySelector<HTMLElement>('[role="treeitem"]')?.focus() });
+  // Every link is drawn, so the statements that name this class as a link's domain or range are not drawn again.
+  return { nodes, hides: (g, direction) => (direction === 'in' && (g.predicate === DOMAIN || g.predicate === RANGE))
+                                           || (schema && direction === 'out' && g.predicate === TYPE_OF) };
 }
 
 type Entry = Omit<RingNode, 'side'>;
@@ -399,13 +463,21 @@ function renderTwin(nodes: RingNode[]) {
     if (!own.length) continue;
     const list = el('ul', {});
     for (const node of own) {
-      const button = el('button', { type: 'button', class: `twin-${node.kind}`, 'data-key': node.key }, node.label + marksWords(personalStore.marks(node.detail)));
+      const button = el('button', { type: 'button', class: `twin-${node.kind}`, 'data-key': node.key },
+                        node.label + elementWords(node.element) + marksWords(personalStore.marks(node.detail)));
       button.addEventListener('click', node.activate);
-      list.append(el('li', {}, button));
+      // A link is said before the term it joins, as "placed by (object link): Customer (class)".
+      if (node.via) {
+        const via = el('button', { type: 'button', class: 'twin-term twin-via', 'data-key': viaKey(node) }, node.via.label + elementWords(node.via.element));
+        via.addEventListener('click', node.via.activate);
+        list.append(el('li', {}, via, ': ', button));
+      } else list.append(el('li', {}, button));
     }
     twin.append(el('section', {}, el('h3', {}, title), list));
   }
 }
+
+const elementWords = (element?: VowlElement | null) => (element ? ` (${ELEMENT_WORDS[element]})` : '');
 
 function renderCrumbs() {
   clear(crumbs);

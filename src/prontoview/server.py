@@ -264,7 +264,7 @@ class Session:
         if name == 'search':
             return views.search(ix, q.get('q', ''), number('limit', 20), q.get('kind') or None, q.get('namespace') or None, layer)
         if name == 'roots':
-            return views.roots(ix, number('offset', 0), layer=layer)
+            return views.roots(ix, number('offset', 0), layer=layer, section=q.get('section') or None)
         if name == 'children':
             return views.children(ix, q['iri'], number('offset', 0))
         if name == 'focus':
