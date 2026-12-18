@@ -1,0 +1,10 @@
+{
+ "prontoview": "personal",
+ "version": 1,
+ "source": "shop.ttl",
+ "elements": {},
+ "layout": {
+  "view": "picture",
+  "perspective": "links"
+ }
+}

@@ -210,9 +210,13 @@ let diagramAsked = 0;
 async function showDiagram() {
   if (!ontologyShown()) return;
   const mine = ++diagramAsked, notation = view === 'uml' ? 'uml' : 'vowl';
+  // Busy until this answer is drawn, so neither a person's pointer nor a test acts on shapes about to be replaced.
+  diagramPane.setAttribute('aria-busy', 'true');
   // A focus from the data layer is not in any perspective of the ontology: the diagram is then drawn from its largest terms.
   const focus = document.body.classList.contains('focus-data') ? '' : state.focus?.focus.iri ?? '';
-  const told = await api.diagram(perspective, focus).catch(() => api.diagram(perspective));
+  // Cleared in the same turn as the drawing below, so nothing can act between the two.
+  const told = await api.diagram(perspective, focus).catch(() => api.diagram(perspective))
+    .finally(() => { if (mine === diagramAsked) diagramPane.removeAttribute('aria-busy'); });
   if (mine !== diagramAsked || !document.body.classList.contains('diagram-view')) return;
   diagramView.show(told, notation, { activate: iri => void focusOn(iri), colourOf: iri => personalStore.marks(iri)?.colour,
                                      wordsOf: iri => marksWords(personalStore.marks(iri)), saved: diagramPins(focus), moved: (id, x, y) => keepDiagramPin(focus, id, x, y) });

@@ -44,7 +44,14 @@ const { chromium } = require('playwright');
   seen.tagList = await page.$$eval('.your-tags .tag', b => b.map(x => x.textContent));
 
   // A term moved in the diagram, and the diagram chosen as the view, stay as they were left.
+  // The diagram is answered slowly here, as on a loaded machine: the shapes of the picture drawn before the table must not
+  // be taken for the new one, so the page says it is busy until the new picture is drawn.
+  let slow = true;
+  await page.route(/\/api\/diagram\?/, async route => { if (slow) await new Promise(r => setTimeout(r, 800)); await route.continue(); });
   await page.click('[data-view="table"]'); await page.click('[data-view="picture"]');
+  seen.busyWhileDrawing = await page.$eval('#diagram', d => d.getAttribute('aria-busy'));
+  await page.waitForSelector('#diagram:not([aria-busy])');
+  slow = false;
   await page.waitForSelector('#diagram .dg-node:not(.dg-focus)');
   await page.$eval('#diagram', n => n.scrollIntoView({ block: 'end' }));
   const key = await page.$eval('#diagram .dg-node:not(.dg-focus)', n => n.dataset.id);

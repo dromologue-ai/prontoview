@@ -1,6 +1,6 @@
 # 061 ProntoView's own site
 
-Tier: medium. 18 December 2026. Spec 012-releases-and-ci (R-14 added). Released as 0.25.1.
+Tier: medium. 18 December 2026. Spec 012-releases-and-ci (R-14 added); spec 005-views-and-layout (V-18 changed). Released as 0.25.1.
 
 ## Scope
 
@@ -25,7 +25,15 @@ Builds on: `prontoview publish` (change 027), the release workflow (changes 026,
 
 ## Specify
 
-Spec 012: R-14 with its acceptance row and task T012; the register in `specs/README.md` lists it.
+Spec 012: R-14 with its acceptance row and task T012; the register in `specs/README.md` lists it. Spec 005: V-18 now says the diagram is busy until the last diagram asked is drawn.
+
+## Fixed on the way
+
+- **The failure.** `tests/test_personal.py::test_a_person_marks_terms_in_the_page` failed in continuous integration: the box of a diagram shape it had just found was empty, because the shape had been taken out of the page.
+- **Root cause.** Going back to the picture from the table shows the picture drawn before at once, then asks for a new one and replaces every shape when it arrives. Nothing in the page said a new picture was on its way, so the test, and a person's pointer, could take hold of a shape that was about to be replaced. On a slower machine the new picture landed between finding the shape and measuring it.
+- **The fix.** The diagram carries `aria-busy` from the moment a picture is asked until the last one asked is drawn, as the detail panel has since change 048. The test waits for it to clear before it acts.
+- **The test that would have caught it.** The same test now answers the diagram slowly on purpose and requires the diagram to say it is busy meanwhile; with the old page it fails every time, not one run in many.
+- **Lesson.** Any part of the page that redraws from an answer must say it is busy until it has drawn, and a browser test must wait on that signal, never on the first matching element, which may belong to the drawing being replaced.
 
 ## Ship
 
