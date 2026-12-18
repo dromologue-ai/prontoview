@@ -1,5 +1,8 @@
 <!--
 Sync impact report
+Version: 2.2.0. 18 December 2026, change 065, on the owner's choice of that day that a host takes each release at once. The
+principle that ProntoView reaches nothing below it gains one exception (a minor change): a published release sends one
+signal to each subscriber the owner lists, naming none in the repository.
 Version: 2.1.0. 14 December 2026, change 037, on the owner's ruling of that day that Dependabot's updates are always
 adopted automatically. Principle X gains one exception (a minor change): Dependabot's pin moves merge on their own once
 ci passes. Principle IX's rule that an upgrade is verified before it is adopted is met by ci, which every such merge
@@ -57,7 +60,7 @@ source is `contract/source/`; `tools/contract_build.py` packs it into the archiv
 `contract/lock.json`, every file is checked before it is read, and a release publishes the archive. The contract
 names no implementer's vocabulary (change 036): an implementer, such as Pronto, serves the authoring interface,
 declares its own vocabulary at `GET /v1/vocabulary`, pins the contract version it conforms to and runs its own edit
-cases through ProntoView; ProntoView reaches nothing below it and names none of an implementer's terms in its code.
+cases through ProntoView; ProntoView reaches nothing below it, beyond the signal a published release sends to the subscribers its owner lists (change 065), and names none of an implementer's terms in its code.
 Every edit to an implementer's record goes to the authoring interface with an operation its declaration lists, and the
 implementer's answer, refusals included, is shown in its own words. ProntoView takes Skill-O from the skill-o package
 alone, pinned by version. The ontology builder's kit lives here too: `builder/` and the build-an-ontology skill are
@@ -158,4 +161,4 @@ names each principle the change touches and how it is kept; a principle that mus
 Tracking with the simpler way that was refused. `AGENTS.md` and `CLAUDE.md` give the short form of these rules for coding
 agents and must not contradict them.
 
-**Version**: 2.0.0 | **Ratified**: 2026-12-13 | **Last amended**: 2026-12-13
+**Version**: 2.2.0 | **Ratified**: 2026-12-13 | **Last amended**: 2026-12-18

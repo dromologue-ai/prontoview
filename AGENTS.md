@@ -15,8 +15,8 @@ A release follows from merging a pull request that raises the version in `src/pr
 ## Dependencies and releases
 
 ProntoView takes from Skill-O alone, pinned by version. It pins every dependency and checks each one for updates itself
-when work starts; a release tells nobody about itself, and no workflow here pushes to, dispatches to or checks out
-another repository.
+when work starts. Once published, a release sends one signal to each subscriber the owner lists in a repository variable
+(change 065); otherwise no workflow here pushes to, dispatches to or checks out another repository.
 
 ## A public repository
 

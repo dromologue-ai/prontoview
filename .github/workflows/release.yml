@@ -2,8 +2,11 @@
 # version has no release yet (change 026: nobody's computer or hand is needed to release): run the whole suite and
 # the kit, and publish the wheel, the read-only web build, the skills, the viewer contract and its large fixture with
 # their digests. The release and its tag are made through GitHub's API at the commit run on, so no tag needs pushing.
-# Change 034: ProntoView owns the viewer contract and tells nobody of a release. Anyone who uses a
-# release checks for the latest one themselves and pin what they take from it.
+# Change 034: ProntoView owns the viewer contract. Anyone who uses a release pins what they take from it.
+# Change 065: once a release is published, the notify job sends one `viewer-released` signal, naming the tag, to each
+# repository the owner lists in the RELEASE_SUBSCRIBERS variable, so a host can take a release at once rather than on a
+# timer. The repository names no subscriber, the signal carries nothing a subscriber needs to trust, and only that job
+# holds the RELEASE_NOTIFY_TOKEN secret; it checks nothing out and runs no project code.
 #
 # Change 032: the work is split in two. The release job builds and tests with a read-only token, and no token is left
 # on disk while third-party code runs. The publish job runs no project code: it takes the built files, records where
@@ -215,3 +218,23 @@ jobs:
           set -o pipefail
           python3 tools/official_site.py check "$PAGES" meta/site-release.json | tee -a "$GITHUB_STEP_SUMMARY"
           python3 tools/official_site.py check https://dromologue.ai/prontoview/ meta/site-release.json | tee -a "$GITHUB_STEP_SUMMARY"
+
+  notify:
+    needs: [release, publish]
+    if: needs.release.outputs.skip != 'true' && vars.RELEASE_SUBSCRIBERS != ''
+    runs-on: ubuntu-24.04
+    permissions: {}
+    steps:
+      - name: Tell each subscriber the release is out
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_NOTIFY_TOKEN }}
+          SUBSCRIBERS: ${{ vars.RELEASE_SUBSCRIBERS }}
+          TAG: ${{ needs.release.outputs.tag }}
+        run: |
+          set -eu
+          if [ -z "$GH_TOKEN" ]; then echo "::error::RELEASE_SUBSCRIBERS is set but RELEASE_NOTIFY_TOKEN is not"; exit 1; fi
+          for repository in $SUBSCRIBERS; do
+            echo "$repository" | grep -Eq '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$'
+            gh api -X POST "repos/$repository/dispatches" -f event_type=viewer-released -f "client_payload[tag]=$TAG"
+            echo "Told $repository of $TAG." >> "$GITHUB_STEP_SUMMARY"
+          done
