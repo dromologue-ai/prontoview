@@ -33,7 +33,7 @@ def labels(items):
 def test_a_declared_taxonomy_holds_its_concepts_and_the_classes_in_them(tmp_path):
     ix = opened(FIXTURES / 'clinic.ttl', tmp_path)
     # The tree reads scheme, concept, narrower concept and class as one hierarchy; a class in no concept stands at the top
-    # of it, so every class is shown (change 055), and the links are listed apart.
+    # of it, so every class is shown (change 056), and the links are listed apart.
     assert labels(views.roots(ix)['items']) == ['Groupings', 'Appointment']
     assert labels(views.roots(ix, section='links')['items']) == ['at room', 'note']
     assert labels(views.children(ix, CLINIC + 'Groupings')['items']) == ['Resources']

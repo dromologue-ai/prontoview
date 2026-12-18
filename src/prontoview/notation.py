@@ -1,4 +1,4 @@
-"""The VOWL 2 notation (change 055): which element of the Visual Notation for OWL Ontologies a term is drawn as.
+"""The VOWL 2 notation (change 056): which element of the Visual Notation for OWL Ontologies a term is drawn as.
 
 VOWL 2 (Negru, Lohmann and Haag, 2014; described in Lohmann, Negru, Haag and Ertl, "Visualizing ontologies with VOWL",
 Semantic Web 7(4), 2016) draws a class as a circle and a link as a labelled line between two classes, with one colour for

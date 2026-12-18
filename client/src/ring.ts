@@ -13,11 +13,11 @@ export interface RingNode {
   kind: 'focus' | 'term' | 'group' | 'more'; activate: () => void;
   /** The person's own colour for the term (change 053), as #rrggbb; the text twin says it in words. */
   colour?: string;
-  /** The VOWL 2 element the term is drawn as (change 055): its fill and shape come from the notation. */
+  /** The VOWL 2 element the term is drawn as (change 056): its fill and shape come from the notation. */
   element?: Element | null;
-  /** The link that joins the term to the focus (change 055), drawn as VOWL draws a property: a label on the line between them. */
+  /** The link that joins the term to the focus (change 056), drawn as VOWL draws a property: a label on the line between them. */
   via?: Via;
-  /** Drawn with a dashed line, as VOWL draws "Subclass of" (change 055). */
+  /** Drawn with a dashed line, as VOWL draws "Subclass of" (change 056). */
   dashed?: boolean;
 }
 export interface Via { label: string; detail: string; element?: Element | null; activate: () => void }

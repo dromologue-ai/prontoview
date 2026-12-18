@@ -1,4 +1,4 @@
-"""The hierarchy keeps its links apart, and the picture is drawn in the VOWL 2 notation (change 055, spec 005 V-40 to V-42).
+"""The hierarchy keeps its links apart, and the picture is drawn in the VOWL 2 notation (change 056, spec 005 V-40 to V-42).
 
 The hierarchy has two parts: its classes and concepts, where every class is shown, and its links, each with the classes it
 connects. Each term the picture draws is named by its VOWL element, and a class is drawn joined to the classes it links
@@ -34,7 +34,7 @@ def labels(items):
 
 def test_links_have_their_own_section_and_every_class_is_in_the_hierarchy(shop):
     classes = views.roots(shop)
-    # Before change 055 the tops were Party, related to, Order and name: two links in the hierarchy of classes, and no
+    # Before change 056 the tops were Party, related to, Order and name: two links in the hierarchy of classes, and no
     # Product, Old product or Voucher, which are in no hierarchy.
     assert labels(classes['items']) == ['Party', 'Order', 'Old product', 'Product', 'Voucher']
     assert not any(i['element'] in notation.PROPERTY_ELEMENTS for i in classes['items'])

@@ -410,7 +410,7 @@ body.high-contrast { --band: #33183f; }
 .your-tags .tag { background: transparent; color: var(--ink); border: 1px solid var(--line-strong); border-radius: 999px; padding: 1px 9px; font: inherit; font-size: 13px; cursor: pointer; }
 .your-tags .tag[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
 
-/* The VOWL 2 notation (change 055): a class is a round label in light blue, a link a square label on the line it names,
+/* The VOWL 2 notation (change 056): a class is a round label in light blue, a link a square label on the line it names,
    light blue for an object link and green for a data link, a datatype yellow, a class from elsewhere dark blue, Thing white
    with a dashed border, and anything deprecated grey. The fills are the notation's own; the words say the same in the
    text twin and the tree, so colour is never the only sign. */

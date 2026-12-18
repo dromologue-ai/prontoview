@@ -1,4 +1,4 @@
-# A made-up shop for the VOWL notation and the links section (change 055): a class hierarchy, a class in no hierarchy,
+# A made-up shop for the VOWL notation and the links section (change 056): a class hierarchy, a class in no hierarchy,
 # a hierarchy of links, links with and without the classes they connect, a data link that is also functional, a class
 # named from elsewhere and never described here, a deprecated class and a class that is only an rdfs:Class.
 

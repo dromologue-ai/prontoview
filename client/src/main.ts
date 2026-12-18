@@ -27,7 +27,7 @@ const sourcePicker = el('select', { id: 'source', 'aria-label': 'Source' });
 const status = el('p', { class: 'status' });
 const crumbs = el('nav', { class: 'crumbs', 'aria-label': 'History' });
 const tree = el('ul', { id: 'tree', role: 'tree', 'aria-label': 'Hierarchy' });
-// The links of the source, apart from its hierarchy of classes and concepts (change 055), each with the classes it connects.
+// The links of the source, apart from its hierarchy of classes and concepts (change 056), each with the classes it connects.
 const linkTree = el('ul', { id: 'links', class: 'tree', role: 'tree', 'aria-label': 'Links' });
 const linksHeading = el('h2', { id: 'links-heading', hidden: true }, 'Links');
 const picture = el('div', { id: 'picture', class: 'picture' });
@@ -243,7 +243,7 @@ const ROLES: Record<string, string> = { 'http://www.w3.org/2004/02/skos/core#Con
   'http://www.w3.org/2004/02/skos/core#Collection': 'collection', 'http://www.w3.org/2002/07/owl#Class': 'class', 'http://www.w3.org/2000/01/rdf-schema#Class': 'class' };
 function roleOf(kind?: string | null): string { return (kind && ROLES[kind]) || ''; }
 
-// The tree: lazy, a page at a time, navigated with the arrow keys. It has two parts (change 055): the hierarchy of classes
+// The tree: lazy, a page at a time, navigated with the arrow keys. It has two parts (change 056): the hierarchy of classes
 // and concepts, and the links, each link with the classes it connects, so a link never stands in the hierarchy of classes.
 const endWords = (ends: End[], none: string) => ends.length ? ends.map(e => e.label).join(', ') : none;
 function treeItem(item: TreeItem, level: number): HTMLLIElement {
@@ -342,7 +342,7 @@ function render() {
   const shown = state.focus!;
   const nodes: RingNode[] = [{ key: 'focus', label: shown.focus.label, detail: shown.focus.iri, side: 'centre', kind: 'focus',
                                activate: () => detail.focus(), element: shown.focus.element }];
-  // Parents and children are joined by a dashed line, as VOWL draws "Subclass of" (change 055).
+  // Parents and children are joined by a dashed line, as VOWL draws "Subclass of" (change 056).
   shown.parents.slice(0, 10).forEach((p, i) =>
     nodes.push({ key: 'up' + i, label: p.label, detail: p.iri, side: 'up', kind: 'term', activate: () => void focusOn(p.iri), element: p.element, dashed: true }));
   const kids = shown.children.items;
@@ -366,7 +366,7 @@ function render() {
   renderCrumbs();
 }
 
-// The focus drawn the VOWL way (change 055). A class is joined to each class it links to, out of it on the right and into
+// The focus drawn the VOWL way (change 056). A class is joined to each class it links to, out of it on the right and into
 // it on the left, by a line that carries the link's label. A link is drawn between the classes it connects: its domain on
 // the left and its range on the right, where a missing domain or range is Thing (or a literal, for a data link). The
 // statements that make the link (rdfs:domain and rdfs:range, and the type the colour already says) are not drawn again.
