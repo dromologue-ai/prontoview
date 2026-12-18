@@ -3,7 +3,7 @@
 # the kit, and publish the wheel, the read-only web build, the skills, the viewer contract and its large fixture with
 # their digests. The release and its tag are made through GitHub's API at the commit run on, so no tag needs pushing.
 # Change 034: ProntoView owns the viewer contract. Anyone who uses a release pins what they take from it.
-# Change 064: once a release is published, the notify job sends one `viewer-released` signal, naming the tag, to each
+# Change 065: once a release is published, the notify job sends one `viewer-released` signal, naming the tag, to each
 # repository the owner lists in the RELEASE_SUBSCRIBERS variable, so a host can take a release at once rather than on a
 # timer. The repository names no subscriber, the signal carries nothing a subscriber needs to trust, and only that job
 # holds the RELEASE_NOTIFY_TOKEN secret; it checks nothing out and runs no project code.

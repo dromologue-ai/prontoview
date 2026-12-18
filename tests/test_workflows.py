@@ -24,7 +24,7 @@ def _steps(job: dict) -> list[dict]:
 
 
 def notify_problems(texts: dict[str, str]) -> list[str]:
-    """Change 064 (spec 012 R-05): a published release tells each subscriber the owner lists, and only the notify job holds
+    """Change 065 (spec 012 R-05): a published release tells each subscriber the owner lists, and only the notify job holds
     the notify token; it has no permissions of its own, checks nothing out, runs no project code and sends one signal."""
     found = []
     for name, text in texts.items():

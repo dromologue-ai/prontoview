@@ -1,6 +1,6 @@
-# 064 A release tells its subscribers
+# 065 A release tells its subscribers
 
-Tier: medium. 18 December 2026. Spec 012-releases-and-ci (R-05 changed). Constitution 2.2.0. Released as 0.25.5.
+Tier: medium. 18 December 2026. Spec 012-releases-and-ci (R-05 changed). Constitution 2.2.0. Released as 0.25.6.
 
 ## Scope
 
@@ -25,4 +25,4 @@ Spec 012: R-05 now describes the signal and its limits, with its acceptance row.
 
 ## Ship
 
-Released as 0.25.5: the package version, the skills pack, `RELEASE` in `client/src/guide.ts` and the install lines move to it. To take effect, the owner sets the `RELEASE_SUBSCRIBERS` variable and the `RELEASE_NOTIFY_TOKEN` secret (a token allowed to start workflows in each subscriber's repository).
+Released as 0.25.6: the package version, the skills pack, `RELEASE` in `client/src/guide.ts` and the install lines move to it. To take effect, the owner sets the `RELEASE_SUBSCRIBERS` variable and the `RELEASE_NOTIFY_TOKEN` secret (a token allowed to start workflows in each subscriber's repository).
