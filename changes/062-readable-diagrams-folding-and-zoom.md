@@ -14,7 +14,7 @@ Makes the VOWL and UML diagrams of change 060 readable on a large ontology. Draw
 
 Would be wrong if: a parent off the way to the focus were drawn open at the start; a sign changed the picture but not its text, or the text but not the picture; or a zoom moved the chosen term out of the middle of the view.
 
-Builds on: change 060. Extends: `client/src/diagram.ts`, `client/src/main.ts`, `src/prontoview/static/`, `docs/using.md`. Nothing on the server changes, so the server and a draft fold alike.
+Builds on: change 060. Extends: `client/src/diagram.ts`, `client/src/main.ts`, `src/prontoview/static/`, `docs/using.md`, `tests/conftest.py`. Nothing on the server changes, so the server and a draft fold alike.
 
 ## Oracle
 
@@ -22,12 +22,15 @@ Builds on: change 060. Extends: `client/src/diagram.ts`, `client/src/main.ts`, `
 - `::test_every_perspective_is_drawn_every_way_from_the_server_and_a_draft`: − by keyboard folds a parent's children away and the twin's button shows them again, the twin counting what is folded; Unfold all opens every sign; two presses of Zoom in narrow the view by 2.25 and one press of Zoom out widens it by 1.5, centred on the term chosen by keyboard. The sixteen drawings it already compared, server against draft, are drawn unfolded.
 - `tests/test_vowl.py::test_the_page_draws_vowl_from_the_server_and_from_a_draft`: the links of Order open with Order's own links only, a class beyond them showing its +, and all of them after Unfold all.
 - `tests/test_page.py::test_the_starting_view_is_radial_and_terms_can_be_dragged_without_overlap`: unchanged, and holds the first view still across Reset layout.
+- `tests/conftest.py`: a run fails when any test leaves a `*.prontoview.json` marks file beside the tests. Planted defect: serving `tests/vowl/shop.ttl` itself, as the VOWL page test did, fails the run with the file named.
 
 ## Lessons
 
 - Laying the first view out from the size of the pane, rather than from the size of the picture alone, made it depend on when the pane was measured: the page test of a reset found the view eight pixels lower after Reset layout at 1024 by 700, because the bar above the diagram had settled since the first drawing. The view is now fitted again when the pane changes size, until the person moves it.
 - The default centre of the first view had been the term last chosen, so a reset after a drag opened round the dragged term. The first view now always centres on the focus; the term last chosen is only the centre of zoom.
 - Folding by subclass in the links perspective hid nearly the whole picture, because the classes there hang from parents the links perspective does not draw. A link is never a parent, so the links and the rules unfold by what is joined to what instead.
+
+- The VOWL page test served its fixture from the repository, so the page wrote a marks file beside it, which a commit then picked up. The test now serves a copy, as the perspectives test already did, and the run fails if any test leaves such a file in the tests folder, so the next one is caught where it is made.
 
 ## Specify
 
