@@ -25,6 +25,8 @@
 
 - [x] T009 This folder, split out of `specs/002-first-release` (change 031)
 
+- [x] T011 Modelling in colour offered, not required: the skill's choice of way, the wizard's `way` and `things` steps, a class with no archetype (O-16, change 055)
+
 ## Open
 
 - [ ] Ingest documents and propose a draft ontology for review, as the skill does, from the page.

@@ -44,6 +44,10 @@ locked copy, never a fork.
 - The kit's home is here (change 034): edit `builder/` or `skills/build-an-ontology`, run `tools/builder_kit.py --lock`,
   and release. Anyone who uses the skill takes it from a release. There is one source of the kit,
   as before; it moved here so that ProntoView takes from Skill-O alone.
+- The wizard walks one of two paths after its `way` step (change 055): the four colour steps, or the one `things` step.
+  `way_of` reads the way from the answers, and from the colour answers of a wizard begun before the step existed;
+  `_path_of` gives the steps on it, which the status, the step numbers and the order check all use. Answers on the other
+  path are kept but not used, so changing the way loses nothing.
 
 ## Complexity tracking
 

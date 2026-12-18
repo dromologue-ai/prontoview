@@ -3,14 +3,14 @@
 # against the stored standards by tools/compliance.py: parsing, terms, SHACL,
 # OWL 2 DL, the reasoner and the records broken on purpose.
 skill: build-an-ontology
-version: 2.2.0
+version: 2.3.0
 good: references/worked-example.md
 require:
   - id: questions
     says: The ontology starts from the questions it must answer.
     pattern: '(?m)^\*\*What the ontology must answer\*\*'
   - id: things-table
-    says: Every thing is given an archetype, a meaning and an example in the person's words.
+    says: Every thing is given a meaning and an example in the person's words, and an archetype where the person used modelling in colour, as the worked example does.
     pattern: '(?m)^\| Thing \| Archetype \| Means \| Example \|'
   - id: colours
     says: Each thing's archetype is named with its colour.
@@ -37,7 +37,7 @@ require:
     says: The ontology imports the archetype ontology.
     pattern: 'owl:imports <https://dromologue\.ai/ns/archetypes>'
   - id: archetype-annotation
-    says: Each thing names its archetype with the annotation, not as a superclass.
+    says: A thing that follows an archetype names it with the annotation, not as a superclass.
     pattern: 'a owl:Class ; arc:archetype arc:(MomentInterval|MomentIntervalDetail|Role|Party|Place|Thing|Description)\b'
   - id: usual-rules-as-warnings
     says: The archetypes' usual rules are attached as warnings.

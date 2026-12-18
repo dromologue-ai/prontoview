@@ -1,10 +1,12 @@
 # Feature specification: the ontology builder, the wizard and the shipped skills
 
-**Folder**: `specs/009-ontology-builder-and-wizard/` | **Status**: Active | **Changes**: 020, 021, 022, 024, 029, 034, 047, 049, 050, 051
+**Folder**: `specs/009-ontology-builder-and-wizard/` | **Status**: Active | **Changes**: 020, 021, 022, 024, 029, 034, 047, 049, 050, 051, 055
 
-The **build-an-ontology skill** (authored here since change 034) builds an ontology by the archetypes of modelling in
-colour, from Peter Coad, Eric Lefebvre and Jeff De Luca, *Java Modeling in Color with UML* (Prentice Hall, 1999): a
-moment-interval (pink), a role (yellow), a description (blue) and a party, place or thing (green). Its **kit** is the
+The **build-an-ontology skill** (authored here since change 034) builds an ontology from its nouns, the things the
+records hold, and its verbs, the links between them. It finds them from a document the person supplies, in the person's
+own words, or by the archetypes of modelling in colour, from Peter Coad, Eric Lefebvre and Jeff De Luca, *Java Modeling
+in Color with UML* (Prentice Hall, 1999): a moment-interval (pink), a role (yellow), a description (blue) and a party,
+place or thing (green). The archetypes are offered, never required (change 055). Its **kit** is the
 archetype ontology, the usual rules of each archetype, a review vocabulary, the checks' own shapes, the open terms offered
 for each archetype, worked examples, the stored standards and the checker. ProntoView is the home of the kit and
 of the skills, locked by digest, a builder in the page, a step-by-step **wizard** for a model harness or a terminal, and `prontoview
@@ -30,6 +32,9 @@ validate`.
 2. **Given** an answer the wizard cannot take, **then** it is refused with what to change and nothing is saved.
 3. **Given** text a person types that looks like Turtle, **then** it is written as a literal.
 4. **Given** `view_in_browser`, **then** the page opens on the harness's own session and a change in either shows in both.
+5. **Given** a person who brings a document instead of using the colours, **when** the harness chooses the `document`
+   way and names the things in one step, some with no archetype, **then** the finished files pass every check, and only
+   the things that name an archetype carry its usual rules.
 
 ### User story 3: review what was inferred (priority P2)
 
@@ -48,17 +53,18 @@ validate`.
 ### Edge cases
 
 - `--robot` adds the OWL 2 DL profile and a reasoner to `validate`; without it those checks are not claimed.
-- The archetype is an annotation (`arc:archetype`), never a superclass.
+- The archetype is an annotation (`arc:archetype`), never a superclass, and a class may name none.
+- A wizard begun before the choice of way existed carries on by colour, and is not asked to choose.
 - A grouping that gathers classes of different archetypes is a SKOS concept named with `arc:inGroup`, never a class.
 
 ## Requirements
 
 - O-01 (changed by change 034): `builder/` is the home of the skill's kit (the archetype ontology, its usual rules, the review vocabulary, the checks' own shapes, the open terms offered for each archetype and the worked examples), of the stored standards and of the checker; it is edited here and copied from nowhere. `builder/KIT-LOCK.json` names this repository as the kit's home and holds the digest of every file, rewritten by `tools/builder_kit.py --lock`; `prontoview kit` names every file that differs from its lock and exits non-zero, and a test does the same on every push.
-- O-02: Every class names its archetype with `arc:archetype`, never as a superclass. The page shows a class's archetype by its colour and in words, and offers a form to add a class by archetype: its label, definition, an open term to specialise or align with, and the archetype's usual rules as warnings. `add_thing` over MCP gives the same statements.
+- O-02 (changed by change 055): A class that follows an archetype names it with `arc:archetype`, never as a superclass; a class may name none. The page shows a class's archetype by its colour and in words, and offers a form to add a class by archetype: its label, definition, an open term to specialise or align with, and the archetype's usual rules as warnings. `add_thing` over MCP gives the same statements.
 - O-04: A term marked as proposed (`rv:status rv:proposed`) is listed for review with its archetype, its source passage and its reason. Accepting keeps the term and takes its review marks away; rejecting takes every statement about it away. The page, the server and `review_list` and `review_decide` over MCP do the same.
 - O-05: `prontoview validate FILES` (with the `validate` extra) runs every check of the stored standards: syntax, standard terms, SHACL-SHACL, the ontology header, archetypes, review records, that each rule can fail, a round trip, and, with `--robot`, the OWL 2 DL profile and a reasoner. It exits non-zero on any finding, and `validate` over MCP returns the same report.
 - O-06: The archetypes and their colours are shown with their credit to Coad, Lefebvre and De Luca wherever the builder appears: the page's form, `prontoview kit`, the `archetypes` tool and `NOTICE`.
-- O-07: A person builds an ontology step by step from their harness. `wizard_start`, `wizard_answer` and `wizard_status` over MCP, and `prontoview wizard` in a terminal, walk the build-an-ontology skill's steps in its order (name, questions, pink, yellow, blue, green, links and details, open terms, records, finish). Each step says what to ask, what the agent does with the answer, the answer's schema and an example. An answer the wizard cannot take is refused with what to change and nothing is saved. The finished files pass every check of the stored standards, the records are mapped onto the ontology, and every rule has a record broken on purpose that it catches. What the person types is written as text, never as Turtle.
+- O-07: A person builds an ontology step by step from their harness. `wizard_start`, `wizard_answer` and `wizard_status` over MCP, and `prontoview wizard` in a terminal, walk the build-an-ontology skill's steps in its order (name, questions, the way to find the things, the things in one step or by colour in four (pink, yellow, blue, green), taxonomy, links and details, open terms, records, finish). Each step says what to ask, what the agent does with the answer, the answer's schema and an example. An answer the wizard cannot take is refused with what to change and nothing is saved. The finished files pass every check of the stored standards, the records are mapped onto the ontology, and every rule has a record broken on purpose that it catches. What the person types is written as text, never as Turtle.
 - O-08: `view_in_browser` serves the page for the harness's own session on the loopback address and returns its address with the session token, so a change made in either appears in both.
 - O-10 (added by change 034): ProntoView takes Skill-O from its reference validator alone, the skill-o package pinned by version in the `validate` extra. `prontoview skill-o FOLDERS` checks skills, or folders of skills, with it and exits non-zero on any error, and `prontoview.skillo` is the one door to it for a repository that takes its Skill-O checks from ProntoView, as Pronto does. The skills ProntoView ships meet Skill-O.
 - O-09: ProntoView ships the ontology skills in its top-level `skills/` folder, in the repository, the wheel and the release: `build-an-ontology`, edited here with the kit and checked against `builder/KIT-LOCK.json` like the rest of it, and `prontoview-ontology-wizard`. Each meets the Agent Skills standard's required keys. `prontoview skills` lists them, `--install FOLDER` copies them and `--zip FOLDER` writes one zip per skill, whose one top folder is the skill's name; each release carries those zips. The README gives set-up steps for each common AI app.
@@ -73,18 +79,21 @@ validate`.
 
 - O-15 (added by change 051): The hierarchy classifier proposes a link as a link. An entry that reads as one by the kit's link cues (such as "booked by" or "has room") and gathers nothing, or a property a Turtle hierarchy declares, is proposed as a link from the nearest class above it, its `rdfs:domain`, never as a concept or a class, and is asked where it starts, where it leads and how many; an entry with links under it is proposed as a class. `classify.json` (1.1.0) asks first whether an entry is a link.
 
+- O-16 (added by change 055): Modelling in colour is one way to find an ontology's nouns and verbs, never a requirement. The build-an-ontology skill (2.3.0) offers the person a choice after the questions are agreed: collect the nouns (candidate things) and verbs (candidate links and details) from a document they supply, name them in their own words, or ask the colour questions; the ways mix, and a thing names an archetype only where the person agrees. The wizard has a `way` step (`document`, `words` or `colours`) after `questions`: `colours` asks the four colour steps, and `document` and `words` ask one `things` step in which each thing may name any archetype or none, and refuse the colour steps; a step off the chosen way is refused. A thing with no archetype is written with no `arc:archetype` and no usual rules, and is offered the open terms of every archetype. The `way` step may be skipped, and a wizard whose answers predate it goes by colour. The meta-shape `arc:ClassFollowsOneArchetype` holds a class to at most one archetype, not exactly one.
+
 The checker's SHACL requirement, O-03, lives with the other rules in spec 007.
 
 ### Key entities
 
 - **Kit lock** (`builder/KIT-LOCK.json`): every kit and skill file with its digest and the skill repository commit.
-- **Archetype**: pink, yellow, blue or green, with its usual rules attached at warning severity.
+- **Archetype**: pink, yellow, blue or green, with its usual rules attached at warning severity; optional for every class.
+- **Way**: how a wizard finds its things: `document`, `words` or `colours`.
 - **Wizard state**: the step reached and the answers taken, in the workspace.
 
 ## Success criteria
 
 - SC-01: a planted change to any kit file fails the build.
-- SC-02: the wizard's examples together build an ontology that passes every check.
+- SC-02: the wizard's examples together build an ontology that passes every check, on the colours way and on the document way.
 
 ## Acceptance
 
@@ -102,4 +111,5 @@ The checker's SHACL requirement, O-03, lives with the other rules in spec 007.
 | O-15 | `tests/test_builder.py::test_a_link_in_a_hierarchy_is_proposed_as_a_link_from_its_class` (a one-word entry is not taken for a link) |
 | O-14 | `tests/test_wizard.py::test_a_harness_builds_an_ontology_step_by_step_and_it_passes_every_check` (each thing placed, a narrower concept under its broader, no taxonomy warning); `::test_an_answer_the_wizard_cannot_take_is_refused_with_what_to_change` (three planted bad taxonomies refused, state unchanged) |
 | O-13 | `tests/test_builder.py::test_a_hierarchy_is_read_and_each_entry_proposed_as_a_concept_or_a_class_of_an_archetype` (an outline proposed and drafted, from the API and the command line); `::test_a_hierarchy_in_turtle_keeps_the_kinds_it_declares_and_text_stays_text` (a planted label that reads as Turtle stays a literal; an empty hierarchy refused); `::test_a_harness_classifies_a_hierarchy_into_a_draft_it_then_reviews` (the draft opened for review; a name already in the workspace refused) |
+| O-16 | `tests/test_wizard.py::test_the_things_can_come_from_a_document_with_no_archetype_required` (a thing with no archetype and one with an archetype; usual rules for the second alone; the source named); `::test_a_step_off_the_chosen_way_is_refused` (four planted answers off the way, state unchanged); `::test_a_wizard_begun_before_the_choice_of_way_carries_on_by_colour`; `::test_the_examples_together_build_an_ontology_that_passes_every_check` (both ways); `tests/test_builder.py::test_a_class_may_name_no_archetype_but_never_two` (two archetypes refused) |
 | O-12 | `tests/test_builder.py::test_every_class_is_asked_for_a_place_in_the_taxonomy` (a class with no place named, as a warning; a subclass and an ontology without the archetypes not asked); `::test_the_skills_worked_example_has_a_taxonomy_and_passes_its_own_tests` (the example without `arc:inGroup` fails the skill's test) |

@@ -23,9 +23,20 @@ RECORDS = {'records': [
     {'id': 'nobody', 'thing': 'Volunteer', 'values': {'assignedNumber': 'V-9'}, 'breaks': True, 'note': 'played by no one'}]}
 
 
-def answers():
-    out = {s['step']: s['example'] for s in wizard.STEPS if s['step'] not in ('records', 'finish')}
-    out['records'] = RECORDS
+def path(way='colours'):
+    return wizard._path_of({'answers': {'way': {'way': way}}})
+
+
+def examples(way='colours'):
+    """Each step's example on this way, as the docs show them: the document way has examples of its own."""
+    pick = 'example_document' if way == 'document' else 'example'
+    return {s['step']: s.get(pick, s['example']) for s in wizard.STEPS if s['step'] in path(way)}
+
+
+def answers(way='colours'):
+    out = {k: v for k, v in examples(way).items() if k != 'finish'}
+    if way == 'colours':
+        out['records'] = RECORDS
     return out
 
 
@@ -52,7 +63,7 @@ def test_a_harness_builds_an_ontology_step_by_step_and_it_passes_every_check(tmp
         if step == 'records':
             assert state['next']['rules_to_break'] == ['Shift', 'Volunteer']
         state = call(tools, 'wizard_answer', {'name': 'pantry-rota', 'step': step, 'answer': given})
-    assert asked == wizard.ORDER[:-1] and state['next']['step'] == 'finish' and state['next']['rules_to_break'] == []
+    assert asked == path()[:-1] and state['next']['step'] == 'finish' and state['next']['rules_to_break'] == []
     done = call(tools, 'wizard_answer', {'name': 'pantry-rota', 'step': 'finish', 'answer': {}})
     checks = done['written']['checks']
     assert checks['passed'], checks['problems']
@@ -119,7 +130,7 @@ def test_the_person_sees_it_in_the_browser_from_the_harness(tmp_path):
 def test_an_answer_the_wizard_cannot_take_is_refused_with_what_to_change(tmp_path, step, given, said):
     ws = tmp_path / 'ws'
     wizard.start(ws, 'w')
-    for earlier in wizard.ORDER[:wizard.ORDER.index(step)]:
+    for earlier in path()[:path().index(step)]:
         wizard.answer(ws, 'w', earlier, answers()[earlier])
     before = wizard.load(ws, 'w')
     with pytest.raises(wizard.WizardError, match=said):
@@ -148,7 +159,7 @@ def test_the_terminal_wizard_takes_an_answers_file_and_resumes(tmp_path, capsys)
     partial = {k: v for k, v in answers().items() if k != 'records'}
     given.write_text(json.dumps(partial))
     assert main(['wizard', 'pantry-rota', '--workspace', str(tmp_path / 'ws'), '--answers', str(given)]) == 1
-    assert 'Step 10 of 11: Sample records' in capsys.readouterr().out
+    assert 'Step 11 of 12: Sample records' in capsys.readouterr().out
     given.write_text(json.dumps({**partial, 'records': RECORDS, 'finish': {}}))
     assert main(['wizard', 'pantry-rota', '--workspace', str(tmp_path / 'ws'), '--answers', str(given)]) == 0
     out = capsys.readouterr().out
@@ -189,9 +200,75 @@ def test_every_shipped_skill_meets_the_agent_skills_standard():
             assert all(isinstance(v, str) for v in (head.get('metadata') or {}).values()), skill
 
 
-def test_the_examples_together_build_an_ontology_that_passes_every_check(tmp_path, capsys):
-    """Each step's example is what the docs show; taken together they must pass, so the docs never teach a failure."""
+@pytest.mark.parametrize('way', ['colours', 'document'])
+def test_the_examples_together_build_an_ontology_that_passes_every_check(tmp_path, capsys, way):
+    """Each step's example is what the docs show; taken together, on either way, they must pass, so the docs never
+    teach a failure."""
     answers = tmp_path / 'answers.json'
-    answers.write_text(json.dumps({s['step']: s['example'] for s in wizard.STEPS}))
+    answers.write_text(json.dumps(examples(way)))
     assert main(['wizard', 'pantry-rota', '--workspace', str(tmp_path / 'ws'), '--answers', str(answers)]) == 0
     assert '--map pantry-rota-records.ttl=pantry-rota.ttl' in capsys.readouterr().out  # serve names sources by file name
+
+
+def test_the_things_can_come_from_a_document_with_no_archetype_required(tmp_path):
+    """Change 055: modelling in colour is one way to find the things, not a requirement. A person who brings a document
+    names the things it holds in one step; a thing may name an archetype or none, and the files still pass every check."""
+    pytest.importorskip('pyshacl')
+    tools = tools_in(tmp_path / 'ws', tmp_path)
+    state = call(tools, 'wizard_start', {'name': 'pantry-rota'})
+    asked = []
+    for step, given in answers('document').items():
+        assert state['next']['step'] == step
+        asked.append(step)
+        if step == 'way':
+            assert set(state['next']['schema']['properties']['way']['enum']) == {'document', 'words', 'colours'}
+        if step == 'things':
+            assert state['next']['example'] == wizard._step('things')['example_document']  # the example fits the way
+        if step == 'open_terms':  # a thing with no archetype is offered the terms of every archetype
+            assert {'prov:Activity', 'foaf:Person'} <= {t['term'] for t in state['next']['offered']['Shift']}
+        state = call(tools, 'wizard_answer', {'name': 'pantry-rota', 'step': step, 'answer': given})
+    assert asked == path('document')[:-1] and 'moments' not in asked and state['way'] == 'document'
+    assert state['next']['number'] == len(asked) + 1 == state['next']['of']
+    assert state['built']['things'] == ['Shift', 'Volunteer', 'Venue (Place, green)']
+    done = call(tools, 'wizard_answer', {'name': 'pantry-rota', 'step': 'finish', 'answer': {}})
+    assert done['written']['checks']['passed'], done['written']['checks']['problems']
+    store = ox.Store()
+    store.load(Path(done['written']['ontology']).read_bytes(), ox.RdfFormat.TURTLE)
+    pantry, arche = 'https://example.org/pantry#', ox.NamedNode(builder.ARC + 'archetype')
+    assert [q.object.value for q in store.quads_for_pattern(ox.NamedNode(pantry + 'Venue'), arche, None)] == [builder.ARC + 'Place']
+    assert not list(store.quads_for_pattern(ox.NamedNode(pantry + 'Shift'), arche, None))
+    # A thing with no archetype carries no usual rules; one with an archetype carries its own.
+    target = ox.NamedNode('http://www.w3.org/ns/shacl#targetClass')
+    shapes = {q.subject.value.rsplit('#', 1)[1] for q in store.quads_for_pattern(None, target, None)}
+    assert shapes == {'VenueUsual', 'ShiftRule', 'VolunteerRule'}
+    assert any('drawn from: Riverside Community Pantry volunteer handbook' in q.object.value
+               for q in store.quads_for_pattern(ox.NamedNode(pantry), None, None))
+
+
+@pytest.mark.parametrize('way, step, given, said', [
+    ('colours', 'things', {'things': [{'name': 'Shift', 'label': 'Shift', 'definition': 'x'}]}, 'by the colours'),
+    ('document', 'moments', {'things': [{'name': 'Shift', 'label': 'Shift', 'definition': 'x'}]}, 'answer the things step'),
+    ('document', 'things', {'things': [{'name': 'Shift', 'label': 'Shift', 'definition': 'x', 'archetype': 'Pink'}]},
+     'or names no archetype'),
+    ('document', 'way', {'way': 'guess'}, 'way is one of'),
+])
+def test_a_step_off_the_chosen_way_is_refused(tmp_path, way, step, given, said):
+    ws = tmp_path / 'ws'
+    wizard.start(ws, 'w')
+    for earlier in ('start', 'questions', 'way'):
+        wizard.answer(ws, 'w', earlier, answers(way)[earlier])
+    before = wizard.load(ws, 'w')
+    with pytest.raises(wizard.WizardError, match=said):
+        wizard.answer(ws, 'w', step, given)
+    assert wizard.load(ws, 'w') == before
+
+
+def test_a_wizard_begun_before_the_choice_of_way_carries_on_by_colour(tmp_path):
+    """A wizard begun before change 055 has no answer to the way step: its colour answers say the way, and it is not
+    asked to choose."""
+    ws = tmp_path / 'ws'
+    wizard.start(ws, 'w')
+    for step in ('start', 'questions', 'moments'):
+        wizard.answer(ws, 'w', step, answers()[step])
+    state = wizard.status(ws, 'w')
+    assert state['way'] == 'colours' and state['next']['step'] == 'roles' and 'way' not in state['done']
