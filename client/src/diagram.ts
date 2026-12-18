@@ -16,7 +16,7 @@ const LEVEL = 110;             // the space between a parent and its children, w
 const TRUNK = 44;              // the gap left under a parent for the trunk of lines to its lower rows
 const TREE_GAP = 40;           // the space between two subtrees side by side
 const WRAP = 96;               // the widest line of a name inside a VOWL circle
-const READABLE = 1;            // the smallest a picture is first drawn, against life size, so its names can be read
+const READABLE = 0.9;           // the smallest a picture is first drawn, against life size, so its names can be read
 const MAX_TEXT = 150;
 const ZOOM = 1.5;               // how much one press of zoom, or one turn of the wheel, enlarges or shrinks the picture
 /** The lines that make one term the child of another: these fold away under their parent. */
@@ -170,6 +170,11 @@ export class DiagramView {
       const order = diagram.nodes.map(n => n.id).sort((x, y) => Number(first(y)) - Number(first(x))
         || (neighbours.get(y)?.length ?? 0) - (neighbours.get(x)?.length ?? 0));
       for (const id of ends) path.add(id);
+      // A focus joined to nothing here would leave the picture empty, so the busiest term opens in its place.
+      if (!ends.size && !(focus && (neighbours.get(focus) ?? []).length)) {
+        const busiest = order.find(id => (neighbours.get(id) ?? []).length);
+        if (busiest) path.add(busiest);
+      }
       const reached = new Set<string>();
       for (const root of order) {
         if (reached.has(root)) continue;
@@ -334,7 +339,9 @@ export class DiagramView {
       if (parent) { placed.set(b.id, parent); (kids.get(parent) ?? kids.set(parent, []).get(parent)!).push(b.id); }
     }
     const inTree = (id: string) => placed.has(id) || kids.has(id) || this.parents.has(id) || this.children.has(id);
-    const roots = nodes.filter(b => !placed.has(b.id) && inTree(b.id)).map(b => b.id);
+    // A term joined to nothing at all stands as a tree of one, packed among the others rather than left in a row apart.
+    const joined = new Set(diagram.edges.flatMap(e => [e.from, e.to]));
+    const roots = nodes.filter(b => !placed.has(b.id) && (inTree(b.id) || !joined.has(b.id))).map(b => b.id);
     type Box = { w: number; h: number; rows: { ids: string[]; w: number; h: number }[] };
     const boxes = new Map<string, Box>(), seen = new Set<string>();
     const pack = (ids: string[], across: number) => {
@@ -387,11 +394,20 @@ export class DiagramView {
       return [l, r, span(l), span(r)];
     };
     roots.forEach(measure);
+    // The tree that holds the focus first, then the larger trees, then the terms on their own; packed into rows about as
+    // wide as the whole is tall, so the picture fills a pane rather than running off to one side.
+    const rootOf = (id: string): string => { const p = placed.get(id); return p && p !== id ? rootOf(p) : id; };
+    const focus = nodes.find(b => b.node?.focus)?.id;
+    const home = focus ? rootOf(focus) : null;
+    const area = (id: string) => boxes.get(id)!.w * boxes.get(id)!.h;
+    roots.sort((p, q) => Number(q === home) - Number(p === home) || area(q) - area(p));
+    const widest = Math.max(0, ...roots.map(id => boxes.get(id)!.w));
+    const across = clamp(Math.sqrt(roots.reduce((sum, id) => sum + area(id), 0)) * 1.6, widest, ROW * 1.6);
     let y = 0;
-    for (const row of pack(roots, ROW * 1.6)) {
+    for (const row of pack(roots, across)) {
       let x = -row.w / 2;
       for (const id of row.ids) { put(id, x, y); x += boxes.get(id)!.w + TREE_GAP; }
-      y += row.h + LEVEL;
+      y += row.h + LEVEL * 0.6;
     }
     // Terms outside the tree: beside the first placed term they are joined to, or in a row below.
     const done = new Set(boxes.keys());

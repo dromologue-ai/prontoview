@@ -461,7 +461,7 @@ body:not(.data-layer) .picture, body:not(.data-layer) #twin { display: none; }
 .text-view #diagram-twin { display: none; }
 .perspective-diagram, .diagram-bar, #diagram-twin, .outline-pane { display: none; }
 .diagram-view .diagram-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 8px 16px; border-bottom: 1px solid var(--line); }
-.diagram-view .perspective-diagram { display: block; position: relative; flex: 1; min-height: 420px; overflow: hidden; background: var(--surface); cursor: grab; touch-action: none; }
+.diagram-view .perspective-diagram { display: block; position: relative; flex: 1; min-height: max(520px, calc(100vh - 150px)); overflow: hidden; background: var(--surface); cursor: grab; touch-action: none; }
 .diagram-view.diagram-text .perspective-diagram { display: none; } .diagram-view.diagram-text #diagram-twin { display: block; flex: 1; }
 .diagram-note { margin: 0 auto 0 0; }
 .diagram-key { position: relative; } .diagram-key > summary { cursor: pointer; color: var(--muted); }
@@ -522,4 +522,10 @@ body:not(.data-layer).taxonomy-view .outline-pane, body:not(.data-layer).rules-v
 .diagram-svg .dg-fold-sign { font: 700 15px system-ui, sans-serif; text-anchor: middle; fill: #1d1b19; pointer-events: none; }
 .diagram-svg .dg-fold:focus { outline: none; }
 .diagram-svg .dg-fold:focus .dg-fold-circle, .diagram-svg .dg-fold:hover .dg-fold-circle { stroke: var(--gold); stroke-width: 3; }
-.diagram-bar .diagram-zoom-in, .diagram-bar .diagram-zoom-out { min-width: 2.25rem; font-weight: 700; }
+.diagram-zoom { position: absolute; top: 12px; right: 12px; display: flex; flex-direction: column; z-index: 2;
+  border: 1px solid var(--ink, #1d1b19); border-radius: 6px; background: #ffffff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18); overflow: hidden; }
+.diagram-zoom button { width: 44px; height: 44px; font: 700 22px/1 system-ui, sans-serif; background: #ffffff; color: #1d1b19;
+  border: 0; border-radius: 0; cursor: pointer; padding: 0; }
+.diagram-zoom button + button { border-top: 1px solid #1d1b19; }
+.diagram-zoom button:hover { background: #f1eee8; }
+.diagram-zoom button:focus-visible { outline: 3px solid var(--gold); outline-offset: -3px; }
