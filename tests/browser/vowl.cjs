@@ -38,6 +38,13 @@ const { chromium } = require('playwright');
     await page.click('[data-perspective="links"]'); await page.click('.view[data-view="picture"]');
     await drawn('Order');
     await page.waitForTimeout(300);
+    // The links unfold outward from the focus (change 062): Order's own links first, the rest behind the + of the classes
+    // they lead to; Unfold all draws them all.
+    if (await page.getAttribute('.diagram-unfold', 'aria-pressed') === 'true') { await page.click('.diagram-unfold'); await page.waitForTimeout(200); }
+    told.foldedVias = await vias();
+    told.signs = await page.$$eval('#diagram .dg-fold', n => n.map(x => x.getAttribute('aria-expanded')));
+    if (await page.getAttribute('.diagram-unfold', 'aria-pressed') !== 'true') await page.click('.diagram-unfold');
+    await page.waitForTimeout(200);
     told.vias = await vias();
     told.elements = await elements();
     told.overlaps = await overlaps();

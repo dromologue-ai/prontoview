@@ -5,7 +5,7 @@
 import { el } from './dom';
 
 // The release this page belongs to. A release raises it with the package's version, and a test fails when they differ.
-export const RELEASE = '0.25.0';
+export const RELEASE = '0.25.2';
 const REPOSITORY = 'https://github.com/dromologue-ai/prontoview';
 
 // The skills a release carries, each as a zip to upload to an AI app. A test fails when a skill in skills/ is missing.

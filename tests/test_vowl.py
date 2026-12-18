@@ -85,12 +85,15 @@ def test_a_class_is_drawn_with_its_links_and_a_link_between_its_classes(shop):
 
 
 def test_the_page_draws_vowl_from_the_server_and_from_a_draft(pinned, tmp_path):
-    session = Session({'shop.ttl': SHOP}, tmp_path / 'cache', contract=pinned)
+    # A copy, so the marks file the page writes beside its source (change 053) stays out of the repository (change 062).
+    copy = tmp_path / 'shop.ttl'
+    copy.write_bytes(SHOP.read_bytes())
+    session = Session({'shop.ttl': copy}, tmp_path / 'cache', contract=pinned)
     server = make_server(session)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     try:
         url = f'http://127.0.0.1:{server.server_port}/?token={session.token}'
-        run = subprocess.run(['node', str(HERE / 'browser/vowl.cjs'), url, str(SHOP), os.environ.get('PRONTOVIEW_VOWL_SHOT', '')],
+        run = subprocess.run(['node', str(HERE / 'browser/vowl.cjs'), url, str(copy), os.environ.get('PRONTOVIEW_VOWL_SHOT', '')],
                              capture_output=True, text=True, timeout=180, env=dict(os.environ, NODE_PATH=node_playwright()))
         assert run.returncode == 0, run.stderr
         seen = json.loads(run.stdout.strip().splitlines()[-1])
@@ -104,6 +107,9 @@ def test_the_page_draws_vowl_from_the_server_and_from_a_draft(pinned, tmp_path):
         # The links' VOWL diagram round Order (change 060): every link on the line between the classes it joins, each
         # with its element; a class from elsewhere drawn as external; a data link with no range drawn to a literal.
         assert ['contains', 'vowl-object-property'] in told['vias'] and ['placed by', 'vowl-object-property'] in told['vias'], where
+        # Change 062: before Unfold all, only Order's own links are drawn, and a class beyond them shows its + sign.
+        assert ['contains', 'vowl-object-property'] in told['foldedVias'] and ['name', 'vowl-datatype-property'] not in told['foldedVias'], where
+        assert 'false' in told['signs'], where
         assert ['name', 'vowl-datatype-property'] in told['vias'] and ['sku', 'vowl-datatype-property'] in told['vias'], where
         assert told['elements']['Order'] == 'vowl-class' and told['elements']['Product'] == 'vowl-class', where
         assert told['elements']['Country'] == 'vowl-external' and told['elements']['Literal'] == 'vowl-literal', where

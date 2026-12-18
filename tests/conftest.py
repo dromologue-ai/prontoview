@@ -34,3 +34,23 @@ def reference(pinned, tmp_path, monkeypatch):
     monkeypatch.setenv(TOKEN_ENV, service.token)
     yield service
     service.stop()
+
+
+# A page served from a fixture in the repository writes the person's marks beside it (change 053), and such a file was
+# once committed by mistake (change 062). Any test that leaves one beside the tests fails the run.
+_TESTS = Path(__file__).resolve().parent
+
+
+def _marks():
+    return {str(p.relative_to(_TESTS)) for p in _TESTS.rglob('*.prontoview.json')}
+
+
+def pytest_sessionstart(session):
+    session.config._marks_before = _marks()
+
+
+def pytest_sessionfinish(session, exitstatus):
+    left = _marks() - getattr(session.config, '_marks_before', set())
+    if left:
+        print(f"\nA test left a marks file beside its fixture: {', '.join(sorted(left))}")
+        session.exitstatus = 1
