@@ -38,7 +38,7 @@ It also uses Dublin Core terms, FOAF and schema.org where an ontology names them
 You need Python 3.11 or later and [uv](https://docs.astral.sh/uv/getting-started/installation/), a small installer for Python programs.
 
 ```sh
-uv tool install 'prontoview[validate] @ git+https://github.com/dromologue-ai/prontoview@v0.23.1'
+uv tool install 'prontoview[validate] @ git+https://github.com/dromologue-ai/prontoview@v0.24.0'
 prontoview --help
 ```
 
@@ -116,6 +116,8 @@ Any app that can start a local MCP server runs ProntoView with the command `pron
 
 ## Build an ontology step by step
 
+New to ontologies? [Build your own ontology](docs/build-your-own.md) is a step-by-step guide to the three ways: in the browser with nothing to install, with an AI app and the two skills, or with the wizard on your computer. On any ProntoView page, including the hosted ones, **Build your own** beside the menu opens the same three ways and downloads the skills of that release.
+
 The wizard asks one question at a time, in the order the build-an-ontology skill uses, and writes the ontology as you answer. At the end it checks the result and opens it in ProntoView.
 
 **In your AI app.** Once the app is set up, ask it to build an ontology with you using ProntoView's wizard. It asks you the questions and, when you finish, gives you an address to see your ontology in the browser.
@@ -179,6 +181,7 @@ ProntoView owns and publishes the viewer contract: the authoring interface a ser
 
 ## More
 
+- [docs/build-your-own.md](docs/build-your-own.md): build your own ontology, in the browser, with an AI app or on your computer.
 - [docs/wizard.md](docs/wizard.md): each step of the wizard and its answer.
 - [docs/agents.md](docs/agents.md): ProntoView for an AI agent.
 - [docs/using.md](docs/using.md): the views, keyboard use and every command.

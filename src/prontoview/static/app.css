@@ -389,7 +389,7 @@ body.high-contrast { --band: #33183f; }
 .name-link { margin-left: 6px; } .name-link-form { display: inline-flex; gap: 4px; margin-left: 4px; }
 .name-link-form[hidden] { display: none; } .secondary.small { font-size: 12px; padding: 0 6px; }
 /* The actions in one menu beside the title (change 053): a button that opens a short list, laid over the page. */
-.title-row .actions { position: relative; padding-bottom: 8px; }
+.title-row .actions { position: relative; padding-bottom: 8px; display: flex; align-items: flex-start; }
 .actions-menu { position: absolute; right: 0; top: calc(100% + 2px); z-index: 20; min-width: 220px; display: flex; flex-direction: column; gap: 4px;
                 padding: 8px; background: var(--raised); border: 1px solid var(--line-strong); border-radius: 6px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18); }
 .actions-menu[hidden] { display: none; }
@@ -442,3 +442,12 @@ body.high-contrast { --band: #33183f; }
 .ring-node.vowl-object-property, .ring-node.vowl-datatype-property, .ring-node.vowl-rdf-property, .ring-node.vowl-annotation-property,
 .ring-node.vowl-datatype, .ring-node.vowl-literal { border-radius: 0; }
 .ring-node.vowl.marked { border-left: 6px solid var(--mark); }
+/* Build your own (change 059): the guide's three ways, its skills and its guides. */
+.actions .build-own { margin-right: 6px; font-weight: 500; }
+.guide-way { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 12px; }
+.guide-way h3 { margin: 0 0 6px; }
+.guide-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.guide-steps, .guide-skills, .guide-links { padding-left: 1.3em; margin: 6px 0; }
+.guide-steps li, .guide-skills li, .guide-links li { margin: 4px 0; }
+.guide-code { white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--mono); font-size: 0.85em;
+  background: var(--raised); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 8px; }

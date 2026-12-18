@@ -1,0 +1,77 @@
+// Build your own (change 059): one panel that shows a visitor, on a hosted site as well as locally, the three ways to
+// build a vocabulary, taxonomy or ontology of their own: in this browser, with an AI app that has ProntoView's skills,
+// or with ProntoView on their own computer. The skills download from the release this page was built from, and each
+// guide opens at that release, so what the page says and what the visitor downloads always agree.
+import { el } from './dom';
+
+// The release this page belongs to. A release raises it with the package's version, and a test fails when they differ.
+export const RELEASE = '0.24.0';
+const REPOSITORY = 'https://github.com/dromologue-ai/prontoview';
+
+// The skills a release carries, each as a zip to upload to an AI app. A test fails when a skill in skills/ is missing.
+export const SKILLS: [string, string][] = [
+  ['build-an-ontology', 'The method: how to build an ontology with you, in conversation or from your documents.'],
+  ['prontoview-ontology-wizard', 'How to run ProntoView\'s wizard with you and show you the result, where the app can run ProntoView.'],
+];
+
+export function skillAddress(name: string, release = RELEASE): string {
+  return `${REPOSITORY}/releases/download/v${release}/${name}.zip`;
+}
+export function guideAddress(path: string, release = RELEASE): string {
+  return `${REPOSITORY}/blob/v${release}/${path}`;
+}
+
+export const GUIDES: [string, string][] = [
+  ['docs/build-your-own.md', 'Build your own ontology: a step-by-step guide'],
+  ['docs/wizard.md', 'The wizard, one question at a time'],
+  ['docs/using.md', 'Using ProntoView: every view and form'],
+  ['skills/build-an-ontology/SKILL.md', 'The build-an-ontology method in full'],
+];
+
+function link(href: string, text: string, extra: Record<string, string> = {}): HTMLAnchorElement {
+  return el('a', { href, rel: 'noopener', ...extra }, text);
+}
+
+export interface GuideActions { create: () => void; open: () => void; local: boolean }
+
+export function guidePanel(actions: GuideActions): HTMLElement[] {
+  const create = el('button', { type: 'button', class: 'action', 'data-guide': 'create' }, 'Create one now');
+  const open = el('button', { type: 'button', class: 'secondary', 'data-guide': 'open' }, 'Open a file from your computer');
+  create.addEventListener('click', actions.create);
+  open.addEventListener('click', actions.open);
+  const install = `uv tool install 'prontoview[validate] @ git+${REPOSITORY}@v${RELEASE}'`;
+  const steps = (...items: (string | Node)[][]) => el('ol', { class: 'guide-steps' }, ...items.map(parts => el('li', {}, ...parts)));
+  return [
+    el('h2', {}, 'Build your own'),
+    el('p', { class: 'note' }, 'Make a vocabulary, a taxonomy or an ontology of your own. There are three ways; each gives you ' +
+      'Turtle files, the standard text form of an ontology, that open in ProntoView anywhere.'),
+    el('section', { class: 'guide-way', 'aria-label': 'In this browser' },
+      el('h3', {}, '1. In this browser'),
+      el('p', {}, actions.local
+        ? 'Start here and now. With a workspace it is a file there; otherwise it is kept in this browser until you download it.'
+        : 'Start here and now. Nothing you make is sent to this site: it is kept in this browser until you download it.'),
+      el('div', { class: 'guide-buttons' }, create, open),
+      steps(
+        ['Choose ', el('strong', {}, 'Create one now'), ', pick a vocabulary, a taxonomy or an ontology, and give it a title.'],
+        ['Add terms, or classes for an ontology, with the form in this panel. Each class has forms to add a subclass, ',
+         el('strong', {}, 'link it to another class'), ' and ', el('strong', {}, 'give it a detail'), ', such as a date or a number.'],
+        ['Add rules a record must meet, such as a detail that is required, from the class\'s rules form.'],
+        ['Open ', el('strong', {}, 'Menu'), ' and choose ', el('strong', {}, 'Download as Turtle'), ' to keep it. Next time, ',
+         el('strong', {}, 'Open a file'), ' brings it back.'])),
+    el('section', { class: 'guide-way', 'aria-label': 'With an AI app' },
+      el('h3', {}, '2. With an AI app'),
+      el('p', {}, 'Download the skills and add them to an AI app that takes Agent Skills, such as Claude. Then ask it: ' +
+        '\u201CBuild an ontology with me.\u201D It asks you one question at a time, or reads a document you give it, and ' +
+        'gives you the Turtle files. Open them here with Open a file.'),
+      el('ul', { class: 'guide-skills' }, ...SKILLS.map(([name, words]) => el('li', {},
+        link(skillAddress(name), `${name}.zip`, { 'data-skill': name, download: `${name}.zip` }), ': ', words)))),
+    el('section', { class: 'guide-way', 'aria-label': 'On your computer' },
+      el('h3', {}, '3. On your computer'),
+      el('p', {}, 'Install ProntoView, then run its wizard, which builds the ontology with you and opens it here when you finish. ' +
+        'You need Python 3.11 or later and uv.'),
+      el('pre', { class: 'guide-code' }, el('code', {}, `${install}\nprontoview wizard my-ontology --workspace ~/ontologies --open`))),
+    el('section', { class: 'guide-way', 'aria-label': 'Guides' },
+      el('h3', {}, 'Guides'),
+      el('ul', { class: 'guide-links' }, ...GUIDES.map(([path, words]) => el('li', {}, link(guideAddress(path), words, { 'data-guide-link': path }))))),
+  ];
+}

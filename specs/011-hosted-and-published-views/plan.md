@@ -37,13 +37,17 @@ in the browser. The live hosted viewer on Dromopronto is ProntoView's acceptance
 
 - Owns: `src/prontoview/hosted.py`, `src/prontoview/publish.py`, `tools/web_build.py`, `tools/served_release.py`,
   `tests/test_publish.py`, `tests/test_site.py`, `tests/test_served_release.py`, `tests/site/site.cjs`,
-  `tests/browser/published.cjs`, `docs/hosting.md`, `.github/workflows/site.yml`.
+  `tests/browser/published.cjs`, `docs/hosting.md`, `.github/workflows/site.yml`, and from change 059
+  `client/src/guide.ts`, `tests/test_guide.py`, `tests/browser/guide.cjs` and `docs/build-your-own.md`.
 
 ## Design
 
 - Published views reuse the draft code path in the browser, so no second reader exists.
 - A host's menu is accepted and not drawn (change 028): the page runs on people's own machines and must not carry
   another site's navigation.
+
+- The guide downloads skills from the release's own assets on GitHub rather than from the host, so every host offers
+  them without serving more files, and what the page offers is what that release published (change 059).
 
 ## Complexity tracking
 
