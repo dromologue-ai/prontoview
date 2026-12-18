@@ -17,7 +17,8 @@ const { chromium } = require('playwright');
     await page.click('[data-perspective="hierarchy"]');
     await page.click(`.view[data-view="${view}"]`);
     await page.waitForFunction(v => document.querySelector('.diagram-note')?.textContent.includes(v), view === 'uml' ? 'UML' : 'VOWL');
-    await page.waitForSelector('#diagram .dg-fold');
+    await page.waitForSelector('.detail:not([aria-busy]) h2');
+    await page.waitForSelector('#diagram:not([aria-busy]) .dg-fold');
     // What was opened in one notation stays open in the other; Unfold all and Fold all start again from the focus.
     if (view === 'uml') {
       await page.click('.diagram-unfold'); await page.click('.diagram-unfold');

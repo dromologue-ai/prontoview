@@ -26,6 +26,8 @@ Builds on: change 062. Extends: `client/src/diagram.ts`, `client/src/main.ts`, `
 
 - A check of the diagrams on a local build is not a check of what a reader sees. A host that serves ProntoView takes a release only when it pulls it, so a host can still serve an older page after a release; the published example on the project's own site was current. Before saying a release is in use, look at the page a reader opens, not only at the release.
 
+- Starting on a term of the source's own takes one more question of the server, so the first focus arrives a little later. The perspectives browser test acted as soon as the first diagram was drawn; when the focus then arrived, the diagram was drawn again round it, the folds started afresh, and the test's fold was lost, two runs in six under load. The test, and the folding test, now wait until the detail and the diagram both say they are no longer busy, the signal change 061 added; the same runs then passed five times in five.
+
 ## Specify
 
 Spec 005: V-51 with its acceptance row and task T024; the register in `specs/README.md` lists it. `docs/using.md` says where the zoom buttons are.
