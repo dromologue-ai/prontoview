@@ -10,6 +10,7 @@ import * as drafts from './local';
 import { RuleReader, RuleStatement, RuleView, ShapeView, Words, SH } from './rules';
 import { itemPanel, addItemPanel, ItemContext } from './items';
 import * as address from './address';
+import { guidePanel } from './guide';
 import { comparison, drawn, facetPanel, linkedBlock, questionList } from './readings';
 import type { Comparison, Element as VowlElement, End, Link, LinkedFile, Perspective, Place, QuestionBrief, TermRow, TreeItem } from './api';
 
@@ -87,7 +88,9 @@ const menuButton = el('button', { type: 'button', class: 'secondary actions-togg
   'Menu', el('span', { 'aria-hidden': 'true' }, ' \u25BE'));
 const menuPanel = el('div', { id: 'actions-menu', class: 'actions-menu', role: 'group', 'aria-label': 'Actions', hidden: true },
   newButton, openButton, mapButton, downloadButton, deleteButton, el('hr', {}), marksButton, contrastToggle);
-const actions = el('div', { class: 'actions' }, menuButton, menuPanel, filePicker, dataPicker);
+// Build your own (change 059): always in sight beside the menu, so a visitor finds how to make an ontology of their own.
+const guideButton = el('button', { type: 'button', class: 'secondary build-own', 'data-action': 'guide' }, 'Build your own');
+const actions = el('div', { class: 'actions' }, guideButton, menuButton, menuPanel, filePicker, dataPicker);
 function setMenu(open: boolean, refocus = false) {
   menuPanel.hidden = !open;
   menuButton.setAttribute('aria-expanded', String(open));
@@ -977,7 +980,7 @@ async function settle(wanted: address.Address) {
   if (next !== view || next === 'table' || next === 'outline' || next === 'questions' || next === 'compare'
       || viewButtons.get(next)!.getAttribute('aria-pressed') !== 'true') setView(next);
 }
-window.addEventListener('popstate', () => void applyAddress(address.read()));
+window.addEventListener('popstate', () => { if (location.hash === '#build') showGuide(); else void applyAddress(address.read()); });
 
 function showRules() {
   clear(rulesList);
@@ -1199,11 +1202,70 @@ function fileForms(term: { iri: string; types: string[] }): HTMLElement[] {
     await afterChange(await change(state.token, 'undo', { base_revision: revision }), 'Undo the last change');
   });
   const narrower = isClass || currentSource()?.kind !== 'ontology' ? termForm(term.iri) : null;
+  const plain = isClass && currentSource()?.kind === 'ontology' ? linkForms(term) : [];
   return [el('h3', {}, currentSource()?.draft ? 'Change this draft' : 'Change this file'), el('p', { class: 'note' }, currentSource()?.draft
     ? 'Changes are kept in this browser at once, with a history you can undo.'
     : 'Changes are written to the file at once and kept in a history; the file is saved in a normal form, so comments are not kept.'),
-    ...(narrower ? [narrower] : []),
+    ...(narrower ? [narrower] : []), ...plain,
     predicates, el('details', {}, el('summary', {}, 'Add a statement'), add), el('details', {}, el('summary', {}, 'Add a new term'), create), undo];
+}
+
+// Linking a class to another, and giving it a detail, in words rather than IRIs (change 059), so a person new to
+// ontologies can build one. A link is an owl:ObjectProperty from this class to the class named; when the ontology has no
+// class of that name, the class is made too. A detail is an owl:DatatypeProperty of the kind chosen. Each is one change,
+// undone as any other, and its identifier is made from its name in the ontology's namespace.
+const OWL_NS = 'http://www.w3.org/2002/07/owl#';
+const DETAIL_KINDS = VALUE_KINDS.filter(([k]) => DATATYPE_OF[k]);
+function identifier(base: string, name: string, lower: boolean): string {
+  const words = name.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  const joined = lower ? words.map((w, i) => i ? w[0].toUpperCase() + w.slice(1) : w[0].toLowerCase() + w.slice(1)).join('')
+    : words.map(w => w[0].toUpperCase() + w.slice(1)).join('');
+  return base + (joined || 'term');
+}
+function linkForms(term: { iri: string; types: string[] }): HTMLElement[] {
+  const listId = `known-classes-${Math.random().toString(36).slice(2, 8)}`;
+  const known = el('datalist', { id: listId });
+  const classes = api.table('', 0).then(t => t.rows.filter(r => r.kind && CLASS_TYPES.includes(r.kind)), () => [] as Row[]);
+  void classes.then(rows => known.append(...rows.map(r => el('option', { value: r.label }))));
+  const link = el('form', { class: 'operation', 'aria-label': 'Link it to another class' },
+    el('label', {}, 'What the link says, such as \u201Cis staffed by\u201D', el('input', { name: 'name', type: 'text', required: true })),
+    el('label', {}, 'The class it leads to (a new one is made if none has this name)', el('input', { name: 'to', type: 'text', list: listId, required: true })),
+    el('button', { type: 'submit' }, 'Add the link'));
+  link.addEventListener('submit', async event => {
+    event.preventDefault();
+    const data = new FormData(link);
+    const name = String(data.get('name') ?? '').trim(), to = String(data.get('to') ?? '').trim();
+    if (!name || !to) return;
+    const base = await namespace();
+    const found = (await classes).find(r => r.label.toLowerCase() === to.toLowerCase());
+    const target = found?.iri || identifier(base, to, false), property = identifier(base, name, true);
+    const add: Triple[] = [];
+    if (!found) add.push({ subject: { iri: target }, predicate: { iri: COMMON[2] }, object: { iri: OWL_NS + 'Class' } },
+                        { subject: { iri: target }, predicate: { iri: RDFS + 'label' }, object: { value: to, language: 'en' } });
+    add.push({ subject: { iri: property }, predicate: { iri: COMMON[2] }, object: { iri: OWL_NS + 'ObjectProperty' } },
+             { subject: { iri: property }, predicate: { iri: RDFS + 'label' }, object: { value: name, language: 'en' } },
+             { subject: { iri: property }, predicate: { iri: DOMAIN }, object: { iri: term.iri } },
+             { subject: { iri: property }, predicate: { iri: RANGE }, object: { iri: target } });
+    await sendChange(add, [], `Link ${name} to ${to}`, term.iri);
+  });
+  const detailForm = el('form', { class: 'operation', 'aria-label': 'Give it a detail' },
+    el('label', {}, 'The detail, such as \u201Cstart date\u201D', el('input', { name: 'name', type: 'text', required: true })),
+    el('label', {}, 'Its kind', el('select', { name: 'kind' }, ...DETAIL_KINDS.map(([k, words]) => el('option', { value: k }, words)))),
+    el('button', { type: 'submit' }, 'Add the detail'));
+  detailForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    const data = new FormData(detailForm);
+    const name = String(data.get('name') ?? '').trim(), kind = String(data.get('kind') ?? 'text');
+    if (!name) return;
+    const property = identifier(await namespace(), name, true);
+    await sendChange([
+      { subject: { iri: property }, predicate: { iri: COMMON[2] }, object: { iri: OWL_NS + 'DatatypeProperty' } },
+      { subject: { iri: property }, predicate: { iri: RDFS + 'label' }, object: { value: name, language: 'en' } },
+      { subject: { iri: property }, predicate: { iri: DOMAIN }, object: { iri: term.iri } },
+      { subject: { iri: property }, predicate: { iri: RANGE }, object: { iri: XSD + (DATATYPE_OF[kind] || 'string') } }], [], `Add the detail ${name}`, term.iri);
+  });
+  return [known, el('details', { class: 'add-link' }, el('summary', {}, 'Link it to another class'), link),
+          el('details', { class: 'add-detail' }, el('summary', {}, 'Give it a detail'), detailForm)];
 }
 
 // One operation's form, filled from the inputs the authoring service gives for the record, so saving changes only what
@@ -1640,6 +1702,15 @@ newButton.addEventListener('click', () => {
   detail.focus();
 });
 openButton.addEventListener('click', () => filePicker.click());
+// The guide takes the detail's place as Create does, and its address is #build, so a site can link straight to it.
+function showGuide() {
+  focusAsked++;
+  detail.removeAttribute('aria-busy');
+  clear(detail);
+  detail.append(...guidePanel({ create: () => newButton.click(), open: () => filePicker.click(), local: !!state.session?.workspace }));
+  detail.focus();
+}
+guideButton.addEventListener('click', showGuide);
 // Mapping a data file onto the open ontology: the file becomes a draft of data in this browser, read against that
 // ontology's classes, properties and rules. Nothing is sent anywhere.
 mapButton.addEventListener('click', () => dataPicker.click());
@@ -1796,9 +1867,10 @@ async function start() {
   showBanner();
   fillPicker();
   sourcePicker.addEventListener('change', () => void openPart(sourcePicker.value));
+  const guideAsked = location.hash === '#build';
   if (!state.session.sources.length) {
     status.textContent = 'No source is open.';
-    newButton.click();
+    if (guideAsked) showGuide(); else newButton.click();
     return;
   }
   // The address may name a source, a view and a term to open at (change 039); otherwise the first source opens.
@@ -1807,7 +1879,8 @@ async function start() {
   if (named) sourcePicker.value = named.name;
   restoring = true;
   try { await openSource(named ? named.name : state.session.sources[0].name, named ? wanted : undefined); }
-  finally { restoring = false; keepAddress(false); }
+  finally { restoring = false; if (guideAsked) showPart(); else keepAddress(false); }
+  if (guideAsked) showGuide();
 }
 // Opening a source while another is still opening abandons the first, so no request names a term of the old source.
 let opening = 0;

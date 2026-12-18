@@ -1,5 +1,5 @@
 """Perspectives apart from visualisations, VOWL in full and UML after the OMG Ontology Definition Metamodel (change 060,
-spec 005 V-43 to V-48).
+spec 005 V-44 to V-49).
 
 A perspective is what is looked at: the vocabulary, the hierarchy, the links or the rules. A visualisation is how it is
 drawn: a VOWL diagram, a UML class diagram, a map or an outline. Every perspective can be drawn every way. The fixture is

@@ -27,6 +27,10 @@
 - [x] T012 `publish.py`: readings worked out and written beside each source, linked files copied (changes 040 to 043)
 - [x] T013 `tests/test_published_size.py` and `tests/browser/size.cjs`: the largest site measured against its budgets; the limit raised to 200,000 statements (change 045)
 
+## Change 059: build your own
+
+- [x] T014 [US4] `client/src/guide.ts`, the Build your own panel and `#build`; `docs/build-your-own.md`; the site check's skills step; `tests/test_guide.py` and `tests/browser/guide.cjs` (change 059)
+
 ## Open
 
 - [ ] Hosted sources from the Pronto hub's API with the person's own sign-in (design stage 5).

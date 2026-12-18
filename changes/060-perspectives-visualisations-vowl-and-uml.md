@@ -1,6 +1,6 @@
 # 060 Perspectives apart from visualisations, VOWL in full, and UML after the OMG Ontology Definition Metamodel
 
-Tier: large. 18 December 2026. Spec 005-views-and-layout (user story 9; V-43 to V-48 added; V-42 narrowed to the data layer), spec 001-design (ways in). Standards manifest: the ODM UML profile added to `notations`, VOWL's coverage brought up to date. Kit lock rewritten for the two standards files. Released as 0.25.0.
+Tier: large. 18 December 2026. Spec 005-views-and-layout (user story 9; V-44 to V-49 added; V-42 narrowed to the data layer), spec 001-design (ways in). Standards manifest: the ODM UML profile added to `notations`, VOWL's coverage brought up to date. Kit lock rewritten for the two standards files. Released as 0.25.0.
 
 ## Scope
 
@@ -37,11 +37,12 @@ Not yet (spec 005's open tasks): VOWL class sizes by number of members and `owl:
 - The parity test caught two real differences between the server and drafts: the map's tile size counted the whole hierarchy on the server and only distinct terms in the browser, and an unqualified cardinality landed on whichever line existed first. Both now follow one rule, written into the perspective: size by distinct terms in that perspective; an unqualified restriction belongs to the line to the range.
 - The browser test first wrote its marks file beside the fixture in the repository, which changed how the next run opened. Tests that drive the local server now open a copy in a temporary folder.
 - The new diagram pane took the class name `diagram`, which the questions' own diagram already used, so a test found the wrong element and the questions' drawing was hidden. New panes take names no existing view uses.
+- A browser test written while the picture was the opening view waited for the ring's focus to be visible. Once an ontology opens in its diagram that ring is hidden, so a test should wait for what every view shows, the detail's heading, not for one visualisation's marks; the Build your own test was moved to that wait.
 
 ## Specify
 
-Spec 005: user story 9, V-43 to V-48 with acceptance rows, three edge cases, the diagram as a key entity, tasks T021 and T022 and the open tasks. V-42 now holds for the data layer's picture. Spec 001: perspectives and visualisations among the ways in. The register lists V-43 to V-48.
+Spec 005: user story 9, V-44 to V-49 with acceptance rows, three edge cases, the diagram as a key entity, tasks T021 and T022 and the open tasks. V-42 now holds for the data layer's picture. Spec 001: perspectives and visualisations among the ways in. The register lists V-44 to V-49.
 
 ## Ship
 
-`npm run build` rebuilt the page; `tools/builder_kit.py --lock` rewrote `KIT-LOCK.json` for the standards README and manifest. The package, the skills pack and the install lines move to 0.25.0; the skills are unchanged. The whole suite was run before pushing.
+`npm run build` rebuilt the page; `tools/builder_kit.py --lock` rewrote `KIT-LOCK.json` for the standards README and manifest. The package, the skills pack, `RELEASE` in `client/src/guide.ts` and the install lines in the README, the wizard skill and the Build your own guide move to 0.25.0; the skills are unchanged. The whole suite was run before pushing.

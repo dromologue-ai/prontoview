@@ -106,12 +106,13 @@ first written down by change 031. `SC-NN` numbers a success criterion inside one
 | V-40 | [005-views-and-layout](005-views-and-layout/spec.md) |
 | V-41 | [005-views-and-layout](005-views-and-layout/spec.md) |
 | V-42 | [005-views-and-layout](005-views-and-layout/spec.md) |
-| V-43 | [005-views-and-layout](005-views-and-layout/spec.md) |
+| V-43 | [008-editing](008-editing/spec.md) |
 | V-44 | [005-views-and-layout](005-views-and-layout/spec.md) |
 | V-45 | [005-views-and-layout](005-views-and-layout/spec.md) |
 | V-46 | [005-views-and-layout](005-views-and-layout/spec.md) |
 | V-47 | [005-views-and-layout](005-views-and-layout/spec.md) |
 | V-48 | [005-views-and-layout](005-views-and-layout/spec.md) |
+| V-49 | [005-views-and-layout](005-views-and-layout/spec.md) |
 | P-01 | [005-views-and-layout](005-views-and-layout/spec.md) |
 | P-02 | [005-views-and-layout](005-views-and-layout/spec.md) |
 | P-03 | [005-views-and-layout](005-views-and-layout/spec.md) |
@@ -178,6 +179,7 @@ first written down by change 031. `SC-NN` numbers a success criterion inside one
 | H-02 | [011-hosted-and-published-views](011-hosted-and-published-views/spec.md) |
 | H-03 | [011-hosted-and-published-views](011-hosted-and-published-views/spec.md) |
 | H-04 | [011-hosted-and-published-views](011-hosted-and-published-views/spec.md) |
+| H-05 | [011-hosted-and-published-views](011-hosted-and-published-views/spec.md) |
 | R-01 | [012-releases-and-ci](012-releases-and-ci/spec.md) |
 | R-02 | [012-releases-and-ci](012-releases-and-ci/spec.md) |
 | R-03 | [012-releases-and-ci](012-releases-and-ci/spec.md) |
