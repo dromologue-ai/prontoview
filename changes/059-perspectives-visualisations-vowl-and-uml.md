@@ -1,4 +1,4 @@
-# 058 Perspectives apart from visualisations, VOWL in full, and UML after the OMG Ontology Definition Metamodel
+# 059 Perspectives apart from visualisations, VOWL in full, and UML after the OMG Ontology Definition Metamodel
 
 Tier: large. 18 December 2026. Spec 005-views-and-layout (user story 9; V-43 to V-48 added; V-42 narrowed to the data layer), spec 001-design (ways in). Standards manifest: the ODM UML profile added to `notations`, VOWL's coverage brought up to date. Kit lock rewritten for the two standards files. Released as 0.24.0.
 
@@ -22,7 +22,7 @@ The UML profile is added to the standards list under `notations`, with what is c
 
 Would be wrong if: a concept or link were drawn in the hierarchy, or a subclass in the links; a view showed more than one perspective; a draft drew a perspective otherwise than the server; equivalent classes were two circles; a cardinality restriction that names no class landed on a line to another class because of the order restrictions are read in; a datatype in UML were drawn as a box rather than an attribute's type; any two shapes or labels overlapped; the text twin missed a term, line or attribute; a moved shape were not where it was left after a reload; an old address opened somewhere else.
 
-Builds on: changes 049, 051, 053 and 056. Extends: new `src/prontoview/diagram.py` and `client/src/diagram.ts`; `notation.py` (concept, scheme and shape elements), `views.py`, `server.py`, `hosted.py`, `personal.py`; `client/src/` (`api.ts`, `local.ts`, `main.ts`, `address.ts`, `personal.ts`, `ring.ts`); `src/prontoview/static/`; `builder/standards/`; `docs/using.md`.
+Builds on: changes 049, 051, 053 and 056, and follows 058, which 0.23.1 released. Extends: new `src/prontoview/diagram.py` and `client/src/diagram.ts`; `notation.py` (concept, scheme and shape elements), `views.py`, `server.py`, `hosted.py`, `personal.py`; `client/src/` (`api.ts`, `local.ts`, `main.ts`, `address.ts`, `personal.ts`, `ring.ts`); `src/prontoview/static/`; `builder/standards/`; `docs/using.md`.
 
 Not yet (spec 005's open tasks): VOWL class sizes by number of members and `owl:oneOf`; ODM `«rdfsDomain»` and `«rdfsRange»` dependencies; lines routed round boxes in UML.
 

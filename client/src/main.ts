@@ -34,7 +34,7 @@ const linksHeading = el('h2', { id: 'links-heading', hidden: true }, 'Links');
 const picture = el('div', { id: 'picture', class: 'picture' });
 const twin = el('div', { id: 'twin', class: 'twin', role: 'region', 'aria-label': 'Focus view as text' });
 const detail = el('aside', { id: 'detail', class: 'detail', 'aria-label': 'Detail', tabindex: '-1' });
-// What is looked at and how it is drawn are chosen apart (change 058). A perspective is what is looked at: the vocabulary,
+// What is looked at and how it is drawn are chosen apart (change 059). A perspective is what is looked at: the vocabulary,
 // the hierarchy, the links or the rules. A visualisation is how it is drawn: a VOWL diagram, a UML class diagram after the
 // OMG Ontology Definition Metamodel, a map, or an outline; every perspective can be drawn every way. The table, the
 // questions and the comparison are tools beside them. The data layer has no perspectives: its items are drawn as a
@@ -964,7 +964,7 @@ async function settle(wanted: address.Address) {
   if (wanted.q !== undefined) tableFilter.value = wanted.q;
   if (wanted.question) chosenQuestion = wanted.question;
   if (wanted.other) compareWith = wanted.other;
-  // Addresses from before perspectives (change 058) still open where they did: the taxonomy is the vocabulary's outline,
+  // Addresses from before perspectives (change 059) still open where they did: the taxonomy is the vocabulary's outline,
   // the rules view the rules' outline, and the text view the diagram as text.
   const legacy: Record<string, [Perspective, View]> = { taxonomy: ['vocabulary', 'outline'], rules: ['rules', 'outline'] };
   const old = wanted.view ? legacy[wanted.view] : undefined;

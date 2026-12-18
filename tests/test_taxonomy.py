@@ -33,7 +33,7 @@ def labels(items):
 def test_a_declared_taxonomy_holds_its_concepts_and_the_classes_in_them(tmp_path):
     ix = opened(FIXTURES / 'clinic.ttl', tmp_path)
     # The vocabulary reads scheme, concept, narrower concept and the classes in them as one outline; the hierarchy holds
-    # the classes alone, every class shown (changes 056 and 058); the links are listed apart.
+    # the classes alone, every class shown (changes 056 and 059); the links are listed apart.
     assert labels(views.roots(ix, section='vocabulary')['items']) == ['Groupings']
     assert labels(views.roots(ix)['items']) == ['Scanner', 'Appointment', 'Clinician', 'Room']
     assert labels(views.roots(ix, section='links')['items']) == ['at room', 'note']
@@ -185,6 +185,6 @@ def test_terms_are_described_and_given_synonyms_in_the_page_and_a_draft_reads_it
     assert seen['concepts'] == ['Equipment', 'Resources'] and seen['conceptCount'].startswith('2 concepts')
     assert seen['classes'] == 5 and seen['classCount'].startswith('5 classes') and seen['backToTaxonomy']
     assert seen['serverLinks'] == ['booking line to BookingLine']
-    assert seen['roles'] == ['class', 'class', 'class', 'class']  # the hierarchy's outline holds classes alone (change 058)
+    assert seen['roles'] == ['class', 'class', 'class', 'class']  # the hierarchy's outline holds classes alone (change 059)
     assert seen['place'] == 'Falls into Equipment through Scanner'
     assert seen['errors'] == []

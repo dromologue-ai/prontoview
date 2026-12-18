@@ -1,4 +1,4 @@
-// The hierarchy with its links apart and the VOWL notation (changes 056 and 058), read once from the server and once
+// The hierarchy with its links apart and the VOWL notation (changes 056 and 059), read once from the server and once
 // from the same file opened as a draft, so the page is shown to draw both alike. Prints one JSON line; the Python test
 // judges it.
 const { chromium } = require('playwright');
@@ -24,7 +24,7 @@ const { chromium } = require('playwright');
   const drawn = want => page.waitForFunction(w => document.querySelector('#diagram .dg-focus')?.getAttribute('aria-label').startsWith(w + ','), want);
   const read = async () => {
     const told = {};
-    // The outline of the hierarchy and of the links (change 056), each now its own perspective (change 058).
+    // The outline of the hierarchy and of the links (change 056), each now its own perspective (change 059).
     await page.click('[data-perspective="hierarchy"]'); await page.click('.view[data-view="outline"]');
     await page.waitForSelector('#tree > li');
     told.hierarchy = await page.$$eval('#tree > li > .tree-label', l => l.map(x => x.textContent));

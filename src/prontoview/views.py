@@ -83,7 +83,7 @@ CONCEPT_KINDS = (SKOS + 'Concept', SKOS + 'ConceptScheme', SKOS + 'Collection')
 
 
 def _section(section) -> str:
-    """The part of the tree a request asks for (changes 056 and 058): the hierarchy of classes, the vocabulary of concepts,
+    """The part of the tree a request asks for (changes 056 and 059): the hierarchy of classes, the vocabulary of concepts,
     or the links; 'classes', the name change 056 gave the hierarchy, is the hierarchy. Anything else is refused."""
     if section in (None, '', 'classes'):
         return 'hierarchy'
@@ -164,7 +164,7 @@ def _tops(index: Index, section: str, layer: str | None) -> tuple[str, list]:
 
 
 def roots(index: Index, offset: int = 0, limit: int = PAGE, layer: str | None = None, section: str | None = None) -> dict:
-    """The tops of one section of the tree (changes 056 and 058), in one layer when asked: the largest first, but links
+    """The tops of one section of the tree (changes 056 and 059), in one layer when asked: the largest first, but links
     in label order."""
     section = _section(section)
     where, args = _tops(index, section, layer)
@@ -516,7 +516,7 @@ MAP_LIMIT = 50_000
 
 
 def map_view(index: Index, iri: str | None = None, limit: int = 2_000, layer: str | None = None, perspective: str | None = None) -> dict:
-    """One level of the map of one perspective (change 058). The hierarchy and the vocabulary: the clusters inside a term
+    """One level of the map of one perspective (change 059). The hierarchy and the vocabulary: the clusters inside a term
     (or the tops of the perspective), each sized by how many terms lie under it; terms outside any hierarchy are counted
     by namespace, so nothing is left out. The links: each class a link starts from, sized by how many links start there.
     The rules: each class the shapes target, sized by how many property rules it has. With no perspective, every

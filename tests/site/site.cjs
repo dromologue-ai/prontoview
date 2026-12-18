@@ -5,7 +5,7 @@
 // Change 054: main's check runs whichever release is served, so a check added after v0.16.0 must say the release it
 // starts at, as `if (since('v0.21.0')) check(...)`, and the page is held only to the checks its release already had.
 const { chromium } = require('playwright');
-// From v0.24.0 an ontology is drawn as a VOWL diagram of one perspective (change 058); before, as a ring round the focus.
+// From v0.24.0 an ontology is drawn as a VOWL diagram of one perspective (change 059); before, as a ring round the focus.
 // The page says which it has by offering perspectives.
 const ITEMS = { ring: { all: '.ring-node', shapes: '.ring-node', other: '.ring-node:not(.ring-focus)', area: '.picture', twin: '#twin button' },
                 vowl: { all: '#diagram .dg-node, #diagram .dg-edge', shapes: '#diagram .dg-node .dg-shape, #diagram .dg-label .dg-label-box',
@@ -149,7 +149,7 @@ const overlaps = page => page.$$eval(drawing.shapes, nodes => {
     seen.injected = await page.evaluate(() => document.querySelectorAll('#app script, #app img, #app iframe').length);
     check(seen.injected === 0, 'source text is never markup');
     // The demo's rules, its SHACL shapes, are listed and said in words.
-    // From v0.24.0 the rules are a perspective, and their list is its outline (change 058).
+    // From v0.24.0 the rules are a perspective, and their list is its outline (change 059).
     if (perspectives) { await page.click('[data-perspective="rules"]'); await page.click('[data-view="outline"]'); }
     else await page.click('[data-view="rules"]');
     await page.waitForSelector('.rules-pane .note[role="status"]');

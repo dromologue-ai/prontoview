@@ -6,7 +6,26 @@ readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE"]
 requires-python = ">=3.11"
+keywords = ["ontology", "ontology-editor", "ontology-visualization", "owl", "rdf", "rdfs", "shacl", "skos", "turtle",
+            "sparql", "json-ld", "prov-o", "vowl", "semantic-web", "linked-data", "knowledge-graph", "taxonomy", "mcp",
+            "agent-skills"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Information Technology",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Topic :: Scientific/Engineering :: Information Analysis",
+    "Topic :: Scientific/Engineering :: Visualization",
+]
 dependencies = ["pyoxigraph==0.5.14"]
+
+[project.urls]
+Homepage = "https://github.com/dromologue-ai/prontoview"
+Documentation = "https://github.com/dromologue-ai/prontoview/blob/main/docs/using.md"
+Issues = "https://github.com/dromologue-ai/prontoview/issues"
+Changelog = "https://github.com/dromologue-ai/prontoview/tree/main/changes"
 
 [project.optional-dependencies]
 dev = ["pytest==9.2.0", "mcp==2.3.0", "rdflib==7.6.0", "pyshacl==0.40.2", "pyyaml==6.0.4", "skill-o==1.2.0"]

@@ -1,5 +1,5 @@
 // Focuses a term with many children and many parents and measures whether any two shapes or labels in the VOWL diagram
-// overlap (the ring before change 058).
+// overlap (the ring before change 059).
 // Prints one JSON line of what it saw; the Python test judges it.
 const { chromium } = require('playwright');
 (async () => {

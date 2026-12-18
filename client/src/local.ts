@@ -102,7 +102,7 @@ class Graph {
   terms = new Map<string, Term>();
   bySubject = new Map<string, RuleStatement[]>();
   byObject = new Map<string, RuleStatement[]>();
-  /** Every hierarchy edge with the predicate that makes it, so each section of the tree keeps its own (change 058). */
+  /** Every hierarchy edge with the predicate that makes it, so each section of the tree keeps its own (change 059). */
   tree: { child: string; parent: string; via: string }[] = [];
   readonly statements: RuleStatement[];
   private checker?: Checker;
@@ -723,7 +723,7 @@ function focusLinks(graph: Graph, iri: string): { total: number; items: FocusLin
     other: l.other ? { ...l.other, element: elementOf(graph, l.other.iri) } : null })) };
 }
 
-// The perspectives (change 058), read as src/prontoview/views.py and diagram.py read them: each section of the tree keeps
+// The perspectives (change 059), read as src/prontoview/views.py and diagram.py read them: each section of the tree keeps
 // its own edges, and each perspective is a graph of nodes and edges for the VOWL and UML visualisations.
 const VOCABULARY_VIA = [SKOS + 'broader', SKOS + 'narrower', SKOS + 'topConceptOf', SKOS + 'hasTopConcept', SKOS + 'member', IN_GROUP, SUBJECT];
 const LINKS_VIA = [RDFS + 'subPropertyOf'];
@@ -1053,7 +1053,7 @@ export function answer(source: string, path: string, q: Record<string, string | 
   if (q.layer && !layer) throw new Error('Ask for the ontology layer or the data layer');
   const named = () => [...graph.terms.values()].filter(t => t.out > 0);
   const inLayer = (t: Term) => !layer || t.layer === layer;
-  // The tree in three sections (changes 056 and 058): the hierarchy, the vocabulary and the links, as the server gives them.
+  // The tree in three sections (changes 056 and 059): the hierarchy, the vocabulary and the links, as the server gives them.
   const roots = (offset: number, limit: number, section: Section) => {
     const tops = sectionTops(graph, section, inLayer);
     return { total: tops.length, offset, section, items: tops.slice(offset, offset + limit).map(t => sectionItem(graph, t, section)) };

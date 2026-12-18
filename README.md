@@ -4,6 +4,8 @@ ProntoView shows, builds and checks ontologies on your own machine. An ontology 
 
 Nothing you open leaves your machine.
 
+ProntoView is an open-source ontology viewer, ontology editor and SHACL validator for the semantic web. It reads OWL 2, RDF and RDFS in Turtle, N-Triples, RDF/XML, JSON-LD and TriG, draws the ontology as a knowledge graph in the VOWL 2 notation, browses SKOS taxonomies, runs SPARQL questions and checks records against SHACL shapes. Its wizard and Agent Skills work from AI apps such as Claude, ChatGPT and GitHub Copilot through a local MCP (Model Context Protocol) server.
+
 ![A shift in the Riverside Community Pantry rota, built with the wizard: its archetype, its links and its definition](docs/images/pantry-focus.png)
 
 ## What you get
@@ -15,6 +17,21 @@ When you download ProntoView you get three things.
 - **Two skills** in the [`skills/`](skills/) folder, in the open Agent Skills format that AI apps load to learn a task:
   - [`build-an-ontology`](skills/build-an-ontology/SKILL.md) is the full method for building an ontology in conversation or from your documents, with modelling in colour offered as one way to find the things, not required. It is an exact copy of the skill's own, and a check fails if the two ever differ.
   - [`prontoview-ontology-wizard`](skills/prontoview-ontology-wizard/SKILL.md) tells an AI app how to run the wizard with you and show you the result.
+
+## Standards and formats
+
+ProntoView works to open standards, so an ontology made with it opens in any other tool that keeps them, and one made elsewhere opens in ProntoView. The ontology builder conforms to these specifications, and a copy of each vocabulary is kept in [`builder/standards/`](builder/standards/):
+
+- [RDF 1.1 Concepts](https://www.w3.org/TR/2014/REC-rdf11-concepts-20140225/) and [RDF 1.1 Turtle](https://www.w3.org/TR/2014/REC-turtle-20140225/), with RDF Schema (RDFS), for the data itself.
+- [OWL 2 Web Ontology Language](https://www.w3.org/TR/2012/REC-owl2-overview-20121211/) and its [profiles](https://www.w3.org/TR/2012/REC-owl2-profiles-20121211/), for classes and properties.
+- [SHACL, the Shapes Constraint Language](https://www.w3.org/TR/2017/REC-shacl-20170720/), for the rules records must meet.
+- [SKOS, the Simple Knowledge Organization System](https://www.w3.org/TR/2009/REC-skos-reference-20090818/), for taxonomies and concept schemes.
+- [PROV-O, the PROV Ontology](https://www.w3.org/TR/2013/REC-prov-o-20130430/), for provenance.
+- [OWL-Time](https://www.w3.org/TR/2022/CRD-owl-time-20221115/) and [the Organization Ontology](https://www.w3.org/TR/2014/REC-vocab-org-20140116/), for time and organisations.
+- [SPARQL 1.1 Query](https://www.w3.org/TR/2013/REC-sparql11-query-20130321/), for the questions a source declares.
+- [JSON-LD 1.1](https://www.w3.org/TR/2020/REC-json-ld11-20200716/), as one of the formats it reads.
+
+It also uses Dublin Core terms, FOAF and schema.org where an ontology names them, draws its picture in [VOWL 2](http://vowl.visualdataweb.org/v2/), the Visual Notation for OWL Ontologies, packages skills in the open [Agent Skills](https://agentskills.io) format checked by [Skill-O](https://github.com/dromologue-ai/Skill-O), and reaches AI apps through the [Model Context Protocol](https://modelcontextprotocol.io). The viewer meets WCAG 2.2 level AA: every picture has a text view usable by keyboard and screen reader.
 
 ## Install
 
