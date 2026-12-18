@@ -1,6 +1,6 @@
 ---
 title: Skill-O specification
-version: "1.1"
+version: "1.2"
 status: Released
 description: The Skill-O specification: where a skill keeps its ontology, the SKILL.md keys that name it, its SHACL shapes, versions, records and validation.
 ---
@@ -9,7 +9,7 @@ description: The Skill-O specification: where a skill keeps its ontology, the SK
 
 > How an Agent Skills skill carries an ontology, so that skills can share records and an app can check them.
 
-Version 1.1, released 17 December 2026. It adds the recommendations in [Taxonomy](#taxonomy) and changes no requirement of version 1.0, released 13 December 2026, so every skill that conforms to 1.0 conforms to 1.1. Version 1.0 made no change to the rules of version 0.1, the draft of 11 December 2026, so a skill that names `"0.1"` conforms too. Canonical address: https://skill-ontology.ai/specification
+Version 1.2, released 18 December 2026. It says that records are checked with the ontology beside them, lets an ontology ask for RDFS entailment (see [Entailment](#entailment)), and counts only violations when an invalid example names the shapes it breaks. Each change makes a check pass where it wrongly failed, so every skill that conforms to 1.1 conforms to 1.2. Version 1.1, released 17 December 2026, added the recommendations in [Taxonomy](#taxonomy) and changed no requirement of version 1.0, released 13 December 2026, so every skill that conforms to 1.0 conforms to 1.1. Version 1.0 made no change to the rules of version 0.1, the draft of 11 December 2026, so a skill that names `"0.1"` conforms too. Canonical address: https://skill-ontology.ai/specification
 
 Skill-O extends the [Agent Skills specification](https://agentskills.io/specification). Every skill that conforms to Skill-O is also a valid Agent Skills skill, and an app that knows nothing about ontologies loads it unchanged. It carries the same ontology in an [AIP](https://github.com/zach-blumenfeld/aip) procedure, as [AIP procedures](#aip-procedures) describes. The ontology itself is written in W3C standards, RDF, Turtle, OWL 2, SHACL and SKOS, and [STANDARDS.md](STANDARDS.md) sets out how Skill-O relates to each standard it implements and each format it targets.
 
@@ -66,7 +66,7 @@ metadata:
 |---|---|---|
 | `ontology` | Yes, for a skill that uses an ontology | The IRI of the ontology. |
 | `ontology-version` | Yes, with `ontology` | The ontology's version, as a [semantic version](https://semver.org/). |
-| `skill-o` | No | The version of Skill-O the skill follows, `"1.1"` or `"1.0"`. `"0.1"`, the draft with the rules of 1.0, is also accepted. |
+| `skill-o` | No | The version of Skill-O the skill follows, `"1.2"`, `"1.1"` or `"1.0"`. `"0.1"`, the draft with the rules of 1.0, is also accepted. |
 
 #### `ontology`
 
@@ -128,11 +128,11 @@ Holds the ontologies that the skill's ontology imports with `owl:imports`.
 
 ### `ontology/examples/`
 
-Holds records that show the shapes work.
+Holds records that show the shapes work. Each example is checked as any record is (see [Records](#records)), so it holds only the records it is about and the records they point to; it need not repeat anything the ontology states.
 
 - Records in `examples/valid/` MUST conform to the shapes. A result of severity `sh:Warning` or `sh:Info` does not stop a record conforming.
 - Records in `examples/invalid/` MUST NOT conform: each MUST draw at least one result, of any severity. Each SHOULD hold one planted fault, with a comment naming it, so that the example proves a shape catches that fault.
-- An invalid example MAY name the shapes its fault breaks, with the property `so:breaks` from the Skill-O namespace `https://skill-ontology.ai/ns#`, as in `:d1 so:breaks dec:DecisionShape .` A checker then removes those statements, and MUST find that every named shape reports a result and that no other shape does.
+- An invalid example MAY name the shapes its fault breaks, with the property `so:breaks` from the Skill-O namespace `https://skill-ontology.ai/ns#`, as in `:d1 so:breaks dec:DecisionShape .` A checker then removes those statements, and MUST find that every named shape reports a result, of any severity, and that no other shape reports a result of severity `sh:Violation`. Results at `sh:Warning` and `sh:Info` from other shapes are advice and are not counted, so a fault may also draw the advice an ontology gives without being named.
 
 ### What the folder may hold
 
@@ -146,6 +146,19 @@ Holds records that show the shapes work.
 - An ontology SHOULD carry at least one shape for each kind of record the skill writes. An ontology with no shapes names terms but gives no rule a record can be checked against.
 - A shape SHOULD carry `sh:message` in plain language, so that an agent can tell a person what to fix.
 - A shape MAY use `sh:severity` `sh:Warning` or `sh:Info` for advice a record should follow but need not. An app SHOULD report such results without refusing the record.
+
+### Entailment
+
+A check applies no inference unless the ontology asks for it. Many ontologies are written on the assumption of RDFS entailment: a node that has a property is taken to be of the property's `rdfs:domain`, and a statement made with a property also holds for each property it is an `rdfs:subPropertyOf`. Such an ontology MAY say so with the SHACL property `sh:entailment`, best stated on its `owl:Ontology`:
+
+```turtle
+dec: a owl:Ontology ;
+  sh:entailment <http://www.w3.org/ns/entailment/RDFS> .
+```
+
+- An entailment regime is a set of rules for inferring statements that a graph does not state. `sh:entailment` MUST NOT name any regime other than RDFS, `<http://www.w3.org/ns/entailment/RDFS>`. OWL reasoning gives different answers in different engines, and a check must give the same answer everywhere.
+- A checker MUST apply RDFS entailment to the records and the ontology together before it checks an ontology that asks for it, and MUST NOT apply any when the ontology does not.
+- An ontology that does not ask for RDFS SHOULD have shapes that need no inference: a record then states the types and links its shapes test.
 
 ## Reusing open vocabularies
 
@@ -197,7 +210,7 @@ The `owl:versionIRI` SHOULD be the ontology IRI without its trailing `#` or `/`,
 
 A skill that writes records SHOULD write them as Turtle or JSON-LD, using the ontology's terms, and SHOULD give each record an IRI it keeps when the record is updated. Records live with the person or their organisation, not inside the skill.
 
-Records are checked against the skill's shapes, with the ontology and its imports as the ontology graph, using SHACL Core with no inference. A record conforms when the check reports no result at severity `sh:Violation`; results at `sh:Warning` and `sh:Info` are reported but do not stop it conforming. The reference validator does this with `skill-o check`.
+Records are checked against the skill's shapes using SHACL Core. The data graph is the records, the ontology and its imports together, so a shape may rely on any fact the ontology states, such as the concept scheme a value belongs to or the superclass of a record's class. No inference is applied unless the ontology asks for RDFS, as [Entailment](#entailment) says. A record conforms when the check reports no result at severity `sh:Violation`; results at `sh:Warning` and `sh:Info` are reported but do not stop it conforming. The reference validator does this with `skill-o check`.
 
 ## AIP procedures
 
@@ -225,7 +238,7 @@ pip install skill-o
 skill-o validate ./skills
 ```
 
-It reports each fault with the file it is in, and each piece of advice, such as a class with no place in the taxonomy, lists the practices it finds, and exits with status 1 on any error (`--strict` counts warnings too, `--json` prints the result as JSON). It checks AIP procedures in the same pass. To check records against the shapes a skill or procedure carries:
+It reports each fault with the file it is in, and each piece of advice, such as a class with no place in the taxonomy, lists the practices it finds, and exits with status 1 on any error (`--strict` counts warnings too). `--json` prints the result as one JSON object: `skill_count`, `with_ontology`, `errors`, `warnings` and `advice` are numbers; `findings` lists each finding with its `level` (`error`, `warning` or `advice`), `path` and `message`; `practices` lists each practice with its `ontology`, `major`, `skills` (the names of its skills) and `versions`. `skills` at the top of the object is an older name for `skill_count`, kept until version 2.0. It checks AIP procedures in the same pass. To check records against the shapes a skill or procedure carries:
 
 ```bash
 skill-o check ./skills/record-meeting-actions records.ttl

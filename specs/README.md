@@ -154,6 +154,7 @@ first written down by change 031. `SC-NN` numbers a success criterion inside one
 | O-14 | [009-ontology-builder-and-wizard](009-ontology-builder-and-wizard/spec.md) |
 | O-15 | [009-ontology-builder-and-wizard](009-ontology-builder-and-wizard/spec.md) |
 | O-16 | [009-ontology-builder-and-wizard](009-ontology-builder-and-wizard/spec.md) |
+| O-17 | [009-ontology-builder-and-wizard](009-ontology-builder-and-wizard/spec.md) |
 | Q-01 | [013-questions-and-facets](013-questions-and-facets/spec.md) |
 | Q-02 | [013-questions-and-facets](013-questions-and-facets/spec.md) |
 | Q-03 | [013-questions-and-facets](013-questions-and-facets/spec.md) |
