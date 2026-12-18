@@ -104,7 +104,7 @@ def test_a_mark_on_a_term_that_has_gone_is_kept_and_said_to_be_absent(clinic):
     ({'tags': ['a' * 41]}, 'at most 40 characters'),
     ({'tags': ['bad\u0007tag']}, 'control characters'),
     ({'note': 'x' * 4001}, 'at most 4000 characters'),
-    ({'note': '<script>alert(1)</script>', 'size': 3}, 'Unknown marks: size'),
+    ({'note': '<script>alert(1)</script>', 'size': 3}, 'Unknown annotations: size'),
 ])
 def test_a_mark_that_cannot_be_kept_is_refused_and_nothing_is_written(clinic, marks, words):
     """V-38: each refusal says why, and the file is not made."""
@@ -215,7 +215,7 @@ def test_a_person_marks_terms_in_the_page(pinned, tmp_path):
     finally:
         server.shutdown(); server.server_close()
     assert seen['errors'] == []
-    assert seen['saved'].startswith('Your marks are kept in clinic.prontoview.json')
+    assert seen['saved'].startswith('Your annotations are kept in clinic.prontoview.json')
     assert seen['marks'] == 'Your colour #2a6f97. Your tags: estate, review. Your note: <b>not bold</b>'
     assert seen['noteIsText'] and seen['twin'].endswith('(your colour #2a6f97; your tags: estate, review)')
     assert seen['ringColour'] == 'rgb(42, 111, 151)'  # the ring of the term's shape in the diagram
@@ -246,8 +246,11 @@ def test_on_a_read_only_host_marks_are_kept_in_the_browser(tmp_path):
     finally:
         server.shutdown(); server.server_close()
     assert seen['errors'] == [] and seen['writes'] == []
-    assert seen['where'].startswith('Your marks are kept in this browser only')
+    assert seen['where'].startswith('Your annotations are kept in this browser only')
     assert seen['kept'] == 'Your tags: mine. Your note: Seen on the hosted view.'
+    # Change 063: the person's colours, tags and notes are called annotations wherever the page names them.
+    assert seen['menuItem'] == 'Download my annotations'
+    assert seen['saidMarks'] == [], seen['saidMarks']
     assert seen['download']['name'] == 'clinic.prontoview.json'
     told = seen['download']['file']
     assert told['prontoview'] == 'personal' and told['version'] == 1

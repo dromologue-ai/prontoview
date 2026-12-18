@@ -94,7 +94,7 @@ export class PersonalStore {
 
   private keepInBrowser() {
     try { localStorage.setItem(KEPT + this.source, JSON.stringify(this.asFile())); }
-    catch { throw new Error('This browser would not keep the marks'); }
+    catch { throw new Error('This browser would not keep the annotations'); }
   }
 
   private async post(body: Record<string, unknown>): Promise<Record<string, unknown>> {
@@ -163,8 +163,8 @@ export class PersonalStore {
 
   // Where the marks are kept, said in words.
   whereKept(): string {
-    if (this.where === 'file') return `Your marks are kept in ${this.data.file}, beside the source and never in it.`;
-    return `Your marks are kept in this browser only${this.data.reason ? ` (${this.data.reason.replace(/\.$/, '')})` : ''}. Download them to keep them as a file beside the source.`;
+    if (this.where === 'file') return `Your annotations are kept in ${this.data.file}, beside the source and never in it.`;
+    return `Your annotations are kept in this browser only${this.data.reason ? ` (${this.data.reason.replace(/\.$/, '')})` : ''}. Download them to keep them as a file beside the source.`;
   }
 }
 
@@ -181,7 +181,7 @@ export function marksLine(marks: Marks | undefined): HTMLElement | null {
   }
   if (marks!.tags?.length) add(el('span', {}, `Your tags: ${marks!.tags.join(', ')}.`));
   if (marks!.note) add(el('span', { class: 'mark-note' }, `Your note: ${marks!.note}`));
-  return el('div', { class: 'marks', role: 'note', 'aria-label': 'Your marks' }, ...parts);
+  return el('div', { class: 'marks', role: 'note', 'aria-label': 'Your annotations' }, ...parts);
 }
 
 // The words a term's marks add to its entry in a text twin, so nothing depends on seeing the colour.
@@ -207,13 +207,13 @@ export function marksForm(store: PersonalStore, iri: string, label: string, afte
     el('label', {}, useColour, ' Use a colour '), colour,
     el('label', {}, 'Tags ', tags), el('p', { id: 'tags-hint', class: 'note' }, 'Separate tags with commas.'),
     el('label', {}, 'Note ', note),
-    el('button', { type: 'submit' }, 'Keep my marks'), said);
+    el('button', { type: 'submit' }, 'Keep my annotations'), said);
   form.addEventListener('submit', async event => {
     event.preventDefault();
     try {
       await store.mark(iri, { label, colour: useColour.checked ? colour.value : '', tags: tags.value.split(','), note: note.value });
       said.textContent = store.whereKept();
-      announce('Your marks are kept');
+      announce('Your annotations are kept');
       after();
     } catch (error) { said.textContent = String((error as Error).message || error); }
   });
@@ -248,10 +248,10 @@ export function tagsPanel(store: PersonalStore, open: (iri: string) => void, hos
   }));
   host.append(list, shown);
   if (absent.length) {
-    host.append(el('h3', {}, 'Marks on terms no longer in the source'));
+    host.append(el('h3', {}, 'Annotations on terms no longer in the source'));
     host.append(el('ul', { class: 'absent' }, ...absent.map(iri => {
       const forget = el('button', { type: 'button', class: 'remove' }, 'Forget');
-      forget.setAttribute('aria-label', `Forget your marks on ${elements[iri]?.label || short(iri)}`);
+      forget.setAttribute('aria-label', `Forget your annotations on ${elements[iri]?.label || short(iri)}`);
       forget.addEventListener('click', () => void store.forget(iri).then(() => tagsPanel(store, open, host)));
       return el('li', {}, `${elements[iri]?.label || short(iri)} `, forget);
     })));
