@@ -34,7 +34,7 @@ def test_a_visitor_creates_edits_keeps_and_downloads_drafts_and_the_host_receive
         server.shutdown(); server.server_close()
     assert seen['firstForms'] == 0  # nothing to fill in until the visitor chooses to create
     assert seen['taxonomy'] == {'eyebrow': 'Taxonomy · draft in this browser', 'view': 'picture', 'empty': 'No terms yet'}
-    assert seen['tree'] == ['Vessel 1'] and seen['taxonomyFocus'] == 'Tanker' and seen['parents'] == ['Vessel']
+    assert seen['tree'] == ['Tanker broader Vessel'] and seen['taxonomyFocus'] == 'Tanker' and seen['parents'] == ['Fleet kinds', 'Vessel']
     assert seen['undone'].startswith('Saved') and seen['afterUndo'] == []
     assert seen['rule'] == 'Name: is required; is text' and seen['shapes'] == ['ShipShape']
     assert seen['download']['name'] == 'fleet.ttl'

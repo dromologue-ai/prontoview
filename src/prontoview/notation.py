@@ -17,11 +17,15 @@ The elements, with the fill the notation gives each:
   rectangle; datatype-property (`owl:DatatypeProperty`), green #99cc66; rdf-property (`rdf:Property` alone), lilac
   #cc99cc; annotation-property, which VOWL does not draw, is named so the page can tell it apart.
 
-A term that is none of these, such as a concept or an item of data, has no element and keeps the page's own look.
+VOWL has no element for a SKOS concept or scheme, nor for a SHACL shape. They are named concept, scheme and shape (change
+058), so the vocabulary and rules perspectives can draw them: a concept as a rounded box, a scheme as a box with a double
+border, a shape as a box with a folded corner. A term that is none of these, such as an item of data, has no element and
+keeps the page's own look. The union, intersection and complement elements of an anonymous class are named by
+diagram.py, which reads the class expressions.
 """
 from __future__ import annotations
 
-from .index import OWL, RDF, RDFS
+from .index import OWL, RDF, RDFS, SH, SKOS
 
 XSD = 'http://www.w3.org/2001/XMLSchema#'
 THING, LITERAL = OWL + 'Thing', RDFS + 'Literal'
@@ -55,6 +59,12 @@ def element(iri: str, types: set[str] | frozenset[str], described: bool, depreca
         kind = 'class'
     elif RDFS + 'Class' in types:
         kind = 'rdfs-class'
+    elif SH + 'NodeShape' in types or SH + 'PropertyShape' in types:
+        kind = 'shape'
+    elif SKOS + 'ConceptScheme' in types:
+        kind = 'scheme'
+    elif SKOS + 'Concept' in types or SKOS + 'Collection' in types:
+        kind = 'concept'
     elif not described:
         return 'external'
     if deprecated and kind:

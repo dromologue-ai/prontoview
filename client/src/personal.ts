@@ -8,7 +8,7 @@ import { el, clear, short, announce } from './dom';
 
 export interface Marks { label?: string; colour?: string; tags?: string[]; note?: string }
 export type Pins = Record<string, [number, number]>;
-export interface Layout { view?: string; pinned?: Record<string, Pins> }
+export interface Layout { view?: string; perspective?: string; pinned?: Record<string, Pins> }
 export interface Personal { file: string | null; writable: boolean; reason: string; elements: Record<string, Marks>; layout: Layout;
   absent: string[]; tags: { tag: string; count: number }[] }
 
@@ -145,6 +145,11 @@ export class PersonalStore {
   preferView(view: string) {
     if (this.data.layout.view === view) return;
     this.data.layout = { ...this.data.layout, view };
+    this.keepLayout();
+  }
+  preferPerspective(perspective: string) {
+    if (this.data.layout.perspective === perspective) return;
+    this.data.layout = { ...this.data.layout, perspective };
     this.keepLayout();
   }
 

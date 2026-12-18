@@ -11,7 +11,7 @@ const { chromium } = require('playwright');
   page.on('request', r => { if (r.method() !== 'GET') writes.push(r.method()); });
   const seen = {};
   await page.goto(url);
-  await page.waitForFunction(() => document.querySelector('.ring-focus') && document.querySelector('.detail h2'));
+  await page.waitForFunction(() => document.querySelector('.detail h2') && document.querySelector('.detail h2'));
   const term = await page.textContent('.detail h2');
   await page.click('.detail .personalise summary');
   seen.where = await page.textContent('.personal-form [role="status"]');

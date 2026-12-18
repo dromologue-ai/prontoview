@@ -11,7 +11,7 @@ import re
 
 import pyoxigraph as ox
 
-from . import builder, conform, notation
+from . import builder, conform, diagram, notation
 from .index import COMMON, DCT, GROUPING, Index, OWL, PROV, PROVENANCE, RDF, RDFS, SH, SKOS, TYPE, local_name, namespace_of
 
 GROUP_LIMIT = 10      # a group larger than this opens into sub-groups
@@ -78,16 +78,31 @@ def search(index: Index, text: str, limit: int = 20, kind: str | None = None, na
                                         'deprecated': bool(r[5]), 'layer': r[6]} for r in rows]}
 
 
-SECTIONS = ('classes', 'links')
+SECTIONS = ('hierarchy', 'vocabulary', 'links')
+CONCEPT_KINDS = (SKOS + 'Concept', SKOS + 'ConceptScheme', SKOS + 'Collection')
 
 
 def _section(section) -> str:
-    """The part of the hierarchy a request asks for (change 056): its classes and concepts, or its links; anything else is refused."""
-    if section in (None, ''):
-        return 'classes'
+    """The part of the tree a request asks for (changes 056 and 058): the hierarchy of classes, the vocabulary of concepts,
+    or the links; 'classes', the name change 056 gave the hierarchy, is the hierarchy. Anything else is refused."""
+    if section in (None, '', 'classes'):
+        return 'hierarchy'
     if section not in SECTIONS:
-        raise ValueError('Ask for the classes or the links of the hierarchy')
+        raise ValueError('Ask for the hierarchy, the vocabulary or the links')
     return section
+
+
+def _vias(index: Index, section: str) -> tuple[str, list[int]]:
+    """The condition on tree.via that keeps one section's edges: the vocabulary's and the links' own, and for the
+    hierarchy every other, such as rdfs:subClassOf or a hierarchy a vocabulary declaration names."""
+    vocabulary = [i for i in (index.term_id(p) for p in diagram.VOCABULARY_VIA) if i is not None]
+    links = [i for i in (index.term_id(p) for p in diagram.LINKS_VIA) if i is not None]
+    if section == 'vocabulary':
+        return (f'via IN ({_marks(vocabulary)})', vocabulary) if vocabulary else ('0', [])
+    if section == 'links':
+        return (f'via IN ({_marks(links)})', links) if links else ('0', [])
+    other = vocabulary + links
+    return (f'via NOT IN ({_marks(other)})', other) if other else ('1', [])
 
 
 def _ends(index: Index, ids: list[int]) -> dict[int, dict]:
@@ -109,52 +124,80 @@ def _ends(index: Index, ids: list[int]) -> dict[int, dict]:
     return found
 
 
-def _tree_items(index: Index, rows, with_parents: bool = False) -> list[dict]:
-    """Tree entries, each with its VOWL element and, for a link, the classes it connects (change 056)."""
+def _tree_items(index: Index, rows, section: str, with_parents: bool = False) -> list[dict]:
+    """Tree entries, each with its VOWL element, its children and other parents in this section only, and for a link
+    the classes it connects (change 056)."""
     marks = notation.elements(index, [r[0] for r in rows])
     links = [r for r in rows if marks.get(r[0]) in notation.PROPERTY_ELEMENTS]
     ends = _ends(index, [index.term_id(r[0]) for r in links]) if links else {}
+    via, args = _vias(index, section)
     items = []
     for r in rows:
-        item = {'iri': r[0], 'label': r[1], 'kind': r[2], 'children': r[3], 'element': marks.get(r[0])}
+        tid = index.term_id(r[0])
+        below = index.db.execute(f'SELECT count(DISTINCT child) FROM tree WHERE parent = ? AND {via}', (tid, *args)).fetchone()[0]
+        item = {'iri': r[0], 'label': r[1], 'kind': r[2], 'children': below, 'element': marks.get(r[0])}
         if with_parents:
-            item['other_parents'] = r[4] - 1
+            item['other_parents'] = index.db.execute(f'SELECT count(DISTINCT parent) FROM tree WHERE child = ? AND {via}',
+                                                     (tid, *args)).fetchone()[0] - 1
         if item['element'] in notation.PROPERTY_ELEMENTS:
-            item.update(ends.get(index.term_id(r[0]), {'domain': [], 'range': []}))
+            item.update(ends.get(tid, {'domain': [], 'range': []}))
         items.append(item)
     return items
 
 
+def _tops(index: Index, section: str, layer: str | None) -> tuple[str, list]:
+    """The condition that keeps the tops of one section, with its arguments. The hierarchy: each term that is neither a
+    link nor a concept with children and no parent in it, then every class in no hierarchy, so every class is shown. The
+    vocabulary: each concept, scheme or collection with no broader term in it. The links: each link with no super-link."""
+    via, args = _vias(index, section)
+    where, layer_args = ('AND t.layer = ? ', [layer]) if _layer(layer) else ('', [])
+    no_parent = f'NOT EXISTS (SELECT 1 FROM tree WHERE child = t.id AND {via})'
+    has_child = f'EXISTS (SELECT 1 FROM tree WHERE parent = t.id AND {via})'
+    links, classes, concepts = list(notation.PROPERTY_TYPES), list(CLASSES), list(CONCEPT_KINDS)
+    if section == 'links':
+        return f't.kind IN ({_marks(links)}) AND {no_parent} {where}', [*links, *args, *layer_args]
+    if section == 'vocabulary':
+        return (f't.kind IN ({_marks(concepts)}) AND {no_parent} {where}', [*concepts, *args, *layer_args])
+    return (f'(t.kind IS NULL OR t.kind NOT IN ({_marks(links + concepts)})) AND {no_parent} '
+            f'AND (t.kind IN ({_marks(classes)}) OR {has_child}) {where}',
+            [*links, *concepts, *args, *classes, *args, *layer_args])
+
+
 def roots(index: Index, offset: int = 0, limit: int = PAGE, layer: str | None = None, section: str | None = None) -> dict:
-    """The tops of one part of the hierarchy (change 056), in one layer when asked. The classes and concepts: each term
-    with children and no parent that is not a link, the largest first, then each class that is in no hierarchy at all, so
-    every class is shown. The links: each property with no super-property, by label, with the classes it connects."""
-    where, args = ('AND layer = ? ', [layer]) if _layer(layer) else ('', [])
-    links = list(notation.PROPERTY_TYPES)
-    if _section(section) == 'links':
-        where = f'parents = 0 AND kind IN ({_marks(links)}) {where}'
-        order = 'rank'
-        args = [*links, *args]
-    else:
-        classes = list(CLASSES)
-        where = (f'parents = 0 AND (kind IS NULL OR kind NOT IN ({_marks(links)})) AND (children > 0 OR kind IN ({_marks(classes)})) {where}')
-        order = 'children DESC, label'
-        args = [*links, *classes, *args]
-    total = index.db.execute(f'SELECT count(*) FROM terms WHERE {where}', args).fetchone()[0]
-    rows = index.db.execute(f'SELECT iri, label, kind, children FROM terms WHERE {where} '
+    """The tops of one section of the tree (changes 056 and 058), in one layer when asked: the largest first, but links
+    in label order."""
+    section = _section(section)
+    where, args = _tops(index, section, layer)
+    order = 't.rank' if section == 'links' else 't.size DESC, t.label'
+    total = index.db.execute(f'SELECT count(*) FROM terms t WHERE {where}', args).fetchone()[0]
+    rows = index.db.execute(f'SELECT t.iri, t.label, t.kind FROM terms t WHERE {where} '
                             f'ORDER BY {order} LIMIT ? OFFSET ?', (*args, min(limit, PAGE), offset)).fetchall()
-    return {'total': total, 'offset': offset, 'section': _section(section), 'items': _tree_items(index, rows)}
+    return {'total': total, 'offset': offset, 'section': section, 'items': _tree_items(index, rows, section)}
 
 
-def children(index: Index, iri: str, offset: int = 0, limit: int = PAGE) -> dict:
-    """One page of a term's children in label order, each with its own child count and its other parents."""
+def children(index: Index, iri: str, offset: int = 0, limit: int = PAGE, section: str | None = None) -> dict:
+    """One page of a term's children in one section of the tree, in label order, each with its own child count and its
+    other parents. With no section, every child, as the focus view of an item of data reads them."""
     tid = index.term_id(iri)
     if tid is None:
         raise KeyError(iri)
-    total = index.db.execute('SELECT count(DISTINCT child) FROM tree WHERE parent = ?', (tid,)).fetchone()[0]
-    rows = index.db.execute('SELECT DISTINCT t.iri, t.label, t.kind, t.children, t.parents FROM tree JOIN terms t ON t.id = tree.child '
-                            'WHERE tree.parent = ? ORDER BY t.label, t.iri LIMIT ? OFFSET ?', (tid, min(limit, PAGE), offset)).fetchall()
-    return {'iri': iri, 'total': total, 'offset': offset, 'items': _tree_items(index, rows, with_parents=True)}
+    if section is None:
+        via, args, part = '1', [], 'hierarchy'
+    else:
+        part = _section(section)
+        via, args = _vias(index, part)
+    total = index.db.execute(f'SELECT count(DISTINCT child) FROM tree WHERE parent = ? AND {via}', (tid, *args)).fetchone()[0]
+    rows = index.db.execute(f'SELECT DISTINCT t.iri, t.label, t.kind FROM tree JOIN terms t ON t.id = tree.child '
+                            f'WHERE tree.parent = ? AND {via} ORDER BY t.label, t.iri LIMIT ? OFFSET ?',
+                            (tid, *args, min(limit, PAGE), offset)).fetchall()
+    if section is None:
+        found = _tree_items(index, rows, 'hierarchy', with_parents=True)
+        for item in found:   # every edge counts, as it did before the sections
+            t = index.term_id(item['iri'])
+            item['children'] = index.db.execute('SELECT count(DISTINCT child) FROM tree WHERE parent = ?', (t,)).fetchone()[0]
+            item['other_parents'] = index.db.execute('SELECT count(DISTINCT parent) FROM tree WHERE child = ?', (t,)).fetchone()[0] - 1
+        return {'iri': iri, 'total': total, 'offset': offset, 'items': found}
+    return {'iri': iri, 'total': total, 'offset': offset, 'section': part, 'items': _tree_items(index, rows, part, with_parents=True)}
 
 
 NO_CLASS = '-'   # the class filter that asks for the members with no class
@@ -472,30 +515,82 @@ def mapping(index: Index, limit: int = 200) -> dict:
 MAP_LIMIT = 50_000
 
 
-def map_view(index: Index, iri: str | None = None, limit: int = 2_000, layer: str | None = None) -> dict:
-    """One level of the map: the clusters inside a term (or the tops of the hierarchy), each sized by how many terms
-    lie under it. Terms outside any hierarchy are counted by namespace, so nothing is left out."""
+def map_view(index: Index, iri: str | None = None, limit: int = 2_000, layer: str | None = None, perspective: str | None = None) -> dict:
+    """One level of the map of one perspective (change 058). The hierarchy and the vocabulary: the clusters inside a term
+    (or the tops of the perspective), each sized by how many terms lie under it; terms outside any hierarchy are counted
+    by namespace, so nothing is left out. The links: each class a link starts from, sized by how many links start there.
+    The rules: each class the shapes target, sized by how many property rules it has. With no perspective, every
+    hierarchy edge counts, as for the data layer."""
     limit = max(1, min(int(limit), MAP_LIMIT))
+    if perspective in ('links', 'rules'):
+        return _flat_map(index, perspective, limit)
+    section = 'hierarchy' if perspective is None else _section(diagram.perspective_of(perspective))
+    via, args = _vias(index, section) if perspective is not None else ('1', [])
     if iri:
         tid = index.term_id(iri)
         if tid is None:
             raise KeyError(iri)
-        rows = index.db.execute('SELECT DISTINCT t.iri, t.label, t.size, t.children, t.kind FROM tree JOIN terms t ON t.id = tree.child '
-                                'WHERE tree.parent = ? ORDER BY t.size DESC, t.rank LIMIT ?', (tid, limit)).fetchall()
-        total = index.db.execute('SELECT count(DISTINCT child) FROM tree WHERE parent = ?', (tid,)).fetchone()[0]
+        rows = index.db.execute(f'SELECT DISTINCT t.iri, t.label, t.size, t.kind, t.id FROM tree JOIN terms t ON t.id = tree.child '
+                                f'WHERE tree.parent = ? AND {via} ORDER BY t.size DESC, t.rank LIMIT ?', (tid, *args, limit)).fetchall()
+        total = index.db.execute(f'SELECT count(DISTINCT child) FROM tree WHERE parent = ? AND {via}', (tid, *args)).fetchone()[0]
         outside = []
         centre = term_brief(index, iri)
-    else:
-        where, args = ('AND layer = ?', [layer]) if _layer(layer) else ('', [])
-        rows = index.db.execute(f'SELECT iri, label, size, children, kind FROM terms WHERE children > 0 AND parents = 0 {where} '
-                                'ORDER BY size DESC, rank LIMIT ?', (*args, limit)).fetchall()
-        total = index.db.execute(f'SELECT count(*) FROM terms WHERE children > 0 AND parents = 0 {where}', args).fetchone()[0]
+    elif perspective is None:
+        where, largs = ('AND layer = ?', [layer]) if _layer(layer) else ('', [])
+        rows = index.db.execute(f'SELECT iri, label, size, kind, id FROM terms WHERE children > 0 AND parents = 0 {where} '
+                                'ORDER BY size DESC, rank LIMIT ?', (*largs, limit)).fetchall()
+        total = index.db.execute(f'SELECT count(*) FROM terms WHERE children > 0 AND parents = 0 {where}', largs).fetchone()[0]
         outside = [{'namespace': r[0], 'count': r[1]} for r in index.db.execute(
             f'SELECT namespace, count(*) FROM terms WHERE children = 0 AND parents = 0 AND out_degree > 0 {where} GROUP BY namespace '
-            'ORDER BY count(*) DESC LIMIT 20', args)]
+            'ORDER BY count(*) DESC LIMIT 20', largs)]
         centre = None
-    return {'centre': centre, 'total': total, 'shown': len(rows), 'outside': outside,
-            'items': [{'iri': r[0], 'label': r[1], 'size': r[2], 'children': r[3], 'kind': r[4]} for r in rows]}
+    else:
+        where, targs = _tops(index, section, layer)
+        has_child = f'EXISTS (SELECT 1 FROM tree WHERE parent = t.id AND {via})'
+        rows = index.db.execute(f'SELECT t.iri, t.label, t.size, t.kind, t.id FROM terms t WHERE {where} AND {has_child} '
+                                'ORDER BY t.size DESC, t.rank LIMIT ?', (*targs, *args, limit)).fetchall()
+        total = index.db.execute(f'SELECT count(*) FROM terms t WHERE {where} AND {has_child}', (*targs, *args)).fetchone()[0]
+        lone = index.db.execute(f'SELECT count(*) FROM terms t WHERE {where} AND NOT {has_child}', (*targs, *args)).fetchone()[0]
+        outside = [{'namespace': 'in no hierarchy' if section == 'hierarchy' else 'in no broader term', 'count': lone}] if lone else []
+        centre = None
+    items = []
+    for r in rows:
+        below = index.db.execute(f'SELECT count(DISTINCT child) FROM tree WHERE parent = ? AND {via}', (r[4], *args)).fetchone()[0]
+        # A perspective's tile is sized by the distinct terms under it in that perspective alone; with none, by the whole tree.
+        size = r[2] if perspective is None else 1 + index.db.execute(
+            f'WITH RECURSIVE below(id) AS (SELECT child FROM tree WHERE parent = ? AND {via} '
+            f'UNION SELECT tree.child FROM tree JOIN below ON tree.parent = below.id WHERE {via}) SELECT count(*) FROM below WHERE id != ?',
+            (r[4], *args, *args, r[4])).fetchone()[0]
+        items.append({'iri': r[0], 'label': r[1], 'size': size, 'children': below, 'kind': r[3]})
+    return {'centre': centre, 'total': total, 'shown': len(rows), 'outside': outside, 'perspective': perspective, 'items': items}
+
+
+def _flat_map(index: Index, perspective: str, limit: int) -> dict:
+    """The links or the rules as one level of tiles, one for each class, sized by its links or its property rules."""
+    if perspective == 'links':
+        domain = index.term_id(RDFS + 'domain')
+        rows = index.db.execute('SELECT t.iri, t.label, count(DISTINCT e.s), t.kind FROM edges e JOIN terms t ON t.id = e.o '
+                                'WHERE e.p = ? GROUP BY e.o ORDER BY count(DISTINCT e.s) DESC, t.rank', (domain if domain is not None else -1,)).fetchall()
+        attach = _ids(index, RDFS + 'domain')
+        links = list(notation.PROPERTY_TYPES)
+        loose = index.db.execute(f"SELECT count(*) FROM terms WHERE layer = 'ontology' AND kind IN ({_marks(links)})"
+                                 + (f' AND NOT EXISTS (SELECT 1 FROM edges e WHERE e.s = terms.id AND e.p IN ({_marks(attach)}))' if attach else ''),
+                                 (*links, *attach)).fetchone()[0]
+        outside = [{'namespace': 'links from no named class', 'count': loose}] if loose else []
+    else:
+        # Property rules are blank nodes, which the index does not hold, so they are counted in the store.
+        counts: dict[str, int] = {}
+        for quad in index.store.quads_for_pattern(None, ox.NamedNode(SH + 'targetClass'), None, None):
+            if isinstance(quad.object, ox.NamedNode):
+                rules = sum(1 for _ in index.store.quads_for_pattern(quad.subject, ox.NamedNode(SH + 'property'), None, None))
+                counts[quad.object.value] = counts.get(quad.object.value, 0) + rules
+        briefs = {iri: term_brief(index, iri) for iri in counts}
+        rows = sorted(((iri, (briefs[iri] or {}).get('label') or local_name(iri), n, (briefs[iri] or {}).get('kind')) for iri, n in counts.items()),
+                      key=lambda r: (-r[2], r[1].lower()))
+        outside = []
+    shown = rows[:limit]
+    return {'centre': None, 'total': len(rows), 'shown': len(shown), 'outside': outside, 'perspective': perspective,
+            'items': [{'iri': r[0], 'label': r[1], 'size': max(1, r[2]), 'children': 0, 'kind': r[3]} for r in shown]}
 
 
 CONCEPT = 'http://www.w3.org/2004/02/skos/core#Concept'

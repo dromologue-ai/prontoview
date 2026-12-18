@@ -3,6 +3,7 @@
 import { api, change, edit, useSource, useLayer, Archetype, Kit, Proposal, FrameLink, Brief, Layer, Mapping, Part, Row, Statement, Triple, Detail, Focus, Group, Member, Inputs, Operation, Range, SessionInfo, ShapeBrief, SourceInfo } from './api';
 import { el, clear, short, plural, announce } from './dom';
 import { ELEMENT_WORDS, RingNode, RingView, viaKey } from './ring';
+import { DiagramView } from './diagram';
 import { PersonalStore, marksForm, marksLine, marksWords, tagsPanel, download as downloadMarks } from './personal';
 import { MapView, Tile } from './map';
 import * as drafts from './local';
@@ -10,7 +11,7 @@ import { RuleReader, RuleStatement, RuleView, ShapeView, Words, SH } from './rul
 import { itemPanel, addItemPanel, ItemContext } from './items';
 import * as address from './address';
 import { comparison, drawn, facetPanel, linkedBlock, questionList } from './readings';
-import type { Comparison, Element as VowlElement, End, Link, LinkedFile, Place, QuestionBrief, TermRow, TreeItem } from './api';
+import type { Comparison, Element as VowlElement, End, Link, LinkedFile, Perspective, Place, QuestionBrief, TermRow, TreeItem } from './api';
 
 interface Drill { side: 'left' | 'right'; group: Group; direction: 'in' | 'out'; start: number; end: number; depth: number;
                   label: string; parent?: Drill; cls?: string; byClass?: boolean }
@@ -33,12 +34,33 @@ const linksHeading = el('h2', { id: 'links-heading', hidden: true }, 'Links');
 const picture = el('div', { id: 'picture', class: 'picture' });
 const twin = el('div', { id: 'twin', class: 'twin', role: 'region', 'aria-label': 'Focus view as text' });
 const detail = el('aside', { id: 'detail', class: 'detail', 'aria-label': 'Detail', tabindex: '-1' });
-type View = 'picture' | 'table' | 'taxonomy' | 'map' | 'text' | 'rules' | 'questions' | 'compare';
-const VIEWS: [View, string][] = [['picture', 'Picture'], ['table', 'Table'], ['taxonomy', 'Taxonomy'], ['map', 'Map'], ['text', 'Text'], ['rules', 'Rules'],
-                                  ['questions', 'Questions'], ['compare', 'Compare']];
+// What is looked at and how it is drawn are chosen apart (change 058). A perspective is what is looked at: the vocabulary,
+// the hierarchy, the links or the rules. A visualisation is how it is drawn: a VOWL diagram, a UML class diagram after the
+// OMG Ontology Definition Metamodel, a map, or an outline; every perspective can be drawn every way. The table, the
+// questions and the comparison are tools beside them. The data layer has no perspectives: its items are drawn as a
+// picture round the focus, a map, an outline of their hierarchy, text or a table.
+type View = 'picture' | 'uml' | 'map' | 'outline' | 'text' | 'table' | 'questions' | 'compare';
+const VISUALS: [View, string][] = [['picture', 'VOWL diagram'], ['uml', 'UML'], ['map', 'Map'], ['outline', 'Outline'], ['text', 'Text']];
+const TOOLS: [View, string][] = [['table', 'Table'], ['questions', 'Questions'], ['compare', 'Compare']];
+const VIEWS: [View, string][] = [...VISUALS, ...TOOLS];
+const PERSPECTIVES: [Perspective, string][] = [['vocabulary', 'Vocabulary'], ['hierarchy', 'Hierarchy'], ['links', 'Links'], ['rules', 'Rules']];
 const viewButtons = new Map<View, HTMLButtonElement>(VIEWS.map(([view, name]) =>
   [view, el('button', { type: 'button', class: 'view', 'aria-pressed': 'false', 'data-view': view }, name)]));
-const viewSwitch = el('div', { class: 'views', role: 'group', 'aria-label': 'View' }, ...viewButtons.values());
+const perspectiveButtons = new Map<Perspective, HTMLButtonElement>(PERSPECTIVES.map(([p, name]) =>
+  [p, el('button', { type: 'button', class: 'perspective', 'aria-pressed': 'false', 'data-perspective': p }, name)]));
+const perspectiveSwitch = el('div', { class: 'perspectives', role: 'group', 'aria-label': 'Perspective' }, ...perspectiveButtons.values());
+const viewSwitch = el('div', { class: 'views', role: 'group', 'aria-label': 'Visualisation' }, ...VISUALS.map(([v]) => viewButtons.get(v)!));
+const toolSwitch = el('div', { class: 'views tools', role: 'group', 'aria-label': 'Tools' }, ...TOOLS.map(([v]) => viewButtons.get(v)!));
+// The diagram of a perspective, drawn in VOWL or UML, with its text twin and a key to its notation.
+const diagramPane = el('div', { id: 'diagram', class: 'perspective-diagram' });
+const diagramTwin = el('div', { id: 'diagram-twin', class: 'twin', role: 'region', 'aria-label': 'Diagram as text' });
+const diagramNote = el('p', { class: 'note diagram-note', role: 'status' });
+const diagramText = el('button', { type: 'button', class: 'toggle diagram-as-text', 'aria-pressed': 'false' }, 'Show as text');
+const diagramFit = el('button', { type: 'button', class: 'toggle diagram-fit' }, 'Fit');
+const diagramKey = el('details', { class: 'diagram-key' }, el('summary', {}, 'Key'));
+const diagramBar = el('div', { class: 'diagram-bar' }, diagramNote, diagramText, diagramFit, diagramKey);
+// The outline of the hierarchy and of the links; the vocabulary's outline is the taxonomy and the rules' the list of shapes.
+const outlinePane = el('div', { id: 'outline', class: 'outline-pane', role: 'region', 'aria-label': 'Outline' });
 const contrastToggle = el('button', { type: 'button', class: 'toggle', 'aria-pressed': 'false' }, 'High contrast');
 const resetButton = el('button', { type: 'button', class: 'toggle reset' }, 'Reset layout');
 const newButton = el('button', { type: 'button', 'data-action': 'create', class: 'action' }, 'Create');
@@ -126,39 +148,119 @@ main.append(
   reviewPanel,
   el('div', { class: 'bar' },
     el('label', { for: 'source', class: 'visually-hidden' }, 'Source'), sourcePicker,
-    el('div', { class: 'search' }, el('label', { for: 'search', class: 'visually-hidden' }, 'Search'), searchBox, results),
-    viewSwitch, resetButton, status),
+    el('div', { class: 'search' }, el('label', { for: 'search', class: 'visually-hidden' }, 'Search'), searchBox, results), status),
+  el('div', { class: 'bar switches' }, perspectiveSwitch, viewSwitch, toolSwitch, resetButton,
+    el('details', { class: 'side-extras' }, el('summary', {}, 'Start points and tags'), yourTags, facetsPane)),
   el('div', { class: 'layout' },
-    el('nav', { class: 'tree-pane', 'aria-label': 'Hierarchy' }, yourTags, facetsPane, el('h2', {}, 'Hierarchy'), tree, linksHeading, linkTree),
-    el('main', { class: 'focus-pane' }, crumbs, picture, twin, mapCrumbs, mapPane, mapTwin, tablePane, taxonomyPane, rulesPane, questionsPane, comparePane),
+    el('main', { class: 'focus-pane' }, crumbs, picture, twin, diagramBar, diagramPane, diagramTwin, outlinePane, mapCrumbs, mapPane, mapTwin,
+       tablePane, taxonomyPane, rulesPane, questionsPane, comparePane),
     detail),
   el('div', { id: 'announce', class: 'visually-hidden', 'aria-live': 'polite' }));
 
 const ring = new RingView(picture);
+const diagramView = new DiagramView(diagramPane, diagramTwin);
+outlinePane.append(el('h2', { class: 'outline-hierarchy' }, 'Hierarchy'), tree, linksHeading, linkTree);
 const mapPath: Tile[] = [];
 const map = new MapView(mapPane, mapTwin, tile => { mapPath.push(tile); void showMap(); },
                         tile => { setMap(false); void focusOn(tile.iri); });
 (window as unknown as { prontoviewMap: MapView }).prontoviewMap = map;
 
-// One view at a time: the picture, the table of terms, the map of the whole source, or the picture as text.
+// One perspective and one visualisation at a time; the data layer's views are its own.
 let view: View = 'picture';
+let perspective: Perspective = 'hierarchy';
+const ontologyShown = () => state.layer !== 'data';
 function setView(next: View) {
   if (next !== 'table') state.ontologyClass = '';
+  // A view the layer does not have falls back to its picture.
+  if (ontologyShown() ? next === 'text' : next === 'uml') next = 'picture';
   view = next;
   for (const [name, button] of viewButtons) button.setAttribute('aria-pressed', String(name === next));
   for (const [name] of VIEWS) document.body.classList.toggle(`${name}-view`, name === next);
-  resetButton.hidden = next !== 'picture';
+  // The outline of the vocabulary is the taxonomy, and the outline of the rules is the list of shapes.
+  const outline = next === 'outline' && ontologyShown();
+  document.body.classList.toggle('taxonomy-view', outline && perspective === 'vocabulary');
+  document.body.classList.toggle('rules-view', outline && perspective === 'rules');
+  document.body.classList.toggle('diagram-view', ontologyShown() && (next === 'picture' || next === 'uml'));
+  resetButton.hidden = next !== 'picture' && next !== 'uml';
   if (next === 'map') void showMap();
   else if (next === 'table') void showTable(true);
-  else if (next === 'taxonomy') void showTaxonomy(true);
-  else if (next === 'rules') showRules();
+  else if (outline && perspective === 'vocabulary') void showTaxonomy(true);
+  else if (outline && perspective === 'rules') showRules();
   else if (next === 'questions') void showQuestions();
   else if (next === 'compare') void showCompare(true);
+  else if ((next === 'picture' || next === 'uml') && ontologyShown()) void showDiagram();
   else if (next === 'picture') ring.draw();
   keepAddress(false);
 }
+function setPerspective(next: Perspective, redraw = true) {
+  perspective = next;
+  for (const [name, button] of perspectiveButtons) button.setAttribute('aria-pressed', String(name === next));
+  for (const [name] of PERSPECTIVES) document.body.classList.toggle(`perspective-${name}`, name === next);
+  mapPath.length = 0;
+  if (redraw) setView(view === 'table' || view === 'questions' || view === 'compare' ? 'picture' : view);
+}
 for (const [name, button] of viewButtons) button.addEventListener('click', () => { setView(name); personalStore.preferView(name); });
+for (const [name, button] of perspectiveButtons) button.addEventListener('click', () => { setPerspective(name); personalStore.preferPerspective(name); });
+
+// The diagram of the perspective round the focus, in VOWL or UML. Answers that come after a later one was asked are dropped.
+let diagramAsked = 0;
+async function showDiagram() {
+  if (!ontologyShown()) return;
+  const mine = ++diagramAsked, notation = view === 'uml' ? 'uml' : 'vowl';
+  // A focus from the data layer is not in any perspective of the ontology: the diagram is then drawn from its largest terms.
+  const focus = document.body.classList.contains('focus-data') ? '' : state.focus?.focus.iri ?? '';
+  const told = await api.diagram(perspective, focus).catch(() => api.diagram(perspective));
+  if (mine !== diagramAsked || !document.body.classList.contains('diagram-view')) return;
+  diagramView.show(told, notation, { activate: iri => void focusOn(iri), colourOf: iri => personalStore.marks(iri)?.colour,
+                                     wordsOf: iri => marksWords(personalStore.marks(iri)), saved: diagramPins(focus), moved: (id, x, y) => keepDiagramPin(focus, id, x, y) });
+  const name = PERSPECTIVES.find(([p]) => p === perspective)![1];
+  diagramNote.textContent = told.nodes.length
+    ? `${name} in ${notation === 'vowl' ? 'VOWL' : 'UML'}: ${plural(told.nodes.length, 'term')}, ${plural(told.edges.length, 'line')}` +
+      (told.complete ? '' : `, the ${told.limit} nearest the focus`)
+    : `This source has nothing to show in the ${name.toLowerCase()} perspective.`;
+  fillKey(notation);
+  announce(diagramNote.textContent);
+}
+// Shapes moved in a diagram are kept with the person's marks, under the focus, for each notation and perspective apart.
+const pinPrefix = () => `${view === 'uml' ? 'uml' : 'vowl'} ${perspective} `;
+function diagramPins(focus: string): Record<string, [number, number]> {
+  if (!focus) return {};
+  const prefix = pinPrefix();
+  return Object.fromEntries(Object.entries(personalStore.pins(focus)).filter(([k]) => k.startsWith(prefix)).map(([k, v]) => [k.slice(prefix.length), v]));
+}
+function keepDiagramPin(focus: string, id: string, x: number, y: number) {
+  if (focus) personalStore.pin(focus, { ...personalStore.pins(focus), [pinPrefix() + id]: [x, y] });
+}
+function forgetDiagramPins(focus: string) {
+  const prefix = pinPrefix();
+  if (focus) personalStore.pin(focus, Object.fromEntries(Object.entries(personalStore.pins(focus)).filter(([k]) => !k.startsWith(prefix))));
+}
+function fillKey(notation: 'vowl' | 'uml') {
+  diagramKey.querySelector('ul')?.remove();
+  const entries: [string, string][] = notation === 'vowl'
+    ? [['vowl-class', 'Class (circle)'], ['vowl-thing', 'Thing, any class (dashed circle)'], ['vowl-external', 'Class from another vocabulary'],
+       ['vowl-rdfs-class', 'RDF Schema class'], ['vowl-deprecated', 'Deprecated'], ['vowl-object-property', 'Object link (label on the line)'],
+       ['vowl-datatype-property', 'Data link'], ['vowl-datatype', 'Datatype or literal (rectangle)'], ['vowl-concept', 'Concept (not VOWL)'],
+       ['vowl-shape', 'Shape (not VOWL)'],
+       ['', 'A dashed line with an open arrow is "Subclass of"; a double circle is a class with equivalents, named in brackets; ' +
+            '\u222A, \u2229 and \u00AC mark union, intersection and complement; numbers at an end are cardinalities.']]
+    : [['', 'Each box is a class with its ODM stereotype, such as \u00ABowlClass\u00BB, and its data links as attributes.'],
+       ['', 'A hollow triangle points to the superclass; an open arrow points along an association, with its role and multiplicity at the end.'],
+       ['', 'Dashed lines are dependencies, named by stereotype, such as \u00ABdisjointWith\u00BB.']];
+  diagramKey.append(el('ul', {}, ...entries.map(([cls, words]) => el('li', {}, cls ? el('span', { class: `vowl-swatch ${cls}`, 'aria-hidden': 'true' }) : null, words))));
+}
+diagramText.addEventListener('click', () => {
+  const on = !document.body.classList.contains('diagram-text');
+  document.body.classList.toggle('diagram-text', on);
+  diagramText.setAttribute('aria-pressed', String(on));
+  diagramText.textContent = on ? 'Show as a picture' : 'Show as text';
+});
+diagramFit.addEventListener('click', () => diagramView.fit());
 resetButton.addEventListener('click', () => {
+  if (ontologyShown()) {
+    forgetDiagramPins(document.body.classList.contains('focus-data') ? '' : state.focus?.focus.iri ?? '');
+    void showDiagram(); announce('Layout reset'); return;
+  }
   ring.reset();
   if (state.focus) personalStore.pin(state.focus.focus.iri, {});
   announce('Layout reset');
@@ -168,8 +270,10 @@ function setMap(on: boolean) { setView(on ? 'map' : 'picture'); }
 
 async function showMap() {
   const level = mapPath[mapPath.length - 1];
-  const shown = await api.map(level?.iri);
+  const shown = await api.map(level?.iri, 2000, ontologyShown() ? perspective : undefined);
   map.show(shown.items);
+  // Says which perspective the map now shows, once it is drawn.
+  mapPane.dataset.perspective = ontologyShown() ? perspective : 'data';
   clear(mapCrumbs);
   const top = el('button', { type: 'button', class: 'crumb' }, 'Whole source');
   top.addEventListener('click', () => { mapPath.length = 0; void showMap(); });
@@ -292,7 +396,7 @@ for (const list of [tree, linkTree]) list.addEventListener('keydown', event => {
   event.preventDefault();
 });
 // One page of a part of the tree, with a last entry that lists the next page.
-async function fillTree(list: HTMLUListElement, section: 'classes' | 'links', offset = 0): Promise<number> {
+async function fillTree(list: HTMLUListElement, section: 'hierarchy' | 'links', offset = 0): Promise<number> {
   const tops = await api.roots(offset, section);
   list.querySelector(':scope > .tree-more')?.remove();
   tops.items.forEach((item, i) => { const node = treeItem(item, 1); if (i === 0 && offset === 0) node.tabIndex = 0; list.append(node); });
@@ -307,7 +411,7 @@ async function fillTree(list: HTMLUListElement, section: 'classes' | 'links', of
 }
 async function loadTree() {
   clear(tree); clear(linkTree);
-  const [classes, links] = await Promise.all([fillTree(tree, 'classes'), fillTree(linkTree, 'links')]);
+  const [classes, links] = await Promise.all([fillTree(tree, 'hierarchy'), fillTree(linkTree, 'links')]);
   if (!classes) tree.append(el('li', { role: 'none', class: 'empty' },
     state.layer === 'data' ? 'The data has no hierarchy of its own. Open the table to list its items by class.' : 'This source has no hierarchy.'));
   linksHeading.hidden = linkTree.hidden = !links;
@@ -329,6 +433,7 @@ async function focusOn(iri: string, remember = true) {
     if (remember && state.history[state.history.length - 1]?.iri !== iri) state.history.push({ iri, label: shown.focus.label });
     render();
     showDetail(term);
+    if (document.body.classList.contains('diagram-view')) void showDiagram();
     keepAddress(remember);
     announce(`Focus: ${shown.focus.label}`);
   } catch (error) {
@@ -504,7 +609,11 @@ function showDetail(term: Detail) {
   const marks = marksLine(personalStore.marks(term.iri));
   if (marks) detail.append(marks);
   if (!term.iri.startsWith('_:'))
-    detail.append(marksForm(personalStore, term.iri, term.label, () => { if (state.focus) render(); showYourTags(); showDetail(term); }));
+    detail.append(marksForm(personalStore, term.iri, term.label, () => {
+      if (state.focus) render();
+      if (document.body.classList.contains('diagram-view')) void showDiagram();
+      showYourTags(); showDetail(term);
+    }));
   // A note the host or the person gives a data source, such as "simulated", is shown on every one of its items (change 044).
   if (term.note) detail.append(el('p', { class: 'source-note', role: 'note' }, `Note: ${term.note}`));
   const arche = archetypeOf(term);
@@ -627,6 +736,10 @@ function setLayer(next: Layer, refresh = true) {
   useLayer(next);
   for (const [layer, button] of layerButtons) button.setAttribute('aria-pressed', String(layer === next));
   document.body.classList.toggle('data-layer', next === 'data');
+  perspectiveSwitch.hidden = next === 'data';
+  viewButtons.get('uml')!.hidden = next === 'data';
+  viewButtons.get('text')!.hidden = next !== 'data';
+  viewButtons.get('picture')!.textContent = next === 'data' ? 'Picture' : 'VOWL diagram';
   showDataPanel();
   keepAddress(false);
   if (!refresh) return;
@@ -634,8 +747,7 @@ function setLayer(next: Layer, refresh = true) {
   void (async () => {
     mapPath.length = 0; state.dataClass = ''; state.ontologyClass = '';
     await loadTree();
-    if (view === 'table') await showTable(true);
-    if (view === 'map') await showMap();
+    setView(view);
     const first = (await api.roots()).items[0]?.iri || (await api.table('', 0)).rows[0]?.iri;
     if (mine !== opening || state.layer !== next) return;
     if (first) await focusOn(first);
@@ -827,6 +939,7 @@ function keepAddress(push: boolean) {
   const source = currentSource();
   if (!source) return;
   address.write({ source: source.name.replace(/^draft:/, ''), layer: state.layers.data ? state.layer : undefined, view: view === 'picture' ? undefined : view,
+                  perspective: ontologyShown() && perspective !== 'hierarchy' ? perspective : undefined,
                   focus: state.focus?.focus.iri, class: view === 'table' ? (state.layer === 'data' ? state.dataClass : state.ontologyClass) || undefined : undefined,
                   q: view === 'table' ? tableFilter.value.trim() || undefined : undefined,
                   question: view === 'questions' ? chosenQuestion || undefined : undefined,
@@ -851,10 +964,17 @@ async function settle(wanted: address.Address) {
   if (wanted.q !== undefined) tableFilter.value = wanted.q;
   if (wanted.question) chosenQuestion = wanted.question;
   if (wanted.other) compareWith = wanted.other;
-  const next = VIEWS.some(([v]) => v === wanted.view) ? wanted.view as View : 'picture';
+  // Addresses from before perspectives (change 058) still open where they did: the taxonomy is the vocabulary's outline,
+  // the rules view the rules' outline, and the text view the diagram as text.
+  const legacy: Record<string, [Perspective, View]> = { taxonomy: ['vocabulary', 'outline'], rules: ['rules', 'outline'] };
+  const old = wanted.view ? legacy[wanted.view] : undefined;
+  if (wanted.view === 'text' && ontologyShown() && !document.body.classList.contains('diagram-text')) diagramText.click();
+  const next = old ? old[1] : VIEWS.some(([v]) => v === wanted.view) ? wanted.view as View : 'picture';
+  const wantedPerspective = old ? old[0] : PERSPECTIVES.some(([p]) => p === wanted.perspective) ? wanted.perspective as Perspective : perspective;
+  if (wantedPerspective !== perspective) setPerspective(wantedPerspective, false);
   if (wanted.focus && wanted.focus !== state.focus?.focus.iri) await focusOn(wanted.focus, true);
   // The view's button is said to be pressed even when the view was already the one shown, as on a page just opened.
-  if (next !== view || next === 'table' || next === 'taxonomy' || next === 'questions' || next === 'compare'
+  if (next !== view || next === 'table' || next === 'outline' || next === 'questions' || next === 'compare'
       || viewButtons.get(next)!.getAttribute('aria-pressed') !== 'true') setView(next);
 }
 window.addEventListener('popstate', () => void applyAddress(address.read()));
@@ -973,7 +1093,7 @@ async function removeRule(rule: string, statements: RuleStatement[]) {
 }
 async function reloadShapes() {
   shapes = (await api.overview()).shapes || { total: 0, items: [] };
-  if (view === 'rules') showRules();
+  if (view === 'outline' && ontologyShown() && perspective === 'rules') showRules();
 }
 
 // Editing a file of the person's own: whole statements added and removed, each change kept and undoable.
@@ -1038,7 +1158,7 @@ async function afterChange(answer: { accepted: boolean; refusal?: string; number
   if (target) await focusOn(target, false);
   else { emptySource(); detail.prepend(el('p', { class: 'notice', role: 'status' }, state.notice)); state.notice = ''; }
   if (view === 'table') void showTable(true);
-  if (view === 'taxonomy') void showTaxonomy(true);
+  if (view === 'outline' && ontologyShown() && perspective === 'vocabulary') void showTaxonomy(true);
 }
 
 function fileForms(term: { iri: string; types: string[] }): HTMLElement[] {
@@ -1184,7 +1304,7 @@ async function showTaxonomy(fresh: boolean) {
     taxonomyLetter = told.letters[0].letter;
     told = await api.taxonomy(0, taxonomyLetter, '');
   }
-  if (view !== 'taxonomy') return;
+  if (view !== 'outline' || perspective !== 'vocabulary') return;
   if (fresh) {
     clear(taxonomyPane); taxonomyShown = 0;
     const c = told.counts;
@@ -1598,7 +1718,7 @@ function pickedSource(): string {
 function showPart() {
   const name = currentSource()?.name;
   if (!name) return;
-  const part = view === 'taxonomy' ? 'taxonomy' : view === 'table' && state.ontologyClass === SKOS_CONCEPT ? 'concepts'
+  const part = view === 'outline' && perspective === 'vocabulary' ? 'taxonomy' : view === 'table' && state.ontologyClass === SKOS_CONCEPT ? 'concepts'
     : view === 'table' && state.ontologyClass ? 'classes' : '';
   const wanted = part ? name + PART + part : name;
   if ([...sourcePicker.options].some(o => o.value === wanted)) sourcePicker.value = wanted;
@@ -1735,9 +1855,13 @@ async function openSource(name: string, wanted?: address.Address) {
     return;
   }
   // The view the person last chose for this source, kept with their marks, else the one shown now.
-  const liked = personalStore.data.layout.view as View | undefined;
-  if (liked && ['picture', 'table', 'taxonomy', 'map', 'text', 'rules'].includes(liked)) setView(liked);
-  else setView(view === 'table' || view === 'map' || view === 'text' || view === 'rules' ? view : 'picture');
+  const liked = personalStore.data.layout.view, likedPerspective = personalStore.data.layout.perspective;
+  setPerspective(PERSPECTIVES.some(([p]) => p === likedPerspective) ? likedPerspective as Perspective
+    : source.kind === 'taxonomy' ? 'vocabulary' : perspective, false);
+  const legacy: Record<string, [Perspective, View]> = { taxonomy: ['vocabulary', 'outline'], rules: ['rules', 'outline'] };
+  if (liked && legacy[liked]) { setPerspective(legacy[liked][0], false); setView(legacy[liked][1]); }
+  else if (liked && ['picture', 'uml', 'table', 'map', 'outline', 'text'].includes(liked)) setView(liked as View);
+  else setView(['table', 'map', 'outline', 'uml', 'text'].includes(view) ? view : 'picture');
   let start = first || (await api.table('', 0)).rows[0]?.iri;
   if (stale()) return;
   if (!start && state.layers.data && state.layer === 'ontology') {

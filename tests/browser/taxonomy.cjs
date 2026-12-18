@@ -11,8 +11,8 @@ const { chromium } = require('playwright');
   page.on('pageerror', e => errors.push(String(e)));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   await page.goto(url);
-  await page.waitForSelector('.ring-focus');
-  await page.click('.view[data-view="taxonomy"]');
+  await page.waitForSelector('.detail h2');
+  await page.click('[data-perspective="vocabulary"]'); await page.click('.view[data-view="outline"]');
   await page.waitForSelector('.taxonomy-terms tbody tr');
   seen.terms = await page.$$eval('.taxonomy-terms tbody tr[data-key] th', t => t.map(x => x.textContent));
   seen.serverLinks = await page.$$eval('.taxonomy-terms tr[data-key="booking"] .term-links li', l => l.map(x => { const c = x.cloneNode(true); c.querySelector('.name-link')?.remove(); return c.textContent; }));
@@ -34,7 +34,7 @@ const { chromium } = require('playwright');
   // A file with concepts, opened as a draft: its taxonomy is worked out in the browser.
   await page.setInputFiles('.title-row input[type="file"]', clinic);
   await page.waitForFunction(() => document.querySelector('.banner h1')?.textContent === 'Example clinic');
-  await page.click('.view[data-view="taxonomy"]');
+  await page.click('[data-perspective="vocabulary"]'); await page.click('.view[data-view="outline"]');
   await page.waitForSelector('.taxonomy-concepts tbody tr');
   seen.draftConcepts = await page.$$eval('.taxonomy-concepts tbody tr:not(.letter-row)', rows => rows.map(r => [...r.children].map((c, i) => i < 3 ? c.textContent
     : [...c.querySelectorAll('.taxonomy-classes > li > button')].map(b => b.textContent).join(', ') + (c.lastChild?.nodeType === 3 ? c.lastChild.textContent : ''))));

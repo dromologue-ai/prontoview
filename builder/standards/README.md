@@ -10,7 +10,8 @@ a standard is published as, and any reference tool on PyPI. `lock.json` is
 written by `tools/standards.py --update` and never by hand: the digest, size and
 date of every stored file, and the latest W3C version of every specification.
 `vocabularies/` holds the vocabulary files exactly as their sources served them.
-`notations` names the open notations the viewer draws in, VOWL 2 among them (change 056);
+`notations` names the open notations the viewer draws in: VOWL 2 (change 056) and the UML profile for OWL of
+the OMG Ontology Definition Metamodel (change 058);
 they are listed for reference and held to by tests, not fetched or locked.
 
 Two things keep the store current and the work compliant with it.

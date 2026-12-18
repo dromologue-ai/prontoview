@@ -158,8 +158,18 @@ notations:
     uses: http://vowl.visualdataweb.org/v2/
     described_in: https://doi.org/10.3233/SW-150200
     reference_tool: https://github.com/VisualDataWeb/WebVOWL
-    covers: classes, links, datatypes, subclasses, external classes, Thing and Literal, deprecation
-    not_yet: equivalent classes, set operators, disjointness, cardinalities, arrowheads
+    covers: classes, links, datatypes, subclasses, external classes, Thing and Literal, deprecation, equivalent classes,
+      set operators (union, intersection, complement), disjointness, cardinalities, inverse links, link characteristics, arrowheads
+    not_yet: class sizes by number of members, owl:oneOf enumerations, property chains
+  - id: odm
+    title: "Ontology Definition Metamodel (ODM): the UML profile for RDF and OWL"
+    version: "1.1"
+    publisher: Object Management Group
+    uses: https://www.omg.org/spec/ODM/1.1/
+    covers: classes as UML classes stereotyped owlClass or rdfsClass, data links as attributes, object links as associations
+      with role names and multiplicities, subclasses as generalisations, owlRestriction cardinalities as multiplicities,
+      equivalentClass and disjointWith, unionClass, intersectionClass and complementClass
+    not_yet: rdfsDomain and rdfsRange drawn as dependencies, individuals
 
 packages:
   - id: skills-ref

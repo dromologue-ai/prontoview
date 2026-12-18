@@ -8,7 +8,7 @@ const { chromium } = require('playwright');
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));
   await page.goto(url);
-  await page.waitForSelector('.ring-focus');
+  await page.waitForSelector('.detail h2');
   await page.click('.view[data-view="map"]');
   await page.waitForSelector('.map-label');
   const seen = { renderer: await page.getAttribute('#map', 'data-renderer'), labels: await page.locator('.map-label').count(),

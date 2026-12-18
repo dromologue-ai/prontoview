@@ -442,3 +442,65 @@ body.high-contrast { --band: #33183f; }
 .ring-node.vowl-object-property, .ring-node.vowl-datatype-property, .ring-node.vowl-rdf-property, .ring-node.vowl-annotation-property,
 .ring-node.vowl-datatype, .ring-node.vowl-literal { border-radius: 0; }
 .ring-node.vowl.marked { border-left: 6px solid var(--mark); }
+
+/* Perspectives and visualisations (change 058): what is looked at and how it is drawn, chosen apart. The layout has two
+   columns, the view and the detail; the outline of the hierarchy and the links is a visualisation of its own. */
+.switches { gap: 10px; flex-wrap: wrap; align-items: center; }
+.perspectives { display: inline-flex; gap: 0; }
+.perspective { border-radius: 0; margin-left: -1px; background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong); padding: 6px 12px; cursor: pointer; }
+.perspective:first-child { border-radius: 6px 0 0 6px; margin-left: 0; } .perspective:last-child { border-radius: 0 6px 6px 0; }
+.perspective[aria-pressed="true"] { background: var(--plum); border-color: var(--plum); color: #ffffff; position: relative; z-index: 1; }
+.perspectives[hidden] { display: none; }
+.views.tools .view { font-size: 13px; }
+.side-extras { position: relative; font-size: 13px; }
+.side-extras > summary { cursor: pointer; color: var(--muted); }
+.side-extras[open] > :not(summary) { max-width: 420px; }
+.layout { grid-template-columns: minmax(480px, 2.6fr) minmax(300px, 1.1fr); }
+.table-view .layout, .rules-view .layout, .questions-view .layout, .compare-view .layout { grid-template-columns: minmax(480px, 2.6fr) minmax(300px, 1.1fr); }
+body:not(.data-layer) .picture, body:not(.data-layer) #twin { display: none; }
+.text-view #diagram-twin { display: none; }
+.perspective-diagram, .diagram-bar, #diagram-twin, .outline-pane { display: none; }
+.diagram-view .diagram-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 8px 16px; border-bottom: 1px solid var(--line); }
+.diagram-view .perspective-diagram { display: block; position: relative; flex: 1; min-height: 420px; overflow: hidden; background: var(--surface); cursor: grab; touch-action: none; }
+.diagram-view.diagram-text .perspective-diagram { display: none; } .diagram-view.diagram-text #diagram-twin { display: block; flex: 1; }
+.diagram-note { margin: 0 auto 0 0; }
+.diagram-key { position: relative; } .diagram-key > summary { cursor: pointer; color: var(--muted); }
+.diagram-key ul { position: absolute; right: 0; z-index: 3; width: 340px; list-style: none; margin: 4px 0 0; padding: 10px 12px; background: var(--surface);
+                  border: 1px solid var(--line-strong); border-radius: 6px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12); font-size: 12px; }
+.diagram-key li { margin: 3px 0; }
+.diagram-svg { width: 100%; height: 100%; position: absolute; inset: 0; display: block; }
+.diagram-svg .dg-path { fill: none; stroke: #1d1b19; stroke-width: 1.4; }
+.diagram-svg .dg-text { font: 12px system-ui, sans-serif; fill: #1d1b19; pointer-events: none; }
+.diagram-svg .dg-small { font-size: 11px; } .diagram-svg .dg-name { font-weight: 600; }
+.diagram-svg .dg-card { font: 11px system-ui, sans-serif; fill: #1d1b19; }
+.diagram-svg .dg-attribute { font: 11px ui-monospace, monospace; }
+.diagram-svg .dg-node, .diagram-svg .dg-label { cursor: pointer; }
+.diagram-svg .dg-node:focus, .diagram-svg .dg-label:focus { outline: none; }
+.diagram-svg .dg-node:focus .dg-shape, .diagram-svg .dg-label:focus .dg-label-box { stroke: var(--gold); stroke-width: 4; }
+.diagram-svg .dg-shape, .diagram-svg .dg-label-box, .diagram-svg .dg-inner { stroke: #1d1b19; stroke-width: 1.5; }
+.diagram-svg .dg-inner { fill: none; }
+.diagram-svg .dg-focus .dg-shape { stroke: var(--gold); stroke-width: 4; }
+.diagram-svg .dg-mark { fill: none; stroke-width: 4; }
+.diagram-svg .uml .dg-shape { fill: #fffdf5; } .diagram-svg .uml .dg-rule { stroke: #1d1b19; }
+.diagram-svg .dg-plain .dg-label-box { fill: #ffffff; stroke: none; }
+/* VOWL 2 colours (Lohmann and others, 2016) */
+.diagram-svg .vowl-class .dg-shape, .diagram-svg .vowl-object-property .dg-label-box { fill: #aaccff; }
+.diagram-svg .vowl-rdfs-class .dg-shape, .diagram-svg .vowl-rdf-property .dg-label-box { fill: #cc99cc; }
+.diagram-svg .vowl-external .dg-shape { fill: #3366cc; } .diagram-svg .vowl-external .dg-text { fill: #ffffff; }
+.diagram-svg .vowl-thing .dg-shape { fill: #ffffff; stroke-dasharray: 5 4; }
+.diagram-svg .vowl-deprecated .dg-shape { fill: #cccccc; }
+.diagram-svg .vowl-datatype .dg-shape { fill: #ffcc33; } .diagram-svg .vowl-literal .dg-shape { fill: #ffcc33; stroke-dasharray: 5 4; }
+.diagram-svg .vowl-datatype-property .dg-label-box { fill: #99cc66; }
+.diagram-svg .vowl-annotation-property .dg-label-box { fill: #ffffff; }
+.diagram-svg .vowl-union .dg-shape, .diagram-svg .vowl-intersection .dg-shape, .diagram-svg .vowl-complement .dg-shape { fill: #aaccff; stroke-dasharray: 2 2; }
+.diagram-svg .vowl-concept .dg-shape { fill: #e8dcf0; } .diagram-svg .vowl-scheme .dg-shape { fill: #d4bfe3; stroke-width: 2.5; }
+.diagram-svg .vowl-shape .dg-shape { fill: #f2efe9; stroke-dasharray: 1 3; }
+.vowl-swatch.vowl-concept { background: #e8dcf0; } .vowl-swatch.vowl-shape { background: #f2efe9; border-radius: 3px; }
+.vowl-swatch.vowl-scheme { background: #d4bfe3; }
+.outline-view .outline-pane { display: block; flex: 1; overflow: auto; padding: 16px 20px; }
+.outline-view .crumbs:not(.map-crumbs) { display: none; }
+.outline-pane h2 { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--faint); }
+body:not(.data-layer).perspective-links .outline-hierarchy, body:not(.data-layer).perspective-links #tree { display: none; }
+.perspective-hierarchy #links-heading, .perspective-hierarchy #links, .data-layer #links-heading, .data-layer #links { display: none; }
+body:not(.data-layer).taxonomy-view .outline-pane, body:not(.data-layer).rules-view .outline-pane { display: none; }
+@media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }

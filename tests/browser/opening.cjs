@@ -7,7 +7,7 @@ const { chromium } = require('playwright');
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));
   await page.goto(`${base}/?token=${token}`);
-  await page.waitForFunction(() => document.querySelector('.ring-focus'));
+  await page.waitForFunction(() => document.querySelector('.detail h2'));
   await page.waitForSelector('#source option[value="records"]', { state: 'attached' });
   await page.selectOption('#source', 'records');
   await page.waitForSelector('.layer-line');

@@ -218,11 +218,11 @@ def test_a_person_marks_terms_in_the_page(pinned, tmp_path):
     assert seen['saved'].startswith('Your marks are kept in clinic.prontoview.json')
     assert seen['marks'] == 'Your colour #2a6f97. Your tags: estate, review. Your note: <b>not bold</b>'
     assert seen['noteIsText'] and seen['twin'].endswith('(your colour #2a6f97; your tags: estate, review)')
-    assert seen['ringColour'] == 'rgb(42, 111, 151)'
+    assert seen['ringColour'] == 'rgb(42, 111, 151)'  # the ring of the term's shape in the diagram
     assert seen['tagList'] == ['estate (1)', 'review (1)']
     assert seen['menu'] == {'closed': True, 'items': seen['menu']['items'], 'opened': True}
     assert 'Create' in seen['menu']['items'] and 'Open a file' in seen['menu']['items']
-    assert seen['pinnedAfterReload'] and seen['viewAfterReload'] == 'picture'
+    assert seen['pinnedAfterReload'] and seen['viewAfterReload'] == 'picture', seen['where']
     kept = json.loads((folder / 'clinic.prontoview.json').read_text())
     assert kept['elements'][CLINIC + 'Room'] == {'label': 'Room', 'colour': '#2a6f97', 'tags': ['estate', 'review'], 'note': '<b>not bold</b>'}
     assert CLINIC + 'Room' in kept['layout']['pinned']

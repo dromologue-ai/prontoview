@@ -1,4 +1,5 @@
-"""The hierarchy keeps its links apart, and the picture is drawn in the VOWL 2 notation (change 056, spec 005 V-40 to V-42).
+"""The hierarchy keeps its links apart, and ontologies are drawn in the VOWL 2 notation (change 056, spec 005 V-40 to V-42;
+change 058 draws them as a VOWL diagram of each perspective).
 
 The hierarchy has two parts: its classes and concepts, where every class is shown, and its links, each with the classes it
 connects. Each term the picture draws is named by its VOWL element, and a class is drawn joined to the classes it links
@@ -100,16 +101,18 @@ def test_the_page_draws_vowl_from_the_server_and_from_a_draft(pinned, tmp_path):
         assert told['hierarchy'] == ['Party', 'Order', 'Old product', 'Product', 'Voucher'], where
         assert told['links'] == ['made in', 'name', 'related to', 'sku'], where
         assert told['ends'][0] == 'Product to Country', where
-        # The class Order in the picture: its links on the lines to the classes they lead to, a subclass below it.
-        assert told['vias'] == [['contains', 'vowl-object-property'], ['placed by', 'vowl-object-property']], where
+        # The links' VOWL diagram round Order (change 058): every link on the line between the classes it joins, each
+        # with its element; a class from elsewhere drawn as external; a data link with no range drawn to a literal.
+        assert ['contains', 'vowl-object-property'] in told['vias'] and ['placed by', 'vowl-object-property'] in told['vias'], where
+        assert ['name', 'vowl-datatype-property'] in told['vias'] and ['sku', 'vowl-datatype-property'] in told['vias'], where
         assert told['elements']['Order'] == 'vowl-class' and told['elements']['Product'] == 'vowl-class', where
-        assert told['elements']['Rush order'] == 'vowl-class', where
-        assert not any(label.startswith(('domain', 'range', 'type')) for label in told['elements']), where
+        assert told['elements']['Country'] == 'vowl-external' and told['elements']['Literal'] == 'vowl-literal', where
+        assert told['elements']['string'] == 'vowl-datatype' and told['elements']['Thing'] == 'vowl-thing', where
+        assert not any(label.startswith(('domain', 'range', 'type')) for label, _ in told['vias']), where
         assert told['twin'] == told['picture'], where
-        assert 'contains (object link): Product (class)' in told['twinText'], where
+        assert 'Order contains Product (object link)' in told['twinText'], where
         assert told['overlaps'] == 0, where
-        # A data link with no range is drawn to a literal; one class from elsewhere is drawn as external.
-        assert told['sku'] == {'Product': 'vowl-class', 'Literal': 'vowl-literal', 'sku': 'vowl-datatype-property'}, where
+        assert told['sku'] == [['sku', 'vowl-datatype-property']], where
     assert seen['errors'] == []
 
 

@@ -22,14 +22,14 @@ const { chromium } = require('playwright');
   const rules = () => page.$$eval('.detail .shape > ul.rules > li', items => items.map(li =>
     [...li.childNodes].filter(n => !(n.matches && n.matches('ul, .rule-message, button, details'))).map(n => n.textContent).join('').trim()));
   const listed = async () => {
-    await page.click('[data-view="rules"]');
+    await page.click('[data-perspective="rules"]'); await page.click('[data-view="outline"]');
     await page.waitForSelector('.rules-pane .note[role="status"]');
     const names = await page.$$eval('.shape-entry > summary .rule-path', s => s.map(x => x.textContent));
-    await page.click('[data-view="picture"]');
+    await page.click('[data-perspective="hierarchy"]'); await page.click('[data-view="picture"]');
     return names;
   };
   await page.goto(url);
-  await page.waitForSelector('.ring-focus');
+  await page.waitForSelector('.detail h2');
   await open('Vessel', 'https://example.org/fleet#Vessel');
   await page.waitForSelector('.detail .shape');
   seen.before = await rules();
