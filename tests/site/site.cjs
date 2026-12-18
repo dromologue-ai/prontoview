@@ -182,6 +182,21 @@ const overlaps = page => page.$$eval('.ring-node', nodes => {
       seen.vocabularies[source.name] = shown;
       check(shown.view === 'table' && shown.rows > 0 && shown.defined > 0, `the ${source.name} vocabulary is a table of terms and definitions`);
     }
+    // From 0.24.0 (change 059): Build your own is in sight beside the menu, and offers the skills of the release the site
+    // serves, each one there to download.
+    if (since('v0.24.0')) {
+      await settled();
+      await page.click('.title-row .build-own');
+      await page.waitForSelector('.detail h2:text("Build your own")', { timeout: 30000 });
+      seen.skills = await page.$$eval('.detail [data-skill]', a => a.map(x => x.getAttribute('href')));
+      const asset = /^https:\/\/github\.com\/dromologue-ai\/prontoview\/releases\/download\/(v[\d.]+)\/[\w-]+\.zip$/;
+      check(seen.skills.length >= 2 && seen.skills.every(h => asset.test(h) && (served === 'HEAD' || h.match(asset)[1] === served)),
+            'Build your own offers the skills of the release the site serves');
+      if (served !== 'HEAD') for (const h of seen.skills) {
+        const answer = await fetch(h, { method: 'HEAD', redirect: 'follow', signal: AbortSignal.timeout(20000) }).catch(e => ({ status: String(e) }));
+        check(answer.status === 200, `the skill ${h} can be downloaded`);
+      }
+    }
     // A visitor creates a vocabulary of their own in the page; it stays in their browser and the site receives no write.
     const writes = [];
     page.on('request', r => { if (r.method() !== 'GET') writes.push(r.method()); });

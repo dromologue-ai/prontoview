@@ -178,7 +178,7 @@ def install_problems(texts: dict[str, str], version: str) -> list[str]:
 
 
 def _install_texts() -> dict[str, str]:
-    return {name: (ROOT / name).read_text() for name in ("README.md", "skills/prontoview-ontology-wizard/SKILL.md")}
+    return {name: (ROOT / name).read_text() for name in ("README.md", "skills/prontoview-ontology-wizard/SKILL.md", "docs/build-your-own.md")}
 
 
 def test_the_install_line_names_this_release_not_main():

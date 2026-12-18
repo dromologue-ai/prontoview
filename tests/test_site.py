@@ -119,6 +119,9 @@ def test_the_site_check_passes_on_a_good_host_and_catches_planted_defects(viewer
         assert seen['links'] == []
         assert seen['rules'] == {'shapes': 1, 'first': ['label: is required']}
         assert seen['draft'] == {'row': ['Retention', 'How long records are kept.'], 'writes': []}
+        from prontoview import __version__
+        assert seen['skills'] == [f'https://github.com/dromologue-ai/prontoview/releases/download/v{__version__}/{name}.zip'
+                                  for name in ('build-an-ontology', 'prontoview-ontology-wizard')]
         assert seen['startOverlaps'] == [] and seen['dragOverlaps'] == []
         assert seen['vocabularies'] == {'terms': {'view': 'table', 'rows': 2, 'defined': 1}}
         assert seen['focus'].strip() == seen['chosen'] and seen['overlaps'] == []
@@ -164,5 +167,8 @@ def test_the_site_check_holds_a_release_to_the_checks_it_had(viewer):
         assert code == 0 and seen['served'] == 'v0.16.0', seen.get('failures')
         code, seen = run_site(f'http://127.0.0.1:{good.server_port}/pronto/viewer/', 'secret', served='v0.15.2')
         assert code == 1 and 'the site serves v0.16.0 or later, the oldest release this check knows' in seen['failures']
+        # Change 059: a page whose skills name another release than the one the site serves is caught.
+        code, seen = run_site(f'http://127.0.0.1:{good.server_port}/pronto/viewer/', 'secret', served='v99.0.0')
+        assert code == 1 and 'Build your own offers the skills of the release the site serves' in seen['failures']
     finally:
         good.shutdown(); good.server_close()

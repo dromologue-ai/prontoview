@@ -1,6 +1,6 @@
 # Feature specification: hosted and published views
 
-**Folder**: `specs/011-hosted-and-published-views/` | **Status**: Active | **Changes**: 005, 010, 012, 014, 017, 019, 025, 027, 028
+**Folder**: `specs/011-hosted-and-published-views/` | **Status**: Active | **Changes**: 005, 010, 012, 014, 017, 019, 025, 027, 028, 059
 
 ProntoView also runs where nobody can edit. A **host** is a site, such as Dromopronto, that serves ProntoView's
 **web build** and answers its read-only API paths with `prontoview.hosted.ReadOnlyViewer`. A **published view** is a
@@ -35,6 +35,18 @@ browser. Both are read-only; a visitor's own drafts (spec 008 V-12) stay in the 
 
 1. **Given** a host that passes its own menu, **then** the page shows only ProntoView's three sites.
 
+### User story 4: a visitor builds an ontology of their own (priority P1, change 059)
+
+**Acceptance scenarios**:
+
+1. **Given** any ProntoView page, hosted or local, **when** a visitor chooses Build your own beside the menu or opens the
+   address `#build`, **then** the page shows three ways to build one (in this browser, with an AI app, on their own
+   computer), downloads of every skill of the page's own release, the install line of that release, and the guides at
+   that release, and the host receives no write.
+2. **Given** a page whose guide names another release than the package's, a skill with no download, a download of no
+   skill, or a guide that is not in the repository, **then** a test fails; and the daily site check fails when the
+   skills offered are not those of the release the site serves.
+
 ### Edge cases
 
 - The page the server and hosts serve carries no published tag and never asks for `sources.json`.
@@ -65,6 +77,14 @@ browser. Both are read-only; a visitor's own drafts (spec 008 V-12) stay in the 
   the rules are each held to a budget: 10, 2, 1.5, 4 and 4 seconds. The limit is raised only when this measurement shows
   the larger size within the budgets.
 
+- H-05 (added by change 059): Every page offers **Build your own** beside the menu, in sight without opening it, and at
+  the address `#build`. It shows three ways to build a vocabulary, taxonomy or ontology: in this browser, starting
+  Create or Open a file from it; with an AI app, with a download of each skill in `skills/` as `NAME.zip` from the
+  assets of the release the page belongs to; and on the person's computer, with that release's install line and the
+  wizard. It links the guides, starting with `docs/build-your-own.md`, at that release's tag. Its words are the page's
+  own and become no markup; it sends the host nothing. From release 0.24.0 the daily site check holds the hosted page to
+  offering the skills of the release it serves, each one there to download.
+
 ### Key entities
 
 - **Web build**: the page, script, style and typefaces, reproducible, listing only read-only paths, with no token.
@@ -87,4 +107,5 @@ browser. Both are read-only; a visitor's own drafts (spec 008 V-12) stay in the 
 | H-02 | `tests/test_publish.py::test_a_plain_file_server_shows_the_published_sources_and_their_faults` (nothing kept in the browser; only the page, `sources.json` and the files requested) |
 | H-03 | `tests/test_publish.py::test_the_page_the_server_serves_never_asks_for_published_sources` |
 | H-04 | `tests/test_publish.py::test_publish_refuses_what_the_page_could_not_show` (seven planted settings), `::test_publish_refuses_a_file_that_is_not_turtle` and `::test_publish_refuses_more_statements_than_a_page_can_hold` |
+| H-05 | `tests/test_guide.py::test_a_visitor_finds_the_guide_and_builds_an_ontology_in_words` (in sight, by keyboard and at `#build`; the skills and guides of this release; no write reaches the host), `::test_the_guide_names_this_release_every_skill_and_guides_that_exist` (planted: a release left behind, a skill with no download, a download of no skill, a guide moved away), `::test_the_built_page_carries_the_guide_of_this_release`, `::test_the_release_publishes_the_skills_the_guide_offers`; `tests/test_site.py::test_the_site_check_passes_on_a_good_host_and_catches_planted_defects` and `::test_the_site_check_holds_a_release_to_the_checks_it_had` (planted: skills of another release than the one served) |
 | V-17 | `tests/test_published_size.py::test_a_site_of_the_largest_size_opens_within_its_budgets`, `::test_the_limit_is_the_measured_size_and_one_statement_more_is_refused` and `::test_a_budget_that_is_not_met_is_reported` (a planted slow step reported) |

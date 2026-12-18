@@ -64,6 +64,10 @@ Every task here was done in change 030; the IDs T101 to T120 are its own.
 - [x] T123 `client/src/items.ts`: search the items of every class named, and offer each stated value
 - [x] T124 `server.py`: look at a source's files at most once a second and read it again when they change
 
+## Change 059: links and details in words
+
+- [x] T125 `client/src/main.ts`: Link it to another class and Give it a detail on a class the person can change (V-43), tested in `tests/test_guide.py`
+
 ## Open
 
 - [ ] Create new Pronto records from the page (forms edit existing ones today).
