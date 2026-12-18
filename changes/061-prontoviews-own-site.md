@@ -25,7 +25,7 @@ Builds on: `prontoview publish` (change 027), the release workflow (changes 026,
 
 ## Specify
 
-Spec 012: R-14 with its acceptance row and task T012; the register in `specs/README.md` lists it. Spec 005: V-18 now says the diagram is busy until the last diagram asked is drawn.
+Spec 012: R-14 with its acceptance row and task T012; the register in `specs/README.md` lists it. Spec 005: V-18 now says the diagram is busy until the last diagram asked is drawn, and the detail panel is busy while a source opens.
 
 ## Fixed on the way
 
@@ -33,6 +33,7 @@ Spec 012: R-14 with its acceptance row and task T012; the register in `specs/REA
 - **Root cause.** Going back to the picture from the table shows the picture drawn before at once, then asks for a new one and replaces every shape when it arrives. Nothing in the page said a new picture was on its way, so the test, and a person's pointer, could take hold of a shape that was about to be replaced. On a slower machine the new picture landed between finding the shape and measuring it.
 - **The fix.** The diagram carries `aria-busy` from the moment a picture is asked until the last one asked is drawn, as the detail panel has since change 048. The test waits for it to clear before it acts.
 - **The test that would have caught it.** The same test now answers the diagram slowly on purpose and requires the diagram to say it is busy meanwhile; with the old page it fails every time, not one run in many.
+- **A second failure, the same kind.** `tests/test_extensions.py::test_the_page_offers_every_new_reading` then failed: it changed the address to another source, found an edit form, opened it, and the form vanished. Changing only the part after `#` does not reload the page, so the previous source's term stayed in the detail panel, not marked busy, while the new source opened; the test opened that old term's form, and the new term replaced it. The detail panel is now busy from the moment a source starts opening until its first focus is shown. The test answers slowly on purpose and requires the panel to say it is busy; with the old page it fails every time. It now waits for the panel to be ready and to show the term asked.
 - **Lesson.** Any part of the page that redraws from an answer must say it is busy until it has drawn, and a browser test must wait on that signal, never on the first matching element, which may belong to the drawing being replaced.
 
 ## Ship

@@ -86,7 +86,15 @@ const { chromium } = require('playwright');
   seen.note = await page.textContent('.source-note');
 
   // A reference that allows "unknown": both classes are searched, and the word is one more choice.
+  // The answers are slow here, as on a loaded machine. Changing the address only (no reload) leaves the last source's
+  // term in the detail panel while the new source opens, so the panel must say it is busy until the term asked is shown,
+  // and the test waits for that rather than for the first edit form it finds (change 061).
+  let slow = true;
+  await page.route(/\/api\//, async route => { if (slow) await new Promise(r => setTimeout(r, 300)); await route.fallback(); });
   await page.goto(`${base}/${hash({ source: 'costs', focus: D + 'change-portfolio' })}`);
+  seen.busyWhileOpening = await page.$eval('.detail', d => d.getAttribute('aria-busy'));
+  await page.waitForFunction(i => !document.querySelector('.detail[aria-busy]') && document.querySelector('.detail .iri')?.textContent === i, D + 'change-portfolio');
+  slow = false;
   await page.waitForFunction(() => document.querySelector('.item-edit summary'));
   await page.click('.item-edit summary');
   await page.waitForFunction(() => document.querySelector('.field[data-path$="owner"] datalist option'));

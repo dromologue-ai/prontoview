@@ -59,6 +59,8 @@ def test_the_page_offers_every_new_reading(tmp_path):
     finally:
         server.shutdown(); server.server_close(); static.shutdown(); static.server_close()
 
+    # Opening another source by its address says the panel is busy until its term is shown (change 061).
+    assert seen['busyWhileOpening'] == 'true'
     assert seen['errors'] == []
     # The first view's address names its source and its focus, the first start point, and never the session token.
     assert seen['first'] == {'search': '', 'hash': '#source=org&focus=' + O + 'Team'}

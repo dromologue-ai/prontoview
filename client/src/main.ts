@@ -1888,7 +1888,15 @@ async function start() {
 }
 // Opening a source while another is still opening abandons the first, so no request names a term of the old source.
 let opening = 0;
+// The detail panel says it is busy from the moment a source starts opening, since the term it still shows belongs to the
+// source before, until the new source's first focus is shown or it turns out to have none (change 061).
 async function openSource(name: string, wanted?: address.Address) {
+  const mine = opening + 1, before = focusAsked;
+  detail.setAttribute('aria-busy', 'true');
+  try { await openSourceNow(name, wanted); }
+  finally { if (mine === opening && focusAsked === before) detail.removeAttribute('aria-busy'); }
+}
+async function openSourceNow(name: string, wanted?: address.Address) {
   const mine = ++opening, stale = () => mine !== opening, focusBefore = focusAsked, moved = () => focusAsked !== focusBefore;
   questions = []; chosenQuestion = ''; compared = null; compareWith = ''; taxonomyChosen = false; taxonomyLetter = '';
   useSource(name);
