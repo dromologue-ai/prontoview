@@ -8,6 +8,8 @@ ProntoView is an open-source ontology viewer, ontology editor and SHACL validato
 
 ![A shift in the Riverside Community Pantry rota, built with the wizard: its archetype, its links and its definition](docs/images/pantry-focus.png)
 
+ProntoView's own site, published by each release and so always this repository's latest release, is at [dromologue.ai/prontoview](https://dromologue.ai/prontoview/): open the viewer, build your own ontology and download the skills there.
+
 ## What you get
 
 When you download ProntoView you get three things.
@@ -38,7 +40,7 @@ It also uses Dublin Core terms, FOAF and schema.org where an ontology names them
 You need Python 3.11 or later and [uv](https://docs.astral.sh/uv/getting-started/installation/), a small installer for Python programs.
 
 ```sh
-uv tool install 'prontoview[validate] @ git+https://github.com/dromologue-ai/prontoview@v0.25.0'
+uv tool install 'prontoview[validate] @ git+https://github.com/dromologue-ai/prontoview@v0.25.1'
 prontoview --help
 ```
 

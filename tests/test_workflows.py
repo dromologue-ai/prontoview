@@ -41,7 +41,10 @@ def problems(texts: dict[str, str]) -> list[str]:
     release = yaml.safe_load(texts["release.yml"])["jobs"]
     for job_name, job in release.items():
         writes = [k for k, v in (job.get("permissions") or {}).items() if v == "write"]
-        if job_name != "publish" and (writes or job.get("permissions") is None):
+        # Change 061: the site job may write the site and nothing else, and runs no project code: it only deploys.
+        site_only = job_name == "site" and set(writes) <= {"pages", "id-token"} and \
+            all(str(step.get("uses", "")).startswith("actions/deploy-pages@") for step in _steps(job))
+        if job_name != "publish" and not site_only and (writes or job.get("permissions") is None):
             found.append(f"release.yml: the {job_name} job can write")
     publish = release.get("publish", {})
     if any(PROJECT_CODE.search(str(step.get("run", ""))) for step in _steps(publish)) or \
@@ -124,6 +127,8 @@ CHECKOUT = "actions/checkout@" + "0" * 40 + " # v0.0.0"
      "ci.yml: the workflow does not start read-only"),
     ("release.yml", lambda t: t.replace("    permissions:\n      contents: read\n    outputs:", "    permissions:\n      contents: write\n    outputs:"),
      "release.yml: the release job can write"),
+    ("release.yml", lambda t: t.replace("      - id: deploy\n        uses: actions/deploy-pages@", "      - run: python3 tools/official_site.py write site --skills dist\n      - id: deploy\n        uses: actions/deploy-pages@"),
+     "release.yml: the site job can write"),
     ("release.yml", lambda t: t.replace("      - name: Tests and the conformance kit\n", "      - name: Tests and the conformance kit\n"
                                         "        env:\n          LEAK: ${{ secrets.PRONTO_DISPATCH_TOKEN }}\n"),
      "release.yml: a workflow reaches another repository"),
@@ -215,5 +220,6 @@ def test_a_release_survives_a_failed_publish():
     # an attempt that half succeeded uploads to the release it left rather than failing on it.
     text = (FLOWS / "release.yml").read_text()
     step = text[text.index("      - name: Publish the release"):]
+    step = step[:step.index("\n  # Change 061")] if "\n  # Change 061" in step else step
     assert "for attempt in 1 2 3 4; do" in step and 'gh release view "$TAG"' in step and "--clobber" in step
     assert step.rstrip().endswith("exit 1")

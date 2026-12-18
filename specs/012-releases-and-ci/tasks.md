@@ -23,6 +23,7 @@
 - [x] T010 Dependabot's updates merge on their own once ci passes; the gate passes its pin moves; release 0.17.0 adopts the waiting updates (R-11, R-12) (change 037)
 
 - [x] T011 The README and package keywords name ProntoView's standards so a search finds it (R-13) (change 058)
+- [x] T012 ProntoView's own site, written, published and checked by each release (R-14) (change 061)
 
 ## Open
 
