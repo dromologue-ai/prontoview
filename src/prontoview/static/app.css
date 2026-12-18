@@ -513,3 +513,13 @@ body:not(.data-layer).taxonomy-view .outline-pane, body:not(.data-layer).rules-v
 .guide-steps li, .guide-skills li, .guide-links li { margin: 4px 0; }
 .guide-code { white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--mono); font-size: 0.85em;
   background: var(--raised); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 8px; }
+
+/* Folding and zoom (change 062): a parent's + or − sign, and the zoom buttons in the diagram's bar. */
+.diagram-svg .dg-fold { cursor: pointer; }
+.diagram-svg .dg-fold-circle { fill: #ffffff; stroke: #1d1b19; stroke-width: 1.5; }
+.diagram-svg .dg-fold:not(.dg-open) .dg-fold-circle { fill: #1d1b19; }
+.diagram-svg .dg-fold:not(.dg-open) .dg-fold-sign { fill: #ffffff; }
+.diagram-svg .dg-fold-sign { font: 700 15px system-ui, sans-serif; text-anchor: middle; fill: #1d1b19; pointer-events: none; }
+.diagram-svg .dg-fold:focus { outline: none; }
+.diagram-svg .dg-fold:focus .dg-fold-circle, .diagram-svg .dg-fold:hover .dg-fold-circle { stroke: var(--gold); stroke-width: 3; }
+.diagram-bar .diagram-zoom-in, .diagram-bar .diagram-zoom-out { min-width: 2.25rem; font-weight: 700; }

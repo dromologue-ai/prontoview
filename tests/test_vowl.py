@@ -104,6 +104,9 @@ def test_the_page_draws_vowl_from_the_server_and_from_a_draft(pinned, tmp_path):
         # The links' VOWL diagram round Order (change 060): every link on the line between the classes it joins, each
         # with its element; a class from elsewhere drawn as external; a data link with no range drawn to a literal.
         assert ['contains', 'vowl-object-property'] in told['vias'] and ['placed by', 'vowl-object-property'] in told['vias'], where
+        # Change 062: before Unfold all, only Order's own links are drawn, and a class beyond them shows its + sign.
+        assert ['contains', 'vowl-object-property'] in told['foldedVias'] and ['name', 'vowl-datatype-property'] not in told['foldedVias'], where
+        assert 'false' in told['signs'], where
         assert ['name', 'vowl-datatype-property'] in told['vias'] and ['sku', 'vowl-datatype-property'] in told['vias'], where
         assert told['elements']['Order'] == 'vowl-class' and told['elements']['Product'] == 'vowl-class', where
         assert told['elements']['Country'] == 'vowl-external' and told['elements']['Literal'] == 'vowl-literal', where

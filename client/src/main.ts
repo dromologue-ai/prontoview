@@ -58,8 +58,12 @@ const diagramTwin = el('div', { id: 'diagram-twin', class: 'twin', role: 'region
 const diagramNote = el('p', { class: 'note diagram-note', role: 'status' });
 const diagramText = el('button', { type: 'button', class: 'toggle diagram-as-text', 'aria-pressed': 'false' }, 'Show as text');
 const diagramFit = el('button', { type: 'button', class: 'toggle diagram-fit' }, 'Fit');
+// Zoom by a clear step, centred on the shape last pointed at or reached by the keyboard, else the focus (change 062).
+const diagramUnfold = el('button', { type: 'button', class: 'toggle diagram-unfold', 'aria-pressed': 'false' }, 'Unfold all');
+const diagramZoomIn = el('button', { type: 'button', class: 'toggle diagram-zoom-in', 'aria-label': 'Zoom in', title: 'Zoom in on the chosen term (+)' }, '+');
+const diagramZoomOut = el('button', { type: 'button', class: 'toggle diagram-zoom-out', 'aria-label': 'Zoom out', title: 'Zoom out from the chosen term (\u2212)' }, '\u2212');
 const diagramKey = el('details', { class: 'diagram-key' }, el('summary', {}, 'Key'));
-const diagramBar = el('div', { class: 'diagram-bar' }, diagramNote, diagramText, diagramFit, diagramKey);
+const diagramBar = el('div', { class: 'diagram-bar' }, diagramNote, diagramText, diagramUnfold, diagramZoomOut, diagramZoomIn, diagramFit, diagramKey);
 // The outline of the hierarchy and of the links; the vocabulary's outline is the taxonomy and the rules' the list of shapes.
 const outlinePane = el('div', { id: 'outline', class: 'outline-pane', role: 'region', 'aria-label': 'Outline' });
 const contrastToggle = el('button', { type: 'button', class: 'toggle', 'aria-pressed': 'false' }, 'High contrast');
@@ -259,6 +263,14 @@ diagramText.addEventListener('click', () => {
   diagramText.textContent = on ? 'Show as a picture' : 'Show as text';
 });
 diagramFit.addEventListener('click', () => diagramView.fit());
+diagramUnfold.addEventListener('click', () => {
+  const open = !diagramView.unfolded;
+  diagramView.unfoldAll(open);
+  diagramUnfold.setAttribute('aria-pressed', String(open));
+  diagramUnfold.textContent = open ? 'Fold all' : 'Unfold all';
+});
+diagramZoomIn.addEventListener('click', () => diagramView.zoom(1 / 1.5));
+diagramZoomOut.addEventListener('click', () => diagramView.zoom(1.5));
 resetButton.addEventListener('click', () => {
   if (ontologyShown()) {
     forgetDiagramPins(document.body.classList.contains('focus-data') ? '' : state.focus?.focus.iri ?? '');

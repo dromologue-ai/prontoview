@@ -10,8 +10,19 @@ export type Notation = 'vowl' | 'uml';
 const SVG = 'http://www.w3.org/2000/svg';
 const FONT = '12px system-ui, sans-serif';
 const STEP = 16;               // how far Alt and an arrow key move a shape, in screen pixels
-const GAP = 14;                // the least space kept between two shapes or labels
-const MAX_TEXT = 150;          // the widest a name is drawn; the full name stays in the title and the text twin
+const GAP = 30;                // the least space kept between two shapes or labels
+const ROW = 1600;              // the widest a row of children is drawn before it wraps
+const LEVEL = 110;             // the space between a parent and its children, which holds the labels of their lines
+const TRUNK = 44;              // the gap left under a parent for the trunk of lines to its lower rows
+const TREE_GAP = 40;           // the space between two subtrees side by side
+const WRAP = 96;               // the widest line of a name inside a VOWL circle
+const READABLE = 1;            // the smallest a picture is first drawn, against life size, so its names can be read
+const MAX_TEXT = 150;
+const ZOOM = 1.5;               // how much one press of zoom, or one turn of the wheel, enlarges or shrinks the picture
+/** The lines that make one term the child of another: these fold away under their parent. */
+const HIERARCHY = new Set<DiagramEdge['kind']>(['subclass', 'parent', 'broader', 'top', 'member', 'in-concept']);
+/** The perspectives that are trees, drawn a level at a time from the top down. */
+const TREES = new Set(['hierarchy', 'vocabulary']);          // the widest a name is drawn; the full name stays in the title and the text twin
 
 /** What each kind of line says, in the picture and in words. */
 export const EDGE_WORDS: Record<DiagramEdge['kind'], string> = {
@@ -34,7 +45,7 @@ const EDGE_STEREOTYPE: Partial<Record<DiagramEdge['kind'], string>> = {
 };
 
 interface Body { id: string; x: number; y: number; vx: number; vy: number; w: number; h: number; round: boolean; pinned: boolean;
-                 node?: DiagramNode; edge?: DiagramEdge; lines: string[]; attributes?: string[] }
+                 node?: DiagramNode; edge?: DiagramEdge; lines: string[]; attributes?: string[]; small?: number }
 
 let measurer: CanvasRenderingContext2D | null = null;
 function width(text: string, font = FONT): number {
@@ -98,17 +109,132 @@ export class DiagramView {
     this.svg.setAttribute('role', 'group');
     host.append(this.svg);
     this.wirePanZoom();
+    // The pane can settle to its size after the first drawing; until the person moves the view, it is fitted again.
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => { if (this.untouched) this.fitView(this.fittedWhole); }).observe(this.svg);
   }
 
-  /** Draw a perspective's graph in a notation, and write its text twin. */
+  /** Draw a perspective's graph in a notation, and write its text twin. A parent's children are folded away until the person
+   * opens it with its + sign, save along the way from the top to the focus, so a large ontology is drawn a level at a time. */
   show(diagram: Diagram, notation: Notation, options: DiagramOptions) {
-    const nodes = new Map(diagram.nodes.map(n => [n.id, n]));
+    const key = `${diagram.perspective} ${diagram.focus ?? ''}`;
+    if (key !== this.drawn) { this.open.clear(); this.drawn = key; this.selected = null; }
+    this.whole = diagram;
+    const shown = this.fold(diagram);
+    const nodes = new Map(shown.nodes.map(n => [n.id, n]));
     this.svg.setAttribute('aria-label', `${diagram.perspective} drawn ${notation === 'vowl' ? 'in VOWL' : 'in UML'}`);
     this.host.dataset.notation = notation;
-    this.bodies = this.measure(diagram, notation, nodes);
-    this.layout(diagram, notation, options.saved ?? {});
-    this.paint(diagram, notation, nodes, options);
-    this.writeTwin(diagram, notation, nodes, options);
+    this.bodies = this.measure(shown, notation, nodes);
+    this.layout(shown, notation, options.saved ?? {});
+    if (!this.selected || !this.bodies.some(b => b.id === this.selected)) this.selected = shown.nodes.find(n => n.focus)?.id ?? null;
+    this.paint(shown, notation, nodes, options);
+    this.writeTwin(shown, notation, nodes, options);
+  }
+  private drawn = '';
+  private whole?: Diagram;
+  /** Which parents the person opened (true) or closed (false); any other parent is open only on the way to the focus. */
+  private open = new Map<string, boolean>();
+  private children = new Map<string, string[]>();
+  private parents = new Map<string, string[]>();
+  /** In a tree: each child's parent as drawn, and the height of the bar its line joins on the way up to that parent. */
+  private placed = new Map<string, string>();
+  private bus = new Map<string, number>();
+  /** The shape the zoom centres on: the one last pointed at or reached by the keyboard, else the focus. */
+  private selected: string | null = null;
+
+  // The part of the graph in sight: a term under a parent is drawn only when one of its parents is drawn and open; a term
+  // that hangs from no parent is drawn only when something it is joined to is drawn, or when it is joined to nothing.
+  private fold(diagram: Diagram): Diagram {
+    const parents = new Map<string, string[]>();
+    this.children = new Map();
+    // Only the hierarchy and the vocabulary are trees; a link is never a parent of anything, so the links and the rules are
+    // drawn whole.
+    const join = (child: string, parent: string) => {
+      (parents.get(child) ?? parents.set(child, []).get(child)!).push(parent);
+      (this.children.get(parent) ?? this.children.set(parent, []).get(parent)!).push(child);
+    };
+    const focus = diagram.nodes.find(n => n.focus)?.id;
+    const neighbours = new Map<string, string[]>();
+    for (const e of diagram.edges) if (e.from !== e.to) {
+      (neighbours.get(e.from) ?? neighbours.set(e.from, []).get(e.from)!).push(e.to);
+      (neighbours.get(e.to) ?? neighbours.set(e.to, []).get(e.to)!).push(e.from);
+    }
+    const path = new Set<string>();
+    if (TREES.has(diagram.perspective)) {
+      for (const e of diagram.edges) if (HIERARCHY.has(e.kind) && e.from !== e.to) join(e.from, e.to);
+    } else {
+      // The links and the rules are no tree, so they unfold outward from the focus: a term's + shows the terms joined to it
+      // that are not yet in sight. Each other group of joined terms starts folded under its busiest term.
+      // Where the focus is a link, the terms at its two ends are where it unfolds from, and both start open.
+      const ends = new Set(diagram.edges.filter(e => e.focus).flatMap(e => [e.from, e.to]));
+      const first = (id: string) => id === focus || ends.has(id);
+      const order = diagram.nodes.map(n => n.id).sort((x, y) => Number(first(y)) - Number(first(x))
+        || (neighbours.get(y)?.length ?? 0) - (neighbours.get(x)?.length ?? 0));
+      for (const id of ends) path.add(id);
+      const reached = new Set<string>();
+      for (const root of order) {
+        if (reached.has(root)) continue;
+        reached.add(root);
+        for (let queue = [root]; queue.length;) {
+          const next: string[] = [];
+          for (const id of queue) for (const o of neighbours.get(id) ?? []) if (!reached.has(o)) { reached.add(o); join(o, id); next.push(o); }
+          queue = next;
+        }
+      }
+    }
+    this.parents = parents;
+    const climb = (id: string) => { if (path.has(id)) return; path.add(id); for (const p of parents.get(id) ?? []) climb(p); };
+    if (focus) climb(focus);
+    const isOpen = (id: string) => this.open.get(id) ?? (this.everything || path.has(id));
+    const shown = new Set<string>();
+    for (const n of diagram.nodes) if (!parents.has(n.id)) shown.add(n.id);
+    for (let grew = true; grew;) {
+      grew = false;
+      for (const [child, ps] of parents) if (!shown.has(child) && ps.some(p => shown.has(p) && isOpen(p))) { shown.add(child); grew = true; }
+    }
+    if (focus) shown.add(focus);
+    // A loose term is folded away with the last of the terms it is joined to, and kept while any of them is in sight.
+    const loose = [...shown].filter(id => !parents.has(id) && !this.children.has(id) && id !== focus && (neighbours.get(id) ?? []).length);
+    const kept = new Set(shown);
+    for (let shrank = true; shrank;) {
+      shrank = false;
+      for (const id of loose) if (kept.has(id) && !(neighbours.get(id) ?? []).some(o => o !== id && kept.has(o))) { kept.delete(id); shrank = true; }
+    }
+    this.folded = diagram.nodes.length - kept.size;
+    this.isOpen = isOpen;
+    return { ...diagram, nodes: diagram.nodes.filter(n => kept.has(n.id)),
+             edges: diagram.edges.filter(e => kept.has(e.from) && kept.has(e.to)) };
+  }
+  private folded = 0;
+  private isOpen: (id: string) => boolean = () => true;
+
+  /** Unfold every parent, or fold them all again to the way to the focus, and draw the picture whole. */
+  unfoldAll(open: boolean) {
+    this.everything = open; this.open.clear();
+    if (this.whole && this.last) { this.show(this.whole, this.last.notation, this.last.options); this.fitView(true); }
+  }
+  get unfolded() { return this.everything; }
+  private everything = false;
+
+  /** Open a parent's children, or fold them away, and draw again centred where that parent is. */
+  toggle(id: string) {
+    if (!this.whole || !this.last) return;
+    this.open.set(id, !this.isOpen(id));
+    this.selected = id;
+    const scale = this.view.w;
+    this.show(this.whole, this.last.notation, this.last.options);
+    this.centreOn(id, scale / this.view.w);
+    (this.svg.querySelector(`[data-fold="${CSS.escape(id)}"]`) as SVGElement | null)?.focus();
+  }
+
+  /** Zoom in (factor below 1) or out, centred on the shape last pointed at, or the focus. */
+  zoom(factor: number) { this.centreOn(this.selected, factor); }
+  private centreOn(id: string | null, factor: number) {
+    const b = id ? this.bodies.find(x => x.id === id) : undefined;
+    const cx = b ? b.x : this.view.x + this.view.w / 2, cy = b ? b.y : this.view.y + this.view.h / 2;
+    this.untouched = false;
+    const w = this.view.w * factor, h = this.view.h * factor;
+    this.view = { x: cx - w / 2, y: cy - h / 2, w, h };
+    this.applyView();
   }
 
   // The size of every shape: a VOWL class is a circle round its name; a UML class is a box with its stereotype, its name
@@ -130,10 +256,18 @@ export class DiagramView {
       if (node.operator && notation === 'vowl') lines.unshift(OPERATOR_SIGN[node.operator]);
       if (node.equivalent?.length) lines.push(fit(`[${node.equivalent.map(q => named(q.label)).join(', ')}]`));
       if (notation === 'vowl') {
-        const across = Math.max(...lines.map(l => width(l)));
         const round = !['datatype', 'literal', 'shape', 'scheme'].includes(String(node.element));
+        // A long name is broken over up to three lines inside its circle, so the circle stays small and the name large.
+        if (round) {
+          const wrapped = wrap(named(node.label), WRAP, 3);
+          lines.splice(lines.indexOf(name), 1, ...wrapped);
+        }
+        const small = node.operator ? lines.length : lines.length - (node.equivalent?.length ? 1 : 0);
+        const across = Math.max(...lines.map(l => width(l)));
         const r = round ? Math.max(30, Math.min(MAX_TEXT / 2 + 10, across / 2 + 12)) * (node.focus ? 1.15 : 1) : 0;
-        bodies.push(body(node.id, round ? r * 2 : across + 20, round ? r * 2 : 16 * lines.length + 12, round, lines, { node }));
+        const tall = lines.length * 15 + 10;
+        const r2 = round ? Math.max(r, tall / 2 + 6) : 0;
+        bodies.push(body(node.id, round ? r2 * 2 : across + 20, round ? r2 * 2 : 16 * lines.length + 12, round, lines, { node, small }));
       } else {
         const stereo = `\u00AB${STEREOTYPE[(node.operator ?? node.element ?? 'class') as Element] ?? 'owlClass'}\u00BB`;
         const own = attributes.get(node.id) ?? [];
@@ -178,55 +312,173 @@ export class DiagramView {
     return lines;
   }
 
-  // A force layout: every body pushes every other away, each line pulls its two ends and its label together, a gentle pull
-  // holds the whole near the middle, and UML's subclasses sink below their superclasses. It starts from the same places
-  // every time, so the same graph is drawn the same way; then no two bodies are left overlapping.
+  // The layout: the hierarchy and the vocabulary as trees from the top down, the links and the rules outward from where they
+  // unfold; it starts from nothing each time, so the same graph is drawn the same way, and no two bodies are left overlapping.
   private layout(diagram: Diagram, notation: Notation, saved: Record<string, [number, number]>) {
     const bodies = this.bodies, byId = new Map(bodies.map(b => [b.id, b]));
-    bodies.forEach((b, i) => {
-      const angle = i * 2.399963, radius = 40 * Math.sqrt(i);
-      b.x = Math.cos(angle) * radius; b.y = Math.sin(angle) * radius;
-    });
-    const springs: [Body, Body, number][] = [];
-    const ranks: [Body, Body][] = [];
-    for (const edge of diagram.edges) {
-      const a = byId.get(edge.from), b = byId.get(edge.to), label = byId.get(`edge:${edge.id}`);
-      if (!a || !b) continue;
-      const length = (a.w + b.w) / 2 + 90;
-      if (label) {
-        // Place the label between its ends to begin with, and tie it to both.
-        if (!label.pinned) { label.x = (a.x + b.x) / 2 + (a === b ? 0 : 1); label.y = (a.y + b.y) / 2 - (a === b ? a.h : 0); }
-        springs.push([a, label, length / 2], [label, b, length / 2]);
-      } else springs.push([a, b, length]);
-      if (notation === 'uml' && edge.kind === 'subclass') ranks.push([b, a]);
-    }
-    const rounds = 320;
-    for (let round = 0; round < rounds; round++) {
-      const heat = 1 - round / rounds;
-      for (let i = 0; i < bodies.length; i++) for (let j = i + 1; j < bodies.length; j++) {
-        const a = bodies[i], b = bodies[j];
-        let dx = b.x - a.x, dy = b.y - a.y;
-        if (!dx && !dy) { dx = (j - i) * 0.1; dy = 0.1; }
-        const d2 = Math.max(dx * dx + dy * dy, 25), d = Math.sqrt(d2);
-        const push = 9000 / d2 * heat;
-        a.vx -= dx / d * push; a.vy -= dy / d * push; b.vx += dx / d * push; b.vy += dy / d * push;
-      }
-      for (const [a, b, length] of springs) {
-        const dx = b.x - a.x, dy = b.y - a.y, d = Math.max(Math.hypot(dx, dy), 1);
-        const pull = (d - length) * 0.04;
-        a.vx += dx / d * pull; a.vy += dy / d * pull; b.vx -= dx / d * pull; b.vy -= dy / d * pull;
-      }
-      for (const [upper, lower] of ranks) {
-        const want = upper.y + (upper.h + lower.h) / 2 + 70;
-        if (lower.y < want) { lower.vy += (want - lower.y) * 0.05; upper.vy -= (want - lower.y) * 0.02; }
-      }
-      for (const b of bodies) {
-        b.vx -= b.x * 0.004; b.vy -= b.y * 0.004;
-        if (!b.pinned) { b.x += clamp(b.vx, -30, 30); b.y += clamp(b.vy, -30, 30); }
-        b.vx *= 0.6; b.vy *= 0.6;
-      }
-    }
+    if (TREES.has(diagram.perspective)) this.arrange(diagram, byId);
+    else { this.placed = new Map(); this.bus = new Map(); this.radiate(diagram, byId); }
     separate(bodies);
+    this.keep(saved);
+  }
+
+  // A tree drawn from the top down: each parent above its children, a long row of children wrapped onto further rows, and
+  // the label of the line to a child just above that child, so no two labels meet. Terms outside the tree sit beside the
+  // first term they are joined to.
+  private arrange(diagram: Diagram, byId: Map<string, Body>) {
+    const kids = new Map<string, string[]>(), placed = this.placed = new Map<string, string>();
+    this.bus = new Map();
+    const nodes = this.bodies.filter(b => b.node);
+    for (const b of nodes) {
+      const parent = (this.parents.get(b.id) ?? []).find(p => p !== b.id && byId.has(p) && this.isOpen(p));
+      if (parent) { placed.set(b.id, parent); (kids.get(parent) ?? kids.set(parent, []).get(parent)!).push(b.id); }
+    }
+    const inTree = (id: string) => placed.has(id) || kids.has(id) || this.parents.has(id) || this.children.has(id);
+    const roots = nodes.filter(b => !placed.has(b.id) && inTree(b.id)).map(b => b.id);
+    type Box = { w: number; h: number; rows: { ids: string[]; w: number; h: number }[] };
+    const boxes = new Map<string, Box>(), seen = new Set<string>();
+    const pack = (ids: string[], across: number) => {
+      const rows: Box['rows'] = [];
+      for (const id of ids) {
+        const box = boxes.get(id)!, row = rows[rows.length - 1];
+        if (row && row.w + TREE_GAP + box.w <= across) { row.ids.push(id); row.w += TREE_GAP + box.w; row.h = Math.max(row.h, box.h); }
+        else rows.push({ ids: [id], w: box.w, h: box.h });
+      }
+      return rows;
+    };
+    const measure = (id: string): Box => {
+      if (boxes.has(id)) return boxes.get(id)!;
+      seen.add(id);
+      const own = byId.get(id)!, under = (kids.get(id) ?? []).filter(k => !seen.has(k));
+      under.forEach(measure);
+      const rows = pack(under, Math.max(ROW, own.w));
+      // Where the children take more than one row, each row leaves a gap under the parent for the trunk of lines to the
+      // rows below, so no line crosses a child.
+      const across = rows.length > 1 ? rows.map(r => { const [, , lw, rw] = halves(r.ids); return 2 * Math.max(lw, rw) + TRUNK; }) : rows.map(r => r.w);
+      const box = { w: Math.max(own.w, ...across), rows,
+                    h: own.h + rows.reduce((sum, r) => sum + LEVEL + r.h, 0) };
+      boxes.set(id, box);
+      return box;
+    };
+    const put = (id: string, left: number, top: number) => {
+      const own = byId.get(id)!, box = boxes.get(id)!;
+      own.x = left + box.w / 2; own.y = top + own.h / 2;
+      let y = top + own.h;
+      for (const row of box.rows) {
+        y += LEVEL;
+        for (const kid of row.ids) this.bus.set(kid, y - LEVEL * 0.7);
+        if (box.rows.length > 1) {
+          const [left_, right_, lw] = halves(row.ids);
+          let x = own.x - TRUNK / 2 - lw;
+          for (const kid of left_) { put(kid, x, y); x += boxes.get(kid)!.w + TREE_GAP; }
+          x = own.x + TRUNK / 2;
+          for (const kid of right_) { put(kid, x, y); x += boxes.get(kid)!.w + TREE_GAP; }
+        } else {
+          let x = left + (box.w - row.w) / 2;
+          for (const kid of row.ids) { put(kid, x, y); x += boxes.get(kid)!.w + TREE_GAP; }
+        }
+        y += row.h;
+      }
+    };
+    // A row split in two about its middle, with the width of each half.
+    const halves = (ids: string[]): [string[], string[], number, number] => {
+      const half = Math.ceil(ids.length / 2), l = ids.slice(0, half), r = ids.slice(half);
+      const span = (xs: string[]) => xs.reduce((sum, k, i) => sum + boxes.get(k)!.w + (i ? TREE_GAP : 0), 0);
+      return [l, r, span(l), span(r)];
+    };
+    roots.forEach(measure);
+    let y = 0;
+    for (const row of pack(roots, ROW * 1.6)) {
+      let x = -row.w / 2;
+      for (const id of row.ids) { put(id, x, y); x += boxes.get(id)!.w + TREE_GAP; }
+      y += row.h + LEVEL;
+    }
+    // Terms outside the tree: beside the first placed term they are joined to, or in a row below.
+    const done = new Set(boxes.keys());
+    let spare = -ROW / 2;
+    for (const b of nodes) if (!done.has(b.id)) {
+      const near = diagram.edges.map(e => e.from === b.id ? e.to : e.to === b.id ? e.from : null).find(o => o && done.has(o));
+      const n = near ? byId.get(near)! : null;
+      if (n) { b.x = n.x + n.w / 2 + b.w / 2 + 70; b.y = n.y + 20; }
+      else { b.x = spare + b.w / 2; b.y = y + b.h / 2; spare += b.w + TREE_GAP; }
+      done.add(b.id);
+    }
+    for (const edge of diagram.edges) {
+      const label = byId.get(`edge:${edge.id}`), a = byId.get(edge.from), b = byId.get(edge.to);
+      if (!label || !a || !b) continue;
+      if (placed.get(edge.from) === edge.to) { label.x = a.x; label.y = a.y - a.h / 2 - LEVEL * 0.32; }
+      else if (placed.get(edge.to) === edge.from) { label.x = b.x; label.y = b.y - b.h / 2 - LEVEL * 0.32; }
+      else { label.x = (a.x + b.x) / 2; label.y = (a.y + b.y) / 2 + (a === b ? -a.h : 0); }
+    }
+  }
+
+  // Links drawn outward from where they unfold: the terms an open term shows go round it in rings, the full circle round the
+  // first and the half facing away for any further out, each line's label just inside the term it reaches.
+  private radiate(diagram: Diagram, byId: Map<string, Body>) {
+    const nodes = this.bodies.filter(b => b.node), done = new Set<string>();
+    const kids = new Map<string, string[]>();
+    for (const b of nodes) {
+      const parent = (this.parents.get(b.id) ?? []).find(p => p !== b.id && byId.has(p) && this.isOpen(p));
+      if (parent) (kids.get(parent) ?? kids.set(parent, []).get(parent)!).push(b.id);
+    }
+    // Every label of a line between an open term and a term it shows is stacked just inside that term, one behind another.
+    const labelsOf = new Map<string, Body[]>();
+    for (const e of diagram.edges) {
+      const label = byId.get(`edge:${e.id}`);
+      if (!label) continue;
+      const end = (kids.get(e.from) ?? []).includes(e.to) ? e.to : (kids.get(e.to) ?? []).includes(e.from) ? e.from : null;
+      if (end) (labelsOf.get(end) ?? labelsOf.set(end, []).get(end)!).push(label);
+    }
+    const labelOf = new Map([...labelsOf].map(([k, v]) => [k, v.reduce((w, l) => (l.w > w.w ? l : w))]));
+    const stacked = new Set([...labelsOf.values()].flat());
+    const around = (id: string, facing: number, spread: number) => {
+      const own = byId.get(id)!, under = (kids.get(id) ?? []).filter(k => !done.has(k));
+      under.forEach(k => done.add(k));
+      if (!under.length) return;
+      const slot = Math.max(...under.map(k => Math.max(byId.get(k)!.w, labelOf.get(k)?.w ?? 0))) + GAP;
+      const deepest = Math.max(0, ...under.map(k => (labelsOf.get(k) ?? []).reduce((sum, l) => sum + l.h + 8, 0)));
+      let r = own.w / 2 + 160 + deepest, ring = 0, i = 0;
+      while (i < under.length) {
+        const room = Math.max(1, Math.floor((r - 60) * spread / slot));
+        const here = under.slice(i, i + room);
+        here.forEach((k, j) => {
+          const turn = here.length === 1 && spread < Math.PI * 2 ? 0 : (j + (ring % 2 ? 0.5 : 0)) / (spread < Math.PI * 2 ? Math.max(here.length - 1, 1) : here.length) - (spread < Math.PI * 2 ? 0.5 : 0);
+          const angle = facing + turn * spread;
+          const b = byId.get(k)!;
+          b.x = own.x + Math.cos(angle) * r; b.y = own.y + Math.sin(angle) * r;
+          let back = b.w / 2 + 26;
+          for (const label of labelsOf.get(k) ?? []) {
+            back += label.h / 2; label.x = b.x - Math.cos(angle) * back; label.y = b.y - Math.sin(angle) * back; back += label.h / 2 + 8;
+          }
+        });
+        i += here.length; ring++; r += 170 + deepest;
+      }
+      for (const k of under) {
+        const b = byId.get(k)!;
+        around(k, Math.atan2(b.y - own.y, b.x - own.x), Math.PI);
+      }
+    };
+    const roots = nodes.filter(b => !nodes.some(o => (kids.get(o.id) ?? []).includes(b.id)));
+    let x = 0;
+    roots.sort((p, q) => (kids.get(q.id)?.length ?? 0) - (kids.get(p.id)?.length ?? 0) || (q.node?.focus ? 1 : 0) - (p.node?.focus ? 1 : 0));
+    for (const root of roots) {
+      if (done.has(root.id)) continue;
+      done.add(root.id);
+      root.x = x; root.y = 0;
+      around(root.id, -Math.PI / 2, Math.PI * 2);
+      const mine = nodes.filter(b => done.has(b.id));
+      x = Math.max(...mine.map(b => b.x + b.w / 2)) + 120;
+    }
+    // Labels of lines outside the tree sit halfway along them.
+    for (const e of diagram.edges) {
+      const label = byId.get(`edge:${e.id}`), a = byId.get(e.from), b = byId.get(e.to);
+      if (!label || !a || !b || stacked.has(label)) continue;
+      label.x = (a.x + b.x) / 2; label.y = (a.y + b.y) / 2 - (a === b ? a.h : 0);
+    }
+  }
+
+  private keep(saved: Record<string, [number, number]>) {
+    const bodies = this.bodies;
     // The shapes the person moved go back where they put them, measured on the picture as first laid out, which is the
     // same each time the same graph is drawn; anything they now cover steps aside.
     // The view is fitted to the picture as first laid out, so a moved shape is shown where it was put after a reload too.
@@ -260,7 +512,11 @@ export class DiagramView {
       lines.append(this.line(edge, a, b, label, notation));
       if (label) shapes.append(this.edgeLabel(edge, label, notation, nodes, options));
     }
-    for (const b of this.bodies) if (b.node) shapes.append(this.nodeShape(b, notation, options));
+    for (const b of this.bodies) if (b.node) {
+      shapes.append(this.nodeShape(b, notation, options));
+      const sign = this.foldSign(b, notation);
+      if (sign) shapes.append(sign);
+    }
     if (refit) this.fitView();
   }
 
@@ -273,6 +529,14 @@ export class DiagramView {
     if (a === b) {
       const top = a.y - a.h / 2;
       d = `M ${a.x - 12} ${top + 2} C ${a.x - 40} ${via.y - 30}, ${a.x + 40} ${via.y - 30}, ${a.x + 12} ${top + 2}`;
+    } else if (this.placed.get(edge.from) === edge.to || this.placed.get(edge.to) === edge.from) {
+      // A line in a tree runs up from the child, through its label, to the bar over its row, along the bar to the parent's
+      // trunk and up the trunk, so the lines of one family share one trunk and never cross a shape.
+      const [child, parent] = this.placed.get(edge.from) === edge.to ? [a, b] : [b, a];
+      const bar = this.bus.get(child.id) ?? (child.y + parent.y) / 2;
+      const up: [number, number][] = [[child.x, child.y - child.h / 2], [child.x, bar], [parent.x, bar], [parent.x, parent.y + parent.h / 2]];
+      if (child !== a) up.reverse();
+      d = 'M ' + up.map(p => `${p[0]} ${p[1]}`).join(' L ');
     } else {
       const start = boundary(a, via.x, via.y), end = boundary(b, via.x, via.y);
       d = label ? `M ${start[0]} ${start[1]} L ${label.x} ${label.y} L ${end[0]} ${end[1]}` : `M ${start[0]} ${start[1]} L ${end[0]} ${end[1]}`;
@@ -313,7 +577,7 @@ export class DiagramView {
         group.append(make('circle', { r: b.w / 2, class: 'dg-shape' }));
         if (node.equivalent?.length) group.append(make('circle', { r: b.w / 2 - 4, class: 'dg-inner' }));
       } else group.append(make('rect', { x: -b.w / 2, y: -b.h / 2, width: b.w, height: b.h, rx: node.element === 'shape' ? 8 : 0, class: 'dg-shape' }));
-      b.lines.forEach((line, i) => group.append(text_(0, (i - (b.lines.length - 1) / 2) * 15 + 4, line, i && !node.operator ? 'dg-small' : '')));
+      b.lines.forEach((line, i) => group.append(text_(0, (i - (b.lines.length - 1) / 2) * 15 + 4, line, b.small !== undefined ? (i >= b.small ? 'dg-small' : '') : (i && !node.operator ? 'dg-small' : ''))));
     } else {
       group.append(make('rect', { x: -b.w / 2, y: -b.h / 2, width: b.w, height: b.h, class: 'dg-shape' }));
       const top = -b.h / 2;
@@ -332,6 +596,23 @@ export class DiagramView {
     return group;
   }
 
+  // The + or − on a parent: + shows the terms under it, − folds them away. It is a button of its own, beside the shape.
+  private foldSign(b: Body, notation: Notation): SVGElement | null {
+    const under = this.children.get(b.id)?.length ?? 0;
+    if (!under) return null;
+    const open = this.isOpen(b.id), name = named(b.node!.label);
+    const words = `${open ? 'Fold away' : 'Show'} the ${under} ${under === 1 ? 'term' : 'terms'} under ${name}`;
+    const [dx, dy] = signPlace(b, notation);
+    const group = make('g', { class: `dg-fold${open ? ' dg-open' : ''}`, 'data-fold': b.id, tabindex: 0, role: 'button',
+                              'aria-label': words, 'aria-expanded': String(open), transform: `translate(${b.x + dx} ${b.y + dy})` });
+    group.append(make('circle', { r: 10, class: 'dg-fold-circle' }), text_(0, 4.5, open ? '\u2212' : '+', 'dg-fold-sign'), titled(words));
+    const act = (event: Event) => { event.preventDefault(); event.stopPropagation(); this.toggle(b.id); };
+    group.addEventListener('pointerdown', event => event.stopPropagation());
+    group.addEventListener('click', act);
+    group.addEventListener('keydown', event => { const k = (event as KeyboardEvent).key; if (k === 'Enter' || k === ' ') act(event); });
+    return group;
+  }
+
   private focusable(group: SVGElement, iri: string, words: string, options: DiagramOptions) {
     group.setAttribute('tabindex', '0'); group.setAttribute('role', 'button'); group.setAttribute('aria-label', words);
     group.dataset.iri = iri;
@@ -345,6 +626,7 @@ export class DiagramView {
   private draggable(group: SVGElement, b: Body, options: DiagramOptions) {
     group.addEventListener('pointerdown', down => {
       down.stopPropagation();
+      this.selected = b.id;
       const start = this.toPicture(down.clientX, down.clientY), from = [b.x, b.y];
       let moved = false;
       const move = (event: PointerEvent) => {
@@ -353,6 +635,8 @@ export class DiagramView {
         moved = true; this.dragging = true;
         b.x = from[0] + at[0] - start[0]; b.y = from[1] + at[1] - start[1];
         group.setAttribute('transform', `translate(${b.x} ${b.y})`);
+        const sign = this.svg.querySelector(`[data-fold="${CSS.escape(b.id)}"]`);
+        if (sign && this.last) { const [dx, dy] = signPlace(b, this.last.notation); sign.setAttribute('transform', `translate(${b.x + dx} ${b.y + dy})`); }
       };
       const up = () => {
         window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up);
@@ -361,6 +645,7 @@ export class DiagramView {
       };
       window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
     });
+    group.addEventListener('focus', () => { this.selected = b.id; });
     // Alt and an arrow key move a shape a step, as a drag does, so the keyboard can arrange the picture too.
     group.addEventListener('keydown', event => {
       const key = (event as KeyboardEvent);
@@ -391,13 +676,33 @@ export class DiagramView {
   private last?: { diagram: Diagram; notation: Notation; options: DiagramOptions };
   private redrawLines() { if (this.last) this.paint(this.last.diagram, this.last.notation, new Map(this.last.diagram.nodes.map(n => [n.id, n])), this.last.options, false); }
 
-  private fitView() {
+  // The first view: the whole picture when its names can be read at that size, else the part round the focus at the least
+  // readable size, so a large ontology opens legible and Fit, or zooming out, shows the rest.
+  private untouched = false;
+  private fittedWhole = false;
+  private fitView(whole = false) {
+    this.untouched = true; this.fittedWhole = whole;
     if (!this.bodies.length || !this.extent) { this.view = { x: -200, y: -100, w: 400, h: 200 }; this.applyView(); return; }
     const { left, right, top, bottom } = this.extent;
     // Never drawn much larger than life: a small diagram grows at most by half again, in the middle of the pane.
     const box = this.svg.getBoundingClientRect();
-    const w = Math.max(right - left, (box.width || 0) / 1.4), h = Math.max(bottom - top, (box.height || 0) / 1.4);
-    this.view = { x: (left + right) / 2 - w / 2, y: (top + bottom) / 2 - h / 2, w, h };
+    let w = Math.max(right - left, (box.width || 0) / 1.4), h = Math.max(bottom - top, (box.height || 0) / 1.4);
+    let cx = (left + right) / 2, cy = (top + bottom) / 2;
+    const most = (box.width || 0) / READABLE, scale = Math.max(w / Math.max(box.width, 1), h / Math.max(box.height, 1));
+    if (!whole && box.width && scale > 1 / READABLE) {
+      // Centred between the focus and the terms drawn round it, so its children are in the first view as well as itself.
+      const centre = this.bodies.find(b => b.node?.focus);
+      w = most; h = (box.height || 0) / READABLE;
+      if (centre) {
+        const near = this.bodies.filter(b => b.node && b !== centre && (this.placed.get(b.id) === centre.id || (this.parents.get(b.id) ?? []).includes(centre.id)));
+        cx = centre.x; cy = centre.y;
+        if (near.length) {
+          const my = near.reduce((sum, b) => sum + b.y, 0) / near.length;
+          cy = clamp((centre.y + my) / 2, centre.y - h / 2 + centre.h, centre.y + h / 2 - centre.h);
+        }
+      }
+    }
+    this.view = { x: cx - w / 2, y: cy - h / 2, w, h };
     this.applyView();
   }
   private applyView() { this.svg.setAttribute('viewBox', `${this.view.x} ${this.view.y} ${this.view.w} ${this.view.h}`); }
@@ -408,18 +713,27 @@ export class DiagramView {
     return [ox + (cx - box.left) * scale, oy + (cy - box.top) * scale];
   }
 
-  // The wheel zooms round the pointer and a drag on the background moves the picture; Fit draws it whole again.
+  // The wheel zooms round the pointer, + and − round the shape last pointed at, and a drag on the background moves the picture; Fit draws it whole again.
   private wirePanZoom() {
     this.svg.addEventListener('wheel', event => {
       event.preventDefault();
-      const [px, py] = this.toPicture(event.clientX, event.clientY), k = event.deltaY > 0 ? 1.15 : 1 / 1.15;
+      // A notch of a mouse wheel zooms by ZOOM; a touchpad's many small turns add up to the same.
+      const notches = clamp(event.deltaY * (event.deltaMode === 1 ? 33 : 1) / 100, -3, 3);
+      const [px, py] = this.toPicture(event.clientX, event.clientY), k = Math.pow(ZOOM, notches);
+      this.untouched = false;
       this.view = { x: px - (px - this.view.x) * k, y: py - (py - this.view.y) * k, w: this.view.w * k, h: this.view.h * k };
       this.applyView();
     }, { passive: false });
+    this.svg.addEventListener('keydown', event => {
+      const key = (event as KeyboardEvent).key;
+      if (key === '+' || key === '=') { event.preventDefault(); this.zoom(1 / ZOOM); }
+      else if (key === '-' || key === '_') { event.preventDefault(); this.zoom(ZOOM); }
+    });
     this.svg.addEventListener('pointerdown', down => {
       const start = this.toPicture(down.clientX, down.clientY);
       const move = (event: PointerEvent) => {
         const at = this.toPicture(event.clientX, event.clientY);
+        this.untouched = false;
         this.view.x -= at[0] - start[0]; this.view.y -= at[1] - start[1]; this.applyView();
       };
       const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); };
@@ -428,7 +742,7 @@ export class DiagramView {
   }
 
   /** Draw the whole picture in view again. */
-  fit() { this.fitView(); }
+  fit() { this.fitView(true); }
 
   // The text twin: every term and every line of the picture, in words, each term a button that opens it.
   private writeTwin(diagram: Diagram, notation: Notation, nodes: Map<string, DiagramNode>, options: DiagramOptions) {
@@ -443,7 +757,16 @@ export class DiagramView {
         : nodeWords(node);
       const iri = node.iri;
       const marked = iri ? options.wordsOf?.(iri) ?? '' : '';
-      terms.append(el('li', { 'data-id': node.id, class: node.focus ? 'dg-twin-focus' : '' }, iri ? opener(words + marked, () => options.activate(iri)) : words));
+      const item = el('li', { 'data-id': node.id, class: node.focus ? 'dg-twin-focus' : '' }, iri ? opener(words + marked, () => options.activate(iri)) : words);
+      const under = this.children.get(node.id)?.length ?? 0;
+      if (under) {
+        const open = this.isOpen(node.id);
+        const fold = el('button', { type: 'button', class: 'linklike dg-twin-fold', 'data-fold': node.id, 'aria-expanded': String(open) },
+                        `${open ? 'Fold away' : 'Show'} the ${under} ${under === 1 ? 'term' : 'terms'} under it`);
+        fold.addEventListener('click', () => { this.toggle(node.id); (this.twin.querySelector(`[data-fold="${CSS.escape(node.id)}"]`) as HTMLElement | null)?.focus(); });
+        item.append(' ', fold);
+      }
+      terms.append(item);
     }
     const lines = el('ul', { class: 'dg-lines-text' });
     for (const edge of diagram.edges) {
@@ -454,6 +777,7 @@ export class DiagramView {
     this.twin.append(
       el('h3', {}, `${diagram.nodes.length} ${diagram.nodes.length === 1 ? 'term' : 'terms'}`), terms,
       el('h3', {}, `${diagram.edges.length} ${diagram.edges.length === 1 ? 'line' : 'lines'}`), lines,
+      ...(this.folded ? [el('p', { class: 'note dg-folded' }, `${this.folded} more ${this.folded === 1 ? 'term is' : 'terms are'} folded away under a parent; show them with its button.`)] : []),
       ...(diagram.complete ? [] : [el('p', { class: 'note' }, `Only the ${diagram.limit} terms nearest the focus are drawn. Open a term to draw round it.`)]));
   }
 }
@@ -462,6 +786,25 @@ function opener(words: string, open: () => void): HTMLButtonElement {
   const button = el('button', { type: 'button', class: 'linklike' }, words);
   button.addEventListener('click', open);
   return button;
+}
+
+// Where a parent's + or − sits: on the rim of a VOWL circle, up and to the right, or on the top right corner of a box.
+// Break a name into lines no wider than most, at spaces, keeping at most a number of lines; the last is cut short if it must be.
+function wrap(text: string, most: number, count: number): string[] {
+  const words = text.split(/\s+/).filter(Boolean), lines: string[] = [];
+  for (const word of words) {
+    const last = lines[lines.length - 1];
+    if (last !== undefined && width(`${last} ${word}`) <= most) lines[lines.length - 1] = `${last} ${word}`;
+    else lines.push(word);
+  }
+  if (!lines.length) return [text];
+  if (lines.length > count) lines.splice(count - 1, lines.length, lines.slice(count - 1).join(' '));
+  return lines.map(l => fit(l, most + 30));
+}
+
+function signPlace(b: Body, notation: Notation): [number, number] {
+  if (notation === 'vowl' && b.round) { const r = b.w / 2; return [r * 0.72, -r * 0.72]; }
+  return [b.w / 2, -b.h / 2];
 }
 
 function body(id: string, w: number, h: number, round: boolean, lines: string[], extra: Partial<Body>): Body {
