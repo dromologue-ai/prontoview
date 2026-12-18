@@ -1,4 +1,4 @@
-"""One perspective of a source as a graph, for the VOWL and UML visualisations (change 059).
+"""One perspective of a source as a graph, for the VOWL and UML visualisations (change 060).
 
 A perspective is what is looked at; a visualisation is how it is drawn. The four perspectives are:
 

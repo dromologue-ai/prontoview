@@ -1,4 +1,4 @@
-// Every perspective drawn every way (change 059): the vocabulary, the hierarchy, the links and the rules, each as a VOWL
+// Every perspective drawn every way (change 060): the vocabulary, the hierarchy, the links and the rules, each as a VOWL
 // diagram, a UML class diagram, a map and an outline, read once from the server and once from the same file opened as a
 // draft, so the page is shown to draw both alike. Prints one JSON line; the Python test judges it.
 const { chromium } = require('playwright');

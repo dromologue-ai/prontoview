@@ -443,7 +443,7 @@ body.high-contrast { --band: #33183f; }
 .ring-node.vowl-datatype, .ring-node.vowl-literal { border-radius: 0; }
 .ring-node.vowl.marked { border-left: 6px solid var(--mark); }
 
-/* Perspectives and visualisations (change 059): what is looked at and how it is drawn, chosen apart. The layout has two
+/* Perspectives and visualisations (change 060): what is looked at and how it is drawn, chosen apart. The layout has two
    columns, the view and the detail; the outline of the hierarchy and the links is a visualisation of its own. */
 .switches { gap: 10px; flex-wrap: wrap; align-items: center; }
 .perspectives { display: inline-flex; gap: 0; }

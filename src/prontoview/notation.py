@@ -18,7 +18,7 @@ The elements, with the fill the notation gives each:
   #cc99cc; annotation-property, which VOWL does not draw, is named so the page can tell it apart.
 
 VOWL has no element for a SKOS concept or scheme, nor for a SHACL shape. They are named concept, scheme and shape (change
-059), so the vocabulary and rules perspectives can draw them: a concept as a pale lilac circle, a scheme as a darker
+060), so the vocabulary and rules perspectives can draw them: a concept as a pale lilac circle, a scheme as a darker
 box with a heavy border, a shape as a rounded box with a dotted border. A term that is none of these, such as an item of data, has no element and
 keeps the page's own look. The union, intersection and complement elements of an anonymous class are named by
 diagram.py, which reads the class expressions.

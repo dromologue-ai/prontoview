@@ -1,4 +1,4 @@
-// The VOWL diagram in a real browser (the radial picture before change 059): the starting view of a crowded source, then
+// The VOWL diagram in a real browser (the radial picture before change 060): the starting view of a crowded source, then
 // a term dragged and a term moved with Alt and an arrow key. Shapes and labels are measured for overlap after each step.
 // Prints one JSON line; the Python test judges it.
 const { chromium } = require('playwright');

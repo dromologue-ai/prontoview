@@ -1,5 +1,5 @@
 """The hierarchy keeps its links apart, and ontologies are drawn in the VOWL 2 notation (change 056, spec 005 V-40 to V-42;
-change 059 draws them as a VOWL diagram of each perspective).
+change 060 draws them as a VOWL diagram of each perspective).
 
 The hierarchy has two parts: its classes and concepts, where every class is shown, and its links, each with the classes it
 connects. Each term the picture draws is named by its VOWL element, and a class is drawn joined to the classes it links
@@ -101,7 +101,7 @@ def test_the_page_draws_vowl_from_the_server_and_from_a_draft(pinned, tmp_path):
         assert told['hierarchy'] == ['Party', 'Order', 'Old product', 'Product', 'Voucher'], where
         assert told['links'] == ['made in', 'name', 'related to', 'sku'], where
         assert told['ends'][0] == 'Product to Country', where
-        # The links' VOWL diagram round Order (change 059): every link on the line between the classes it joins, each
+        # The links' VOWL diagram round Order (change 060): every link on the line between the classes it joins, each
         # with its element; a class from elsewhere drawn as external; a data link with no range drawn to a literal.
         assert ['contains', 'vowl-object-property'] in told['vias'] and ['placed by', 'vowl-object-property'] in told['vias'], where
         assert ['name', 'vowl-datatype-property'] in told['vias'] and ['sku', 'vowl-datatype-property'] in told['vias'], where

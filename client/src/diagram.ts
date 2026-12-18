@@ -1,4 +1,4 @@
-// The VOWL and UML visualisations of a perspective (change 059): the same graph of nodes and edges, drawn either in the
+// The VOWL and UML visualisations of a perspective (change 060): the same graph of nodes and edges, drawn either in the
 // notation of VOWL 2 or as a UML class diagram after the profile for OWL of the OMG Ontology Definition Metamodel (ODM),
 // with a text twin that says everything the picture shows, for the keyboard and for screen readers.
 

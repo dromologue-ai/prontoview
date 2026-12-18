@@ -6,7 +6,7 @@ export interface Address {
   source?: string;   // the source shown
   layer?: string;    // ontology or data
   view?: string;     // picture (the VOWL diagram), uml, map, outline, text, table, questions or compare
-  perspective?: string; // vocabulary, links or rules; the hierarchy when none is given (change 059)
+  perspective?: string; // vocabulary, links or rules; the hierarchy when none is given (change 060)
   focus?: string;    // the term at the centre
   class?: string;    // the class the data table shows
   q?: string;        // the words the table is filtered by

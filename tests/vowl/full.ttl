@@ -1,4 +1,4 @@
-# The whole of the VOWL notation and the four perspectives (change 059), on a made-up lending library: a vocabulary of
+# The whole of the VOWL notation and the four perspectives (change 060), on a made-up lending library: a vocabulary of
 # concepts with classes in them, a hierarchy with equivalent, union, complement and disjoint classes, links with an
 # inverse, characteristics and restrictions that give cardinalities, and SHACL rules with counts.
 

@@ -18,7 +18,7 @@ export interface TreeItem extends Brief { other_parents?: number; domain?: End[]
 /** A link drawn in the picture of a class: the link, which way it runs, and the class at its other end. */
 export interface FocusLink extends Member { direction: 'out' | 'in'; element?: Element | null; other: End | null }
 export type Section = 'hierarchy' | 'vocabulary' | 'links';
-/** What is looked at (change 059): the vocabulary, the hierarchy, the links or the rules. */
+/** What is looked at (change 060): the vocabulary, the hierarchy, the links or the rules. */
 export type Perspective = 'vocabulary' | 'hierarchy' | 'links' | 'rules';
 /** A node of a perspective's graph: a term, a copy of Thing, Literal or a datatype for one link, or a class made by a set operator. */
 export interface DiagramNode { id: string; iri: string | null; label: string | null;

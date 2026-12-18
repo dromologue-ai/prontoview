@@ -44,7 +44,7 @@ const { chromium } = require('playwright');
   };
   await term('Vessel');
   await term('Tanker', 'https://example.org/fleet-kinds#vessel');
-  // A taxonomy opens in the vocabulary perspective (change 059): its diagram draws the scheme, and Tanker under Vessel.
+  // A taxonomy opens in the vocabulary perspective (change 060): its diagram draws the scheme, and Tanker under Vessel.
   const lines = async count => {
     await page.waitForFunction(n => new RegExp(`^Vocabulary in VOWL: ${n} terms?`).test(document.querySelector('.diagram-note')?.textContent || ''), count, { timeout: 5000 })
       .catch(async e => { console.error(await page.evaluate(() => [document.body.className, document.querySelector('.diagram-note')?.textContent, document.querySelector('#diagram-twin')?.textContent])); throw e; });

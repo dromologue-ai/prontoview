@@ -44,7 +44,7 @@ const { chromium } = require('playwright');
   // Facets and start points; a class under a facet opens the table of its items, and the address says so.
   await page.getByRole('button', { name: 'Picture', exact: true }).click();
   await page.waitForFunction(() => document.querySelector('.facets-pane h2'));
-  // Start points and facets are folded away beside the switches (change 059) until opened.
+  // Start points and facets are folded away beside the switches (change 060) until opened.
   if (!(await page.$('.side-extras[open]'))) await page.click('.side-extras > summary');
   seen.start = await page.$$eval('.start-points button', b => b.map(x => x.textContent));
   seen.facets = await page.$$eval('.facet summary', s => s.map(x => x.textContent));

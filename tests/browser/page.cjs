@@ -24,7 +24,7 @@ const { chromium } = require('playwright');
   seen.injected = await page.evaluate(() => document.querySelectorAll('#app script, #app img, #app iframe').length);
   seen.shapes = await page.$$eval('.detail .shape', cards => cards.map(c => c.querySelector('h3').textContent));
   seen.rules = await page.$$eval('.detail .shape li', items => items.map(i => i.textContent));
-  // The tree is the outline, a visualisation of its own since change 059.
+  // The tree is the outline, a visualisation of its own since change 060.
   await page.click('.view[data-view="outline"]');
   await page.click('[role="treeitem"]');
   await page.keyboard.press('ArrowDown');
