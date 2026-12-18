@@ -1,6 +1,6 @@
 # 061 ProntoView's own site
 
-Tier: medium. 18 December 2026. Spec 012-releases-and-ci (R-14 added); spec 005-views-and-layout (V-18 changed). Released as 0.25.1.
+Tier: medium. 18 December 2026. Spec 012-releases-and-ci (R-14 added); spec 005-views-and-layout (V-18 changed). Released as 0.25.3.
 
 ## Scope
 
@@ -38,4 +38,4 @@ Spec 012: R-14 with its acceptance row and task T012; the register in `specs/REA
 
 ## Ship
 
-Released as 0.25.1, so this release publishes the site the first time: the package version, the skills pack, `RELEASE` in `client/src/guide.ts` and the install lines move to it. GitHub Pages must be turned on for the repository with GitHub Actions as its source, a setting only the owner can change.
+Released as 0.25.3, so this release publishes the site the first time: the package version, the skills pack, `RELEASE` in `client/src/guide.ts` and the install lines move to it. GitHub Pages must be turned on for the repository with GitHub Actions as its source, a setting only the owner can change.

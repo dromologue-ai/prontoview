@@ -69,6 +69,45 @@ const { chromium } = require('playwright');
   };
   await page.goto(url);
   await page.waitForSelector('#diagram .dg-node');
+  // Folding and zoom (change 062): a parent's + or − shows or folds away its children, in the picture and the text twin
+  // alike, and zoom steps by half again about the term last chosen.
+  await page.click('[data-perspective="hierarchy"]'); await page.click('.view[data-view="picture"]');
+  await page.waitForFunction(() => document.querySelector('.diagram-note')?.textContent.startsWith('Hierarchy in VOWL'));
+  const count = () => page.evaluate(() => ({ nodes: document.querySelectorAll('#diagram .dg-node').length,
+    twin: document.querySelectorAll('#diagram-twin .dg-terms > li').length,
+    folds: [...document.querySelectorAll('#diagram .dg-fold')].map(f => [f.dataset.fold, f.getAttribute('aria-expanded')]),
+    twinFolds: document.querySelectorAll('#diagram-twin .dg-twin-fold').length,
+    folded: document.querySelector('#diagram-twin .dg-folded')?.textContent || '' }));
+  const fold = { start: await count() };
+  // The fixture's one parent is on the way to the focus, so it starts open: its −, by the keyboard, folds its children
+  // away, and the twin's button shows them again.
+  const parent = fold.start.folds[0];
+  fold.parent = parent;
+  if (parent) {
+    const state = v => page.waitForFunction(([id, v]) => document.querySelector(`#diagram .dg-fold[data-fold="${CSS.escape(id)}"]`)?.getAttribute('aria-expanded') === v, [parent[0], v]);
+    await page.focus(`#diagram .dg-fold[data-fold="${parent[0]}"]`);
+    await page.keyboard.press('Enter');
+    await state('false');
+    fold.closed = await count();
+    await page.$eval(`#diagram-twin .dg-twin-fold[data-fold="${parent[0]}"]`, b => b.click());
+    await state('true');
+    fold.opened = await count();
+  }
+  await page.click('.diagram-unfold');
+  await page.waitForFunction(() => document.querySelector('.diagram-unfold')?.getAttribute('aria-pressed') === 'true');
+  fold.all = await count();
+  // Zoom: choose a term by the keyboard, then + twice and − once; the view narrows by 1.5 each time about that term.
+  const box = () => page.$eval('#diagram svg', s => s.getAttribute('viewBox').split(' ').map(Number));
+  const chosen = await page.$eval('#diagram .dg-node:not(.dg-focus)', n => n.dataset.id);
+  await page.focus(`#diagram .dg-node[data-id="${chosen}"]`);
+  const before = await box();
+  await page.click('.diagram-zoom-in'); await page.click('.diagram-zoom-in');
+  const inside = await box();
+  await page.click('.diagram-zoom-out');
+  const back = await box();
+  const at = await page.$eval(`#diagram .dg-node[data-id="${chosen}"]`, n => n.getAttribute('transform').replace(/[^0-9.\- ]/g, '').trim().split(/ +/).map(Number));
+  fold.zoom = { ratio: before[2] / inside[2], out: back[2] / inside[2], centre: [inside[0] + inside[2] / 2, inside[1] + inside[3] / 2], at };
+  seen.fold = fold;
   seen.server = await read();
   await page.setInputFiles('.title-row input[type="file"]', file);
   await page.waitForFunction(() => /draft/i.test(document.querySelector('#source')?.selectedOptions[0]?.textContent || '') || document.querySelectorAll('#source option').length > 1);

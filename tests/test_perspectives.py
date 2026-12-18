@@ -147,6 +147,20 @@ def test_every_perspective_is_drawn_every_way_from_the_server_and_a_draft(pinned
     finally:
         server.shutdown(); server.server_close()
     assert seen['errors'] == []
+    # Change 062: folding and zoom. The fixture's one parent starts open, on the way to the focus; folding it draws fewer
+    # terms, the twin saying how many are folded away, and showing them again draws the same terms as at the start.
+    fold = seen['fold']
+    start, all_ = fold['start'], fold['all']
+    assert fold.get('parent') == ['https://example.org/library#Item', 'true'], fold
+    assert start['twin'] == start['nodes'] and start['twinFolds'] == len(start['folds']), fold
+    assert fold['closed']['nodes'] < start['nodes'] and fold['closed']['folded'], fold
+    assert fold['closed']['twin'] == fold['closed']['nodes'], fold
+    assert fold['opened']['nodes'] == start['nodes'] and not fold['opened']['folded'], fold
+    assert all(f[1] == 'true' for f in all_['folds']) and all_['nodes'] >= start['nodes'], fold
+    # Each press of + narrows the view by half again, centred on the term chosen; − widens it by the same.
+    zoom = fold['zoom']
+    assert abs(zoom['ratio'] - 2.25) < 0.01 and abs(zoom['out'] - 1.5) < 0.01, zoom
+    assert abs(zoom['centre'][0] - zoom['at'][0]) < 1 and abs(zoom['centre'][1] - zoom['at'][1]) < 1, zoom
     for where in ('server', 'draft'):
         told = seen[where]
         for key, drawn in told['drawn'].items():
@@ -175,3 +189,36 @@ def test_every_perspective_is_drawn_every_way_from_the_server_and_a_draft(pinned
     for key in seen['server']['drawn']:
         s, d = seen['server']['drawn'][key], seen['draft']['drawn'][key]
         assert (s.get('nodes'), s.get('edges'), s.get('labels')) == (d.get('nodes'), d.get('edges'), d.get('labels')), key
+
+
+DEEP = Path(__file__).resolve().parent / 'vowl' / 'deep.ttl'
+
+
+def test_a_tree_opens_folded_below_the_focus_and_unfolds_by_its_signs(pinned, tmp_path):
+    """Change 062: a parent off the way to the focus starts folded under its + sign, in VOWL and in UML; + shows its
+    children, drawn below it. The planted defect of drawing every term at the start shows as Oak, Ash and Rose in sight."""
+    if not node_playwright():
+        pytest.skip('Playwright is not installed')
+    copy = tmp_path / 'deep.ttl'
+    copy.write_bytes(DEEP.read_bytes())
+    session = Session({'deep.ttl': copy}, tmp_path / 'cache', contract=pinned)
+    server = make_server(session)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        url = f'http://127.0.0.1:{server.server_port}/?token={session.token}'
+        run = subprocess.run(['node', str(HERE / 'browser/fold.cjs'), url], capture_output=True, text=True, timeout=180,
+                             env=dict(os.environ, NODE_PATH=node_playwright()))
+        assert run.returncode == 0, run.stderr
+        seen = json.loads(run.stdout.strip().splitlines()[-1])
+    finally:
+        server.shutdown(); server.server_close()
+    assert seen['errors'] == []
+    for view in ('picture', 'uml'):
+        told = seen[view]
+        assert told['focus'] == 'Plant', told
+        assert told['start'] == ['Flower', 'Plant', 'Tree'], told
+        assert told['signs'] == {'Fold away the 2 terms under Plant': '\u2212', 'Show the 2 terms under Tree': '+',
+                                 'Show the 1 term under Flower': '+'}, told
+        assert '3 more terms are folded away' in told['folded'], told
+        assert told['tree'] == ['Ash', 'Flower', 'Oak', 'Plant', 'Tree'], told
+        assert told['both'] == ['Ash', 'Flower', 'Oak', 'Plant', 'Rose', 'Tree'] and told['below'], told

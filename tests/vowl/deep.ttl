@@ -1,0 +1,13 @@
+# A made-up tree three levels deep, for folding (change 062): Garden has two kinds, and each of those has kinds of its own.
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix g: <https://example.org/garden#> .
+
+<https://example.org/garden> a owl:Ontology ; rdfs:label "Garden" .
+g:Plant a owl:Class ; rdfs:label "Plant" .
+g:Tree a owl:Class ; rdfs:label "Tree" ; rdfs:subClassOf g:Plant .
+g:Flower a owl:Class ; rdfs:label "Flower" ; rdfs:subClassOf g:Plant .
+g:Oak a owl:Class ; rdfs:label "Oak" ; rdfs:subClassOf g:Tree .
+g:Ash a owl:Class ; rdfs:label "Ash" ; rdfs:subClassOf g:Tree .
+g:Rose a owl:Class ; rdfs:label "Rose" ; rdfs:subClassOf g:Flower .
+g:grows a owl:ObjectProperty ; rdfs:label "grows beside" ; rdfs:domain g:Oak ; rdfs:range g:Rose .
