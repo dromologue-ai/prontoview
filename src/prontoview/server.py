@@ -420,21 +420,21 @@ class Session:
     def personal_file(self, name: str | None) -> Path:
         name = self.source_name(name)
         if name not in self.paths:
-            raise PermissionError('Marks are kept beside a source file; this source is read through its authoring service')
+            raise PermissionError('Annotations are kept beside a source file; this source is read through its authoring service')
         return personal.path_for(Path(self.paths[name]))
 
     def personal_reason(self, name: str | None) -> str:
         if self.read_only:
-            return 'This view is read-only, so marks are kept in this browser.'
+            return 'This view is read-only, so annotations are kept in this browser.'
         folder = self.personal_file(name).parent
         if not os.access(folder, os.W_OK):
-            return f'The folder of {self.personal_file(name).name} cannot be written, so marks are kept in this browser.'
+            return f'The folder of {self.personal_file(name).name} cannot be written, so annotations are kept in this browser.'
         return ''
 
     def personal(self, name: str | None) -> dict:
         name = self.source_name(name)
         if name not in self.paths:
-            return {'file': None, 'writable': False, 'reason': 'This source is read through its authoring service, so marks are kept in this browser.',
+            return {'file': None, 'writable': False, 'reason': 'This source is read through its authoring service, so annotations are kept in this browser.',
                     'elements': {}, 'layout': {}, 'absent': [], 'tags': []}
         ix = self.index(name)
         reason = self.personal_reason(name)
@@ -457,7 +457,7 @@ class Session:
             if 'iri' in told:
                 kept = personal.mark(path, label, told['iri'], told.get('marks') or {})
                 return {'iri': told['iri'], 'marks': kept, 'file': path.name}
-        raise personal.PersonalError('Send the marks of one term, a term to forget, or a layout')
+        raise personal.PersonalError('Send the annotations of one term, a term to forget, or a layout')
 
     def item_form(self, name: str | None, iri: str = '', of_class: str = '') -> dict:
         name = self.source_name(name)

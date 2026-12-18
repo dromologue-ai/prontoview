@@ -113,10 +113,10 @@ def clean_tags(tags) -> list[str]:
 def clean_element(given: dict) -> dict:
     """One term's marks, checked: a colour, tags and a note, each optional. Unknown keys are refused when sent."""
     if not isinstance(given, dict):
-        raise PersonalError('Send the marks as one object')
+        raise PersonalError('Send the annotations as one object')
     unknown = set(given) - {'colour', 'tags', 'note', 'label'}
     if unknown:
-        raise PersonalError(f'Unknown marks: {", ".join(sorted(unknown))}')
+        raise PersonalError(f'Unknown annotations: {", ".join(sorted(unknown))}')
     element = {'label': _clean_text(given.get('label') or '', MAX_LABEL, 'A label', True),
                'colour': clean_colour(given.get('colour')), 'tags': clean_tags(given.get('tags')),
                'note': _clean_text(given.get('note') or '', MAX_NOTE, 'A note', False)}
@@ -244,7 +244,7 @@ def mark(path: Path, source_name: str, iri: str, given: dict) -> dict:
     else:
         told['elements'].pop(iri, None)
     if len(told['elements']) > MAX_ELEMENTS:
-        raise PersonalError(f'At most {MAX_ELEMENTS} terms may carry marks')
+        raise PersonalError(f'At most {MAX_ELEMENTS} terms may carry annotations')
     _write(path, told)
     return told['elements'].get(iri, {})
 
@@ -253,7 +253,7 @@ def forget(path: Path, iri: str) -> bool:
     """Forget every mark on one term, such as one that has gone from the source."""
     told = load(path)
     if iri not in told['elements']:
-        raise PersonalError('That term carries no marks')
+        raise PersonalError('That term carries no annotations')
     del told['elements'][iri]
     _write(path, told)
     return True

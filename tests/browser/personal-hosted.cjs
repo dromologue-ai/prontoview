@@ -24,6 +24,15 @@ const { chromium } = require('playwright');
   await page.waitForSelector('.detail .marks');
   seen.kept = await page.textContent('.detail .marks');
   await page.click('.actions-toggle');
+  // Every word the page shows about these, menu included, says annotations and never marks (change 063); "mark" as a verb, as the key's
+  // "∪, ∩ and ¬ mark union", is left alone.
+  seen.menuItem = (await page.textContent('[data-action="marks"]')).trim();
+  seen.saidMarks = await page.evaluate(() => {
+    for (const d of document.querySelectorAll('details')) d.open = true;  // folded words count too
+    const said = [document.body.innerText];
+    for (const n of document.querySelectorAll('[aria-label], [title]')) said.push(n.getAttribute('aria-label') || '', n.getAttribute('title') || '');
+    return said.join('\n').split('\n').filter(line => /\b(my|your|the|of|no|carries)\s+marks?\b|^\s*marks?\b/i.test(line));
+  });
   const [download] = await Promise.all([page.waitForEvent('download'), page.click('[data-action="marks"]')]);
   seen.download = { name: download.suggestedFilename(), file: JSON.parse(fs.readFileSync(await download.path(), 'utf8')) };
   seen.writes = writes; seen.errors = errors;
