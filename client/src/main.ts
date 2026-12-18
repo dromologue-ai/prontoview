@@ -214,9 +214,13 @@ let diagramAsked = 0;
 async function showDiagram() {
   if (!ontologyShown()) return;
   const mine = ++diagramAsked, notation = view === 'uml' ? 'uml' : 'vowl';
+  // Busy until this answer is drawn, so neither a person's pointer nor a test acts on shapes about to be replaced.
+  diagramPane.setAttribute('aria-busy', 'true');
   // A focus from the data layer is not in any perspective of the ontology: the diagram is then drawn from its largest terms.
   const focus = document.body.classList.contains('focus-data') ? '' : state.focus?.focus.iri ?? '';
-  const told = await api.diagram(perspective, focus).catch(() => api.diagram(perspective));
+  // Cleared in the same turn as the drawing below, so nothing can act between the two.
+  const told = await api.diagram(perspective, focus).catch(() => api.diagram(perspective))
+    .finally(() => { if (mine === diagramAsked) diagramPane.removeAttribute('aria-busy'); });
   if (mine !== diagramAsked || !document.body.classList.contains('diagram-view')) return;
   diagramView.show(told, notation, { activate: iri => void focusOn(iri), colourOf: iri => personalStore.marks(iri)?.colour,
                                      wordsOf: iri => marksWords(personalStore.marks(iri)), saved: diagramPins(focus), moved: (id, x, y) => keepDiagramPin(focus, id, x, y) });
@@ -1896,7 +1900,15 @@ async function start() {
 }
 // Opening a source while another is still opening abandons the first, so no request names a term of the old source.
 let opening = 0;
+// The detail panel says it is busy from the moment a source starts opening, since the term it still shows belongs to the
+// source before, until the new source's first focus is shown or it turns out to have none (change 061).
 async function openSource(name: string, wanted?: address.Address) {
+  const mine = opening + 1, before = focusAsked;
+  detail.setAttribute('aria-busy', 'true');
+  try { await openSourceNow(name, wanted); }
+  finally { if (mine === opening && focusAsked === before) detail.removeAttribute('aria-busy'); }
+}
+async function openSourceNow(name: string, wanted?: address.Address) {
   const mine = ++opening, stale = () => mine !== opening, focusBefore = focusAsked, moved = () => focusAsked !== focusBefore;
   questions = []; chosenQuestion = ''; compared = null; compareWith = ''; taxonomyChosen = false; taxonomyLetter = '';
   useSource(name);

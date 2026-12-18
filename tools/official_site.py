@@ -1,0 +1,212 @@
+"""Write and check ProntoView's own site, which each release publishes from its own commit (change 061).
+
+The site is built only from the release being made, so it cannot drift from the repository: its front page names that
+release, offers the skills that release carries, links its guides at that release's tag, and opens the viewer, a
+published view (`prontoview publish`) of the builder kit's fictional tool library with that release's page. A file,
+`release.json`, names the release and the SHA-256 of the viewer's script, so the check that ends each release can tell
+that the live site serves exactly what was built.
+
+    python tools/official_site.py write OUT --skills dist        write the site into OUT
+    python tools/official_site.py check URL RECORD               fail unless URL serves the site RECORD (its release.json) names
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import html
+import json
+from pathlib import Path
+import shutil
+import sys
+import time
+import urllib.request
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'src'))
+
+
+REPOSITORY = 'https://github.com/dromologue-ai/prontoview'
+KIT = ROOT / 'builder/kit'
+SKILLS = [('build-an-ontology', 'The method: build an ontology with you, in conversation or from your documents.'),
+          ('prontoview-ontology-wizard', "Run ProntoView's wizard with you and show you the result.")]
+GUIDES = [('docs/build-your-own.md', 'Build your own ontology: a step-by-step guide'),
+          ('docs/wizard.md', 'The wizard, one question at a time'),
+          ('docs/using.md', 'Using ProntoView: every view and form'),
+          ('docs/hosting.md', 'Show ontologies on your own site'),
+          ('skills/build-an-ontology/SKILL.md', 'The build-an-ontology method in full')]
+
+STYLE = """
+body { margin: 0; font-family: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif; color: #1d1b19; background: #fff; line-height: 1.55; }
+header { background: #4a2660; color: #fff; padding: 14px 24px; }
+header a { color: #fff; text-decoration: none; font-weight: 500; }
+main { max-width: 880px; margin: 0 auto; padding: 24px; }
+h1 { font-size: 2.2rem; margin: 0.4em 0 0.2em; } h2 { margin-top: 1.8em; border-top: 1px solid #e7e4e0; padding-top: 0.8em; }
+.lead { font-size: 1.15rem; color: #55504a; }
+.buttons { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0; }
+.button { display: inline-block; padding: 10px 16px; border-radius: 6px; border: 1px solid #c2410c; color: #c2410c; text-decoration: none; font-weight: 500; }
+.button.primary { background: #c2410c; color: #fff; }
+.button:focus-visible, a:focus-visible { outline: 3px solid #c2410c; outline-offset: 2px; }
+a { color: #b23c0b; }
+pre { background: #f6f5f3; border: 1px solid #e7e4e0; border-radius: 6px; padding: 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
+footer { max-width: 880px; margin: 0 auto; padding: 24px; color: #6f6962; font-size: 0.9rem; }
+"""
+
+
+def _sha(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def front_page(version: str) -> str:
+    e = html.escape
+    tag = f'v{version}'
+    install = f"uv tool install 'prontoview[validate] @ git+{REPOSITORY}@{tag}'"
+    skills = '\n'.join(f'<li><a href="skills/{e(name)}.zip" data-skill="{e(name)}">{e(name)}.zip</a>: {e(words)}</li>'
+                       for name, words in SKILLS)
+    guides = '\n'.join(f'<li><a href="{e(REPOSITORY)}/blob/{e(tag)}/{e(path)}">{e(words)}</a></li>' for path, words in GUIDES)
+    return f"""<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="prontoview-release" content="{e(version)}">
+<title>ProntoView: an open ontology viewer and editor</title>
+<meta name="description" content="ProntoView is an open-source ontology viewer, ontology editor and SHACL validator. Build your own ontology in the browser, with an AI app or on your computer.">
+<link rel="stylesheet" href="viewer/static/fonts.css">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header><a href="./">ProntoView</a></header>
+<main>
+<h1>ProntoView</h1>
+<p class="lead">An open-source ontology viewer, ontology editor and SHACL validator. It reads OWL 2, RDF and RDFS, draws an
+ontology in the VOWL 2 notation, browses SKOS taxonomies and checks records against SHACL rules. Every picture has a text
+view usable by keyboard and screen reader.</p>
+<p>Release <strong data-release>{e(tag)}</strong>. This site is published by that release, from the same commit.</p>
+<div class="buttons">
+<a class="button primary" href="viewer/">Open the viewer</a>
+<a class="button" href="viewer/#build">Build your own</a>
+<a class="button" href="{e(REPOSITORY)}">Source on GitHub</a>
+</div>
+<h2>Build your own ontology</h2>
+<p>There are three ways. Each gives you Turtle files, the standard text form of an ontology, that open in ProntoView anywhere.</p>
+<ol>
+<li><strong>In the browser.</strong> <a href="viewer/#build">Open the viewer</a> and choose Build your own. What you make stays in your browser until you download it.</li>
+<li><strong>With an AI app.</strong> Download the skills below and add them to an AI app that takes Agent Skills, such as Claude. Then ask it: "Build an ontology with me."</li>
+<li><strong>On your computer.</strong> Install ProntoView and run its wizard.</li>
+</ol>
+<h2>Download the skills</h2>
+<ul>
+{skills}
+</ul>
+<h2>Install</h2>
+<p>You need Python 3.11 or later and <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a>.</p>
+<pre><code>{e(install, quote=False)}
+prontoview wizard my-ontology --workspace ~/ontologies --open</code></pre>
+<p>Every file of this release, with its digests and provenance, is on the <a href="{e(REPOSITORY)}/releases/tag/{e(tag)}">release page</a>.</p>
+<h2>Guides</h2>
+<ul>
+{guides}
+</ul>
+</main>
+<footer>ProntoView is open source under the Apache License 2.0. The example in the viewer, a tool library, is fictional.</footer>
+</body>
+</html>
+"""
+
+
+def write(out: Path, skills: Path) -> dict:
+    """Write the site into OUT and return what release.json says."""
+    if out.exists():
+        shutil.rmtree(out)
+    viewer = out / 'viewer'
+    merged = out.parent / f'.{out.name}-tool-library.ttl'
+    merged.write_text((KIT / 'example-ontology.ttl').read_text() + '\n' + (KIT / 'example-shapes.ttl').read_text())
+    try:
+        from prontoview.cli import main as prontoview
+        code = prontoview(['publish', str(viewer),
+                           '--source', f'tool-library={merged}', '--source', f'records={KIT / "example-data.ttl"}',
+                           '--map', 'records=tool-library', '--about', 'records=data',
+                           '--title', 'tool-library=A tool library, a fictional example',
+                           '--title', "records=The tool library's records",
+                           '--home', '../', '--home-label', 'ProntoView', '--page-title', 'ProntoView viewer'])
+        if code:
+            raise SystemExit(f'publishing the viewer failed ({code})')
+    finally:
+        merged.unlink(missing_ok=True)
+    (out / 'skills').mkdir()
+    for name, _ in SKILLS:
+        source = skills / f'{name}.zip'
+        if not source.is_file():
+            raise SystemExit(f'{source} is missing: write the skills with `prontoview skills --zip` first')
+        shutil.copyfile(source, out / 'skills' / source.name)
+    from prontoview import __version__
+    (out / 'index.html').write_text(front_page(__version__))
+    (out / 'site.css').write_text(STYLE.lstrip())
+    (out / '.nojekyll').write_text('')
+    record = {'release': __version__, 'app.js': _sha((viewer / 'static/app.js').read_bytes()),
+              'skills': {name: _sha((out / 'skills' / f'{name}.zip').read_bytes()) for name, _ in SKILLS}}
+    (out / 'release.json').write_text(json.dumps(record, indent=2, sort_keys=True) + '\n')
+    return record
+
+
+def problems(fetch, base: str, record: dict) -> list[str]:
+    """What the site at BASE serves that differs from RECORD, in words; fetch(url) gives the bytes or raises OSError."""
+    base = base if base.endswith('/') else base + '/'
+    found = []
+    try:
+        served = json.loads(fetch(base + 'release.json'))
+    except (OSError, ValueError):
+        return [f'{base} serves no release.json']
+    if served != record:
+        found.append(f"{base} names release {served.get('release')}, not the {record['release']} just built")
+    checks = [('viewer/static/app.js', record['app.js'], "the viewer's script")]
+    checks += [(f'skills/{name}.zip', digest, f'the skill {name}') for name, digest in record['skills'].items()]
+    for path, digest, what in checks:
+        try:
+            if _sha(fetch(base + path)) != digest:
+                found.append(f'{what} at {base + path} is not the release\'s')
+        except OSError:
+            found.append(f'{what} is missing at {base + path}')
+    try:
+        page = fetch(base).decode('utf-8', 'replace')
+        if f'<meta name="prontoview-release" content="{record["release"]}">' not in page:
+            found.append(f'the front page at {base} does not name release {record["release"]}')
+    except OSError:
+        found.append(f'{base} does not answer')
+    return found
+
+
+def _fetch(url: str) -> bytes:
+    # A cache-busting query, so a page cached by the host's network before the deploy is not taken for the new one.
+    request = urllib.request.Request(f'{url}?release-check={int(time.time())}', headers={'User-Agent': 'prontoview-release-check'})
+    with urllib.request.urlopen(request, timeout=60) as answer:
+        return answer.read()
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    sub = parser.add_subparsers(dest='command', required=True)
+    w = sub.add_parser('write')
+    w.add_argument('out', type=Path)
+    w.add_argument('--skills', type=Path, required=True, help='The folder `prontoview skills --zip` wrote')
+    c = sub.add_parser('check')
+    c.add_argument('url')
+    c.add_argument('record', type=Path, help="The release.json the site was written with")
+    c.add_argument('--wait', type=int, default=300, help='Seconds to keep trying while a new deploy reaches the host')
+    args = parser.parse_args(argv)
+    if args.command == 'write':
+        print(json.dumps(write(args.out, args.skills)))
+        return 0
+    record = json.loads(args.record.read_text())
+    end = time.time() + args.wait
+    while True:
+        found = problems(_fetch, args.url, record)
+        if not found or time.time() >= end:
+            break
+        time.sleep(15)
+    print(json.dumps({'url': args.url, 'release': record['release'], 'problems': found}))
+    return 1 if found else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

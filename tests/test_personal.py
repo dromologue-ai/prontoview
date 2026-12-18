@@ -222,6 +222,8 @@ def test_a_person_marks_terms_in_the_page(pinned, tmp_path):
     assert seen['tagList'] == ['estate (1)', 'review (1)']
     assert seen['menu'] == {'closed': True, 'items': seen['menu']['items'], 'opened': True}
     assert 'Create' in seen['menu']['items'] and 'Open a file' in seen['menu']['items']
+    # The picture says it is busy while a new one is asked for, so nothing acts on the shapes it is about to replace.
+    assert seen['busyWhileDrawing'] == 'true'
     assert seen['pinnedAfterReload'] and seen['viewAfterReload'] == 'picture', seen['where']
     kept = json.loads((folder / 'clinic.prontoview.json').read_text())
     assert kept['elements'][CLINIC + 'Room'] == {'label': 'Room', 'colour': '#2a6f97', 'tags': ['estate', 'review'], 'note': '<b>not bold</b>'}
