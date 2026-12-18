@@ -82,6 +82,12 @@ to tests that exist, and no change to behaviour lands without a specification or
   the `pull_request` event, checks out nothing and runs no project code. `tools/spec_gate.py` passes a Dependabot
   commit that touches only the pin files (the Python and client manifests and locks and the workflows) without a change
   record; any other commit is judged as before.
+- R-13 (added by change 058): A person searching GitHub or a package index for an ontology viewer, editor or SHACL
+  validator can find ProntoView. The README names, in its opening, what ProntoView is in the words such a person
+  searches by, and its "Standards and formats" section links every specification the ontology builder works to, as
+  `builder/standards/manifest.yaml` lists it, at the version it uses. `pyproject.toml` carries keywords that are valid
+  GitHub topics (lower case, digits and hyphens, at most 50 characters, at most 20 of them), so the same list serves as
+  the repository's topics.
 
 ### Key entities
 
@@ -104,4 +110,5 @@ to tests that exist, and no change to behaviour lands without a specification or
 | R-08 | `tests/test_spec_tools.py::test_the_specifications_trace_every_requirement_to_tests_that_exist` and `::test_the_trace_catches_each_planted_fault` |
 | R-09 | `tests/test_spec_tools.py::test_the_gate_passes_a_change_with_its_record_and_fails_one_without` and `::test_the_gate_judges_a_new_branch_by_its_head`; `.github/workflows/ci.yml` |
 | R-12 | `tests/test_workflows.py::test_the_workflows_are_hardened`, `::test_a_planted_fault_in_a_workflow_is_found` (a merge open to others' pull requests, run on `pull_request_target`, that does not wait for ci, or that runs code) and `::test_a_missing_dependabot_merge_is_found`; `tests/test_spec_tools.py::test_the_gate_passes_dependabot_moving_pins_and_nothing_else` (a bot commit reaching past the pins, a person's pin move, a look-alike author) |
+| R-13 | `tests/test_findability.py::test_the_readme_names_every_standard_the_builder_works_to`, `::test_a_standard_missing_from_the_readme_is_found`, `::test_the_keywords_serve_as_github_topics` and `::test_a_keyword_github_would_refuse_is_found` |
 | R-10, R-11 | `tests/test_workflows.py::test_the_workflows_are_hardened`, `::test_a_planted_fault_in_a_workflow_is_found` (an Action pinned by tag, a checkout that keeps its token, a value written into a script, a workflow that starts with write access, a build job that can write, a workflow that reaches another repository, a publish job that runs project code or makes no attestation, a release that does not publish the contract, a kit that does not run on every change), `::test_dependabot_and_the_owners_are_set`, `::test_a_planted_fault_in_the_settings_is_found`, `::test_the_install_line_names_this_release_not_main` and `::test_an_install_line_that_follows_main_is_found`; `tests/test_release_workflow.py::test_a_planted_fault_is_found` for a skipped run that still publishes |
