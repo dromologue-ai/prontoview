@@ -1,6 +1,6 @@
-# 063 Zoom in sight, and a better first view
+# 064 Zoom in sight, and a better first view
 
-Tier: small. 18 December 2026. Spec 005-views-and-layout (V-51 added). Released as 0.25.4.
+Tier: small. 18 December 2026. Spec 005-views-and-layout (V-51 added). Released as 0.25.5.
 
 ## Scope
 
@@ -32,4 +32,4 @@ Spec 005: V-51 with its acceptance row and task T024; the register in `specs/REA
 
 ## Ship
 
-Released as 0.25.4: the package version, the skills pack, `RELEASE` in `client/src/guide.ts` and the install lines in the README, the wizard skill and the Build your own guide move to it. `npm run build` rebuilt the page; `tools/builder_kit.py --lock` relocked the skills. The whole suite was run before pushing.
+Released as 0.25.5: the package version, the skills pack, `RELEASE` in `client/src/guide.ts` and the install lines in the README, the wizard skill and the Build your own guide move to it. `npm run build` rebuilt the page; `tools/builder_kit.py --lock` relocked the skills. The whole suite was run before pushing.

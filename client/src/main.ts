@@ -63,7 +63,7 @@ const diagramUnfold = el('button', { type: 'button', class: 'toggle diagram-unfo
 const diagramZoomIn = el('button', { type: 'button', class: 'diagram-zoom-in', 'aria-label': 'Zoom in', title: 'Zoom in on the chosen term (+)' }, '+');
 const diagramZoomOut = el('button', { type: 'button', class: 'diagram-zoom-out', 'aria-label': 'Zoom out', title: 'Zoom out from the chosen term (\u2212)' }, '\u2212');
 // The zoom buttons sit on the picture's own corner, as a map's do, so they are in sight wherever the page is scrolled to
-// (change 063).
+// (change 064).
 const diagramZoom = el('div', { class: 'diagram-zoom', role: 'group', 'aria-label': 'Zoom' }, diagramZoomIn, diagramZoomOut);
 const diagramKey = el('details', { class: 'diagram-key' }, el('summary', {}, 'Key'));
 const diagramBar = el('div', { class: 'diagram-bar' }, diagramNote, diagramText, diagramUnfold, diagramFit, diagramKey);
@@ -1947,7 +1947,7 @@ async function openSourceNow(name: string, wanted?: address.Address) {
     void showReview();
     return;
   }
-  // The first view opens on a term of the source's own (change 063): a class it only borrows, such as one from PROV or DCAT
+  // The first view opens on a term of the source's own (change 064): a class it only borrows, such as one from PROV or DCAT
   // that many of its classes fall under, is drawn but not chosen as the place to start.
   const first = facets.start[0]?.iri || await ownStart(tops.items);
   if (source.kind === 'vocabulary') {
@@ -2094,7 +2094,7 @@ async function decide(p: Proposal, decision: 'accept' | 'reject') {
 
 void start().catch(error => { status.textContent = (error as Error).message; });
 
-// The first view opens on a term of the source's own (change 063): a top it only borrows, such as a class from PROV or
+// The first view opens on a term of the source's own (change 064): a top it only borrows, such as a class from PROV or
 // DCAT that its classes fall under, is drawn but not chosen as the place to start; its first child of the source's own is.
 async function ownStart(tops: TreeItem[]): Promise<string | undefined> {
   const mine = (items: TreeItem[]) => items.find(t => t.element !== 'external');

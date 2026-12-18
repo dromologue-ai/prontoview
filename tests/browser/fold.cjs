@@ -23,7 +23,7 @@ const { chromium } = require('playwright');
       await page.click('.diagram-unfold'); await page.click('.diagram-unfold');
       await page.waitForFunction(() => document.querySelectorAll('#diagram .dg-node').length === 4);
     }
-    // The zoom buttons sit on the picture's corner, in sight (change 063).
+    // The zoom buttons sit on the picture's corner, in sight (change 064).
     const zoom = await page.evaluate(() => {
       const z = document.querySelector('#diagram .diagram-zoom')?.getBoundingClientRect(), d = document.querySelector('#diagram').getBoundingClientRect();
       return !!z && z.width > 0 && z.left >= d.left && z.right <= d.right && z.top >= d.top && z.bottom <= d.bottom;
