@@ -20,6 +20,7 @@
 - [x] T013 `classify.json`, `prontoview classify`, the MCP tool `classify_hierarchy`, and the skill's "Concept or class?" and "From a hierarchy" (O-13, change 049)
 - [x] T014 The wizard's taxonomy step (O-14, change 050), and skill-o pinned at 1.1.0
 - [x] T015 Links proposed as links by the hierarchy classifier (O-15, change 051)
+- [x] T016 skill-o pinned at 1.2.0 and the build skill's packaging step names Skill-O 1.2 and RDFS entailment (O-17, change 057)
 
 ## Phase 3: specification and release
 

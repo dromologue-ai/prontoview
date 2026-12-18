@@ -479,8 +479,8 @@ requires-dist = [
     { name = "pyyaml", marker = "extra == 'validate'", specifier = "==6.0.4" },
     { name = "rdflib", marker = "extra == 'dev'", specifier = "==7.6.0" },
     { name = "rdflib", marker = "extra == 'validate'", specifier = "==7.6.0" },
-    { name = "skill-o", marker = "extra == 'dev'", specifier = "==1.1.0" },
-    { name = "skill-o", marker = "extra == 'validate'", specifier = "==1.1.0" },
+    { name = "skill-o", marker = "extra == 'dev'", specifier = "==1.2.0" },
+    { name = "skill-o", marker = "extra == 'validate'", specifier = "==1.2.0" },
 ]
 provides-extras = ["dev", "validate"]
 
@@ -1020,16 +1020,16 @@ wheels = [
 
 [[package]]
 name = "skill-o"
-version = "1.1.0"
+version = "1.2.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "pyshacl" },
     { name = "pyyaml" },
     { name = "rdflib" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/ab/b8/9f5468606bb143470390c22e30cad5bf002c97fcf483dbfe29d9be62d40e/skill_o-1.1.0.tar.gz", hash = "sha256:1c488e2e4c3a90c2e3d7778afb6ea8192622b4d95e81ebc13e8efee84e14b125", size = 163730, upload-time = "2026-12-17T15:26:22.687Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/3f/f4/eb7af9b7922f512f3c176fc24f95285af9144ea14dbd63b41e84d33613ba/skill_o-1.2.0.tar.gz", hash = "sha256:4c03194c717ed15737e2a6c1c8740b5563b78530b84c60d190b90b882b2a3498", size = 167064, upload-time = "2026-12-18T10:16:02.314Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/db/f5/17a715b75e9de9178a4373d488361568e0370d19e425e0cd2dd0463cdd3f/skill_o-1.1.0-py3-none-any.whl", hash = "sha256:7015c9d721185508d1bfafd4758996bed73c8971585c911d2697cdf0cb6d605f", size = 18444, upload-time = "2026-12-17T15:26:21.927Z" },
+    { url = "https://files.pythonhosted.org/packages/1e/55/9dbc8b3ac9f5b578785bf7baed4fa2c40f69ac6d83adc8cf08fb0dd8dc66/skill_o-1.2.0-py3-none-any.whl", hash = "sha256:f391182ae84d619f61b9689e51cba2da2d95ecdd23207115fdf0b7caf193b8c6", size = 18990, upload-time = "2026-12-18T10:16:01.533Z" },
 ]
 
 [[package]]
