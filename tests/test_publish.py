@@ -121,6 +121,7 @@ def test_a_plain_file_server_shows_the_published_sources_and_their_faults(tmp_pa
     finally:
         server.shutdown(); server.server_close()
     assert seen['first'] == 'Meeting actions' and seen['sources'] == ['Meeting actions', 'First draft']
+    assert seen['brand'] == {'tag': 'SPAN', 'href': None}  # change 067: no home named, so the title links nowhere
     assert 'Meeting actions' in seen['eyebrow']
     assert seen['summary'].endswith('2 do not.'), seen['summary']
     assert seen['problems'] == ['An action has at most one owner.', 'An action is open, done or dropped.']

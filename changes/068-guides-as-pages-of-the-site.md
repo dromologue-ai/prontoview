@@ -1,4 +1,4 @@
-# 067 The guides as pages of the site, and an introduction to ontologies
+# 068 The guides as pages of the site, and an introduction to ontologies
 
 Tier: small. 19 December 2026. Specs 011-hosted-and-published-views (H-05 changed) and 012-releases-and-ci (R-14 changed). Released as 0.27.0.
 

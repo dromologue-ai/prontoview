@@ -1844,16 +1844,17 @@ function safe(href: string | undefined): string | null {
 }
 // ProntoView's own masthead (change 028, the owner, 12 December 2026, 21:28). The viewer is downloaded and run on people's own
 // machines, so it draws no host's menu and names no site but these three: its brand opens a menu of Dromopronto, Skill-O and
-// dromologue.ai, on hover, focus or tap, with CSS alone. A host's frame is accepted and not drawn.
+// dromologue.ai, on hover, focus or tap, with CSS alone. A host's frame is accepted and not drawn. Where the host names its own
+// site (V-07), the brand is also a link back to it, so a click on the title returns there (change 067).
 export const SITES: FrameLink[] = [
   { href: 'https://dromopronto.ai/', label: 'Dromopronto' },
   { href: 'https://skill-ontology.ai/', label: 'Skill-O' },
   { href: 'https://dromologue.ai/', label: 'dromologue.ai' },
 ];
-function renderFrame() {
+function renderFrame(back: string | null) {
   clear(siteHeader);
-  const brand = el('span', { class: 'brand' }, el('span', { class: 'mark', 'aria-hidden': 'true' }),
-    el('span', { class: 'brand-word' }, 'ProntoView'));
+  const parts = [el('span', { class: 'mark', 'aria-hidden': 'true' }), el('span', { class: 'brand-word' }, 'ProntoView')];
+  const brand = back ? el('a', { class: 'brand', href: back }, ...parts) : el('span', { class: 'brand' }, ...parts);
   const panel = el('nav', { class: 'menu-panel sites', 'aria-label': 'Sites' }, el('div', { class: 'menu-col' },
     ...SITES.map(item => el('a', { href: item.href }, item.label))));
   siteHeader.append(el('div', { class: 'mast' }, el('div', { class: 'brand-menu' }, brand,
@@ -1869,9 +1870,9 @@ async function start() {
   kit = await api.kit().catch(() => null);
   if (kit) drafts.useKit(kit.statements);
   state.session = await api.session();
-  renderFrame();
   // The host names its own site; only a relative address or an http(s) one becomes a link.
   const back = state.session.home, href = safe(back?.href);
+  renderFrame(back ? href : null);
   if (back && href) { home.href = href; home.textContent = back.label; home.hidden = false; }
   showBanner();
   fillPicker();

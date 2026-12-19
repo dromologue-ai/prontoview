@@ -1,7 +1,7 @@
 """Write and check ProntoView's own site, which each release publishes from its own commit (change 061).
 
 The site is built only from the release being made, so it cannot drift from the repository: its front page names that
-release, offers the skills that release carries, shows its guides as pages of the site (change 067), and opens the viewer, a
+release, offers the skills that release carries, shows its guides as pages of the site (change 068), and opens the viewer, a
 published view (`prontoview publish`) of two fictional examples with that release's page: Calderbank, a made-up firm's
 ontology and records (`examples/calderbank/`, change 066), and the builder kit's small tool library. A file,
 `release.json`, names the release and the SHA-256 of the viewer's script and of each guide's page, so the check that ends

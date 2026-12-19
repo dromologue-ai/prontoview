@@ -85,7 +85,7 @@ def test_a_visitor_finds_the_guide_and_builds_an_ontology_in_words(tmp_path):
     assert seen['ways'] == ['1. In this browser', '2. With an AI app', '3. On your computer', 'Guides']
     release = f'https://github.com/dromologue-ai/prontoview/releases/download/v{__version__}/'
     assert seen['skills'] == [release + f'{name}.zip' for name in _skills()]
-    # Change 067: each guide opens as a page of ProntoView's own site, starting with the introduction.
+    # Change 068: each guide opens as a page of ProntoView's own site, starting with the introduction.
     assert seen['guides'][0] == 'https://dromologue.ai/prontoview/guides/introduction.html'
     assert all(re.fullmatch(r'https://dromologue\.ai/prontoview/guides/[\w-]+\.html', g) for g in seen['guides']), seen['guides']
     assert f'prontoview@v{__version__}' in seen['code'] and 'prontoview wizard' in seen['code']

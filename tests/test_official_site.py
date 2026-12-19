@@ -54,7 +54,7 @@ def test_the_site_is_this_release(site):
     assert f'<meta name="prontoview-release" content="{__version__}">' in page
     assert f"prontoview@v{__version__}'" in page and 'href="viewer/"' in page and 'href="viewer/#build"' in page
     assert re.findall(r'href="skills/([\w-]+)\.zip"', page) == [name for name, _ in official_site.SKILLS]
-    # Change 067: every guide is a page of the site, never a link to the Markdown on GitHub.
+    # Change 068: every guide is a page of the site, never a link to the Markdown on GitHub.
     assert re.findall(r'<li><a href="guides/([\w-]+)\.html">', page) == [official_site.page_name(p) for p, _ in official_site.GUIDES]
     assert 'blob/' not in page and 'href="guides/introduction.html"' in page
     assert record['guides'] == {official_site.page_name(p): hashlib.sha256((folder / f'guides/{official_site.page_name(p)}.html').read_bytes()).hexdigest()
@@ -104,7 +104,7 @@ def test_each_planted_difference_is_found(site, tmp_path, plant, words):
 
 
 def test_every_guide_is_a_page_of_the_site(site):
-    """Change 067: each guide is written as a page in the site's style; a link to another guide leads to its page, a
+    """Change 068: each guide is written as a page in the site's style; a link to another guide leads to its page, a
     link to any other file of the repository leads to it at the release's tag, and every page a guide links to exists."""
     folder, _ = site
     tag = f'v{__version__}'
@@ -201,7 +201,8 @@ OPENING_BUDGETS = {'first': 15_000, 'records': 10_000}
 
 def test_a_visitor_opens_calderbank_first_and_then_its_records(site):
     """Change 066: the site's viewer opens on Calderbank, lists each family once, ontology before its records, and opens
-    the records mapped onto it, each within its budget, measured in a real browser on every run."""
+    the records mapped onto it, each within its budget, measured in a real browser on every run. Change 067: its
+    ProntoView title is a link that returns to the site's front page."""
     import os
     import subprocess
     from test_page import HERE, node_playwright
@@ -221,5 +222,7 @@ def test_a_visitor_opens_calderbank_first_and_then_its_records(site):
     assert seen['options'] == ['Calderbank, a fictional example', 'Calderbank records, a fictional example',
                                'A tool library, a fictional example', "The tool library's records"] and seen['groups'] == []
     assert seen['eyebrow'].startswith('Data · mapped onto Calderbank')
+    # Change 067: a click on the ProntoView title returns to the site's front page.
+    assert seen['brand'] == {'tag': 'A', 'href': '../'} and seen['landed'] == {'path': '/', 'heading': 'ProntoView'}
     assert all(seen[k] <= budget for k, budget in OPENING_BUDGETS.items()), seen
     assert seen['errors'] == []

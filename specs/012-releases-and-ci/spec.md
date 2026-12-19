@@ -93,7 +93,7 @@ to tests that exist, and no change to behaviour lands without a specification or
   a front page naming the release, its install line, the skills it carries as downloads and its guides; each guide as a
   page of the site in its own style (`guides/NAME.html`, with a list at `guides/`), written from the Markdown at that
   commit with raw HTML shown as text, a link to another guide leading to its page and a link to any other file leading
-  to it at the release's tag, starting with an introduction to ontologies (changed by change 067); the
+  to it at the release's tag, starting with an introduction to ontologies (changed by change 068); the
   viewer, a published view of two fictional examples, each with its records: Calderbank, a made-up firm's ontology of
   some 3,800 terms with its rules (`examples/calderbank/`), which opens first, and the builder kit's small tool library
   (changed by change 066); and `release.json`, naming

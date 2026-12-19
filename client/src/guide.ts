@@ -2,7 +2,7 @@
 // build a vocabulary, taxonomy or ontology of their own: in this browser, with an AI app that has ProntoView's skills,
 // or with ProntoView on their own computer. The skills download from the release this page was built from, so what the
 // page says and what the visitor downloads always agree. Each guide opens as a page of ProntoView's own site, which the
-// latest release publishes (change 067), rather than as a Markdown file on GitHub.
+// latest release publishes (change 068), rather than as a Markdown file on GitHub.
 import { el } from './dom';
 
 // The release this page belongs to. A release raises it with the package's version, and a test fails when they differ.

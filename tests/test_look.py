@@ -73,7 +73,7 @@ def test_the_menu_is_prontoview_s_own_three_sites_and_a_host_frame_is_not_drawn(
     built = (ROOT / 'src/prontoview/static/app.js').read_text()
     for site in ('dromopronto.ai', 'skill-ontology.ai'):
         assert built.count(site) == 1, site  # planted: any other address on these sites would count twice
-    # ProntoView's own site, under dromologue.ai/prontoview/, is where the guides are pages (change 067): it is named once,
+    # ProntoView's own site, under dromologue.ai/prontoview/, is where the guides are pages (change 068): it is named once,
     # by the Build your own panel, and every other dromologue.ai address but the menu's and the vocabularies' is refused.
     assert built.count('https://dromologue.ai/prontoview/') == 1
     assert not re.search(r'https://dromologue\.ai/(?!ns/|prontoview/)', built.replace("'https://dromologue.ai/'", '').replace('"https://dromologue.ai/"', ''))
