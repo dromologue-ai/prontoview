@@ -278,3 +278,4 @@
 {"at":"2026-12-19T20:33:00Z","id":"step:073:specify:2026-12-19T20:33:00Z","kind":"specify","links":[],"ref":"073","source":"recorded","type":"loop.step"}
 {"at":"2026-12-19T20:37:10Z","id":"step:073:build:2026-12-19T20:37:10Z:PR-47","kind":"build","links":["PR-47"],"ref":"073","sha":"ca1b88a","source":"recorded","type":"loop.step"}
 {"at":"2026-12-19T20:37:54Z","id":"step:072:fix:2026-12-19T20:37:54Z","kind":"fix","links":["merge-071"],"ref":"072","sha":"bc5fcc4","source":"recorded","type":"loop.step"}
+{"at":"2026-12-19T20:39:38Z","id":"step:071:release:2026-12-19T20:39:38Z:v0.28.1","kind":"release","links":["v0.28.1"],"ref":"071","sha":"1e5572e","source":"recorded","type":"loop.step"}
