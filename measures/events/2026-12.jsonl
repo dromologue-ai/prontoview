@@ -273,4 +273,3 @@
 {"at":"2026-12-19T20:16:01Z","id":"step:070:verdict:2026-12-19T20:16:01Z","kind":"verdict","links":[],"ref":"070","sha":"cce6065","source":"recorded","type":"loop.step"}
 {"at":"2026-12-19T20:17:21Z","id":"step:071:fix:2026-12-19T20:17:21Z","kind":"fix","links":["check-50534699698"],"ref":"071","sha":"a1f53d7","source":"recorded","type":"loop.step"}
 {"at":"2026-12-19T20:19:01Z","id":"step:071:fix:2026-12-19T20:19:01Z","kind":"fix","links":["F-01"],"ref":"071","sha":"d6c0a29","source":"recorded","type":"loop.step"}
-{"at":"2026-12-19T20:26:06Z","id":"step:071:release:2026-12-19T20:26:06Z:PR-42","kind":"release","links":["PR-42"],"ref":"071","sha":"1e5572e","source":"recorded","type":"loop.step"}
