@@ -1,0 +1,60 @@
+{
+  "config_version": "1.0.0",
+  "deployments": {
+    "source": "tags",
+    "tag_pattern": "v[0-9]*",
+    "handover_glob": "docs/handovers/*.md",
+    "environment": "production",
+    "require_passed_checks": true
+  },
+  "stages": {
+    "version": {
+      "source": "tags",
+      "tag_pattern": "v[0-9]*",
+      "handover_glob": ""
+    },
+    "customer": {
+      "source": "none",
+      "tag_pattern": "",
+      "handover_glob": ""
+    }
+  },
+  "work_items": {
+    "source": "none",
+    "project_keys": [],
+    "repository": "",
+    "started_labels": [
+      "in progress"
+    ],
+    "exclude_issue_types": [
+      "Epic"
+    ],
+    "lookback_days": 365
+  },
+  "failures": {
+    "sources": [
+      "reverts",
+      "hotfixes",
+      "recorded"
+    ],
+    "hotfix_pattern": "(?i)^hotfix\\b",
+    "attribution_window_days": 7,
+    "incident_jql": "",
+    "incident_label": "incident"
+  },
+  "windows_days": [
+    30,
+    90
+  ],
+  "checks": {
+    "source": "github",
+    "names": [],
+    "repository": "dromologue-ai/prontoview"
+  },
+  "confluence": {
+    "page_id": ""
+  },
+  "store": {
+    "branch": "measures"
+  }
+}
