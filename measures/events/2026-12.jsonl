@@ -246,4 +246,4 @@
 {"at":"2026-12-19T20:12:30Z","id":"step:071:review:2026-12-19T20:12:30Z","kind":"review","links":["F-01","F-02","F-03","F-04","F-05","F-06"],"ref":"071","source":"recorded","type":"loop.step"}
 {"at":"2026-12-19T20:12:30Z","id":"step:072:review:2026-12-19T20:12:30Z","kind":"review","links":["F-01","F-02","F-03","F-04","F-05","F-06"],"ref":"072","source":"recorded","type":"loop.step"}
 {"at":"2026-12-19T20:15:26Z","id":"step:071:fix:2026-12-19T20:15:26Z","kind":"fix","links":["F-06"],"ref":"071","sha":"e1c12548403ca279ebfe513c39add4b5667e5e14","source":"recorded","type":"loop.step"}
-{"at":"2026-12-19T20:15:26Z","id":"step:072:fix:2026-12-19T20:15:26Z","kind":"fix","links":["F-01"],"ref":"072","sha":"e1c12548403ca279ebfe513c39add4b5667e5e14","source":"recorded","type":"loop.step"}
+{"at":"2026-12-19T20:15:26Z","id":"step:072:fix:2026-12-19T20:15:26Z","kind":"fix","links":["F-02"],"ref":"072","sha":"e1c12548403ca279ebfe513c39add4b5667e5e14","source":"recorded","type":"loop.step"}
