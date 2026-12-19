@@ -43,5 +43,21 @@ Spec 012: R-15 added, with its acceptance row; the register gains R-15; task T01
 ## Ship
 
 The workflow pins `ossf/scorecard-action` v2.6.0, `actions/checkout` v7.0.1 and `actions/upload-artifact` v7.0.2 by
-commit. The baseline starts empty, then takes the scores of the first run on this pull request, so the gate holds what
-the repository is now and fails any fall from it.
+commit. The baseline started empty and took the scores of the first run on this pull request, so the gate holds what the
+repository is now and fails any fall from it.
+
+**The first run** (Scorecard v2.6.0, on this pull request, 19 December 2026): aggregate 6.0. Full marks for
+Binary-Artifacts, Dependency-Update-Tool, Token-Permissions and Vulnerabilities (none known); License 9, Pinned-Dependencies
+7, Security-Policy 4; Dangerous-Workflow, Fuzzing and SAST 0; Packaging not judged. On a pull request Scorecard does not
+run Branch-Protection, Code-Review, Maintained, CI-Tests, Contributors, CII-Best-Practices or Signed-Releases, which need
+the default branch; the run on `main` reports them, and they join the baseline from there.
+
+The aggregate's minimum stays at 0 for now: the aggregate is an average over the checks that ran, and a run on `main`
+runs more checks than a pull request, so one minimum would hold one of them falsely. Each check is held to its own
+floor instead, which is the stricter gate. The gate now also lists what each check under full marks found, so the
+reader of a run sees the findings without fetching the artefact; `tests/test_scorecard_gate.py::test_what_a_check_under_full_marks_found_is_listed`.
+
+**Lessons.** Scorecard's `pull_request` trigger ran and reported, so the kill condition did not apply. The artefact is
+the full record, but a reader often cannot fetch it where they read the run, so the findings belong in the summary.
+Dangerous-Workflow at 0 is the first finding to follow up as a change of its own, since it is the one an adopter's
+scanner treats as critical.

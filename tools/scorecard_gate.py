@@ -43,7 +43,20 @@ def judge(result: dict, baseline: dict) -> tuple[list[str], list[str]]:
         rows.append(f'| {name} | {got} | {"" if floor is None else floor} | {verdict} | {reason} |')
     for name in sorted(set(floors) - seen):
         failures.append(f'{name} is in the baseline but Scorecard did not report it')
+    # What each check under full marks found, as a scanner's report lists its findings, so a reader of the run need not
+    # fetch the artefact to see why.
+    findings = []
+    for check in sorted(result.get('checks', []), key=lambda c: c.get('name', '')):
+        if check.get('score', -1) in (-1, 10) or not check.get('details'):
+            continue
+        findings += ['', f'**{check.get("name")}** ({check.get("score")}):']
+        details = [str(d).replace('\n', ' ') for d in check['details']]
+        findings += [f'- {d[:200]}' for d in details[:15]]
+        if len(details) > 15:
+            findings.append(f'- and {len(details) - 15} more')
     table = [f'Aggregate score: **{score}** (minimum {minimum}).', ''] + rows
+    if findings:
+        table += ['', '### Findings'] + findings
     return failures, table
 
 

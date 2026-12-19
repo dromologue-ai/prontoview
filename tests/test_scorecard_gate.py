@@ -63,3 +63,12 @@ def test_the_workflow_runs_on_every_pull_request_publishes_nothing_and_gates_on_
     assert job['steps'][-1]['run'].startswith('python3 tools/scorecard_gate.py scorecard.json .github/scorecard-baseline.json')
     baseline = json.loads((ROOT / '.github/scorecard-baseline.json').read_text())
     assert set(baseline) == {'minimum_score', 'checks'}
+
+
+def test_what_a_check_under_full_marks_found_is_listed():
+    found = {'name': 'Dangerous-Workflow', 'score': 0, 'reason': 'detected',
+             'details': ['Warn: untrusted code checkout: .github/workflows/x.yml:9'] + [f'Warn: {i}' for i in range(20)]}
+    table = scorecard_gate.judge(result(extra=[found]), BASELINE)[1]
+    assert '### Findings' in table and '**Dangerous-Workflow** (0):' in table
+    assert '- Warn: untrusted code checkout: .github/workflows/x.yml:9' in table and '- and 6 more' in table
+    assert not any(row.startswith('**Token-Permissions**') for row in table)  # full marks: nothing to list
