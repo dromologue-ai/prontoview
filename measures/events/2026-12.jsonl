@@ -230,6 +230,7 @@
 {"at":"2026-12-19T19:31:57Z","id":"step:069:review:2026-12-19T19:31:57Z","kind":"review","links":["F-01","F-02","F-03","F-04","F-05","F-06","F-07"],"ref":"069","source":"recorded","type":"loop.step"}
 {"at":"2026-12-19T19:39:26Z","id":"step:069:fix:2026-12-19T19:39:26Z","kind":"fix","links":["F-01"],"ref":"069","sha":"e24c118","source":"recorded","type":"loop.step"}
 {"at":"2026-12-19T19:44:00Z","id":"step:070:scope:2026-12-19T19:44:00Z","kind":"scope","links":[],"ref":"070","source":"recorded","type":"loop.step"}
+{"at":"2026-12-19T19:45:00Z","id":"step:070:scaffold:2026-12-19T19:45:00Z","kind":"scaffold","links":[],"ref":"070","source":"recorded","type":"loop.step"}
 {"at":"2026-12-19T19:46:22Z","id":"commit:7b8d23fd8e46","links":["v0.28.0"],"ref":"7b8d23fd8e46","source":"derived","type":"change.committed"}
 {"at":"2026-12-19T19:46:22Z","id":"commit:7b8d23fd8e46@version","kind":"version","links":["v0.28.0"],"ref":"7b8d23fd8e46","source":"derived","type":"change.committed"}
 {"at":"2026-12-19T19:46:22Z","id":"commit:e24c118cf944","links":["v0.28.0"],"ref":"e24c118cf944","source":"derived","type":"change.committed"}
