@@ -19,7 +19,7 @@ folder and its tests.
 |---|---|
 | [003-contract-and-conformance](003-contract-and-conformance/spec.md) | The viewer contract ProntoView owns, built and checked, the vocabulary declarations it defines, and its conformance kit |
 | [004-server-and-index](004-server-and-index/spec.md) | Sources, the on-disk index, search, tree, focus and detail, the loopback server's security, the budgets |
-| [005-views-and-layout](005-views-and-layout/spec.md) | The page: picture, text twin, table, map, radial layout, dragging, the look and its contrast, addresses, grouping by class, pictures and documents, a person's own marks |
+| [005-views-and-layout](005-views-and-layout/spec.md) | The page: picture, text twin, table, map, radial layout, dragging, the look in light and dark and its contrast, addresses, grouping by class, pictures and documents, a person's own marks |
 | [006-layers-and-mapping](006-layers-and-mapping/spec.md) | Ontology and data layers; mapping data onto an ontology; comparing two data sources, with their notes |
 | [007-shacl-rules-and-conformance](007-shacl-rules-and-conformance/spec.md) | SHACL rules shown in words, defined by form, and data checked against them |
 | [008-editing](008-editing/spec.md) | An implementer's records through its authoring service, one's own files, drafts in the browser, items of data through their owner |
@@ -124,6 +124,8 @@ first written down by change 031. `SC-NN` numbers a success criterion inside one
 | P-07 | [005-views-and-layout](005-views-and-layout/spec.md) |
 | P-08 | [005-views-and-layout](005-views-and-layout/spec.md) |
 | P-09 | [005-views-and-layout](005-views-and-layout/spec.md) |
+| P-10 | [005-views-and-layout](005-views-and-layout/spec.md) |
+| P-11 | [005-views-and-layout](005-views-and-layout/spec.md) |
 | M-01 | [005-views-and-layout](005-views-and-layout/spec.md) |
 | M-02 | [005-views-and-layout](005-views-and-layout/spec.md) |
 | M-03 | [005-views-and-layout](005-views-and-layout/spec.md) |
@@ -196,3 +198,4 @@ first written down by change 031. `SC-NN` numbers a success criterion inside one
 | R-12 | [012-releases-and-ci](012-releases-and-ci/spec.md) |
 | R-13 | [012-releases-and-ci](012-releases-and-ci/spec.md) |
 | R-14 | [012-releases-and-ci](012-releases-and-ci/spec.md) |
+| R-15 | [012-releases-and-ci](012-releases-and-ci/spec.md) |

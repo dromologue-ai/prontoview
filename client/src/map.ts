@@ -3,6 +3,7 @@
 // large enough to read get a label button; every tile is listed in the text twin, which is built from the same layout.
 
 import { el, clear } from './dom';
+import { isDark, THEME_CHANGED } from './theme';
 
 export interface Tile { iri: string; label: string; size: number; children: number }
 interface Placed extends Tile { x: number; y: number; w: number; h: number }
@@ -10,6 +11,10 @@ interface Placed extends Tile { x: number; y: number; w: number; h: number }
 // Light tints of the site's orange, plum and warm grey, so the tiles sit quietly on the white ground and the labels stay readable.
 const PALETTE: [number, number, number][] = [[0.992, 0.906, 0.851], [0.937, 0.906, 0.953], [0.949, 0.937, 0.922], [0.98, 0.86, 0.78],
                                              [0.898, 0.859, 0.929], [0.918, 0.906, 0.89]];
+// In the dark theme (change 069), deep tints of the same three, so the map is no light surface on a dark page.
+const DARK_PALETTE: [number, number, number][] = [[0.24, 0.15, 0.11], [0.2, 0.15, 0.25], [0.19, 0.18, 0.2], [0.3, 0.17, 0.11],
+                                                  [0.24, 0.18, 0.29], [0.22, 0.21, 0.23]];
+export function mapPalette() { return isDark() ? DARK_PALETTE : PALETTE; }
 
 function squarify(items: Tile[], x: number, y: number, w: number, h: number): Placed[] {
   const total = items.reduce((sum, item) => sum + item.size, 0) || 1;
@@ -61,6 +66,7 @@ export class MapView {
     this.gl = this.canvas.getContext('webgl', { antialias: false });
     if (this.gl) this.program = this.compile(this.gl);
     host.dataset.renderer = this.gl ? 'webgl' : '2d';
+    document.addEventListener(THEME_CHANGED, () => { if (this.placed.length) { this.upload(); this.draw(); } });
     new ResizeObserver(() => this.layout()).observe(host);
     host.addEventListener('wheel', event => {
       event.preventDefault();
@@ -115,7 +121,8 @@ export class MapView {
     let at = 0;
     this.placed.forEach((tile, index) => {
       const x0 = tile.x, y0 = tile.y, x1 = tile.x + Math.max(0.5, tile.w - 1.5), y1 = tile.y + Math.max(0.5, tile.h - 1.5);
-      const [r, g, b] = PALETTE[index % PALETTE.length];
+      const palette = mapPalette();
+      const [r, g, b] = palette[index % palette.length];
       for (const [px, py] of [[x0, y0], [x1, y0], [x0, y1], [x0, y1], [x1, y0], [x1, y1]]) {
         data[at++] = px; data[at++] = py; data[at++] = r; data[at++] = g; data[at++] = b;
       }

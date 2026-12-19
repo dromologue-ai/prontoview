@@ -11,6 +11,7 @@ import { RuleReader, RuleStatement, RuleView, ShapeView, Words, SH } from './rul
 import { itemPanel, addItemPanel, ItemContext } from './items';
 import * as address from './address';
 import { guidePanel } from './guide';
+import { themeChoice } from './theme';
 import { comparison, drawn, facetPanel, linkedBlock, questionList } from './readings';
 import type { Comparison, Element as VowlElement, End, Link, LinkedFile, Perspective, Place, QuestionBrief, TermRow, TreeItem } from './api';
 
@@ -70,6 +71,8 @@ const diagramBar = el('div', { class: 'diagram-bar' }, diagramNote, diagramText,
 // The outline of the hierarchy and of the links; the vocabulary's outline is the taxonomy and the rules' the list of shapes.
 const outlinePane = el('div', { id: 'outline', class: 'outline-pane', role: 'region', 'aria-label': 'Outline' });
 const contrastToggle = el('button', { type: 'button', class: 'toggle', 'aria-pressed': 'false' }, 'High contrast');
+// Light, dark or as the device asks (change 069).
+const themeGroup = themeChoice();
 const resetButton = el('button', { type: 'button', class: 'toggle reset' }, 'Reset layout');
 const newButton = el('button', { type: 'button', 'data-action': 'create', class: 'action' }, 'Create');
 const openButton = el('button', { type: 'button', 'data-action': 'open', class: 'secondary' }, 'Open a file');
@@ -94,7 +97,7 @@ const marksButton = el('button', { type: 'button', 'data-action': 'marks', class
 const menuButton = el('button', { type: 'button', class: 'secondary actions-toggle', 'aria-expanded': 'false', 'aria-controls': 'actions-menu' },
   'Menu', el('span', { 'aria-hidden': 'true' }, ' \u25BE'));
 const menuPanel = el('div', { id: 'actions-menu', class: 'actions-menu', role: 'group', 'aria-label': 'Actions', hidden: true },
-  newButton, openButton, mapButton, downloadButton, deleteButton, el('hr', {}), marksButton, contrastToggle);
+  newButton, openButton, mapButton, downloadButton, deleteButton, el('hr', {}), marksButton, contrastToggle, themeGroup);
 // Build your own (change 059): always in sight beside the menu, so a visitor finds how to make an ontology of their own.
 const guideButton = el('button', { type: 'button', class: 'secondary build-own', 'data-action': 'guide' }, 'Build your own');
 const actions = el('div', { class: 'actions' }, guideButton, menuButton, menuPanel, filePicker, dataPicker);
@@ -109,7 +112,8 @@ menuPanel.addEventListener('keydown', event => { if (event.key === 'Escape') { e
 menuPanel.addEventListener('click', event => {
   const chosen = (event.target as Element).closest('button');
   // Deleting a draft asks twice, so the menu stays open for the second press.
-  if (chosen && chosen !== contrastToggle && !(chosen === deleteButton && deleteButton.dataset.armed === 'yes')) setMenu(false);
+  // A setting (high contrast, the theme) leaves the menu open, so its effect is seen and can be changed again.
+  if (chosen && chosen !== contrastToggle && !themeGroup.contains(chosen) && !(chosen === deleteButton && deleteButton.dataset.armed === 'yes')) setMenu(false);
 });
 document.addEventListener('click', event => { if (!actions.contains(event.target as Node)) setMenu(false); });
 marksButton.addEventListener('click', () => downloadMarks(personalStore));

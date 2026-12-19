@@ -1,6 +1,6 @@
 # Feature specification: views, layout and the look
 
-**Folder**: `specs/005-views-and-layout/` | **Status**: Active | **Changes**: 003, 004, 011, 012, 014, 016, 023, 025, 049, 051, 052, 066
+**Folder**: `specs/005-views-and-layout/` | **Status**: Active | **Changes**: 003, 004, 011, 012, 014, 016, 023, 025, 049, 051, 052, 066, 069
 
 The **page** is ProntoView's browser client. It never draws the whole graph: every view starts from one term, the
 **focus**, or one level of the hierarchy, and opens outward on request. It offers four views of every source: the
@@ -56,6 +56,13 @@ open the tree with the arrow keys.
 
 1. **Given** any text and ground pair, normal or high contrast, **when** its ratio is computed, **then** it meets WCAG
    2.2 AA; a planted failing pair is caught.
+2. **Given** a machine set to dark, **when** the page opens, **then** it is dark, and every visible piece of text on every
+   view, in the menu and in the Build your own panel meets WCAG 2.2 AA against the ground it sits on, with high contrast
+   on or off; a planted heading too dark for its ground is named (change 069).
+3. **Given** the person chooses Light or Dark in the menu, **when** the page is opened again in that browser, **then** it
+   keeps the choice, and choosing Device hands the theme back to the machine (change 069).
+4. **Given** the dark theme, **when** a perspective is drawn as a diagram, **then** the diagram keeps its light sheet and
+   the notation's own colours (change 069).
 
 ### User story 6: see the taxonomy of any source (priority P1)
 
@@ -154,9 +161,11 @@ the hierarchy, the links, the concepts and the notes are no longer all on the sc
 - P-03: The focus view is drawn with WebGL, or a 2D canvas where WebGL is unavailable. Every node is a button laid over the drawing. The layout is radial: the focus at the centre and every other term evenly round it, parents from the top, outgoing relations to the right, children below and incoming relations to the left, in one ring or two. No two labels overlap: labels that would touch push each other apart, and where the picture is too small a crowded label is cut shorter, with its full text in its title and in the twin (changed by changes 011 and 012).
 - P-04: The text twin lists exactly the nodes of the picture, by side, and either can be shown; the two are built from one list.
 - P-05: The detail panel shows the term's statements, shapes and provenance, and every named value opens that term.
-- P-07: A high-contrast setting is offered.
+- P-07: A high-contrast setting is offered, in the light theme and the dark (changed by change 069).
 - P-08 (added by change 012): A person can move any term in the picture by dragging it, or by pressing Alt with an arrow key; the moved term stays where it is put, the others make room so nothing overlaps, a drag never opens the term, and Reset layout puts every term back.
-- P-09 (added by change 012, changed by changes 014 and 023): The page wears the Dromopronto site's look: a white workspace with thin warm-grey lines, the site's burnt orange (#c2410c) for the masthead, the one action and what is selected, plum (#4a2660) for labels and rules, IBM Plex Sans for headings, reading text and controls, and IBM Plex Mono for identifiers. Every text and ground pair, and every pair in high contrast, meets WCAG 2.2 AA. The three typefaces ship with ProntoView under the SIL Open Font Licence, so the page looks the same on every machine and loads nothing from elsewhere. A host that serves the web build must allow `font-src 'self'` and serve `.woff2` files.
+- P-09 (added by change 012, changed by changes 014, 023 and 069): In its light theme the page wears the Dromopronto site's look: a white workspace with thin warm-grey lines, the site's burnt orange (#c2410c) for the masthead, the one action and what is selected, plum (#4a2660) for labels and rules, IBM Plex Sans for headings, reading text and controls, and IBM Plex Mono for identifiers. Every text and ground pair, in the light theme and the dark and in high contrast, meets WCAG 2.2 AA. The three typefaces ship with ProntoView under the SIL Open Font Licence, so the page looks the same on every machine and loads nothing from elsewhere. A host that serves the web build must allow `font-src 'self'` and serve `.woff2` files.
+- P-10 (added by change 069): The page has a light theme and a dark theme. It follows the theme the device asks for until the person chooses Device, Light or Dark in the actions menu, from a group of three buttons that a keyboard reaches and that says which is chosen. The choice is kept in that browser alone, holds when the page is opened again, and applies alike to the local page, the read-only web build and a published view; a kept value the page did not write is ignored and the device's theme stands. Choosing a theme leaves the menu open, as high contrast does.
+- P-11 (added by change 069): Every colour of the page's surfaces is a token with a light value and a dark value, so no surface keeps a light colour in the dark theme. In the dark theme every text and ground pair, normal and in high contrast, meets WCAG 2.2 AA, and the focus ring meets 3:1 against the ground. The light values are those of P-09, unchanged. The diagrams of the perspectives keep their light sheet in both themes, with the colours VOWL 2 and UML give them, as do the zoom buttons drawn on that sheet; the heat map's shades keep their values, with their numbers in dark ink.
 - V-02: The page shows the source's kind, title and description above everything else, and the source picker groups ontologies and vocabularies apart.
 - V-03: Four views are offered for every source: the picture, a table, the map and the picture as text. A vocabulary opens as the table, an ontology as the picture.
 - V-04: The table lists every named term in label order, a page at a time, with its definition and its synonyms, and can be filtered; a name opens the term in the picture. Hosts answer it through the read-only `api/search` path with `table=1`, so a host needs no new path.
@@ -212,7 +221,7 @@ the hierarchy, the links, the concepts and the notes are no longer all on the sc
 ## Success criteria
 
 - SC-01: no two labels overlap on any tested view, at two window sizes, before and after a drag.
-- SC-02: every colour pair meets WCAG 2.2 AA, checked on every push.
+- SC-02: every colour pair meets WCAG 2.2 AA, in the light theme and the dark, checked on every push.
 - SC-03: the map's frame rate with 50,000 tiles is measured on every run of the page tests.
 
 ## Acceptance
@@ -221,9 +230,11 @@ the hierarchy, the links, the concepts and the notes are no longer all on the sc
 |---|---|
 | P-01, P-02, P-04, P-05 | `tests/test_page.py::test_search_picture_twin_and_tree_work_in_a_browser` (a real browser, keyboard only) |
 | P-03 | `tests/test_page.py::test_labels_never_overlap_around_a_crowded_focus`, which fails on the build before change 011, and `::test_the_starting_view_is_radial_and_terms_can_be_dragged_without_overlap`, on which the build before change 012 shows three overlaps |
-| P-07 | `tests/test_look.py::test_high_contrast_stays_dark_on_light` |
+| P-07 | `tests/test_look.py::test_high_contrast_stays_dark_on_light`, `::test_high_contrast_stays_light_on_dark`; `tests/test_theme.py::test_high_contrast_holds_in_dark` (every visible text scanned in a browser) |
 | P-08 | `tests/test_page.py::test_the_starting_view_is_radial_and_terms_can_be_dragged_without_overlap`: a drag lands where it is dropped and does not open the term, Alt and an arrow move it 16 pixels, Reset puts it back |
 | P-09 | `tests/test_look.py::test_the_look_is_plum_led_on_white_with_the_sites_orange`, `::test_every_text_and_ground_pair_meets_aa` and `::test_the_check_catches_a_failing_pair` (a planted failing pair) |
+| P-10 | `tests/test_theme.py::test_the_theme_is_chosen_in_the_menu_by_keyboard_and_kept` (Light chosen by the keyboard holds across a reload); `::test_device_hands_back_to_the_machine_and_a_stored_value_the_page_never_wrote_is_ignored` (planted: a kept value the page never wrote); `::test_a_light_device_sees_the_look_unchanged_and_may_choose_dark`; `tests/test_look.py::test_the_page_follows_the_device_unless_a_theme_is_chosen` |
+| P-11 | `tests/test_look.py::test_every_colour_token_has_a_light_and_a_dark_value_and_the_light_look_is_unchanged`, `::test_every_text_and_ground_pair_meets_aa_in_dark`, `::test_no_colour_is_written_outside_the_tokens_but_on_the_diagrams_sheet` and `::test_the_dark_checks_catch_a_failing_pair_and_a_stray_colour` (planted: the light plum on the dark ground, and a panel with a white of its own); `tests/test_theme.py::test_the_page_follows_a_dark_device_and_every_text_meets_aa` (every visible text on every view, the menu and the guide, in a browser), `::test_the_scan_names_a_planted_dark_on_dark_heading` and `::test_the_diagrams_keep_their_light_sheet_in_dark` |
 | V-02, V-03 | `tests/test_page.py::test_a_vocabulary_is_made_in_the_page_and_filled_from_its_table`; `tests/test_site.py::test_the_site_check_passes_on_a_good_host_and_catches_planted_defects` for a host's vocabulary |
 | V-04 | `tests/test_sources.py::test_the_table_lists_terms_in_order_with_definitions_and_synonyms` and `::test_a_host_is_answered_with_the_table_and_its_own_words_and_a_link_home` |
 | V-13 | `tests/test_sources.py::test_a_vocabulary_arranged_from_broad_to_narrow_is_a_taxonomy` (one broader link stays a vocabulary); `tests/test_drafts.py::test_a_visitor_creates_edits_keeps_and_downloads_drafts_and_the_host_receives_no_write` |
