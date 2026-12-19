@@ -57,7 +57,11 @@ def test_the_site_is_this_release(site):
     for path in re.findall(rf'blob/v{re.escape(__version__)}/([^"]+)"', page):
         assert (ROOT / path).is_file(), path
     sources = json.loads((folder / 'viewer/sources.json').read_text())
-    assert [s['name'] for s in sources['sources']] == ['tool-library', 'records']
+    # Calderbank opens first (change 066), its records mapped onto it, then the kit's smaller tool library.
+    assert [(s['name'], s['kind'], s.get('ontology')) for s in sources['sources']] == [
+        ('calderbank', 'ontology', None), ('calderbank-records', 'data', 'calderbank'),
+        ('tool-library', 'ontology', None), ('records', 'data', 'tool-library')]
+    assert all('fictional' in s['title'] for s in sources['sources'] if s['name'] != 'records')
     assert 'prontoview-published' in (folder / 'viewer/index.html').read_text()
 
 
@@ -113,3 +117,58 @@ def test_the_check_needs_nothing_but_the_standard_library():
     text = (ROOT / 'tools/official_site.py').read_text()
     top = text[:text.index('def ')]
     assert 'import prontoview' not in top and 'from prontoview' not in top
+
+
+def test_calderbank_is_published_whole_and_unchanged(site, tmp_path):
+    """Change 066: the published Calderbank holds every statement of its files, the ontology's three joined and the
+    records taken out of their named graphs. Planted defect: a file left out, or a graph's statements dropped."""
+    import gzip
+    import pyoxigraph as ox
+    folder, _ = site
+    def count(data: bytes, form) -> int:
+        store = ox.Store()
+        store.load(data, form)
+        return len(store)
+    published = {name: count((folder / f'viewer/sources/{name}.ttl').read_bytes(), ox.RdfFormat.TURTLE)
+                 for name in ('calderbank', 'calderbank-records')}
+    files = official_site.CALDERBANK
+    ontology = ox.Store()
+    for name in official_site.CALDERBANK_ONTOLOGY:
+        ontology.load(gzip.decompress((files / name).read_bytes()), ox.RdfFormat.TURTLE)
+    records = {(q.subject, q.predicate, q.object) for q in ox.parse(gzip.decompress((files / 'records.nq.gz').read_bytes()), ox.RdfFormat.N_QUADS)}
+    assert published == {'calderbank': len(ontology), 'calderbank-records': len(records)} == {'calderbank': 57042, 'calderbank-records': 35714}
+    # The planted defect: one of the ontology's files left out is a smaller ontology, which the check refuses.
+    short = ox.Store()
+    for name in official_site.CALDERBANK_ONTOLOGY[:2]:
+        short.load(gzip.decompress((files / name).read_bytes()), ox.RdfFormat.TURTLE)
+    assert len(short) != published['calderbank']
+
+
+# Budgets in milliseconds for a shared continuous-integration runner; measured at under a second for each on a laptop.
+OPENING_BUDGETS = {'first': 15_000, 'records': 10_000}
+
+
+def test_a_visitor_opens_calderbank_first_and_then_its_records(site):
+    """Change 066: the site's viewer opens on Calderbank, lists each family once, ontology before its records, and opens
+    the records mapped onto it, each within its budget, measured in a real browser on every run."""
+    import os
+    import subprocess
+    from test_page import HERE, node_playwright
+    if node_playwright() is None:
+        pytest.skip('needs Node with Playwright')
+    folder, _ = site
+    server = serve(folder)
+    try:
+        run = subprocess.run(['node', str(HERE / 'browser/official.cjs'), f'http://127.0.0.1:{server.server_port}/viewer/'],
+                             capture_output=True, text=True, timeout=180, env=dict(os.environ, NODE_PATH=node_playwright()))
+        assert run.returncode == 0, run.stderr
+        seen = json.loads(run.stdout.strip().splitlines()[-1])
+    finally:
+        server.shutdown(); server.server_close()
+    print('official site opening (ms):', {k: seen[k] for k in OPENING_BUDGETS})
+    assert seen['banner'] == 'Calderbank, a fictional example'
+    assert seen['options'] == ['Calderbank, a fictional example', 'Calderbank records, a fictional example',
+                               'A tool library, a fictional example', "The tool library's records"] and seen['groups'] == []
+    assert seen['eyebrow'].startswith('Data · mapped onto Calderbank')
+    assert all(seen[k] <= budget for k, budget in OPENING_BUDGETS.items()), seen
+    assert seen['errors'] == []

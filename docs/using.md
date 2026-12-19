@@ -7,7 +7,7 @@ A source is what ProntoView opens. It can be any of these:
 - a folder of such files;
 - an implementer's records folder, given with `--records` and read as the implementer's vocabulary declaration says (see [worked-example.md](worked-example.md)).
 
-Give several sources at once and pick between them at the top of the page. Each source is either an **ontology**, which names classes of things and how they relate, or a **vocabulary**, which is a list of terms with their definitions and synonyms. ProntoView reads which from the source: a file of SKOS concepts with no classes is a vocabulary, and anything else is an ontology. Say otherwise with `--about NAME=vocabulary` (or `ontology`, `taxonomy` or `data`). The page shows the source's kind, title and description at the top, taken from the `owl:Ontology` or `skos:ConceptScheme` it declares. A records folder shows the revision its declaration says is current, so after an edit you see the record as the implementer saved it.
+Give several sources at once and pick between them in the list at the top of the page. The list names each family of sources once: each ontology, taxonomy and vocabulary, followed by the data mapped onto it, with your drafts apart. Which part of a source you see, its taxonomy, its classes or its concepts, you choose with the perspectives and views below it. Each source is either an **ontology**, which names classes of things and how they relate, or a **vocabulary**, which is a list of terms with their definitions and synonyms. ProntoView reads which from the source: a file of SKOS concepts with no classes is a vocabulary, and anything else is an ontology. Say otherwise with `--about NAME=vocabulary` (or `ontology`, `taxonomy` or `data`). The page shows the source's kind, title and description at the top, taken from the `owl:Ontology` or `skos:ConceptScheme` it declares. A records folder shows the revision its declaration says is current, so after an edit you see the record as the implementer saved it.
 
 ### The ontology and its data
 
@@ -39,7 +39,7 @@ The index of each source is kept in `~/.cache/prontoview`, or in the folder name
 
 The picture uses VOWL's colours too, and the text view says each kind in words.
 
-**The table** lists every named term in label order with its definition and its synonyms, a hundred at a time. Type in its filter to narrow it, and click a name to open the term in the picture.
+**The table** lists every named term in label order with its definition and its synonyms, a hundred at a time. Type in its filter to narrow it, choose **Only its classes** or **Only its concepts** beside it to keep one kind of term, and click a name to open the term in the picture.
 
 **The map** shows one level of the perspective as tiles: for the hierarchy and the vocabulary, each top term sized by the number of terms under it in that perspective; for the links, each class sized by the links that start from it; for the rules, each class sized by its rules. Drag to pan, scroll to zoom, and open a tile to see the level inside it.
 

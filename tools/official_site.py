@@ -2,7 +2,8 @@
 
 The site is built only from the release being made, so it cannot drift from the repository: its front page names that
 release, offers the skills that release carries, links its guides at that release's tag, and opens the viewer, a
-published view (`prontoview publish`) of the builder kit's fictional tool library with that release's page. A file,
+published view (`prontoview publish`) of two fictional examples with that release's page: Calderbank, a made-up firm's
+ontology and records (`examples/calderbank/`, change 066), and the builder kit's small tool library. A file,
 `release.json`, names the release and the SHA-256 of the viewer's script, so the check that ends each release can tell
 that the live site serves exactly what was built.
 
@@ -15,6 +16,7 @@ import argparse
 import hashlib
 import html
 import json
+import re
 from pathlib import Path
 import shutil
 import sys
@@ -27,6 +29,8 @@ sys.path.insert(0, str(ROOT / 'src'))
 
 REPOSITORY = 'https://github.com/dromologue-ai/prontoview'
 KIT = ROOT / 'builder/kit'
+CALDERBANK = ROOT / 'examples/calderbank'
+CALDERBANK_ONTOLOGY = ('vocabulary.ttl.gz', 'graph.ttl.gz', 'shapes.ttl.gz')
 SKILLS = [('build-an-ontology', 'The method: build an ontology with you, in conversation or from your documents.'),
           ('prontoview-ontology-wizard', "Run ProntoView's wizard with you and show you the result.")]
 GUIDES = [('docs/build-your-own.md', 'Build your own ontology: a step-by-step guide'),
@@ -108,10 +112,27 @@ prontoview wizard my-ontology --workspace ~/ontologies --open</code></pre>
 {guides}
 </ul>
 </main>
-<footer>ProntoView is open source under the Apache License 2.0. The example in the viewer, a tool library, is fictional.</footer>
+<footer>ProntoView is open source under the Apache License 2.0. The examples in the viewer, Calderbank and a tool library, are fictional.</footer>
 </body>
 </html>
 """
+
+
+def _calderbank(work: Path) -> tuple[Path, Path]:
+    """Calderbank's ontology as one Turtle file and its records, taken out of their named graphs, as another: the forms
+    `prontoview publish` reads. The three ontology files share their prefixes and name no blank node, so they are joined
+    as written; the records are written as Turtle with the same prefixes. The statements are the files' own, unchanged."""
+    import gzip
+    import pyoxigraph as ox
+    texts = [gzip.decompress((CALDERBANK / name).read_bytes()).decode('utf-8') for name in CALDERBANK_ONTOLOGY]
+    merged = work / 'calderbank.ttl'
+    merged.write_text('\n'.join(texts), encoding='utf-8')
+    prefixes = dict(re.findall(r'^@prefix ([\w-]*): <([^>]*)> \.$', texts[0], re.M))
+    triples = sorted({ox.Triple(q.subject, q.predicate, q.object) for q in
+                      ox.parse(gzip.decompress((CALDERBANK / 'records.nq.gz').read_bytes()), ox.RdfFormat.N_QUADS)}, key=str)
+    records = work / 'calderbank-records.ttl'
+    records.write_bytes(ox.serialize(triples, format=ox.RdfFormat.TURTLE, prefixes=prefixes))
+    return merged, records
 
 
 def write(out: Path, skills: Path) -> dict:
@@ -119,20 +140,28 @@ def write(out: Path, skills: Path) -> dict:
     if out.exists():
         shutil.rmtree(out)
     viewer = out / 'viewer'
-    merged = out.parent / f'.{out.name}-tool-library.ttl'
-    merged.write_text((KIT / 'example-ontology.ttl').read_text() + '\n' + (KIT / 'example-shapes.ttl').read_text())
+    work = out.parent / f'.{out.name}-sources'
+    work.mkdir(parents=True, exist_ok=True)
     try:
+        calderbank, records = _calderbank(work)
+        tools = work / 'tool-library.ttl'
+        tools.write_text((KIT / 'example-ontology.ttl').read_text() + '\n' + (KIT / 'example-shapes.ttl').read_text())
         from prontoview.cli import main as prontoview
         code = prontoview(['publish', str(viewer),
-                           '--source', f'tool-library={merged}', '--source', f'records={KIT / "example-data.ttl"}',
-                           '--map', 'records=tool-library', '--about', 'records=data',
+                           '--source', f'calderbank={calderbank}', '--source', f'calderbank-records={records}',
+                           '--source', f'tool-library={tools}', '--source', f'records={KIT / "example-data.ttl"}',
+                           '--map', 'calderbank-records=calderbank', '--map', 'records=tool-library',
+                           '--title', 'calderbank=Calderbank, a fictional example',
+                           '--description', 'calderbank=The ontology of a made-up firm: its structure and its rules.',
+                           '--title', 'calderbank-records=Calderbank records, a fictional example',
+                           '--description', "calderbank-records=A made-up firm's records, mapped onto its own ontology and checked against its rules.",
                            '--title', 'tool-library=A tool library, a fictional example',
                            '--title', "records=The tool library's records",
                            '--home', '../', '--home-label', 'ProntoView', '--page-title', 'ProntoView viewer'])
         if code:
             raise SystemExit(f'publishing the viewer failed ({code})')
     finally:
-        merged.unlink(missing_ok=True)
+        shutil.rmtree(work, ignore_errors=True)
     (out / 'skills').mkdir()
     for name, _ in SKILLS:
         source = skills / f'{name}.zip'

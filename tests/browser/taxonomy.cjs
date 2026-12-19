@@ -45,20 +45,26 @@ const { chromium } = require('playwright');
   await page.click('.letter-index .letter[aria-label^="R:"]');
   await page.waitForFunction(() => document.querySelectorAll('.taxonomy-concepts tbody tr').length === 1);
   seen.lettered = await page.$$eval('.taxonomy-concepts tbody tr th', t => t.map(x => x.textContent));
-  // The source list names the draft's parts; each opens the view that shows it.
-  const value = await page.$eval('#source', s => s.value.split('\u001f')[0]);
-  seen.parts = await page.$$eval('#source option', (o, v) => o.filter(x => x.value.split('\u001f')[0] === v).map(x => x.textContent), value);
-  await page.selectOption('#source', value + '\u001fconcepts');
+  // The source list names the draft once, with none of its parts (change 066); the table's filter shows only its
+  // concepts or only its classes, and the Vocabulary perspective's outline its taxonomy.
+  const value = await page.$eval('#source', s => s.value);
+  seen.parts = await page.$$eval('#source option', (o, v) => o.filter(x => x.value === v || x.textContent.startsWith('Example clinic')).map(x => x.textContent), value);
+  await page.click('.view[data-view="table"]');
+  await page.waitForSelector('#class-filter:not([hidden])');
+  seen.filter = await page.$$eval('#class-filter option', o => o.map(x => x.textContent));
+  await page.selectOption('#class-filter', 'http://www.w3.org/2004/02/skos/core#Concept');
   await page.waitForFunction(() => document.body.classList.contains('table-view') && /concept/.test(document.querySelector('.table-count')?.textContent || ''));
   seen.concepts = await page.$$eval('#table tbody tr th', t => t.map(x => x.textContent));
   seen.conceptCount = await page.textContent('.table-count');
-  await page.selectOption('#source', value + '\u001fclasses');
+  await page.selectOption('#class-filter', 'http://www.w3.org/2002/07/owl#Class');
   await page.waitForFunction(() => /class/.test(document.querySelector('.table-count')?.textContent || ''));
   seen.classes = (await page.$$('#table tbody tr')).length;
   seen.classCount = await page.textContent('.table-count');
-  await page.selectOption('#source', value + '\u001ftaxonomy');
+  await page.click('[data-perspective="vocabulary"]'); await page.click('.view[data-view="outline"]');
   await page.waitForFunction(() => document.body.classList.contains('taxonomy-view'));
-  seen.backToTaxonomy = await page.$eval('#source', s => s.value.endsWith('\u001ftaxonomy'));
+  seen.backToTaxonomy = await page.$eval('#source', (s, v) => s.value === v, value);
+  await page.click('.letter-index .letter:text-is("All")');
+  await page.waitForSelector('.taxonomy-lone button');
   seen.roles = await page.$$eval('#tree > li .tree-role', r => r.map(x => x.textContent.trim()));
   await page.click('.taxonomy-lone button');
   await page.waitForFunction(() => document.querySelector('.detail h2')?.textContent === 'Appointment');

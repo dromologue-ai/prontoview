@@ -957,7 +957,6 @@ function byAddress(name?: string): SourceInfo | undefined {
   return name ? all.find(s => s.name === name) || all.find(s => s.name === `draft:${name}`) : undefined;
 }
 function keepAddress(push: boolean) {
-  if (state.session) showPart();
   if (restoring || !state.session) return;
   const source = currentSource();
   if (!source) return;
@@ -1552,11 +1551,15 @@ async function showTable(fresh: boolean) {
     clear(tableBody); tableShown = 0; clear(tableHead);
     tableHead.append(...(data ? ['Item', 'Class', 'Description'] : ['Term', 'Definition', 'Synonyms']).map(h => el('th', { scope: 'col' }, h)));
     tableFilter.placeholder = data ? 'Filter the items' : 'Filter the terms';
-    classFilter.hidden = !data || !state.mapping?.classes.length;
+    // In the data, the filter keeps the items of one class; in the ontology, only its classes or only its concepts
+    // (change 066, in place of the parts the list of sources used to name).
+    classFilter.hidden = data && !state.mapping?.classes.length;
     clear(classFilter);
-    classFilter.append(el('option', { value: '' }, 'Every class'), ...(state.mapping?.classes || []).map(c =>
+    if (data) classFilter.append(el('option', { value: '' }, 'Every class'), ...(state.mapping?.classes || []).map(c =>
       el('option', { value: c.iri }, `${c.label} (${c.count.toLocaleString('en-GB')})`)));
-    classFilter.value = state.dataClass;
+    else classFilter.append(...ONTOLOGY_PARTS.map(([value, words]) => el('option', { value }, words)));
+    classFilter.setAttribute('aria-label', data ? 'Only the items of one class' : 'Only the classes or only the concepts');
+    classFilter.value = data ? state.dataClass : state.ontologyClass;
   }
   const query = tableFilter.value.trim(), ofClass = data ? state.dataClass : state.ontologyClass;
   const page = await api.table(query, tableShown, ofClass);
@@ -1582,7 +1585,12 @@ function tableRow(row: Row, data = false): HTMLTableRowElement {
   if (data) return el('tr', {}, name, el('td', {}, row.kind_label || (row.kind ? short(row.kind) : 'no class')), el('td', {}, row.definition || ''));
   return el('tr', {}, name, el('td', {}, row.definition || ''), el('td', {}, row.synonyms.join(', ')));
 }
-classFilter.addEventListener('change', () => { state.dataClass = classFilter.value; void showTable(true); });
+const OWL_CLASS = CLASS_TYPES[0], SKOS_CONCEPT = 'http://www.w3.org/2004/02/skos/core#Concept';
+const ONTOLOGY_PARTS: [string, string][] = [['', 'Every term'], [OWL_CLASS, 'Only its classes'], [SKOS_CONCEPT, 'Only its concepts']];
+classFilter.addEventListener('change', () => {
+  if (state.layer === 'data') state.dataClass = classFilter.value; else state.ontologyClass = classFilter.value;
+  void showTable(true);
+});
 
 // Adding an item of data: a named thing of one of the ontology's classes, which the rules then judge.
 function itemForm(): HTMLElement {
@@ -1781,49 +1789,30 @@ function currentSource(): SourceInfo | undefined {
   return state.session?.sources.find(s => s.name === name);
 }
 
+// The list of sources names the ontology families there are to view (change 066): each ontology, taxonomy or vocabulary,
+// followed by the data mapped onto it, once each. Which part of a source is shown, its taxonomy, its classes or its
+// concepts, is chosen by the perspectives and views below the list, not by the list.
+function family(sources: SourceInfo[]): SourceInfo[] {
+  const shown = new Set<string>(), ordered: SourceInfo[] = [];
+  const add = (s: SourceInfo) => { if (!shown.has(s.name)) { shown.add(s.name); ordered.push(s); } };
+  for (const s of sources) {
+    if (s.kind === 'data' && s.ontology && sources.some(o => o.name === s.ontology)) continue;
+    add(s);
+    for (const d of sources) if (d.kind === 'data' && d.ontology === s.name) add(d);
+  }
+  for (const s of sources) add(s);
+  return ordered;
+}
 function fillPicker() {
   clear(sourcePicker);
-  for (const [kind, title] of [['ontology', 'Ontologies'], ['taxonomy', 'Taxonomies'], ['vocabulary', 'Vocabularies'], ['data', 'Data']] as const) {
-    const own = state.session!.sources.filter(s => !s.draft && (s.kind || 'ontology') === kind);
-    if (own.length) sourcePicker.append(el('optgroup', { label: title },
-      ...own.flatMap(s => withParts(s, s.title || s.name))));
-  }
+  const own = state.session!.sources.filter(s => !s.draft);
+  sourcePicker.append(...family(own).map(s => el('option', { value: s.name }, s.title || s.name)));
   const mine = state.session!.sources.filter(s => s.draft);
   if (mine.length) sourcePicker.append(el('optgroup', { label: 'Your drafts in this browser' },
-    ...mine.flatMap(s => withParts(s, `${s.title || s.name} (${s.kind})`))));
-}
-// Each ontology, taxonomy and vocabulary is listed with its parts (change 052): its taxonomy, its concepts and its
-// classes, each opening the view that shows it. The option's value is the source's name and the part.
-const PART = '\u001f';
-const PARTS: [string, string][] = [['taxonomy', 'taxonomy'], ['concepts', 'concepts'], ['classes', 'classes']];
-const OWL_CLASS = CLASS_TYPES[0], SKOS_CONCEPT = 'http://www.w3.org/2004/02/skos/core#Concept';
-function withParts(source: SourceInfo, title: string): HTMLOptionElement[] {
-  const whole = el('option', { value: source.name }, title);
-  if (source.kind === 'data') return [whole];
-  return [whole, ...PARTS.map(([part, words]) => el('option', { value: source.name + PART + part }, `${title}: ${words}`))];
+    ...family(mine).map(s => el('option', { value: s.name }, `${s.title || s.name} (${s.kind})`))));
 }
 function pickedSource(): string {
-  return sourcePicker.value.split(PART)[0];
-}
-// The picker says which part is shown, or the source alone when the view shows all of it.
-function showPart() {
-  const name = currentSource()?.name;
-  if (!name) return;
-  const part = view === 'outline' && perspective === 'vocabulary' ? 'taxonomy' : view === 'table' && state.ontologyClass === SKOS_CONCEPT ? 'concepts'
-    : view === 'table' && state.ontologyClass ? 'classes' : '';
-  const wanted = part ? name + PART + part : name;
-  if ([...sourcePicker.options].some(o => o.value === wanted)) sourcePicker.value = wanted;
-}
-async function openPart(value: string) {
-  const [name, part] = value.split(PART);
-  const wanted: address.Address = { source: name, layer: part ? 'ontology' : undefined,
-    view: part === 'taxonomy' ? 'taxonomy' : part ? 'table' : undefined,
-    class: part === 'concepts' ? SKOS_CONCEPT : part === 'classes' ? OWL_CLASS : undefined };
-  taxonomyChosen = false; taxonomyLetter = '';
-  if (!part) { await openSource(name); return; }
-  if (name !== currentSource()?.name) { await openSource(name, wanted); return; }
-  if (state.layers.data && state.layer !== 'ontology') setLayer('ontology', false);
-  await settle(wanted);
+  return sourcePicker.value;
 }
 
 function showBanner(source?: SourceInfo) {
@@ -1886,7 +1875,7 @@ async function start() {
   if (back && href) { home.href = href; home.textContent = back.label; home.hidden = false; }
   showBanner();
   fillPicker();
-  sourcePicker.addEventListener('change', () => void openPart(sourcePicker.value));
+  sourcePicker.addEventListener('change', () => { taxonomyChosen = false; taxonomyLetter = ''; void openSource(sourcePicker.value); });
   const guideAsked = location.hash === '#build';
   if (!state.session.sources.length) {
     status.textContent = 'No source is open.';
@@ -1899,7 +1888,7 @@ async function start() {
   if (named) sourcePicker.value = named.name;
   restoring = true;
   try { await openSource(named ? named.name : state.session.sources[0].name, named ? wanted : undefined); }
-  finally { restoring = false; if (guideAsked) showPart(); else keepAddress(false); }
+  finally { restoring = false; if (!guideAsked) keepAddress(false); }
   if (guideAsked) showGuide();
 }
 // Opening a source while another is still opening abandons the first, so no request names a term of the old source.

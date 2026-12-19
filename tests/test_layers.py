@@ -151,7 +151,8 @@ def test_a_visitor_sees_the_ontology_and_the_data_apart_and_maps_data_in_the_bro
     finally:
         server.shutdown(); server.server_close()
     assert seen['ontologyAlone'] == {'switchShown': False, 'map': True, 'picker': seen['ontologyAlone']['picker']}
-    assert ['Data', ['Shop data']] in seen['groups']
+    # The list names the ontology families (change 066): the ontology, then the data mapped onto it, and no group by kind.
+    assert seen['groups'] == [] and seen['listed'] == ['Shop', 'Shop data']
     hosted = seen['hosted']
     assert hosted['eyebrow'] == 'Data · mapped onto Shop' and hosted['pressed'] == 'data'
     assert hosted['layers'] == ['Ontology · 7 terms', 'Data · 5 items'] and hosted['panel'] == 'Data on Shop'
