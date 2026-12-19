@@ -6,7 +6,10 @@ Nothing you open leaves your machine.
 
 ProntoView is an open-source ontology viewer, ontology editor and SHACL validator for the semantic web. It reads OWL 2, RDF and RDFS in Turtle, N-Triples, RDF/XML, JSON-LD and TriG, draws the ontology as a knowledge graph in the VOWL 2 notation, browses SKOS taxonomies, runs SPARQL questions and checks records against SHACL shapes. Its wizard and Agent Skills work from AI apps such as Claude, ChatGPT and GitHub Copilot through a local MCP (Model Context Protocol) server.
 
-![A shift in the Riverside Community Pantry rota, built with the wizard: its archetype, its links and its definition](docs/images/pantry-focus.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/pantry-focus-dark.png">
+  <img src="docs/images/pantry-focus.png" alt="A shift in the Riverside Community Pantry rota, built with the wizard: its archetype, its links and its definition">
+</picture>
 
 ProntoView's own site, published by each release and so always this repository's latest release, is at [dromologue.ai/prontoview](https://dromologue.ai/prontoview/): open the viewer, build your own ontology and download the skills there.
 
@@ -40,7 +43,7 @@ It also uses Dublin Core terms, FOAF and schema.org where an ontology names them
 You need Python 3.11 or later and [uv](https://docs.astral.sh/uv/getting-started/installation/), a small installer for Python programs.
 
 ```sh
-uv tool install 'prontoview[validate] @ git+https://github.com/dromologue-ai/prontoview@v0.28.1'
+uv tool install 'prontoview[validate] @ git+https://github.com/dromologue-ai/prontoview@v0.28.2'
 prontoview --help
 ```
 
@@ -148,7 +151,10 @@ The colours are the four archetypes of modelling in colour, from Peter Coad, Eri
 
 The wizard writes two files in the workspace: `pantry-rota.ttl`, the ontology and its rules, and `pantry-rota-records.ttl`, the sample records. [docs/wizard.md](docs/wizard.md) explains every step and its answer.
 
-![The pantry rota's rules, each said in plain words](docs/images/pantry-rules.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/pantry-rules-dark.png">
+  <img src="docs/images/pantry-rules.png" alt="The pantry rota's rules, each said in plain words">
+</picture>
 
 ## Look at and change an ontology
 
@@ -165,7 +171,10 @@ A class that has an archetype shows it by colour and in words, and **Add a thing
 
 An ontology is the structure and the rules; data is the records that fill it in. ProntoView keeps the two apart. **Map a data file** on the page, or `--map records.ttl=ontology.ttl` on the command line, reads a file of records against an ontology: how many records of each kind, anything the ontology does not define, and which records break which rule, in plain words.
 
-![The pantry rota's sample records checked against its rules: the two broken on purpose are caught](docs/images/pantry-data.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/pantry-data-dark.png">
+  <img src="docs/images/pantry-data.png" alt="The pantry rota's sample records checked against its rules: the two broken on purpose are caught">
+</picture>
 
 `prontoview validate FILES` runs every check of the stored standards: the files parse, each standard term exists, the rules are valid SHACL (the W3C language for record rules), the ontology says what it is, no class names more than one archetype, each rule is shown to fail on a record broken on purpose, and the files read back the same in other formats. Add `--robot` with Java installed for the OWL 2 DL checks.
 

@@ -200,3 +200,4 @@ first written down by change 031. `SC-NN` numbers a success criterion inside one
 | R-14 | [012-releases-and-ci](012-releases-and-ci/spec.md) |
 | R-15 | [012-releases-and-ci](012-releases-and-ci/spec.md) |
 | R-16 | [012-releases-and-ci](012-releases-and-ci/spec.md) |
+| R-17 | [012-releases-and-ci](012-releases-and-ci/spec.md) |
