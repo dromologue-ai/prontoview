@@ -255,6 +255,7 @@
 {"at":"2026-12-19T20:09:27Z","id":"step:071:build:2026-12-19T20:09:27Z","kind":"build","links":["PR-43"],"ref":"071","sha":"e58e09afacd08d2d3fd64b65e543836d76923a30","source":"recorded","type":"loop.step"}
 {"at":"2026-12-19T20:09:27Z","id":"step:072:build:2026-12-19T20:09:27Z","kind":"build","links":["PR-43"],"ref":"072","sha":"e58e09afacd08d2d3fd64b65e543836d76923a30","source":"recorded","type":"loop.step"}
 {"at":"2026-12-19T20:10:00Z","id":"step:071:scaffold:2026-12-19T20:10:00Z","kind":"scaffold","links":[],"ref":"071","source":"recorded","type":"loop.step"}
+{"at":"2026-12-19T20:11:00Z","id":"step:071:specify:2026-12-19T20:11:00Z","kind":"specify","links":[],"ref":"071","source":"recorded","type":"loop.step"}
 {"at":"2026-12-19T20:12:02Z","id":"step:069:release:2026-12-19T20:12:02Z","kind":"release","links":["v0.28.0"],"ref":"069","sha":"2d28a88","source":"recorded","type":"loop.step"}
 {"at":"2026-12-19T20:12:02Z","id":"step:070:release:2026-12-19T20:12:02Z","kind":"release","links":["v0.28.0"],"ref":"070","sha":"2d28a88","source":"recorded","type":"loop.step"}
 {"at":"2026-12-19T20:12:30Z","id":"step:071:review:2026-12-19T20:12:30Z","kind":"review","links":["F-01","F-02","F-03","F-04","F-05","F-06"],"ref":"071","source":"recorded","type":"loop.step"}
