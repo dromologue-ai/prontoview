@@ -26,6 +26,7 @@
 - [x] T012 ProntoView's own site, written, published and checked by each release (R-14) (change 061)
 - [x] T013 OpenSSF Scorecard on every pull request, held to a baseline by `tools/scorecard_gate.py` (R-15) (change 070)
 - [x] T014 What Scorecard found: the release's checkout, Playwright by hash, CodeQL, the security policy; the gate holds main's own checks (R-15, R-16) (change 071)
+- [x] T016 SAST is held on `main` at `main`'s own measure, on a pull request at the configuration's (R-15) (change 073)
 
 ## Open
 
