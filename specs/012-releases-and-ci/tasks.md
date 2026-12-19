@@ -25,6 +25,7 @@
 - [x] T011 The README and package keywords name ProntoView's standards so a search finds it (R-13) (change 058)
 - [x] T012 ProntoView's own site, written, published and checked by each release (R-14) (change 061)
 - [x] T013 OpenSSF Scorecard on every pull request, held to a baseline by `tools/scorecard_gate.py` (R-15) (change 070)
+- [x] T014 What Scorecard found: the release's checkout, Playwright by hash, CodeQL, the security policy; the gate holds main's own checks (R-15, R-16) (change 071)
 - [x] T015 The README's pictures taken by `tools/readme_pictures.py` in light and dark, and held to the look they show (R-17) (change 072)
 
 ## Open

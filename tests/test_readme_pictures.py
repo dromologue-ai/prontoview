@@ -116,7 +116,7 @@ def test_the_record_names_every_picture_shown_and_the_whole_look():
 
 @pytest.mark.skipif(node_playwright() is None, reason='needs Node with Playwright')
 def test_the_tool_takes_every_picture_from_the_wizards_rota(tmp_path):
-    taken = readme_pictures.take(tmp_path)
+    taken = readme_pictures.take(tmp_path, node_playwright())
     assert sorted(p.name for p in taken) == sorted(f'pantry-{n}{s}.png' for n in readme_pictures.NAMES for s in ('', '-dark'))
     for path in taken:
         data = path.read_bytes()

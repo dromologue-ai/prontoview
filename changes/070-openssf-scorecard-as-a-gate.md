@@ -61,3 +61,8 @@ reader of a run sees the findings without fetching the artefact; `tests/test_sco
 the full record, but a reader often cannot fetch it where they read the run, so the findings belong in the summary.
 Dangerous-Workflow at 0 is the first finding to follow up as a change of its own, since it is the one an adopter's
 scanner treats as critical.
+
+**Verdict.** Scorecard ran on its own pull request and on `main` after the merge (4.5 there, with the checks only `main`
+reports: Branch-Protection 4, Code-Review 0, CII-Best-Practices 0, Maintained 0, Signed-Releases 0, CI-Tests 10,
+Contributors 6), and the gate held both runs to the baseline. The hypothesis holds: the scan an adopter would run is
+now in front of every change. **The next Scope** is what it found: change 071.

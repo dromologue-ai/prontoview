@@ -92,6 +92,9 @@ the README, the wizard skill and the Build your own guide move to it, and the pa
   pixels tall at a 1000-pixel window. The size check named it; the pictures are now 1260 pixels tall.
 - A check that holds pictures to the look must hold all of the look. The first version held only the stylesheet,
   because the colours live there, though the words and layout the pictures show are drawn by the script.
+- Change 071, merged first, moved CI's Playwright from the global packages to the browser tests' own lockfile, named
+  by `NODE_PATH`. The tool looked only in the global packages, so in CI its browser test would have run a Playwright
+  that is not there. It now takes `NODE_PATH` first, and its test passes the Playwright the other browser tests found.
 - A picture taken just after a click showed the button hovered and focused. The tool now moves the pointer away and
   clears the focus before each picture.
 

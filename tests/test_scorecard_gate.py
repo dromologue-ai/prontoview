@@ -62,7 +62,7 @@ def test_the_workflow_runs_on_every_pull_request_publishes_nothing_and_gates_on_
     assert scorecard['with']['publish_results'] is False and scorecard['with']['results_format'] == 'json'
     assert job['steps'][-1]['run'].startswith('python3 tools/scorecard_gate.py scorecard.json .github/scorecard-baseline.json')
     baseline = json.loads((ROOT / '.github/scorecard-baseline.json').read_text())
-    assert set(baseline) == {'minimum_score', 'checks'}
+    assert set(baseline) == {'minimum_score', 'checks', 'default_branch_checks'}
 
 
 def test_what_a_check_under_full_marks_found_is_listed():
@@ -72,3 +72,13 @@ def test_what_a_check_under_full_marks_found_is_listed():
     assert '### Findings' in table and '**Dangerous-Workflow** (0):' in table
     assert '- Warn: untrusted code checkout: .github/workflows/x.yml:9' in table and '- and 6 more' in table
     assert not any(row.startswith('**Token-Permissions**') for row in table)  # full marks: nothing to list
+
+
+def test_the_checks_only_main_reports_are_held_on_main_and_not_on_a_pull_request():
+    """Change 071: Branch-Protection and its kind need the default branch. Planted: a fall in one on main is named; the
+    same result on a pull request, which never reports it, is not held to it."""
+    baseline = {**BASELINE, 'default_branch_checks': {'Branch-Protection': 4}}
+    fallen = result(extra=[{'name': 'Branch-Protection', 'score': 3}])
+    assert scorecard_gate.judge(fallen, baseline, 'push')[0] == ['Branch-Protection scores 3, below its baseline 4']
+    assert scorecard_gate.judge(result(), baseline, 'pull_request')[0] == []
+    assert scorecard_gate.judge(result(), baseline, 'schedule')[0] == ['Branch-Protection is in the baseline but Scorecard did not report it']

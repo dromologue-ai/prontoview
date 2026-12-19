@@ -178,10 +178,13 @@ def check(root: Path = ROOT) -> list[str]:
 
 
 def _node_path() -> str:
-    return subprocess.run(['npm', 'root', '-g'], capture_output=True, text=True, check=True).stdout.strip()
+    """Where Node finds Playwright: the NODE_PATH given, as CI gives the browser tests' own lockfile, else the global
+    packages."""
+    return os.environ.get('NODE_PATH') or subprocess.run(['npm', 'root', '-g'], capture_output=True, text=True,
+                                                          check=True).stdout.strip()
 
 
-def take(folder: Path = IMAGES) -> list[Path]:
+def take(folder: Path = IMAGES, node_path: str | None = None) -> list[Path]:
     """Build the rota from the wizard's step examples, serve it as the wizard says to, and take every picture into
     FOLDER. Into the repository's own folder, also record the look and the pictures in `docs/images/pictures.json`."""
     sys.path.insert(0, str(ROOT / 'src'))
@@ -212,7 +215,7 @@ def take(folder: Path = IMAGES) -> list[Path]:
             if url is None:
                 raise RuntimeError('the server printed no address within a minute')
             written: list[str] = []
-            env = dict(os.environ, NODE_PATH=_node_path())
+            env = dict(os.environ, NODE_PATH=node_path or _node_path())
             for scheme in ('light', 'dark'):
                 out = subprocess.run(['node', str(ROOT / 'tools/readme_pictures.cjs'), url, scheme, str(folder)],
                                      capture_output=True, text=True, env=env, timeout=300)

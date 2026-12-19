@@ -1,0 +1,38 @@
+name: codeql
+# Change 071 (spec 012 R-16): static analysis. CodeQL reads the Python, the TypeScript and the workflows on every pull
+# request, every push to main and weekly, and reports what it finds to the repository's code scanning. Only this job may
+# write, and only its findings (security-events).
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "29 5 * * 2"
+permissions:
+  contents: read
+jobs:
+  analyse:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [python, javascript-typescript, actions]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+          # The committed bundle is built from client/src, which is read; reading its minified copy adds only noise.
+          config: |
+            paths-ignore:
+              - src/prontoview/static/app.js
+      - uses: github/codeql-action/analyze@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        with:
+          category: /language:${{ matrix.language }}

@@ -14,12 +14,47 @@ from prontoview.server import Session, make_server
 HERE = Path(__file__).resolve().parent
 
 
+def find_playwright(env=None, which=shutil.which):
+    """Where Node finds Playwright: the NODE_PATH given (in CI, the browser tests' own lockfile, change 071), else the
+    global packages. Where PRONTOVIEW_BROWSER_REQUIRED is 1, as in CI, finding none is an error, so the browser tests
+    fail the run rather than all being skipped."""
+    env = os.environ if env is None else env
+    found = None
+    def roots():
+        yield env.get('NODE_PATH', '')
+        if which('npm'):
+            yield subprocess.run(['npm', 'root', '-g'], capture_output=True, text=True).stdout.strip()
+
+    if which('node'):
+        for root in filter(None, roots()):
+            probe = subprocess.run(['node', '-e', "require('playwright')"], capture_output=True, env=dict(os.environ, NODE_PATH=root))
+            if probe.returncode == 0:
+                found = root
+                break
+    if found is None and env.get('PRONTOVIEW_BROWSER_REQUIRED') == '1':
+        raise RuntimeError('PRONTOVIEW_BROWSER_REQUIRED is 1 but Node cannot find Playwright: the browser tests would be skipped')
+    return found
+
+
+_FOUND = []
+
+
 def node_playwright():
-    if not shutil.which('node'):
-        return None
-    root = subprocess.run(['npm', 'root', '-g'], capture_output=True, text=True).stdout.strip()
-    probe = subprocess.run(['node', '-e', "require('playwright')"], capture_output=True, env=dict(os.environ, NODE_PATH=root))
-    return root if probe.returncode == 0 else None
+    if not _FOUND:
+        _FOUND.append(find_playwright())
+    return _FOUND[0]
+
+
+def test_a_run_that_needs_the_browser_fails_when_playwright_is_missing():
+    """Change 071, planted: no Node at all, with the browser required, is an error and not a skip; without the
+    requirement it is a skip, as on a machine with no browser."""
+    with pytest.raises(RuntimeError, match='browser tests would be skipped'):
+        find_playwright({'PRONTOVIEW_BROWSER_REQUIRED': '1'}, which=lambda name: None)
+    assert find_playwright({}, which=lambda name: None) is None
+    # The CI path: Node is there and NODE_PATH names a folder without Playwright, and npm's global folder is not looked at.
+    with pytest.raises(RuntimeError, match='browser tests would be skipped'):
+        find_playwright({'PRONTOVIEW_BROWSER_REQUIRED': '1', 'NODE_PATH': '/nonexistent'},
+                        which=lambda name: shutil.which(name) if name == 'node' else None)
 
 
 @pytest.mark.skipif(node_playwright() is None, reason='needs Node with Playwright')

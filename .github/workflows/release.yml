@@ -44,9 +44,10 @@ jobs:
     env:
       SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
     steps:
+      # Change 071: the checkout takes no commit from the event. Started by ci, it checks out main's tip (github.sha), and
+      # the next step proves that is the commit ci passed, or releases nothing.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           persist-credentials: false
       - name: Name the tag; on its own, release only a new version at main's tip
         id: name
@@ -55,6 +56,12 @@ jobs:
           ASKED: ${{ github.event_name == 'workflow_dispatch' && format('v{0}', inputs.version) || github.ref_name }}
         run: |
           echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          if [ "$(git rev-parse HEAD)" != "$SHA" ]; then
+            echo "The commit checked out is not the commit this run was started for; releasing nothing." >> "$GITHUB_STEP_SUMMARY"
+            echo "SKIP=true" >> "$GITHUB_ENV"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           if [ "$GITHUB_EVENT_NAME" != workflow_run ]; then
             echo "TAG=$ASKED" >> "$GITHUB_ENV"
             echo "tag=$ASKED" >> "$GITHUB_OUTPUT"
@@ -99,12 +106,15 @@ jobs:
           python3 tools/contract_build.py write --out dist
       - name: Tests and the conformance kit
         if: env.SKIP != 'true'
+        env:
+          PRONTOVIEW_BROWSER_REQUIRED: "1"
         run: |
-          npm install -g playwright@1.55.0 && npx -y playwright@1.55.0 install --with-deps chromium
+          npm ci --prefix tests/browser
+          tests/browser/node_modules/.bin/playwright install --with-deps chromium
           uv sync --frozen --extra dev
           uv run --frozen prontoview large --out dist
           gzip -t dist/large.nt.gz
-          PRONTOVIEW_LARGE=dist/large.nt.gz NODE_PATH="$(npm root -g)" uv run --frozen pytest -q
+          PRONTOVIEW_LARGE=dist/large.nt.gz NODE_PATH="$PWD/tests/browser/node_modules" uv run --frozen pytest -q
           uv run --frozen prontoview conformance --large dist/large.nt.gz > dist/conformance.json
       - name: Write ProntoView's own site from this release (change 061)
         if: env.SKIP != 'true'
@@ -204,9 +214,10 @@ jobs:
     permissions:
       contents: read
     steps:
+      # Change 071: the commit this run was started on, which the release job proved is the one it built.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.release.outputs.sha }}
+          ref: ${{ github.sha }}
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
