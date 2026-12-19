@@ -42,3 +42,7 @@ T016.
 
 `default_branch_checks` gains SAST 7. The lesson: a floor is raised only from a run of the same kind as the one it
 will hold. A check whose score depends on history is measured on `main` before its `main` floor is set.
+
+**Verdict.** The pull request's Scorecard run passed with SAST 10 held at 10. The run on `main` after the merge
+(`7e17353`) passed with SAST 7 held at 7, aggregate 6.3. `main`'s SAST floor is raised when a later run measures it
+higher.

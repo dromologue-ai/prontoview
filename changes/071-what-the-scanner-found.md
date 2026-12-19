@@ -100,3 +100,18 @@ NODE_PATH without Playwright; the minified bundle was read by CodeQL; CI-Tests a
 run as history moved. Low, recorded: the test's install rule reads only workflow steps and only npm; the Chromium
 download is not held by a hash; a Playwright update now merges on its own once `ci` passes (change 037); a
 `workflow_dispatch` of Scorecard on another branch is held to `main`'s floors.
+
+**Verdict.** Released as 0.28.1 at 20:39 UTC on 19 December 2026 from merge `1e5572e`. The release workflow, started by
+`ci` through `workflow_run`, checked out without a `ref`, found `git rev-parse HEAD` equal to the commit `ci` passed,
+built and published; the site check passed at 20:40, and the script the site serves has the SHA-256 of the merge's
+`app.js` (`b6e2ad00…`). The signal the hypothesis named was read from Scorecard. On this change's pull request:
+Dangerous-Workflow 10 (was 0), Pinned-Dependencies 10 (was 7), SAST 10 (was 0), Security-Policy 10 (was 4),
+Vulnerabilities 10, aggregate 9.2 (6.0 on change 070's). On `main` after the merge: the same four checks at 10 except
+SAST at 7, and the aggregate from 4.5 to 6.3; the first `main` run failed the gate on SAST, which change 073 traced to a
+floor set from the wrong kind of run. The hypothesis held, and SAST began to count checked commits as it said it would.
+Along the way the gate stopped a known vulnerability (Playwright 1.55.0) the moment it became visible.
+
+**Next Scope.** What `main` still scores low on is settings and history rather than code: Branch-Protection 4 (no
+review required of administrators, no code owners), Code-Review 0 (changes merged without an approving review),
+Signed-Releases 0 (no signature or provenance on releases), CII-Best-Practices 0 and Fuzzing 0. Signed releases with
+build provenance are the next change, since they are what an adopter's scanner asks of a release.
