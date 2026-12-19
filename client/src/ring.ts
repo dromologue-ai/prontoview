@@ -6,6 +6,7 @@
 // from the same list of nodes, so the two never disagree.
 
 import { el, clear } from './dom';
+import { isDark, THEME_CHANGED } from './theme';
 import type { Element } from './api';
 
 export interface RingNode {
@@ -37,6 +38,12 @@ export const pinKey = (node: RingNode) => `${node.side} ${node.detail}`;
 const COLOURS: Record<RingNode['kind'], [number, number, number]> = {
   focus: [0.761, 0.255, 0.047], term: [0.71, 0.69, 0.66], group: [0.29, 0.149, 0.376], more: [0.6, 0.58, 0.55],
 };
+// In the dark theme (change 069) the dots and lines are lighter, so each stays at 3:1 or more against the dark ground.
+const DARK_COLOURS: Record<RingNode['kind'], [number, number, number]> = {
+  focus: [0.761, 0.255, 0.047], term: [0.55, 0.52, 0.58], group: [0.83, 0.71, 0.92], more: [0.62, 0.59, 0.65],
+};
+const INK = [0.32, 0.3, 0.27, 1], DARK_INK = [0.62, 0.59, 0.66, 1];
+export function ringColours() { return isDark() ? { dots: DARK_COLOURS, ink: DARK_INK } : { dots: COLOURS, ink: INK }; }
 
 // Where each side's terms start around the circle: parents above, outgoing relations to the right, children below and
 // incoming relations to the left, so the reading order of the text twin goes round the picture clockwise.
@@ -67,6 +74,7 @@ export class RingView {
     const hint = el('p', { id: 'ring-hint', class: 'visually-hidden' },
                     'Each term is a button. Drag a term, or press Alt with an arrow key, to move it; the others make room.');
     host.append(this.canvas, this.labels, hint);
+    document.addEventListener(THEME_CHANGED, () => { if (this.bodies.length && this.size.width) this.paint(); });
     this.gl = this.canvas.getContext('webgl', { antialias: true, preserveDrawingBuffer: true });
     if (this.gl) this.program = this.compile(this.gl);
     host.dataset.renderer = this.gl ? 'webgl' : '2d';
@@ -305,15 +313,16 @@ export class RingView {
     this.canvas.style.width = `${width}px`; this.canvas.style.height = `${height}px`;
     const centre = this.bodies.find(b => b.node.kind === 'focus');
     const points: number[] = [], lines: number[] = [];
+    const { dots, ink } = ringColours();
     for (const body of this.bodies) {
       body.label.style.left = `${body.x - body.w / 2}px`; body.label.style.top = `${body.y - body.h / 2}px`;
-      points.push(body.x * ratio, body.y * ratio, ...(body.node.colour ? rgb(body.node.colour) : COLOURS[body.node.kind]),
+      points.push(body.x * ratio, body.y * ratio, ...(body.node.colour ? rgb(body.node.colour) : dots[body.node.kind]),
                   body.node.kind === 'focus' ? 16 * ratio : 8 * ratio);
       if (!centre || body === centre || body.end) continue;
       // A term joined by a link is drawn through the link's label; a subclass line is dashed, as VOWL draws it.
       const stops = body.via ? [centre, body.via, body] : [centre, body];
       for (let i = 1; i < stops.length; i++)
-        line(lines, stops[i - 1].x * ratio, stops[i - 1].y * ratio, stops[i].x * ratio, stops[i].y * ratio, body.node.dashed ? 8 * ratio : 0);
+        line(lines, stops[i - 1].x * ratio, stops[i - 1].y * ratio, stops[i].x * ratio, stops[i].y * ratio, body.node.dashed ? 8 * ratio : 0, ink);
     }
     if (this.gl && this.program) this.drawGL(this.gl, this.program, points, lines);
     else this.draw2d(points, lines);
@@ -360,8 +369,8 @@ export class RingView {
     const context = this.canvas.getContext('2d');
     if (!context) return;
     context.clearRect(0, 0, this.canvas.width, this.canvas.height);
-    context.strokeStyle = '#8a837a';
     for (let i = 0; i < lines.length; i += 12) {
+      context.strokeStyle = `rgb(${lines[i + 2] * 255},${lines[i + 3] * 255},${lines[i + 4] * 255})`;
       context.beginPath(); context.moveTo(lines[i], lines[i + 1]); context.lineTo(lines[i + 6], lines[i + 7]); context.stroke();
     }
     for (let i = 0; i < points.length; i += 6) {
@@ -372,8 +381,7 @@ export class RingView {
 }
 
 // A line from one point to another as pairs of points for gl.LINES, broken into dashes as long as `dash` when it is not 0.
-function line(out: number[], x1: number, y1: number, x2: number, y2: number, dash: number) {
-  const ink = [0.32, 0.3, 0.27, 1];
+function line(out: number[], x1: number, y1: number, x2: number, y2: number, dash: number, ink: number[]) {
   const length = Math.hypot(x2 - x1, y2 - y1);
   if (!dash || length < dash * 2) { out.push(x1, y1, ...ink, x2, y2, ...ink); return; }
   for (let at = 0; at < length; at += dash * 2) {

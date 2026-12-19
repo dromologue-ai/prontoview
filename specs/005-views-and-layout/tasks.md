@@ -39,6 +39,7 @@
 - [x] T026 [US9] The list of sources names each ontology family once; classes and concepts chosen by the table's filter: `client/src/main.ts`; `tests/browser/taxonomy.cjs`, `layers.cjs`, `vocab.cjs` (change 066)
 - [x] T025 [US9] Zoom buttons on the picture, a taller pane, the first view on a term of the source's own, packed loose terms: `client/src/diagram.ts`, `main.ts`, `app.css` (change 064)
 - [x] T020 [US8] The links apart from the hierarchy, every class shown, and the picture in the VOWL 2 notation: `notation.py`, `views.py`, `local.ts`, `ring.ts`, `main.ts`, `app.css` (change 056)
+- [x] T027 [US5] A dark theme: tests first, `tests/test_look.py` and `tests/test_theme.py` with `tests/browser/theme.cjs`, each with a planted defect; then every colour of `app.css` a light and dark token, `client/src/theme.ts` and the Theme buttons in `main.ts` (change 069)
 
 ## Open
 
@@ -46,6 +47,7 @@
 - [ ] Filter the picture, the table and the taxonomy by a person's own tag.
 - [ ] The specialised practice, measure and provenance views of the design (stage 2).
 - [ ] Compare two versions of a source (design stage 4).
+- [ ] A dark sheet for the diagrams, in colours that keep VOWL's and UML's meanings (change 069 left them light).
 - [x] The rest of VOWL 2: equivalent classes, arrowheads, set operators, disjointness and cardinalities (change 060).
 - [ ] VOWL class sizes by number of members, `owl:oneOf` enumerations; ODM `«rdfsDomain»` and `«rdfsRange»` dependencies.
 - [ ] Lines routed round shapes in UML, rather than straight.

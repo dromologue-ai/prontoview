@@ -1,6 +1,6 @@
 # Implementation plan: views, layout and the look
 
-**Spec**: [spec.md](spec.md) | **Changes**: 003, 004, 011, 012, 014, 016, 023, 025
+**Spec**: [spec.md](spec.md) | **Changes**: 003, 004, 011, 012, 014, 016, 023, 025, 069
 
 ## Summary
 
@@ -12,7 +12,7 @@ wears the Dromopronto look with every colour pair at WCAG 2.2 AA.
 **Language and version**: TypeScript 5.9.3, bundled by esbuild 0.25.10 into `src/prontoview/static/app.js` (committed)
 **Primary dependencies**: none at run time beyond the bundle; n3 2.13.12 for drafts (spec 008); IBM Plex Sans, IBM Plex
 Mono and Newsreader from `@fontsource`, shipped as `.woff2` under the SIL Open Font Licence
-**Storage**: none; positions a person moved last for the visit
+**Storage**: none on the server; the chosen theme (change 069) is kept in the browser's local storage
 **Testing**: pytest drives Playwright 1.55.0 through Node scripts in `tests/browser/`
 **Target platform**: current Chromium, Firefox and Safari
 **Performance goals**: 60 frames a second panning the map at 50,000 tiles
@@ -53,6 +53,17 @@ Mono and Newsreader from `@fontsource`, shipped as `.woff2` under the SIL Open F
   separate RDF graph so a person can read and mend them by hand. Moved terms are kept as fractions of the picture, so
   they land in the same place in a window of another size. Where the server cannot write, the browser keeps the same
   file.
+- Light and dark (change 069). Each colour token is written once, as `light-dark(light, dark)`, and the root's
+  `color-scheme` decides which side is used: `light dark` follows the device, and `data-theme="light"` or `"dark"` on
+  the root, set by `client/src/theme.ts` from the person's choice, fixes it. Two other ways were weighed: a second
+  block of tokens under a `prefers-color-scheme` query and again under a class, which writes every dark value twice
+  and lets the two drift; and a second stylesheet, which a host would have to serve and allow. The device's theme is
+  read by the stylesheet before any script runs, so a page that follows the device never shows the wrong theme first;
+  a theme chosen against the device is set by the page's script, which may follow the first paint. The diagrams' sheet
+  stays light, because VOWL and UML fix their colours against white. The picture's dots and lines and the map's tiles
+  are drawn on a canvas, which the stylesheet cannot reach, so `ring.ts` and `map.ts` take dark colours of their own
+  when the theme is dark and draw again when it changes. `light-dark()` needs a browser from 2024 on (Chromium 123,
+  Firefox 120, Safari 17.5); an older one shows its own default colours.
 - The actions (create, open a file, map data, download, delete, high contrast) sit in one menu beside the title, so the
   heading keeps only what is open and the controls that change the view.
 - The picture follows VOWL 2 (change 056), the open notation for OWL ontologies, rather than a look of ProntoView's own,
