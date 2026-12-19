@@ -81,7 +81,9 @@ browser. Both are read-only; a visitor's own drafts (spec 008 V-12) stay in the 
   the address `#build`. It shows three ways to build a vocabulary, taxonomy or ontology: in this browser, starting
   Create or Open a file from it; with an AI app, with a download of each skill in `skills/` as `NAME.zip` from the
   assets of the release the page belongs to; and on the person's computer, with that release's install line and the
-  wizard. It links the guides, starting with `docs/build-your-own.md`, at that release's tag. Its words are the page's
+  wizard. It links the guides, starting with `docs/introduction.md`, each to its page on ProntoView's own site
+  (`https://dromologue.ai/prontoview/guides/NAME.html`, changed by change 068; it linked the Markdown at the release's
+  tag before). Its words are the page's
   own and become no markup; it sends the host nothing. From release 0.24.0 the daily site check holds the hosted page to
   offering the skills of the release it serves, each one there to download.
 

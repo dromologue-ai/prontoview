@@ -110,7 +110,7 @@ jobs:
         if: env.SKIP != 'true'
         run: |
           mkdir -p meta
-          uv run --frozen python tools/official_site.py write "$RUNNER_TEMP/site" --skills dist
+          uv run --frozen --extra dev python tools/official_site.py write "$RUNNER_TEMP/site" --skills dist
           cp "$RUNNER_TEMP/site/release.json" meta/site-release.json
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         if: env.SKIP != 'true'
