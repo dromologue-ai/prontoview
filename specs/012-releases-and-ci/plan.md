@@ -11,7 +11,7 @@ specifications and the code in step.
 
 **Language and version**: GitHub Actions YAML; Python 3.11+ for the tools
 **Primary dependencies**: actions/checkout v4, astral-sh/setup-uv v6 (uv 0.11.32), actions/setup-node v4 (Node 22),
-Playwright 1.55.0
+Playwright 1.55.1
 **Storage**: GitHub releases
 **Testing**: pytest reads the workflows and runs the tools on planted repositories
 **Target platform**: GitHub-hosted Ubuntu 24.04 runners

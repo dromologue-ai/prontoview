@@ -77,6 +77,14 @@ as a pin file. The gate holds the checks only `main` reports (Branch-Protection 
 Maintained 0, Signed-Releases 0, from the run on `main` after change 070); CI-Tests and Contributors are left out,
 because they move with the project's history rather than with any change.
 
+**What the gate found on this change.** The first Scorecard run on this pull request failed the gate: Vulnerabilities
+fell from 10 to 9, naming GHSA-7mvr-c777-76hp, in which Playwright before 1.55.1 downloads its browsers without
+checking the server's certificate. The root cause was the pin itself: ProntoView had used Playwright 1.55.0 since its
+first browser tests, but installed it by version outside any lockfile, where no scanner could see it; holding it by
+hash in a lockfile made it visible, and the gate stopped it. Playwright moves to 1.55.1, the first version with the fix,
+and the contributing guide now installs it from the lockfile. The gate that caught it is its test: it failed on the
+commit with 1.55.0 and is run again on the fix.
+
 **Review.** Read before release by a reviewer who did not build it, given the scope, the specification and the diff.
 No high findings. Medium: the floors were not yet raised (they are raised from this pull request's own Scorecard run,
 below); and R-16 said the release proves the commit `ci` passed on every trigger, when it does so only when `ci` starts
