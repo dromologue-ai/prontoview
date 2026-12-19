@@ -1,4 +1,4 @@
-"""Change 071 (spec 012 R-16): the README's pictures show the page as it is, in light for a light reader and in dark for a
+"""Change 072 (spec 012 R-17): the README's pictures show the page as it is, in light for a light reader and in dark for a
 dark one; each says in words what it shows; and a change to the page's look cannot reach `main` with pictures of the
 look before it."""
 from __future__ import annotations

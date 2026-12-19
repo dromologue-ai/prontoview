@@ -1,6 +1,6 @@
-# 071 The README's pictures, in light and dark, held to the look they show
+# 072 The README's pictures, in light and dark, held to the look they show
 
-Tier: small. 19 December 2026. Spec 012-releases-and-ci (R-16 added). Released as 0.28.1.
+Tier: small. 19 December 2026. Spec 012-releases-and-ci (R-17 added). Released as 0.28.2.
 
 ## Scope
 
@@ -22,7 +22,7 @@ suite. **Out.** The guides' pictures on the site (no guide has one today); compa
 which would fail on any change of font rendering without the page having changed; a picture of the VOWL diagram on a
 dark sheet, which the page does not draw (change 069).
 
-**Success.** The README shows the 0.28.1 page in light and dark; the check passes on this change and fails on the build
+**Success.** The README shows the 0.28.2 page in light and dark; the check passes on this change and fails on the build
 before it; each planted fault is named. **Kill.** If GitHub did not honour the `<picture>` element's dark source in a
 README, the dark pictures would be dropped and the record would say so. GitHub documents it, and it is in use widely.
 
@@ -75,15 +75,15 @@ three pictures of the old size.
 
 ## Specify
 
-Spec 012: R-16 added, with its row in the acceptance table; task T014 done; the register gains R-16.
+Spec 012: R-17 added, with its row in the acceptance table; task T015 done; the register gains R-17.
 
 ## Ship
 
-`tools/readme_pictures.py take` rebuilt all six pictures from the 0.28.1 page and wrote `docs/images/pictures.json`.
+`tools/readme_pictures.py take` rebuilt all six pictures from the 0.28.2 page and wrote `docs/images/pictures.json`.
 The README's pictures are `<picture>` elements with a dark source. When a change touches `app.css` or `index.html`,
 the suite fails until `python3 tools/readme_pictures.py take` is run and its pictures committed.
 
-Released as 0.28.1: the package version, the skills pack, `RELEASE` in `client/src/guide.ts` and the install lines in
+Released as 0.28.2: the package version, the skills pack, `RELEASE` in `client/src/guide.ts` and the install lines in
 the README, the wizard skill and the Build your own guide move to it, and the page is rebuilt.
 
 **Lessons.**
@@ -105,8 +105,8 @@ planted fault that the check now names:
   aside; planted, a changed script is named and a release alone passes.
 - Medium: a picture written in another form (attributes in another order, a bare `<img>`) matched neither pattern and
   was passed over in silence. Any picture the check cannot read is now named.
-- Medium: R-16 said a picture must be "the one the tool took", but the check can only show it is the one the record
-  names. R-16 now says so, and that the pictures come from the wizard's rota is held by the tool's own browser test.
+- Medium: R-17 said a picture must be "the one the tool took", but the check can only show it is the one the record
+  names. R-17 now says so, and that the pictures come from the wizard's rota is held by the tool's own browser test.
 - Low: a record holding none of the look passed; an unreadable picture crashed the check; a server that never printed
   its address could hang the tool. Each is now named or stopped after a minute.
 - Kept as they are: the right-hand panel runs past the bottom edge of two pictures, as it does on the page; the rules

@@ -1,4 +1,4 @@
-// Take the README's pictures of the wizard's pantry rota (spec 012 R-16, change 071), in the theme given: the Links
+// Take the README's pictures of the wizard's pantry rota (spec 012 R-17, change 072), in the theme given: the Links
 // perspective on Shift, the rules said in plain words, and the sample records checked against the rules. Each picture is
 // 1400 by 1260 CSS pixels at twice the density, from the top of the page, so a reader sees the title, the views and the
 // panel together. Run by tools/readme_pictures.py, which serves the rota; prints one JSON line naming what it wrote.

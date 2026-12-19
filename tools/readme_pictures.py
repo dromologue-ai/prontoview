@@ -1,5 +1,5 @@
-"""The README's pictures: taken from the page as it is, in light and dark, and held to the look they show (spec 012 R-16,
-change 071).
+"""The README's pictures: taken from the page as it is, in light and dark, and held to the look they show (spec 012 R-17,
+change 072).
 
 The README shows three pictures of the Riverside Community Pantry rota, the ontology the wizard builds from its own step
 examples: the Links perspective on Shift, the rules said in plain words, and the sample records checked against the
