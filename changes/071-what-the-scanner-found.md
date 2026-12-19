@@ -85,6 +85,11 @@ hash in a lockfile made it visible, and the gate stopped it. Playwright moves to
 and the contributing guide now installs it from the lockfile. The gate that caught it is its test: it failed on the
 commit with 1.55.0 and is run again on the fix.
 
+**The measure.** This pull request's Scorecard run on the fix scored 9.2 (from 6.0 on change 070's pull request):
+Dangerous-Workflow 10 (was 0), Pinned-Dependencies 10 (was 7, all 23 actions and 5 npm commands pinned), SAST 10
+(was 0, CodeQL), Security-Policy 10 (was 4), Vulnerabilities 10. The baseline's floors for those four checks are raised
+to 10 from that run; the others are unchanged.
+
 **Review.** Read before release by a reviewer who did not build it, given the scope, the specification and the diff.
 No high findings. Medium: the floors were not yet raised (they are raised from this pull request's own Scorecard run,
 below); and R-16 said the release proves the commit `ci` passed on every trigger, when it does so only when `ci` starts
