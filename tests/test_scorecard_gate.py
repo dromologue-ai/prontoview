@@ -82,3 +82,24 @@ def test_the_checks_only_main_reports_are_held_on_main_and_not_on_a_pull_request
     assert scorecard_gate.judge(fallen, baseline, 'push')[0] == ['Branch-Protection scores 3, below its baseline 4']
     assert scorecard_gate.judge(result(), baseline, 'pull_request')[0] == []
     assert scorecard_gate.judge(result(), baseline, 'schedule')[0] == ['Branch-Protection is in the baseline but Scorecard did not report it']
+
+
+# Change 073: the two measured runs of change 071, a pull request's and main's after the merge. Scorecard judges SAST
+# on a pull request by its configuration alone, and on main by whether the tool ran on the recent merged commits.
+PR_RUN = {'Binary-Artifacts': 10, 'Dangerous-Workflow': 10, 'Dependency-Update-Tool': 10, 'Fuzzing': 0, 'License': 9,
+          'Pinned-Dependencies': 10, 'SAST': 10, 'Security-Policy': 10, 'Token-Permissions': 10, 'Vulnerabilities': 10}
+MAIN_RUN = {**PR_RUN, 'License': 10, 'SAST': 7, 'Branch-Protection': 4, 'CI-Tests': 10, 'CII-Best-Practices': 0,
+            'Code-Review': 0, 'Contributors': 6, 'Maintained': 0, 'Signed-Releases': 0}
+
+
+def measured(scores, **changed):
+    return {'score': 6.3, 'checks': [{'name': n, 'score': s} for n, s in {**scores, **changed}.items()]}
+
+
+def test_the_baseline_holds_both_measured_runs_and_each_is_held_where_it_is_measured():
+    """Planted: SAST at main's 7 on a pull request, and SAST below 7 on main, are each named."""
+    baseline = json.loads((ROOT / '.github/scorecard-baseline.json').read_text())
+    assert scorecard_gate.judge(measured(PR_RUN), baseline, 'pull_request')[0] == []
+    assert scorecard_gate.judge(measured(MAIN_RUN), baseline, 'push')[0] == []
+    assert scorecard_gate.judge(measured(PR_RUN, SAST=7), baseline, 'pull_request')[0] == ['SAST scores 7, below its baseline 10']
+    assert scorecard_gate.judge(measured(MAIN_RUN, SAST=6), baseline, 'push')[0] == ['SAST scores 6, below its baseline 7']

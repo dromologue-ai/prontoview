@@ -17,6 +17,7 @@
     "CII-Best-Practices": 0,
     "Code-Review": 0,
     "Maintained": 0,
+    "SAST": 7,
     "Signed-Releases": 0
   }
 }
