@@ -11,5 +11,12 @@
     "Security-Policy": 4,
     "Token-Permissions": 10,
     "Vulnerabilities": 10
+  },
+  "default_branch_checks": {
+    "Branch-Protection": 4,
+    "CII-Best-Practices": 0,
+    "Code-Review": 0,
+    "Maintained": 0,
+    "Signed-Releases": 0
   }
 }

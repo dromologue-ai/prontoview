@@ -7,6 +7,7 @@ release publishes the viewer contract ProntoView owns. Dependabot proposes updat
 every change asks for the owner's review."""
 from __future__ import annotations
 
+import json
 from pathlib import Path
 import re
 
@@ -159,8 +160,10 @@ CHECKOUT = "actions/checkout@" + "0" * 40 + " # v0.0.0"
     ("release.yml", lambda t: t.replace("    permissions: {}\n    steps:\n      - name: Tell each subscriber", "    permissions: {}\n    steps:\n      - uses: actions/checkout@" + "0" * 40 + " # v0.0.0\n        with:\n          persist-credentials: false\n      - name: Tell each subscriber"),
      "release.yml: the notify job can do more than send its signal"),
     ("release.yml", lambda t: t.replace("event_type=viewer-released", "event_type=other"), "release.yml: a release tells no subscriber"),
-    ("release.yml", lambda t: t.replace("      - name: Tests and the conformance kit\n", "      - name: Tests and the conformance kit\n"
-                                        "        env:\n          LEAK: ${{ secrets.RELEASE_NOTIFY_TOKEN }}\n"),
+    # The step has its own env since change 071, so the token is planted in it rather than in a second env, which YAML
+    # would read over the first.
+    ("release.yml", lambda t: t.replace('          PRONTOVIEW_BROWSER_REQUIRED: "1"\n', '          PRONTOVIEW_BROWSER_REQUIRED: "1"\n'
+                                        "          LEAK: ${{ secrets.RELEASE_NOTIFY_TOKEN }}\n"),
      "release.yml: the release job holds the notify token"),
     ("release.yml", lambda t: t.replace("          python3 tools/contract_build.py write --out dist\n", ""),
      "release.yml: the release does not publish the viewer contract and its large fixture"),
@@ -253,3 +256,109 @@ def test_a_release_survives_a_failed_publish():
     step = step[:step.index("\n  # Change 061")] if "\n  # Change 061" in step else step
     assert "for attempt in 1 2 3 4; do" in step and 'gh release view "$TAG"' in step and "--clobber" in step
     assert step.rstrip().endswith("exit 1")
+
+
+# Change 071 (spec 012 R-16): what an adopter's scanner, OpenSSF Scorecard, found, held so it cannot come back.
+EVENT_REF = re.compile(r"\$\{\{[^}]*github\.event\.[^}]*\}\}")
+
+
+def scanner_problems(texts: dict[str, str], files: dict[str, str]) -> list[str]:
+    found = []
+    for name, text in texts.items():
+        flow = yaml.safe_load(text)
+        triggers = flow.get(True) or flow.get("on") or {}
+        privileged = isinstance(triggers, dict) and ({"workflow_run", "pull_request_target"} & set(triggers))
+        for job in flow["jobs"].values():
+            for step in _steps(job):
+                ref = str((step.get("with") or {}).get("ref", ""))
+                # A privileged workflow checks out only the commit it was started on: no ref, or github.sha. A value
+                # carried from the event through a job's outputs is refused as well as the event itself.
+                if privileged and str(step.get("uses", "")).startswith("actions/checkout@") and ref not in ("", "${{ github.sha }}"):
+                    found.append(f"{name}: a checkout takes its commit from the event that started it")
+                run = str(step.get("run", ""))
+                if re.search(r"\bnpm (install|i)\b|\bnpx\b", run):
+                    found.append(f"{name}: a package is installed without a lockfile's hash")
+    # The release's first step after its checkout compares HEAD with the commit it was started for, and on a difference
+    # skips before anything is built.
+    release = yaml.safe_load(texts.get("release.yml", "jobs: {}"))["jobs"].get("release", {})
+    steps = _steps(release)
+    naming = next((s for s in steps if s.get("id") == "name"), {})
+    run = str(naming.get("run", ""))
+    guard = run[:run.find("version=")] if "version=" in run else ""
+    if steps.index(naming) != 1 if naming in steps else True:
+        found.append("release.yml: the release does not prove it built the commit ci passed")
+    elif not ('"$(git rev-parse HEAD)" != "$SHA"' in guard and 'echo "skip=true"' in guard and "exit 0" in guard):
+        found.append("release.yml: the release does not prove it built the commit ci passed")
+    for name in ("ci.yml", "release.yml"):
+        if "PRONTOVIEW_BROWSER_REQUIRED: \"1\"" not in texts.get(name, ""):
+            found.append(f"{name}: the browser tests may be skipped without failing")
+    codeql = yaml.safe_load(texts["codeql.yml"]) if "codeql.yml" in texts else None
+    if not codeql:
+        found.append("no static analysis reads the code")
+    else:
+        on = codeql.get(True) or {}
+        job = next(iter(codeql["jobs"].values()))
+        uses = [str(s.get("uses", "")) for s in _steps(job)]
+        languages = str(job.get("strategy", {}).get("matrix", {}).get("language", ""))
+        if "pull_request" not in on or (on.get("push") or {}).get("branches") != ["main"]:
+            found.append("codeql.yml: static analysis does not read every pull request and push to main")
+        if not any(u.startswith("github/codeql-action/init@") for u in uses) or not any(u.startswith("github/codeql-action/analyze@") for u in uses):
+            found.append("no static analysis reads the code")
+        if not all(x in languages for x in ("python", "javascript-typescript", "actions")):
+            found.append("codeql.yml: static analysis leaves a language unread")
+        if job.get("permissions") != {"contents": "read", "security-events": "write", "actions": "read"}:
+            found.append("codeql.yml: the analysis can write more than its findings")
+    lock = json.loads(files.get("tests/browser/package-lock.json", "{}") or "{}")
+    playwright = (lock.get("packages") or {}).get("node_modules/playwright", {})
+    if not playwright.get("integrity", "").startswith("sha512-"):
+        found.append("Playwright is not held by a lockfile's hash")
+    if "directory: /tests/browser" not in files.get(".github/dependabot.yml", ""):
+        found.append("Dependabot does not watch the browser tests' lockfile")
+    policy = files.get("SECURITY.md", "")
+    if "https://github.com/dromologue-ai/prontoview/security/advisories/new" not in policy:
+        found.append("SECURITY.md links nowhere a reporter can go")
+    if not all(w in policy.lower() for w in ("disclos", "vulnerabilit", "days")):
+        found.append("SECURITY.md does not say how and when a report is disclosed")
+    return found
+
+
+def _files() -> dict[str, str]:
+    names = ("tests/browser/package-lock.json", ".github/dependabot.yml", "SECURITY.md")
+    return {n: (ROOT / n).read_text() if (ROOT / n).exists() else "" for n in names}
+
+
+def test_what_the_scanner_found_is_fixed():
+    assert scanner_problems(_texts(), _files()) == []
+
+
+@pytest.mark.parametrize("flow, plant, reason", [
+    ("release.yml", lambda t: t.replace("          persist-credentials: false\n", "          ref: ${{ github.event.workflow_run.head_sha }}\n"
+                                        "          persist-credentials: false\n", 1),
+     "release.yml: a checkout takes its commit from the event that started it"),
+    ("site.yml", lambda t: t.replace("      - name: Check the hosted viewer\n", "      - run: npm install -g playwright@1.55.0\n"
+                                     "      - name: Check the hosted viewer\n"),
+     "site.yml: a package is installed without a lockfile's hash"),
+    ("release.yml", lambda t: t.replace("git rev-parse HEAD", "git log -1"),
+     "release.yml: the release does not prove it built the commit ci passed"),
+    ("release.yml", lambda t: t.replace("          ref: ${{ github.sha }}\n", "          ref: ${{ needs.release.outputs.sha }}\n"),
+     "release.yml: a checkout takes its commit from the event that started it"),
+    ("ci.yml", lambda t: t.replace('PRONTOVIEW_BROWSER_REQUIRED: "1"', 'PRONTOVIEW_BROWSER_REQUIRED: "0"'),
+     "ci.yml: the browser tests may be skipped without failing"),
+    ("codeql.yml", lambda t: t.replace("security-events: write", "security-events: write\n      contents: write").replace("contents: read\n      security-events", "security-events"),
+     "codeql.yml: the analysis can write more than its findings"),
+    ("codeql.yml", lambda t: t.replace(", actions]", "]"), "codeql.yml: static analysis leaves a language unread"),
+])
+def test_each_planted_scanner_finding_is_named(flow, plant, reason):
+    texts = _texts()
+    planted = plant(texts[flow])
+    assert planted != texts[flow]
+    assert reason in scanner_problems({**texts, flow: planted}, _files())
+
+
+def test_a_planted_finding_outside_the_workflows_is_named():
+    texts, files = _texts(), _files()
+    assert "no static analysis reads the code" in scanner_problems({k: v for k, v in texts.items() if k != "codeql.yml"}, files)
+    assert "Playwright is not held by a lockfile's hash" in scanner_problems(texts, {**files, "tests/browser/package-lock.json": "{}"})
+    assert "SECURITY.md links nowhere a reporter can go" in scanner_problems(texts, {**files, "SECURITY.md": "Report it to us."})
+    unwatched = files[".github/dependabot.yml"].replace("directory: /tests/browser", "directory: /elsewhere")
+    assert "Dependabot does not watch the browser tests' lockfile" in scanner_problems(texts, {**files, ".github/dependabot.yml": unwatched})

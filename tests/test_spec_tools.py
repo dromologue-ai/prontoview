@@ -165,11 +165,13 @@ def test_the_gate_passes_dependabot_moving_pins_and_nothing_else(repo):
         commit(repo, {'pyproject.toml': 'pytest==9.2.0\n', 'uv.lock': 'lock\n'}, 'Bump pytest', BOT),
         commit(repo, {'client/package.json': '{}\n', 'client/package-lock.json': '{}\n'}, 'Bump esbuild in /client', BOT),
         commit(repo, {'.github/workflows/ci.yml': 'name: ci\n'}, 'Bump the actions group', BOT),
+        commit(repo, {'tests/browser/package-lock.json': '{"v": 2}\n'}, 'Bump playwright in /tests/browser', BOT),
     ]
     fails = [
         commit(repo, {'pyproject.toml': 'pytest==9.3.0\n', 'src/prontoview/a.py': 'x = 1\n'}, 'Bump and more', BOT),
         commit(repo, {'uv.lock': 'lock 2\n'}, 'A person moving a pin with no record'),
         commit(repo, {'uv.lock': 'lock 3\n'}, 'Bump pytest', 'dependabot@example.org'),
+        commit(repo, {'tests/browser/package-lock.json': '{"v": 3}\n'}, 'A person moving Playwright with no record'),
     ]
     assert [gate.judge(sha, cwd=repo) for sha in passes] == [None] * len(passes)
     for sha in fails:
