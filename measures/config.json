@@ -48,7 +48,10 @@
   ],
   "checks": {
     "source": "github",
-    "names": [],
+    "names": [
+      "test",
+      "specs"
+    ],
     "repository": "dromologue-ai/prontoview"
   },
   "confluence": {
