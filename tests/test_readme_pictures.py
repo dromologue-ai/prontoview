@@ -23,7 +23,7 @@ def copy_of_the_repository(tmp_path: Path) -> Path:
     (root / 'docs').mkdir(parents=True)
     shutil.copy(ROOT / 'README.md', root / 'README.md')
     shutil.copytree(ROOT / 'docs/images', root / 'docs/images')
-    for name in readme_pictures.LOOK:
+    for name in (*readme_pictures.LOOK, 'src/prontoview/__init__.py'):
         (root / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(ROOT / name, root / name)
     return root
@@ -71,9 +71,36 @@ def test_each_planted_fault_is_found(tmp_path):
     css.write_text(css.read_text(encoding='utf-8') + '\n.banner h1 { letter-spacing: 1px; }\n', encoding='utf-8')
     assert 'src/prontoview/static/app.css has changed since the pictures were taken: run tools/readme_pictures.py take' in readme_pictures.check(root)
     shutil.copy(ROOT / 'src/prontoview/static/app.css', css)
+    # The page's script changed: a client change reworks what the pictures show as surely as the stylesheet does.
+    script = root / 'src/prontoview/static/app.js'
+    script.write_bytes(script.read_bytes() + b'\n// a planted change\n')
+    assert 'src/prontoview/static/app.js has changed since the pictures were taken: run tools/readme_pictures.py take' in readme_pictures.check(root)
+    shutil.copy(ROOT / 'src/prontoview/static/app.js', script)
+    # A release alone does not call for new pictures: the script's release number is set aside.
+    init = root / 'src/prontoview/__init__.py'
+    from prontoview import __version__
+    init.write_text(init.read_text(encoding='utf-8').replace(__version__, '99.0.0'), encoding='utf-8')
+    script.write_bytes(script.read_bytes().replace(f'"{__version__}"'.encode(), b'"99.0.0"'))
+    assert b'"99.0.0"' in script.read_bytes()
+    assert readme_pictures.check(root) == []
+    shutil.copy(ROOT / 'src/prontoview/__init__.py', init)
+    shutil.copy(ROOT / 'src/prontoview/static/app.js', script)
+    # A picture written another way, which the check would otherwise pass over.
+    odd = readme.replace(f'<img src="{focus}" alt="A shift', f'<img alt="A shift" data-src="{focus}" title="A shift', 1)
+    assert any(p.startswith('the README shows a picture the check cannot read: <img alt="A shift"') for p in planted(odd))
+    # A record that holds none of the look.
+    record_path = root / 'docs/images/pictures.json'
+    record = json.loads(record_path.read_text())
+    record_path.write_text(json.dumps({**record, 'look': {}}))
+    assert 'docs/images/pictures.json does not record src/prontoview/static/app.css: run tools/readme_pictures.py take' in readme_pictures.check(root)
+    record_path.write_text(json.dumps(record))
+    # A picture that cannot be read is named, not a crash.
+    (root / focus).write_bytes(b'not a picture')
+    assert any(p.startswith(f'{focus} cannot be read as the tool writes a picture') for p in readme_pictures.check(root))
+    shutil.copy(ROOT / focus, root / focus)
     # A picture replaced by hand, not by the tool.
     shutil.copy(root / 'docs/images/pantry-rules.png', root / focus)
-    assert f'{focus} is not the picture tools/readme_pictures.py took' in readme_pictures.check(root)
+    assert f'{focus} is not the picture docs/images/pictures.json records' in readme_pictures.check(root)
     shutil.copy(ROOT / focus, root / focus)
     # No record of what the pictures were taken from.
     (root / 'docs/images/pictures.json').unlink()

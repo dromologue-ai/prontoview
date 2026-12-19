@@ -8,8 +8,9 @@ rules. Each has a light picture and a dark one, and the README offers the dark o
     python3 tools/readme_pictures.py take    build the rota, serve it and take all six pictures (needs Node with Playwright)
     python3 tools/readme_pictures.py check   exit 1 if the README and its pictures disagree, or the look changed since
 
-`take` writes `docs/images/pictures.json`, which records the SHA-256 of the page's stylesheet and markup the pictures
-were taken from and of each picture. `check` fails when the stylesheet or markup has changed since, so a change to the
+`take` writes `docs/images/pictures.json`, which records the SHA-256 of the page's stylesheet, markup and script the
+pictures were taken from (the script with its release number set aside) and of each picture. `check` fails when any of
+them has changed since, so a change to the
 look cannot reach `main` with pictures of the look before it.
 """
 from __future__ import annotations
@@ -21,6 +22,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import threading
 import zlib
 from pathlib import Path
 
@@ -28,7 +30,7 @@ ROOT = Path(__file__).resolve().parents[1]
 README = ROOT / 'README.md'
 IMAGES = ROOT / 'docs' / 'images'
 RECORD = IMAGES / 'pictures.json'
-LOOK = ('src/prontoview/static/app.css', 'src/prontoview/static/index.html')
+LOOK = ('src/prontoview/static/app.css', 'src/prontoview/static/index.html', 'src/prontoview/static/app.js')
 NAMES = ('focus', 'rules', 'data')
 SIZE = (2800, 2520)
 # A light picture's page ground is near white and a dark one's near black; these bounds sit well clear of both.
@@ -43,8 +45,23 @@ def _sha(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def look() -> dict[str, str]:
-    return {name: _sha(ROOT / name) for name in LOOK}
+def _version(root: Path) -> str:
+    found = re.search(r'__version__ = "([^"]+)"', (root / 'src/prontoview/__init__.py').read_text(encoding='utf-8'))
+    return found.group(1) if found else ''
+
+
+def _look_digest(root: Path, name: str) -> str:
+    """The SHA-256 of one file of the look. The page's script names the release it belongs to, which moves with every
+    release without changing what the page shows, so the release number is set aside before the script is hashed."""
+    data = (root / name).read_bytes()
+    version = _version(root)
+    if name.endswith('.js') and version:
+        data = data.replace(f"'{version}'".encode(), b"'RELEASE'").replace(f'"{version}"'.encode(), b'"RELEASE"')
+    return hashlib.sha256(data).hexdigest()
+
+
+def look(root: Path = ROOT) -> dict[str, str]:
+    return {name: _look_digest(root, name) for name in LOOK}
 
 
 def png_size(data: bytes) -> tuple[int, int]:
@@ -97,10 +114,13 @@ def ground(data: bytes, top: int = 220, bottom: int = 330) -> float:
 
 
 def pictures_in(readme: str) -> list[dict]:
-    """Every picture the README shows: its light file, its dark file (None if it has none) and its words."""
+    """Every picture the README shows: its light file, its dark file (None if it has none) and its words. A picture
+    written in any other form is returned with `unread` set, so that no picture escapes the check by its spelling."""
     found = [{'light': light, 'dark': dark, 'alt': alt} for dark, light, alt in PICTURE.findall(readme)]
     bare = PICTURE.sub('', readme)
     found += [{'light': src, 'dark': None, 'alt': alt} for alt, src in MARKDOWN_IMAGE.findall(bare)]
+    rest = MARKDOWN_IMAGE.sub('', bare)
+    found += [{'unread': tag} for tag in re.findall(r'<(?:img|picture|source)\b[^>]*>', rest, re.I)]
     return found
 
 
@@ -116,11 +136,16 @@ def check(root: Path = ROOT) -> list[str]:
     if record is None:
         problems.append('docs/images/pictures.json is missing: run tools/readme_pictures.py take')
     else:
-        for name, digest in record.get('look', {}).items():
-            path = root / name
-            if not path.exists() or _sha(path) != digest:
+        held = record.get('look', {})
+        for name in LOOK:
+            if name not in held:
+                problems.append(f'docs/images/pictures.json does not record {name}: run tools/readme_pictures.py take')
+            elif not (root / name).exists() or _look_digest(root, name) != held[name]:
                 problems.append(f'{name} has changed since the pictures were taken: run tools/readme_pictures.py take')
     for picture in shown:
+        if 'unread' in picture:
+            problems.append(f'the README shows a picture the check cannot read: {picture["unread"]}; write it as the others are')
+            continue
         if not picture['alt'].strip():
             problems.append(f'{picture["light"]} has no words for a reader who cannot see it')
         if picture['dark'] is None:
@@ -134,16 +159,21 @@ def check(root: Path = ROOT) -> list[str]:
                 problems.append(f'{name} is shown but does not exist')
                 continue
             data = path.read_bytes()
-            if png_size(data) != SIZE:
-                problems.append(f'{name} is {png_size(data)}, not {SIZE}')
+            try:
+                size = png_size(data)
+                brightness = ground(data) if size == SIZE else 0.0
+            except (ValueError, zlib.error, IndexError, ZeroDivisionError) as e:
+                problems.append(f'{name} cannot be read as the tool writes a picture: {e}')
                 continue
-            brightness = ground(data)
+            if size != SIZE:
+                problems.append(f'{name} is {size}, not {SIZE}')
+                continue
             if theme == 'light' and brightness < LIGHT_AT_LEAST:
                 problems.append(f'{name} is shown to light readers but its page is dark ({brightness:.0f})')
             if theme == 'dark' and brightness > DARK_AT_MOST:
                 problems.append(f'{name} is shown to dark readers but its page is light ({brightness:.0f})')
             if record is not None and record.get('pictures', {}).get(name) != _sha(path):
-                problems.append(f'{name} is not the picture tools/readme_pictures.py took')
+                problems.append(f'{name} is not the picture docs/images/pictures.json records')
     return problems
 
 
@@ -168,6 +198,9 @@ def take(folder: Path = IMAGES) -> list[Path]:
                                    '--map', 'pantry-rota-records.ttl=pantry-rota.ttl', '--port', '0', '--no-browser',
                                    '--cache', str(Path(work) / 'cache')],
                                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        # A server that never prints its address is stopped after a minute, so the tool cannot hang.
+        watchdog = threading.Timer(60, server.kill)
+        watchdog.start()
         try:
             url = None
             for line in server.stdout:
@@ -175,8 +208,9 @@ def take(folder: Path = IMAGES) -> list[Path]:
                 if found:
                     url = found.group(1)
                     break
+            watchdog.cancel()
             if url is None:
-                raise RuntimeError('the server printed no address')
+                raise RuntimeError('the server printed no address within a minute')
             written: list[str] = []
             env = dict(os.environ, NODE_PATH=_node_path())
             for scheme in ('light', 'dark'):
@@ -186,12 +220,13 @@ def take(folder: Path = IMAGES) -> list[Path]:
                     raise RuntimeError(out.stdout + out.stderr)
                 written += json.loads(out.stdout.strip().splitlines()[-1])['written']
         finally:
+            watchdog.cancel()
             server.terminate()
             server.wait()
     paths = sorted(Path(p) for p in written)
     if folder == IMAGES:
         names = [p.relative_to(ROOT).as_posix() for p in paths]
-        RECORD.write_text(json.dumps({'look': look(), 'pictures': {n: _sha(ROOT / n) for n in names}}, indent=2) + '\n')
+        RECORD.write_text(json.dumps({'look': look(ROOT), 'pictures': {n: _sha(ROOT / n) for n in names}}, indent=2) + '\n')
     return paths
 
 

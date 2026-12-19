@@ -54,7 +54,9 @@ them needs a workflow that can write to the repository, which R-10 refuses. Comp
 committed one pixel by pixel fails on font rendering and anti-aliasing that differ between machines, so it would be
 weakened or ignored. Recording the digest of the stylesheet and markup the pictures were taken from, and failing when
 either changes, catches exactly the fault that happened (the look moved on and the pictures did not), runs in
-milliseconds with no browser, and leaves the taking to one command. That way was chosen.
+a moment with no browser, and leaves the taking to one command. That way was chosen. The look is the page's stylesheet,
+markup and script; the script names the release it belongs to, so that number is set aside before it is hashed, and a
+release alone calls for no new pictures.
 
 **Tests, written before the README changed.**
 
@@ -88,9 +90,26 @@ the README, the wizard skill and the Build your own guide move to it, and the pa
 
 - The first pictures were cut short: a full-page picture cannot be taller than the page, and the page is 1273 CSS
   pixels tall at a 1000-pixel window. The size check named it; the pictures are now 1260 pixels tall.
+- A check that holds pictures to the look must hold all of the look. The first version held only the stylesheet,
+  because the colours live there, though the words and layout the pictures show are drawn by the script.
 - A picture taken just after a click showed the button hovered and focused. The tool now moves the pointer away and
   clears the focus before each picture.
 
-**Review.** To be recorded from the review before release.
+**Review.** Before release the change was read by a reviewer who did not build it, given the diff, the record and the
+repository's rules, who ran the checks and looked at all six pictures. Each finding was fixed at its cause, with a
+planted fault that the check now names:
+
+- High: the look held only the stylesheet and markup, but most of what the pictures show (the menu, the perspectives,
+  the data summary, the words on buttons) is drawn by the page's script. A client change would have passed the check,
+  which is most of the drift this change was made for. The script is now part of the look, with its release number set
+  aside; planted, a changed script is named and a release alone passes.
+- Medium: a picture written in another form (attributes in another order, a bare `<img>`) matched neither pattern and
+  was passed over in silence. Any picture the check cannot read is now named.
+- Medium: R-16 said a picture must be "the one the tool took", but the check can only show it is the one the record
+  names. R-16 now says so, and that the pictures come from the wizard's rota is held by the tool's own browser test.
+- Low: a record holding none of the look passed; an unreadable picture crashed the check; a server that never printed
+  its address could hang the tool. Each is now named or stopped after a minute.
+- Kept as they are: the right-hand panel runs past the bottom edge of two pictures, as it does on the page; the rules
+  picture lists the archetype shapes the wizard adds, such as CourseUsual, which is what a person sees.
 
 **Verdict, and the next Scope.** To be read from the repository's page after release.
