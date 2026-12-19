@@ -178,10 +178,11 @@ def test_terms_are_described_and_given_synonyms_in_the_page_and_a_draft_reads_it
     assert seen['draftConcepts'] == [['Equipment', 'Resources', 'Groupings', 'Scanner and 1 class through their superclasses'],
                                      ['Resources', '', 'Groupings', 'Clinician, Room']]
     assert seen['draftLone'] == ['Appointment']
-    # Links with their classes, a link with no class apart, the letters, and the source's parts in the list (051, 052).
+    # Links with their classes, a link with no class apart, the letters (051, 052), and the parts in the table's filter (066).
     assert seen['draftLinks'] == ['at room from Appointment', 'at room to Room'] and seen['loose'] == ['note']
     assert seen['letters'] == ['All', 'E', 'R'] and seen['lettered'] == ['Resources']
-    assert seen['parts'] == ['Example clinic (ontology)'] + [f'Example clinic (ontology): {p}' for p in ('taxonomy', 'concepts', 'classes')]
+    assert seen['parts'] == ['Example clinic (ontology)']   # once, with none of its parts (change 066)
+    assert seen['filter'] == ['Every term', 'Only its classes', 'Only its concepts']
     assert seen['concepts'] == ['Equipment', 'Resources'] and seen['conceptCount'].startswith('2 concepts')
     assert seen['classes'] == 5 and seen['classCount'].startswith('5 classes') and seen['backToTaxonomy']
     assert seen['serverLinks'] == ['booking line to BookingLine']

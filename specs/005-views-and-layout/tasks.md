@@ -36,6 +36,7 @@
 - [x] T022 [US9] Perspectives and visualisations: `diagram.py`, `views.py` sections and maps, `api/diagram`, `diagramOf` in `local.ts`, `client/src/diagram.ts` (VOWL and UML), `main.ts`, `address.ts`, `personal.py`, `personal.ts`, `app.css`; ODM in the standards list (change 060)
 - [x] T023 [US9] Folding, tree and ring layouts, wrapped names, a readable first view and zoom about the chosen term: `client/src/diagram.ts`, `main.ts`, `app.css`; `tests/browser/fold.cjs`, `tests/vowl/deep.ttl` (change 062)
 - [x] T024 [US7] Call a term's colour, tags and note annotations wherever the page names them, and Download my annotations in the menu: `client/src/personal.ts`, `main.ts`, `server.py`, `personal.py`; `tests/browser/personal-hosted.cjs` (change 063)
+- [x] T026 [US9] The list of sources names each ontology family once; classes and concepts chosen by the table's filter: `client/src/main.ts`; `tests/browser/taxonomy.cjs`, `layers.cjs`, `vocab.cjs` (change 066)
 - [x] T025 [US9] Zoom buttons on the picture, a taller pane, the first view on a term of the source's own, packed loose terms: `client/src/diagram.ts`, `main.ts`, `app.css` (change 064)
 - [x] T020 [US8] The links apart from the hierarchy, every class shown, and the picture in the VOWL 2 notation: `notation.py`, `views.py`, `local.ts`, `ring.ts`, `main.ts`, `app.css` (change 056)
 

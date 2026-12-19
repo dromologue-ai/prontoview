@@ -1,6 +1,6 @@
 # Feature specification: continuous integration, releases and the specification checks
 
-**Folder**: `specs/012-releases-and-ci/` | **Status**: Active | **Changes**: 005, 006, 026, 031, 032, 058, 061
+**Folder**: `specs/012-releases-and-ci/` | **Status**: Active | **Changes**: 005, 006, 026, 031, 032, 058, 061, 066
 
 Every push to `main` runs the whole suite, the browser tests, the conformance kit, the budgets and the specification
 checks. A **release** publishes the wheel, the reproducible web build, the skill zips, the kit's report and their
@@ -91,7 +91,9 @@ to tests that exist, and no change to behaviour lands without a specification or
 - R-14 (added by change 061): ProntoView has its own site, which only a release publishes, so it can never differ from
   the repository's latest release. The release job writes it from the commit released (`tools/official_site.py write`):
   a front page naming the release, its install line, the skills it carries as downloads and its guides at its tag; the
-  viewer, a published view of the builder kit's fictional tool library with its records; and `release.json`, naming
+  viewer, a published view of two fictional examples, each with its records: Calderbank, a made-up firm's ontology of
+  some 3,800 terms with its rules (`examples/calderbank/`), which opens first, and the builder kit's small tool library
+  (changed by change 066); and `release.json`, naming
   the release and the SHA-256 of the viewer's script and of each skill. Once the release is published, a job that can
   write only the site and runs no project code deploys it to GitHub Pages, and a read-only job then fails the release
   unless both the site's own address and `https://dromologue.ai/prontoview/` serve exactly those files. Nothing else
@@ -119,5 +121,5 @@ to tests that exist, and no change to behaviour lands without a specification or
 | R-09 | `tests/test_spec_tools.py::test_the_gate_passes_a_change_with_its_record_and_fails_one_without` and `::test_the_gate_judges_a_new_branch_by_its_head`; `.github/workflows/ci.yml` |
 | R-12 | `tests/test_workflows.py::test_the_workflows_are_hardened`, `::test_a_planted_fault_in_a_workflow_is_found` (a merge open to others' pull requests, run on `pull_request_target`, that does not wait for ci, or that runs code) and `::test_a_missing_dependabot_merge_is_found`; `tests/test_spec_tools.py::test_the_gate_passes_dependabot_moving_pins_and_nothing_else` (a bot commit reaching past the pins, a person's pin move, a look-alike author) |
 | R-13 | `tests/test_findability.py::test_the_readme_names_every_standard_the_builder_works_to`, `::test_a_standard_missing_from_the_readme_is_found`, `::test_the_keywords_serve_as_github_topics` and `::test_a_keyword_github_would_refuse_is_found` |
-| R-14 | `tests/test_official_site.py::test_the_site_is_this_release`, `::test_the_site_offers_every_skill_the_repository_has`, `::test_a_site_serving_the_release_passes_the_check`, `::test_each_planted_difference_is_found` (an old viewer script, a missing skill, another release named, no release.json, an old front page), `::test_the_release_publishes_and_checks_the_site`, `::test_the_check_needs_nothing_but_the_standard_library`; `tests/test_workflows.py::test_the_workflows_are_hardened` (planted: the site job running project code) |
+| R-14 | `tests/test_official_site.py::test_the_site_is_this_release`, `::test_calderbank_is_published_whole_and_unchanged` (planted: an ontology file left out), `::test_a_visitor_opens_calderbank_first_and_then_its_records`, `::test_the_site_offers_every_skill_the_repository_has`, `::test_a_site_serving_the_release_passes_the_check`, `::test_each_planted_difference_is_found` (an old viewer script, a missing skill, another release named, no release.json, an old front page), `::test_the_release_publishes_and_checks_the_site`, `::test_the_check_needs_nothing_but_the_standard_library`; `tests/test_workflows.py::test_the_workflows_are_hardened` (planted: the site job running project code) |
 | R-10, R-11 | `tests/test_workflows.py::test_the_workflows_are_hardened`, `::test_a_planted_fault_in_a_workflow_is_found` (an Action pinned by tag, a checkout that keeps its token, a value written into a script, a workflow that starts with write access, a build job that can write, a workflow that reaches another repository, a publish job that runs project code or makes no attestation, a release that does not publish the contract, a kit that does not run on every change), `::test_dependabot_and_the_owners_are_set`, `::test_a_planted_fault_in_the_settings_is_found`, `::test_the_install_line_names_this_release_not_main` and `::test_an_install_line_that_follows_main_is_found`; `tests/test_release_workflow.py::test_a_planted_fault_is_found` for a skipped run that still publishes |

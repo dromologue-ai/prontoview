@@ -48,7 +48,8 @@ const { chromium } = require('playwright');
   await page.waitForFunction(() => document.querySelector('.banner h1')?.textContent === 'Shop');
   seen.ontologyAlone = { switchShown: await page.$('.layers') !== null, map: await page.$eval('[data-action="map"]', b => !b.hidden),
                          picker: await texts('#source optgroup') };
-  seen.groups = await page.$$eval('#source optgroup', gs => gs.map(g => [g.label, [...g.querySelectorAll('option')].map(o => o.textContent)]));
+  seen.groups = await page.$$eval('#source optgroup', gs => gs.map(g => g.label));
+  seen.listed = await page.$$eval('#source option', o => o.map(x => x.textContent));
 
   // The host's own mapping.
   await page.selectOption('#source', 'shop-data');
