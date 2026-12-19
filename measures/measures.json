@@ -1,0 +1,591 @@
+{
+  "$schema": "https://raw.githubusercontent.com/dromologue-ai/sloop/main/skills/sloop-measures/references/measures.schema.json",
+  "schema_version": "1.3.0",
+  "generated_at": "2026-12-19T20:12:41Z",
+  "as_of": "2026-12-19",
+  "generator": {
+    "name": "sloop-measures",
+    "version": "0.5.0"
+  },
+  "sources": [
+    {
+      "id": "deployments",
+      "adapter": "tags",
+      "status": "ok",
+      "last_sync": "2026-12-19T20:12:41Z"
+    },
+    {
+      "id": "version_releases",
+      "adapter": "tags",
+      "status": "ok",
+      "last_sync": "2026-12-19T20:12:41Z"
+    },
+    {
+      "id": "checks",
+      "adapter": "github",
+      "status": "ok",
+      "last_sync": "2026-12-19T20:12:41Z"
+    }
+  ],
+  "definitions": [
+    {
+      "id": "cycle-time",
+      "version": "1.0.0",
+      "label": "Cycle time",
+      "description": "Days from a work item first entering an in-progress state to the first production deployment that carries it.",
+      "measure_kind": "time",
+      "unit": "days",
+      "frequency": "monthly",
+      "start": "work_item.started",
+      "stop": "deployment.succeeded",
+      "aggregates": [
+        "median",
+        "p85"
+      ],
+      "quality": {
+        "min_evidence": 5,
+        "max_age_seconds": 604800
+      },
+      "proves": [
+        "S-specify-05",
+        "S-method-05"
+      ]
+    },
+    {
+      "id": "change-failure-rate",
+      "version": "1.0.0",
+      "label": "Change failure rate",
+      "description": "The percentage of production deployments in the period that led to a failure needing remediation: a rollback, an unplanned fix, or an incident attributed to the deployment.",
+      "measure_kind": "rate",
+      "unit": "percent",
+      "frequency": "monthly",
+      "numerator": "deployment.succeeded with failure.attributed",
+      "denominator": "deployment.succeeded",
+      "quality": {
+        "min_evidence": 5,
+        "max_age_seconds": 604800
+      },
+      "proves": [
+        "S-ship-02",
+        "S-ship-07",
+        "S-ship-09"
+      ]
+    },
+    {
+      "id": "change-lead-time",
+      "version": "1.1.0",
+      "label": "Change lead time",
+      "description": "Hours from a change being committed to the first production deployment that ships it with no failed check: the change is in production and its full CI has passed.",
+      "measure_kind": "time",
+      "unit": "hours",
+      "frequency": "monthly",
+      "start": "change.committed",
+      "stop": "deployment.succeeded",
+      "aggregates": [
+        "median",
+        "p85"
+      ],
+      "quality": {
+        "min_evidence": 5,
+        "max_age_seconds": 604800
+      },
+      "proves": [
+        "S-method-05",
+        "S-specify-05"
+      ]
+    },
+    {
+      "id": "time-to-version",
+      "version": "1.0.0",
+      "label": "Time to version",
+      "description": "Hours from a change being committed to the first released version that contains it.",
+      "measure_kind": "time",
+      "unit": "hours",
+      "frequency": "monthly",
+      "start": "change.committed",
+      "stop": "version.released",
+      "aggregates": [
+        "median",
+        "p85"
+      ],
+      "quality": {
+        "min_evidence": 5,
+        "max_age_seconds": 604800
+      },
+      "proves": [
+        "S-ship-06",
+        "S-method-05"
+      ]
+    },
+    {
+      "id": "time-to-customer",
+      "version": "1.0.0",
+      "label": "Time to customer",
+      "description": "Hours from a change being committed to the first release to customers that contains it.",
+      "measure_kind": "time",
+      "unit": "hours",
+      "frequency": "monthly",
+      "start": "change.committed",
+      "stop": "customer.released",
+      "aggregates": [
+        "median",
+        "p85"
+      ],
+      "quality": {
+        "min_evidence": 5,
+        "max_age_seconds": 604800
+      },
+      "proves": [
+        "S-ship-04",
+        "S-method-06"
+      ]
+    },
+    {
+      "id": "deployment-frequency",
+      "version": "1.0.0",
+      "label": "Deployment frequency",
+      "description": "Production deployments per week over the period, read only for a period the deployment record covers in full.",
+      "measure_kind": "count",
+      "unit": "deployments per week",
+      "frequency": "monthly",
+      "numerator": "deployment.succeeded",
+      "quality": {
+        "min_evidence": 1,
+        "max_age_seconds": 604800
+      },
+      "proves": [
+        "S-method-05",
+        "S-method-06"
+      ]
+    },
+    {
+      "id": "rework-rate",
+      "version": "1.0.0",
+      "label": "Rework rate",
+      "description": "The percentage of production deployments in the period that were unplanned: made to fix or undo something already in production.",
+      "measure_kind": "rate",
+      "unit": "percent",
+      "frequency": "monthly",
+      "numerator": "deployment.unplanned",
+      "denominator": "deployment.succeeded",
+      "quality": {
+        "min_evidence": 5,
+        "max_age_seconds": 604800
+      },
+      "proves": [
+        "S-ship-08",
+        "S-specify-06",
+        "S-ship-02"
+      ]
+    },
+    {
+      "id": "failed-deployment-recovery-time",
+      "version": "1.0.0",
+      "label": "Failed deployment recovery time",
+      "description": "Hours from a production deployment that failed to the first recovery recorded against it.",
+      "measure_kind": "time",
+      "unit": "hours",
+      "frequency": "monthly",
+      "start": "deployment.succeeded with failure.attributed",
+      "stop": "failure.recovered",
+      "aggregates": [
+        "median",
+        "p85"
+      ],
+      "quality": {
+        "min_evidence": 3,
+        "max_age_seconds": 604800
+      },
+      "proves": [
+        "S-ship-04",
+        "S-ship-08"
+      ]
+    },
+    {
+      "id": "releases-past-failed-check",
+      "version": "1.0.0",
+      "label": "Releases shipped past a failed check",
+      "description": "The percentage of production deployments with a known check result whose deployed commit had a failed check.",
+      "measure_kind": "rate",
+      "unit": "percent",
+      "frequency": "monthly",
+      "numerator": "deployment.checked of kind failed",
+      "denominator": "deployment.checked",
+      "quality": {
+        "min_evidence": 5,
+        "max_age_seconds": 604800
+      },
+      "proves": [
+        "S-ship-02",
+        "S-ship-10"
+      ]
+    },
+    {
+      "id": "obligations-discharged",
+      "version": "1.0.0",
+      "label": "Obligations discharged",
+      "description": "The percentage of selected obligations whose check passed at the release that carried them.",
+      "measure_kind": "rate",
+      "unit": "percent",
+      "frequency": "monthly",
+      "numerator": "obligation.discharged",
+      "denominator": "obligation.discharged and obligation.outstanding",
+      "quality": {
+        "min_evidence": 5,
+        "max_age_seconds": 604800
+      },
+      "proves": [
+        "S-scaffold-01",
+        "S-scaffold-05",
+        "S-scaffold-06"
+      ]
+    }
+  ],
+  "readings": [
+    {
+      "measure": "cycle-time",
+      "definition_version": "1.0.0",
+      "period": "rolling-30d",
+      "value": null,
+      "n": 0,
+      "status": "no_source",
+      "aggregates": {
+        "median": null,
+        "p85": null
+      }
+    },
+    {
+      "measure": "cycle-time",
+      "definition_version": "1.0.0",
+      "period": "rolling-90d",
+      "value": null,
+      "n": 0,
+      "status": "no_source",
+      "aggregates": {
+        "median": null,
+        "p85": null
+      }
+    },
+    {
+      "measure": "cycle-time",
+      "definition_version": "1.0.0",
+      "period": "2026-12",
+      "value": null,
+      "n": 0,
+      "status": "no_source",
+      "aggregates": {
+        "median": null,
+        "p85": null
+      },
+      "evidence": "events/2026-12.jsonl"
+    },
+    {
+      "measure": "change-failure-rate",
+      "definition_version": "1.0.0",
+      "period": "rolling-30d",
+      "value": 0.0,
+      "n": 38,
+      "status": "ok",
+      "numerator": 0,
+      "denominator": 38
+    },
+    {
+      "measure": "change-failure-rate",
+      "definition_version": "1.0.0",
+      "period": "rolling-90d",
+      "value": 0.0,
+      "n": 38,
+      "status": "ok",
+      "numerator": 0,
+      "denominator": 38
+    },
+    {
+      "measure": "change-failure-rate",
+      "definition_version": "1.0.0",
+      "period": "2026-12",
+      "value": 0.0,
+      "n": 38,
+      "status": "ok",
+      "numerator": 0,
+      "denominator": 38,
+      "evidence": "events/2026-12.jsonl"
+    },
+    {
+      "measure": "change-lead-time",
+      "definition_version": "1.1.0",
+      "period": "rolling-30d",
+      "value": 0.09,
+      "n": 70,
+      "status": "ok",
+      "aggregates": {
+        "median": 0.09,
+        "p85": 5.83
+      }
+    },
+    {
+      "measure": "change-lead-time",
+      "definition_version": "1.1.0",
+      "period": "rolling-90d",
+      "value": 0.09,
+      "n": 70,
+      "status": "ok",
+      "aggregates": {
+        "median": 0.09,
+        "p85": 5.83
+      }
+    },
+    {
+      "measure": "change-lead-time",
+      "definition_version": "1.1.0",
+      "period": "2026-12",
+      "value": 0.09,
+      "n": 70,
+      "status": "ok",
+      "aggregates": {
+        "median": 0.09,
+        "p85": 5.83
+      },
+      "evidence": "events/2026-12.jsonl"
+    },
+    {
+      "measure": "time-to-version",
+      "definition_version": "1.0.0",
+      "period": "rolling-30d",
+      "value": 0.0,
+      "n": 70,
+      "status": "ok",
+      "aggregates": {
+        "median": 0.0,
+        "p85": 2.54
+      }
+    },
+    {
+      "measure": "time-to-version",
+      "definition_version": "1.0.0",
+      "period": "rolling-90d",
+      "value": 0.0,
+      "n": 70,
+      "status": "ok",
+      "aggregates": {
+        "median": 0.0,
+        "p85": 2.54
+      }
+    },
+    {
+      "measure": "time-to-version",
+      "definition_version": "1.0.0",
+      "period": "2026-12",
+      "value": 0.0,
+      "n": 70,
+      "status": "ok",
+      "aggregates": {
+        "median": 0.0,
+        "p85": 2.54
+      },
+      "evidence": "events/2026-12.jsonl"
+    },
+    {
+      "measure": "time-to-customer",
+      "definition_version": "1.0.0",
+      "period": "rolling-30d",
+      "value": null,
+      "n": 0,
+      "status": "no_source",
+      "aggregates": {
+        "median": null,
+        "p85": null
+      }
+    },
+    {
+      "measure": "time-to-customer",
+      "definition_version": "1.0.0",
+      "period": "rolling-90d",
+      "value": null,
+      "n": 0,
+      "status": "no_source",
+      "aggregates": {
+        "median": null,
+        "p85": null
+      }
+    },
+    {
+      "measure": "time-to-customer",
+      "definition_version": "1.0.0",
+      "period": "2026-12",
+      "value": null,
+      "n": 0,
+      "status": "no_source",
+      "aggregates": {
+        "median": null,
+        "p85": null
+      },
+      "evidence": "events/2026-12.jsonl"
+    },
+    {
+      "measure": "deployment-frequency",
+      "definition_version": "1.0.0",
+      "period": "rolling-30d",
+      "value": null,
+      "n": 38,
+      "status": "insufficient_evidence"
+    },
+    {
+      "measure": "deployment-frequency",
+      "definition_version": "1.0.0",
+      "period": "rolling-90d",
+      "value": null,
+      "n": 38,
+      "status": "insufficient_evidence"
+    },
+    {
+      "measure": "deployment-frequency",
+      "definition_version": "1.0.0",
+      "period": "2026-12",
+      "value": null,
+      "n": 38,
+      "status": "insufficient_evidence",
+      "evidence": "events/2026-12.jsonl"
+    },
+    {
+      "measure": "rework-rate",
+      "definition_version": "1.0.0",
+      "period": "rolling-30d",
+      "value": 0.0,
+      "n": 38,
+      "status": "ok",
+      "numerator": 0,
+      "denominator": 38
+    },
+    {
+      "measure": "rework-rate",
+      "definition_version": "1.0.0",
+      "period": "rolling-90d",
+      "value": 0.0,
+      "n": 38,
+      "status": "ok",
+      "numerator": 0,
+      "denominator": 38
+    },
+    {
+      "measure": "rework-rate",
+      "definition_version": "1.0.0",
+      "period": "2026-12",
+      "value": 0.0,
+      "n": 38,
+      "status": "ok",
+      "numerator": 0,
+      "denominator": 38,
+      "evidence": "events/2026-12.jsonl"
+    },
+    {
+      "measure": "failed-deployment-recovery-time",
+      "definition_version": "1.0.0",
+      "period": "rolling-30d",
+      "value": null,
+      "n": 0,
+      "status": "insufficient_evidence",
+      "aggregates": {
+        "median": null,
+        "p85": null
+      }
+    },
+    {
+      "measure": "failed-deployment-recovery-time",
+      "definition_version": "1.0.0",
+      "period": "rolling-90d",
+      "value": null,
+      "n": 0,
+      "status": "insufficient_evidence",
+      "aggregates": {
+        "median": null,
+        "p85": null
+      }
+    },
+    {
+      "measure": "failed-deployment-recovery-time",
+      "definition_version": "1.0.0",
+      "period": "2026-12",
+      "value": null,
+      "n": 0,
+      "status": "insufficient_evidence",
+      "aggregates": {
+        "median": null,
+        "p85": null
+      },
+      "evidence": "events/2026-12.jsonl"
+    },
+    {
+      "measure": "releases-past-failed-check",
+      "definition_version": "1.0.0",
+      "period": "rolling-30d",
+      "value": 15.8,
+      "n": 19,
+      "status": "ok",
+      "numerator": 3,
+      "denominator": 19
+    },
+    {
+      "measure": "releases-past-failed-check",
+      "definition_version": "1.0.0",
+      "period": "rolling-90d",
+      "value": 15.8,
+      "n": 19,
+      "status": "ok",
+      "numerator": 3,
+      "denominator": 19
+    },
+    {
+      "measure": "releases-past-failed-check",
+      "definition_version": "1.0.0",
+      "period": "2026-12",
+      "value": 15.8,
+      "n": 19,
+      "status": "ok",
+      "numerator": 3,
+      "denominator": 19,
+      "evidence": "events/2026-12.jsonl"
+    },
+    {
+      "measure": "obligations-discharged",
+      "definition_version": "1.0.0",
+      "period": "rolling-30d",
+      "value": null,
+      "n": 0,
+      "status": "no_source",
+      "numerator": 0,
+      "denominator": 0
+    },
+    {
+      "measure": "obligations-discharged",
+      "definition_version": "1.0.0",
+      "period": "rolling-90d",
+      "value": null,
+      "n": 0,
+      "status": "no_source",
+      "numerator": 0,
+      "denominator": 0
+    },
+    {
+      "measure": "obligations-discharged",
+      "definition_version": "1.0.0",
+      "period": "2026-12",
+      "value": null,
+      "n": 0,
+      "status": "no_source",
+      "numerator": 0,
+      "denominator": 0,
+      "evidence": "events/2026-12.jsonl"
+    }
+  ],
+  "quality": {
+    "deployments": 38,
+    "deployments_without_work_items": 0.974,
+    "work_items_without_start": null,
+    "versions": 38,
+    "customer_releases": 0,
+    "deployments_held_by_failed_check": 3,
+    "failures_attributed": 0,
+    "failures_unrecovered": 0,
+    "deployments_without_check_result": 0.5
+  }
+}
