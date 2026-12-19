@@ -31,6 +31,10 @@
 
 - [x] T014 [US4] `client/src/guide.ts`, the Build your own panel and `#build`; `docs/build-your-own.md`; the site check's skills step; `tests/test_guide.py` and `tests/browser/guide.cjs` (change 059)
 
+## Change 067: the title links back to the site
+
+- [x] T015 `client/src/main.ts`: the brand is a link to the host's own site where it names one; `tests/browser/official.cjs` and `tests/browser/published.cjs` (change 067)
+
 ## Open
 
 - [ ] Hosted sources from the Pronto hub's API with the person's own sign-in (design stage 5).

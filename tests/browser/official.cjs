@@ -21,6 +21,10 @@ const { chromium } = require('playwright');
   await page.waitForSelector('.detail:not([aria-busy])', { timeout: 60000 });
   seen.records = Date.now() - start;
   seen.eyebrow = await page.textContent('.banner .eyebrow');
+  // Change 067: the ProntoView title in the masthead is a link back to the site's front page.
+  seen.brand = await page.$eval('.site-header .brand', b => ({ tag: b.tagName, href: b.getAttribute('href') }));
+  await Promise.all([page.waitForURL(u => !u.pathname.includes('/viewer/')), page.click('.site-header .brand-word')]);
+  seen.landed = { path: new URL(page.url()).pathname, heading: await page.textContent('h1') };
   seen.errors = errors;
   console.log(JSON.stringify(seen));
   await browser.close();
