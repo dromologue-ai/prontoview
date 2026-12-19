@@ -1,12 +1,15 @@
 // Build your own (change 059): one panel that shows a visitor, on a hosted site as well as locally, the three ways to
 // build a vocabulary, taxonomy or ontology of their own: in this browser, with an AI app that has ProntoView's skills,
-// or with ProntoView on their own computer. The skills download from the release this page was built from, and each
-// guide opens at that release, so what the page says and what the visitor downloads always agree.
+// or with ProntoView on their own computer. The skills download from the release this page was built from, so what the
+// page says and what the visitor downloads always agree. Each guide opens as a page of ProntoView's own site, which the
+// latest release publishes (change 067), rather than as a Markdown file on GitHub.
 import { el } from './dom';
 
 // The release this page belongs to. A release raises it with the package's version, and a test fails when they differ.
-export const RELEASE = '0.26.0';
+export const RELEASE = '0.27.0';
 const REPOSITORY = 'https://github.com/dromologue-ai/prontoview';
+// ProntoView's own site, where every guide is a page (tools/official_site.py writes them).
+export const SITE = 'https://dromologue.ai/prontoview/';
 
 // The skills a release carries, each as a zip to upload to an AI app. A test fails when a skill in skills/ is missing.
 export const SKILLS: [string, string][] = [
@@ -17,11 +20,16 @@ export const SKILLS: [string, string][] = [
 export function skillAddress(name: string, release = RELEASE): string {
   return `${REPOSITORY}/releases/download/v${release}/${name}.zip`;
 }
-export function guideAddress(path: string, release = RELEASE): string {
-  return `${REPOSITORY}/blob/v${release}/${path}`;
+// A guide's page on the site: guides/NAME.html, where NAME is the file's name, or its folder's for a skill's SKILL.md.
+export function guideAddress(path: string): string {
+  const parts = path.split('/');
+  const file = parts[parts.length - 1];
+  const name = file === 'SKILL.md' ? parts[parts.length - 2] : file.replace(/\.md$/, '');
+  return `${SITE}guides/${name}.html`;
 }
 
 export const GUIDES: [string, string][] = [
+  ['docs/introduction.md', 'An introduction to ontologies'],
   ['docs/build-your-own.md', 'Build your own ontology: a step-by-step guide'],
   ['docs/wizard.md', 'The wizard, one question at a time'],
   ['docs/using.md', 'Using ProntoView: every view and form'],

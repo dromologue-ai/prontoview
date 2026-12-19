@@ -40,7 +40,7 @@ It also uses Dublin Core terms, FOAF and schema.org where an ontology names them
 You need Python 3.11 or later and [uv](https://docs.astral.sh/uv/getting-started/installation/), a small installer for Python programs.
 
 ```sh
-uv tool install 'prontoview[validate] @ git+https://github.com/dromologue-ai/prontoview@v0.26.0'
+uv tool install 'prontoview[validate] @ git+https://github.com/dromologue-ai/prontoview@v0.27.0'
 prontoview --help
 ```
 
@@ -183,6 +183,9 @@ ProntoView owns and publishes the viewer contract: the authoring interface a ser
 
 ## More
 
+Each guide below is also a page of [ProntoView's own site](https://dromologue.ai/prontoview/guides/).
+
+- [docs/introduction.md](docs/introduction.md): an introduction to ontologies: what they are, why agents need them, and the standards.
 - [docs/build-your-own.md](docs/build-your-own.md): build your own ontology, in the browser, with an AI app or on your computer.
 - [docs/wizard.md](docs/wizard.md): each step of the wizard and its answer.
 - [docs/agents.md](docs/agents.md): ProntoView for an AI agent.

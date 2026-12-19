@@ -54,8 +54,11 @@ def test_the_site_is_this_release(site):
     assert f'<meta name="prontoview-release" content="{__version__}">' in page
     assert f"prontoview@v{__version__}'" in page and 'href="viewer/"' in page and 'href="viewer/#build"' in page
     assert re.findall(r'href="skills/([\w-]+)\.zip"', page) == [name for name, _ in official_site.SKILLS]
-    for path in re.findall(rf'blob/v{re.escape(__version__)}/([^"]+)"', page):
-        assert (ROOT / path).is_file(), path
+    # Change 067: every guide is a page of the site, never a link to the Markdown on GitHub.
+    assert re.findall(r'<li><a href="guides/([\w-]+)\.html">', page) == [official_site.page_name(p) for p, _ in official_site.GUIDES]
+    assert 'blob/' not in page and 'href="guides/introduction.html"' in page
+    assert record['guides'] == {official_site.page_name(p): hashlib.sha256((folder / f'guides/{official_site.page_name(p)}.html').read_bytes()).hexdigest()
+                                for p, _ in official_site.GUIDES}
     sources = json.loads((folder / 'viewer/sources.json').read_text())
     # Calderbank opens first (change 066), its records mapped onto it, then the kit's smaller tool library.
     assert [(s['name'], s['kind'], s.get('ontology')) for s in sources['sources']] == [
@@ -84,6 +87,8 @@ def test_a_site_serving_the_release_passes_the_check(site):
     (lambda f: (f / 'release.json').write_text(json.dumps({'release': '0.0.1'})), 'names release 0.0.1'),
     (lambda f: (f / 'release.json').unlink(), 'serves no release.json'),
     (lambda f: (f / 'index.html').write_text('<p>An old front page</p>'), 'does not name release'),
+    (lambda f: (f / 'guides/introduction.html').write_text('<p>An old guide</p>'), 'the guide introduction'),
+    (lambda f: (f / 'guides/using.html').unlink(), 'the guide using is missing'),
 ])
 def test_each_planted_difference_is_found(site, tmp_path, plant, words):
     folder, record = site
@@ -96,6 +101,52 @@ def test_each_planted_difference_is_found(site, tmp_path, plant, words):
     finally:
         server.shutdown(); server.server_close()
     assert any(words in problem for problem in found), found
+
+
+def test_every_guide_is_a_page_of_the_site(site):
+    """Change 067: each guide is written as a page in the site's style; a link to another guide leads to its page, a
+    link to any other file of the repository leads to it at the release's tag, and every page a guide links to exists."""
+    folder, _ = site
+    tag = f'v{__version__}'
+    for path, _ in official_site.GUIDES:
+        page = (folder / f'guides/{official_site.page_name(path)}.html').read_text()
+        assert page.startswith('<!DOCTYPE html>') and 'href="../site.css"' in page and f'content="{__version__}"' in page
+        assert '<h1 id=' in page and f'blob/{tag}/{path}' in page, path
+        ids = set(re.findall(r' id="([^"]+)"', page))
+        for href in re.findall(r'href="([^"]+)"', page):
+            if href.startswith('#'):
+                assert href[1:] in ids, (path, href)
+            elif href.endswith('.md') or '.md#' in href:
+                assert href.startswith(f'{official_site.REPOSITORY}/blob/{tag}/'), (path, href)
+                assert (ROOT / href.split(f'/blob/{tag}/')[1].split('#')[0]).is_file(), (path, href)
+            elif not re.match(r'^[a-z]+:', href):
+                assert (folder / 'guides' / href.split('#')[0]).resolve().exists() or href in ('../', './'), (path, href)
+    built = (folder / 'guides/build-your-own.html').read_text()
+    assert 'href="wizard.html"' in built and 'href="build-an-ontology.html"' in built
+    assert f'href="{official_site.REPOSITORY}/blob/{tag}/README.md#set-up-your-ai-app"' in built
+    method = (folder / 'guides/build-an-ontology.html').read_text()
+    assert 'name: build-an-ontology' not in method  # the skill's front matter is not shown
+    index = (folder / 'guides/index.html').read_text()
+    assert re.findall(r'href="([\w-]+)\.html"', index) == [official_site.page_name(p) for p, _ in official_site.GUIDES]
+
+
+def test_a_guide_is_data_never_markup(tmp_path, monkeypatch):
+    """Planted: a guide carrying raw HTML and a script link is shown as text, and its link is not made live."""
+    (tmp_path / 'docs').mkdir()
+    (tmp_path / 'docs/planted.md').write_text('# Planted\n\n<script>alert(1)</script>\n\n[click](javascript:alert(1))\n')
+    monkeypatch.setattr(official_site, 'ROOT', tmp_path)
+    monkeypatch.setattr(official_site, 'GUIDES', [('docs/planted.md', 'Planted')])
+    page = official_site.render_guide('docs/planted.md', '9.9.9', set())
+    assert '<script>' not in page and '&lt;script&gt;' in page and 'href="javascript:' not in page
+
+
+def test_the_introduction_is_a_guide_and_the_viewer_links_the_site_pages():
+    """The viewer's Build your own panel links each guide's page on the site, which the site must write."""
+    assert official_site.GUIDES[0][0] == 'docs/introduction.md'
+    panel = (ROOT / 'client/src/guide.ts').read_text()
+    listed = re.findall(r"\['([^']+\.md)', '", panel[panel.index('export const GUIDES'):])
+    assert listed and set(listed) <= {p for p, _ in official_site.GUIDES}
+    assert "export const SITE = 'https://dromologue.ai/prontoview/'" in panel and '/blob/' not in panel
 
 
 def test_the_release_publishes_and_checks_the_site():
