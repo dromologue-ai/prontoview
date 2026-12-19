@@ -150,7 +150,8 @@ OPENING_BUDGETS = {'first': 15_000, 'records': 10_000}
 
 def test_a_visitor_opens_calderbank_first_and_then_its_records(site):
     """Change 066: the site's viewer opens on Calderbank, lists each family once, ontology before its records, and opens
-    the records mapped onto it, each within its budget, measured in a real browser on every run."""
+    the records mapped onto it, each within its budget, measured in a real browser on every run. Change 067: its
+    ProntoView title is a link that returns to the site's front page."""
     import os
     import subprocess
     from test_page import HERE, node_playwright
@@ -170,5 +171,7 @@ def test_a_visitor_opens_calderbank_first_and_then_its_records(site):
     assert seen['options'] == ['Calderbank, a fictional example', 'Calderbank records, a fictional example',
                                'A tool library, a fictional example', "The tool library's records"] and seen['groups'] == []
     assert seen['eyebrow'].startswith('Data · mapped onto Calderbank')
+    # Change 067: a click on the ProntoView title returns to the site's front page.
+    assert seen['brand'] == {'tag': 'A', 'href': '../'} and seen['landed'] == {'path': '/', 'heading': 'ProntoView'}
     assert all(seen[k] <= budget for k, budget in OPENING_BUDGETS.items()), seen
     assert seen['errors'] == []

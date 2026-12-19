@@ -13,6 +13,8 @@ const { chromium } = require('playwright');
   await page.goto(url);
   await page.waitForFunction(() => document.querySelector('.banner h1')?.textContent);
   const seen = { first: await page.textContent('.banner h1') };
+  // Change 067: a site that names no home of its own gets a brand that is not a link.
+  seen.brand = await page.$eval('.site-header .brand', b => ({ tag: b.tagName, href: b.getAttribute('href') }));
   seen.sources = await page.$$eval('select#source option', o => o.filter(x => !x.value.includes('\u001f')).map(x => x.textContent));
   await page.selectOption('select', { label: 'First draft' });
   await page.waitForFunction(() => document.querySelector('.banner h1')?.textContent === 'First draft');
