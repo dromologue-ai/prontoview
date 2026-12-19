@@ -233,7 +233,7 @@
 {"at":"2026-12-19T19:46:22Z","id":"commit:7b8d23fd8e46@version","kind":"version","links":["v0.28.0"],"ref":"7b8d23fd8e46","source":"derived","type":"change.committed"}
 {"at":"2026-12-19T19:46:22Z","id":"commit:e24c118cf944","links":["v0.28.0"],"ref":"e24c118cf944","source":"derived","type":"change.committed"}
 {"at":"2026-12-19T19:46:22Z","id":"commit:e24c118cf944@version","kind":"version","links":["v0.28.0"],"ref":"e24c118cf944","source":"derived","type":"change.committed"}
-{"at":"2026-12-19T19:46:22Z","id":"step:069:fix:2026-12-19T19:46:22Z","kind":"fix","links":["F-03"],"ref":"069","sha":"e24c118","source":"recorded","type":"loop.step"}
+{"at":"2026-12-19T19:46:22Z","id":"step:069:fix:2026-12-19T19:46:22Z","kind":"fix","links":["F-04"],"ref":"069","sha":"e24c118","source":"recorded","type":"loop.step"}
 {"at":"2026-12-19T19:47:45Z","id":"commit:5068ece90cd9","links":["v0.28.0"],"ref":"5068ece90cd9","source":"derived","type":"change.committed"}
 {"at":"2026-12-19T19:47:45Z","id":"commit:5068ece90cd9@version","kind":"version","links":["v0.28.0"],"ref":"5068ece90cd9","source":"derived","type":"change.committed"}
 {"at":"2026-12-19T19:57:41Z","id":"checks:v0.28.0","kind":"passed","links":["v0.28.0"],"ref":"v0.28.0","source":"github","type":"deployment.checked"}
