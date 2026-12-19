@@ -41,10 +41,11 @@ jobs:
           npm ci
           npm run build
           git diff --exit-code -- ../src/prontoview/static
+      # Change 071: Playwright comes from the browser tests' lockfile, held by its hash, not installed by version.
       - name: Install Playwright's browser
         run: |
-          npm install -g playwright@1.55.0
-          npx -y playwright@1.55.0 install --with-deps chromium
+          npm ci --prefix tests/browser
+          tests/browser/node_modules/.bin/playwright install --with-deps chromium
       # Change 034: ProntoView owns the viewer contract and reaches nothing below it. The contract's source, record,
       # archive and lock must agree, and the large fixture is written here from the kit's own recipe. The kit's edits
       # Change 036: an implementer's edit cases are its own; it runs them through ProntoView against its own service.
@@ -55,8 +56,11 @@ jobs:
           uv sync --frozen --extra dev
           uv run --frozen prontoview large --out "$RUNNER_TEMP/large"
           echo "PRONTOVIEW_LARGE=$RUNNER_TEMP/large/large.nt.gz" >> "$GITHUB_ENV"
+      # Change 071: a run in which Playwright cannot be found fails, rather than skipping every browser test.
       - name: Tests
-        run: NODE_PATH="$(npm root -g)" uv run --frozen pytest -q -s
+        env:
+          PRONTOVIEW_BROWSER_REQUIRED: "1"
+        run: NODE_PATH="$PWD/tests/browser/node_modules" uv run --frozen pytest -q -s
       - name: Conformance kit
         run: uv run --frozen prontoview conformance --large "$PRONTOVIEW_LARGE"
       - name: Budgets on the large fixture

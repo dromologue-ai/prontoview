@@ -13,7 +13,7 @@ wears the Dromopronto look with every colour pair at WCAG 2.2 AA.
 **Primary dependencies**: none at run time beyond the bundle; n3 2.13.12 for drafts (spec 008); IBM Plex Sans, IBM Plex
 Mono and Newsreader from `@fontsource`, shipped as `.woff2` under the SIL Open Font Licence
 **Storage**: none on the server; the chosen theme (change 069) is kept in the browser's local storage
-**Testing**: pytest drives Playwright 1.55.0 through Node scripts in `tests/browser/`
+**Testing**: pytest drives Playwright 1.55.1 through Node scripts in `tests/browser/`
 **Target platform**: current Chromium, Firefox and Safari
 **Performance goals**: 60 frames a second panning the map at 50,000 tiles
 **Constraints**: no inline script, no markup from source text, no font or script from another origin

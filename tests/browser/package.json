@@ -1,0 +1,9 @@
+{
+  "name": "prontoview-browser-tests",
+  "private": true,
+  "license": "Apache-2.0",
+  "description": "Playwright for the browser tests, held by the lockfile's hash (change 071).",
+  "devDependencies": {
+    "playwright": "1.55.1"
+  }
+}

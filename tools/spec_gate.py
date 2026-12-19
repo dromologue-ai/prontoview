@@ -19,11 +19,13 @@ import subprocess
 import sys
 
 BEHAVIOUR = ('src/', 'client/src/', 'client/package.json', 'client/package-lock.json', 'builder/', 'skills/',
-             'contract/', 'tools/', '.github/workflows/', 'pyproject.toml', 'uv.lock')
+             'contract/', 'tools/', '.github/workflows/', 'pyproject.toml', 'uv.lock',
+             'tests/browser/package.json', 'tests/browser/package-lock.json')
 RECORD = re.compile(r'^(changes/\d{3}-[^/]+\.md|specs/.+\.md|\.specify/memory/constitution\.md)$')
 EXEMPT = re.compile(r'^Spec-exempt:\s*\S.*$', re.MULTILINE)
 DEPENDABOT = re.compile(r'^(\d+\+)?dependabot\[bot\]@users\.noreply\.github\.com$')
-PINS = re.compile(r'^(pyproject\.toml|uv\.lock|client/package(-lock)?\.json|\.github/workflows/[^/]+\.ya?ml)$')
+# Change 071: the browser tests' Playwright lockfile is a pin file too.
+PINS = re.compile(r'^(pyproject\.toml|uv\.lock|(client|tests/browser)/package(-lock)?\.json|\.github/workflows/[^/]+\.ya?ml)$')
 
 
 def git(*args: str, cwd: str | None = None) -> str:

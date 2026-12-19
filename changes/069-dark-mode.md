@@ -164,4 +164,16 @@ fixed at its cause, with a test that fails on the build before the fix:
   choice made in the first until it reloads. High contrast's darker ink in light now reaches the heat map's numbers and
   the diagram's zoom buttons through `--sheet-ink`, as it did before.
 
-**Verdict, and the next Scope.** To be read from the live site after release.
+**Verdict.** Released as 0.28.0 at 20:12 UTC on 19 December 2026; ProntoView's own site served it by 20:14, its
+`release.json` naming the script built from the merge (SHA-256 `35971a8d…`). The signal the hypothesis named was read
+from the live site, the published Calderbank view, in Chromium, with the scan of `tests/browser/contrast.cjs`: on a
+dark device the page opened dark, offered Device, Light and Dark, and every one of 1,135 visible pieces of text on its
+eight views, the menu and the Build your own panel met WCAG 2.2 AA, and 1,128 did with high contrast on; on a light
+device the same views read exactly as before. The kill condition was not met. The hypothesis holds for what can be
+read; whether people who prefer dark use ProntoView more cannot be read, since ProntoView records nothing about its
+users, and is left open.
+
+**The next Scope.** Two changes follow. The diagrams keep their light sheet in dark, the boundary this change drew;
+a dark sheet whose colours keep VOWL's and UML's meanings is the next change to the look. And the scan reads neither
+SVG text nor hover and focus states, which is where the review found both high findings; a scan that does is the next
+change to the oracle.

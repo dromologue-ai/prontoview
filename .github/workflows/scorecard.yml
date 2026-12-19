@@ -35,4 +35,4 @@ jobs:
           name: scorecard
           path: scorecard.json
       - name: The score holds the baseline
-        run: python3 tools/scorecard_gate.py scorecard.json .github/scorecard-baseline.json --summary "$GITHUB_STEP_SUMMARY"
+        run: python3 tools/scorecard_gate.py scorecard.json .github/scorecard-baseline.json --event "$GITHUB_EVENT_NAME" --summary "$GITHUB_STEP_SUMMARY"

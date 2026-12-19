@@ -2,9 +2,15 @@
 
 ## Reporting a vulnerability
 
-Please report a vulnerability privately through GitHub: open the repository's **Security** tab and choose **Report a vulnerability**. Do not open a public issue or pull request for it.
+Please report a vulnerability privately through GitHub's form, [Report a vulnerability](https://github.com/dromologue-ai/prontoview/security/advisories/new), which is also on the repository's **Security** tab. Do not open a public issue or pull request for it.
 
-Say what you found, how to reproduce it, and what an attacker could do with it. You will get an answer within five working days. Once a fix is released, the advisory is published with credit to you, unless you ask not to be named.
+Say what you found, how to reproduce it, and what an attacker could do with it.
+
+## Disclosure and timelines
+
+- You will get an answer within five working days, saying whether the report is accepted.
+- An accepted vulnerability is fixed in a release as soon as it can be, and we aim for 30 days, sooner when it is being used.
+- Once the fix is released, the advisory is disclosed publicly, through [GitHub's security advisories](https://github.com/dromologue-ai/prontoview/security/advisories), with credit to you unless you ask not to be named. We ask you not to disclose it before then, or before 90 days have passed, whichever comes first.
 
 ## Supported versions
 

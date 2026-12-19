@@ -18,7 +18,7 @@ uv sync --frozen --extra dev
 uv run --frozen pytest -q
 ```
 
-The browser tests need Playwright 1.55.0 installed with Node: `npm install -g playwright@1.55.0 && npx playwright@1.55.0 install chromium`, then run the tests with `NODE_PATH="$(npm root -g)"`. Without it they are skipped.
+The browser tests need Playwright, held by its hash in `tests/browser/package-lock.json`: `npm ci --prefix tests/browser && tests/browser/node_modules/.bin/playwright install chromium`, then run the tests with `NODE_PATH="$PWD/tests/browser/node_modules"`. Without it they are skipped, except where `PRONTOVIEW_BROWSER_REQUIRED=1`, as in CI, where they fail.
 
 If you change anything under `client/src`, run `npm run build` in `client` and commit the rebuilt files in `src/prontoview/static`. CI fails when the committed build differs from a fresh one.
 

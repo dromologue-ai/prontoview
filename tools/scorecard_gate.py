@@ -6,7 +6,11 @@ it on every pull request and push to main and hands its JSON result to this tool
 falls below the baseline's minimum or any check scores below its baseline. A check Scorecard cannot judge (score -1)
 is reported and does not fail. The result is written as a Markdown table for the workflow's summary.
 
-    python3 tools/scorecard_gate.py RESULT.json BASELINE.json [--summary FILE]
+Some checks (Branch-Protection, Code-Review and others) need the default branch, so a run on a pull request does not
+report them (change 071). The baseline holds them under `default_branch_checks`, which apply to every run but a pull
+request's.
+
+    python3 tools/scorecard_gate.py RESULT.json BASELINE.json [--event NAME] [--summary FILE]
 """
 from __future__ import annotations
 
@@ -16,7 +20,7 @@ from pathlib import Path
 import sys
 
 
-def judge(result: dict, baseline: dict) -> tuple[list[str], list[str]]:
+def judge(result: dict, baseline: dict, event: str = 'pull_request') -> tuple[list[str], list[str]]:
     """The reasons the result fails the baseline, and a Markdown table of every check."""
     failures = []
     score = result.get('score')
@@ -25,7 +29,9 @@ def judge(result: dict, baseline: dict) -> tuple[list[str], list[str]]:
     minimum = baseline.get('minimum_score', 0)
     if score < minimum:
         failures.append(f'the aggregate score {score} is below the minimum {minimum}')
-    floors = baseline.get('checks', {})
+    floors = dict(baseline.get('checks', {}))
+    if event != 'pull_request':
+        floors.update(baseline.get('default_branch_checks', {}))
     seen = set()
     rows = ['| Check | Score | Baseline | Verdict | Reason |', '|---|---|---|---|---|']
     for check in sorted(result.get('checks', []), key=lambda c: c.get('name', '')):
@@ -64,9 +70,10 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('result', type=Path)
     parser.add_argument('baseline', type=Path)
+    parser.add_argument('--event', default='pull_request')
     parser.add_argument('--summary', type=Path)
     args = parser.parse_args(argv)
-    failures, table = judge(json.loads(args.result.read_text()), json.loads(args.baseline.read_text()))
+    failures, table = judge(json.loads(args.result.read_text()), json.loads(args.baseline.read_text()), args.event)
     text = '\n'.join(['## OpenSSF Scorecard', ''] + table + [''] + [f'- FAIL: {f}' for f in failures]) + '\n'
     if args.summary:
         with args.summary.open('a') as out:
