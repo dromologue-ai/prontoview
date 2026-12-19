@@ -24,6 +24,7 @@
 
 - [x] T011 The README and package keywords name ProntoView's standards so a search finds it (R-13) (change 058)
 - [x] T012 ProntoView's own site, written, published and checked by each release (R-14) (change 061)
+- [x] T013 OpenSSF Scorecard on every pull request, held to a baseline by `tools/scorecard_gate.py` (R-15) (change 070)
 
 ## Open
 
