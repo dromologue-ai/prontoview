@@ -67,5 +67,10 @@
       "specs",
       "test"
     ]
+  },
+  "measured_from": "2026-12-17",
+  "sprints": {
+    "start": "2026-12-17",
+    "length_days": 14
   }
 }
