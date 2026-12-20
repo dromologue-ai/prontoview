@@ -16,8 +16,9 @@ There are three ways to build one. Each ends with Turtle files you keep.
 | [With an AI app](#2-with-an-ai-app) | An AI app that takes Agent Skills, such as Claude | Building from a conversation or from your own documents |
 | [On your computer](#3-on-your-computer) | Python 3.11 or later and uv | The wizard, the full set of checks, and files kept in a folder |
 
-On any ProntoView page, **Build your own** beside the menu opens these three ways, with the skills to download. A site
-can link straight to it by adding `#build` to the viewer's address.
+On any ProntoView page, **Build your own** beside the menu opens these three ways, with ProntoView's own skill to
+download and a link to the ontology site for the ontology skills. A site can link straight to it by adding `#build` to
+the viewer's address.
 
 ## 1. In the browser
 
@@ -46,21 +47,25 @@ you want to keep.
 
 ## 2. With an AI app
 
-ProntoView publishes seven **skills** with each release. A skill is a folder of instructions, in the open Agent Skills
-format, that teaches an AI app a task.
+A **skill** is a folder of instructions, in the open Agent Skills format, that teaches an AI app a task. Six ontology
+skills take you through the method, and the [ontology site](https://ontology.dromologue.ai/downloads/) publishes them,
+always at their latest:
 
-- `create-an-ontology.zip` is the method: it takes you from a blank page to a tested ontology in seven tasks, with a
+- `create-an-ontology` is the method: it takes you from a blank page to a tested ontology in seven tasks, with a
   choice of five designs.
-- `create-an-ontology-from-documents.zip` draws the terms from a document you already use, such as a form, a procedure
+- `create-an-ontology-from-documents` draws the terms from a document you already use, such as a form, a procedure
   or a spreadsheet, then builds the ontology from them.
-- `test-an-ontology.zip` checks the ontology and says where each fault is and how to fix it.
-- `extend-an-ontology.zip`, `map-an-ontology-to-data.zip` and `create-an-agent-skill.zip` add to an ontology you
-  already have, map it onto your data, and package part of it as a skill an AI app can use.
-- `prontoview-ontology-wizard.zip` tells an app that can run ProntoView on your computer how to run the wizard with you
-  and show you the result.
+- `test-an-ontology` checks the ontology and says where each fault is and how to fix it.
+- `extend-an-ontology`, `map-an-ontology-to-data` and `create-an-agent-skill` add to an ontology you already have, map
+  it onto your data, and package part of it as a skill an AI app can use.
 
-Download them from **Build your own** on any ProntoView page, or from the assets of the
-[latest release](https://github.com/dromologue-ai/prontoview/releases/latest). Then:
+Download them from the [ontology site](https://ontology.dromologue.ai/downloads/). ProntoView does not offer a second
+copy of them.
+
+ProntoView offers one skill of its own, `prontoview-ontology-wizard.zip`, which tells an app that can run ProntoView on
+your computer how to run the wizard with you and show you the result. Download it from **Build your own** on any
+ProntoView page, or from the assets of the [latest release](https://github.com/dromologue-ai/prontoview/releases/latest).
+Then:
 
 **Claude on the web or in the desktop app.** Open the skills settings (Settings, then Capabilities or Customize, then
 Skills), choose to upload a skill, and upload each zip. Start a new conversation and ask: "Build an ontology with me."
@@ -86,7 +91,7 @@ Install [uv](https://docs.astral.sh/uv/getting-started/installation/), a small i
 ProntoView:
 
 ```sh
-uv tool install 'prontoview[validate] @ git+https://github.com/dromologue-ai/prontoview@v0.30.2'
+uv tool install 'prontoview[validate] @ git+https://github.com/dromologue-ai/prontoview@v0.31.0'
 ```
 
 Run the wizard. It asks one question at a time, writes the ontology and sample records as you answer, checks them, and

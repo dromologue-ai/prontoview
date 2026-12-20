@@ -203,8 +203,15 @@ const overlaps = page => page.$$eval(drawing.shapes, nodes => {
       await page.waitForSelector('.detail h2:text("Build your own")', { timeout: 30000 });
       seen.skills = await page.$$eval('.detail [data-skill]', a => a.map(x => x.getAttribute('href')));
       const asset = /^https:\/\/github\.com\/dromologue-ai\/prontoview\/releases\/download\/(v[\d.]+)\/[\w-]+\.zip$/;
-      check(seen.skills.length >= 2 && seen.skills.every(h => asset.test(h) && (served === 'HEAD' || h.match(asset)[1] === served)),
+      check(seen.skills.length >= (since('v0.31.0') ? 1 : 2) && seen.skills.every(h => asset.test(h) && (served === 'HEAD' || h.match(asset)[1] === served)),
             'Build your own offers the skills of the release the site serves');
+      // From 0.31.0 (change 078): the page offers ProntoView's own skill alone, and links to the ontology site for the
+      // ontology skills, which it no longer offers a second copy of.
+      if (since('v0.31.0')) {
+        seen.skillsSite = await page.getAttribute('.detail [data-skills-site]', 'href');
+        check(seen.skills.every(h => /\/prontoview-ontology-wizard\.zip$/.test(h)), 'Build your own offers only ProntoView\'s own skill');
+        check(seen.skillsSite === 'https://ontology.dromologue.ai/downloads/', 'Build your own links to the ontology site for the ontology skills');
+      }
       if (served !== 'HEAD') for (const h of seen.skills) {
         const answer = await fetch(h, { method: 'HEAD', redirect: 'follow', signal: AbortSignal.timeout(20000) }).catch(e => ({ status: String(e) }));
         check(answer.status === 200, `the skill ${h} can be downloaded`);

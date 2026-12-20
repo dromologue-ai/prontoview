@@ -8,8 +8,9 @@ with its records in it (issue #52). A file, `release.json`, names the release an
 each release can tell that the live site serves exactly what was built.
 
 Every page carries the viewer's mark and name, a menu of the site's pages and the mark as the tab's icon (issue #54,
-change 077). A Downloads page lists every file the release publishes, with what it is, its format and its size: all the
-skills in one zip, each skill's zip, both examples as Turtle, and SHA256SUMS, the digest of each (issue #55).
+change 077). A Downloads page lists every file the release publishes, with what it is, its format and its size: the
+viewer's install line and ProntoView's own skill, both examples as Turtle, and SHA256SUMS, the digest of each (issue
+#55). The ontology skills are downloaded from the ontology site, which the site links to and never copies (change 078).
 
 Each guide is a Markdown file of the repository, written into `guides/NAME.html` in the site's own style. Raw HTML in a
 guide is shown as text, never as markup. A link to another guide leads to its page, a picture is copied beside the pages,
@@ -39,13 +40,10 @@ REPOSITORY = 'https://github.com/dromologue-ai/prontoview'
 KIT = ROOT / 'builder/kit'
 CALDERBANK = ROOT / 'examples/calderbank'
 CALDERBANK_ONTOLOGY = ('vocabulary.ttl.gz', 'graph.ttl.gz', 'shapes.ttl.gz')
-SKILLS = [('create-an-agent-skill', 'Package one part of the ontology and one role as a skill an AI app can use.'),
-          ('create-an-ontology', 'Build an ontology with you from a blank page, in seven tasks and one of five designs.'),
-          ('create-an-ontology-from-documents', 'Draw the terms from your own documents, then build the ontology from them.'),
-          ('extend-an-ontology', 'Add to an ontology you already have, and set the version the change needs.'),
-          ('map-an-ontology-to-data', 'Map the ontology onto your data sources, with provenance and a check against its rules.'),
-          ('prontoview-ontology-wizard', "Run ProntoView's wizard with you and show you the result."),
-          ('test-an-ontology', 'Check an ontology project and report every finding with its place and its fix.')]
+# ProntoView's own skills, each a zip the site serves. The ontology skills are not among them: the ontology site
+# publishes those, and this site links there rather than serve a second copy (change 078).
+SKILLS = [('prontoview-ontology-wizard', "Run ProntoView's wizard with you and show you the result, where an AI app can run ProntoView.")]
+ONTOLOGY_SKILLS = 'https://ontology.dromologue.ai/downloads/'
 # Each guide the site shows as a page, in the order the front page lists them. A guide's page is guides/NAME.html, where
 # NAME is its file's name, or its folder's for a skill's SKILL.md (see page_name).
 GUIDES = [('docs/introduction.md', 'An introduction to ontologies: what they are, why agents need them, and the standards'),
@@ -161,20 +159,19 @@ agent needs one and which open standards they are written in.</p>
 <p>There are three ways. Each gives you Turtle files, the standard text form of an ontology, that open in ProntoView anywhere.</p>
 <ol>
 <li><strong>In the browser.</strong> <a href="viewer/#build">Open the viewer</a> and choose Build your own. What you make stays in your browser until you download it.</li>
-<li><strong>With an AI app.</strong> Download the skills below and add them to an AI app that takes Agent Skills, such as Claude. Then ask it: "Build an ontology with me."</li>
-<li><strong>On your computer.</strong> Install ProntoView and run its wizard.</li>
+<li><strong>With an AI app.</strong> Download the ontology skills from <a href="{e(ONTOLOGY_SKILLS)}" data-skills-site>the ontology site</a> and add them to an AI app that takes Agent Skills, such as Claude. Then ask it: "Build an ontology with me."</li>
+<li><strong>On your computer.</strong> Download ProntoView and run its wizard.</li>
 </ol>
-<h2>Download the skills</h2>
-<p>Take <a href="downloads/prontoview-skills.zip">all seven skills in one zip</a>, or one at a time below. The
-<a href="downloads/">Downloads</a> page lists every file of this release, with its size and its SHA-256.</p>
-<ul>
-{skills}
-</ul>
-<h2>Install</h2>
+<h2>Download the viewer</h2>
 <p>You need Python 3.11 or later and <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a>.</p>
 <pre><code>{e(install, quote=False)}
 prontoview wizard my-ontology --workspace ~/ontologies --open</code></pre>
-<p>Every file of this release, with its digests and provenance, is on the <a href="{e(REPOSITORY)}/releases/tag/{e(tag)}">release page</a>.</p>
+<p>If your AI app can run ProntoView on your computer, add ProntoView's own skill to it as well:</p>
+<ul>
+{skills}
+</ul>
+<p>The <a href="downloads/">Downloads</a> page lists every file of this release, with its size and its SHA-256. The
+ontology skills are published, and kept up to date, on <a href="{e(ONTOLOGY_SKILLS)}">the ontology site</a>.</p>
 <h2>Guides</h2>
 {guides}
 </main>
@@ -312,23 +309,11 @@ def _calderbank(work: Path) -> Path:
 # The examples the viewer shows, offered as Turtle on the Downloads page: the file's name, then what it is.
 EXAMPLES = [('calderbank.ttl', "Calderbank, a made-up firm: its ontology, its rules and its records, in one file"),
             ('tool-library.ttl', "A small lending library, the builder kit's example: its ontology, its rules and its records")]
-ALL_SKILLS = 'prontoview-skills.zip'
 
 
 def _size(n: int) -> str:
     """A file's size in the words the Downloads page uses: whole kilobytes, or megabytes to one place past 1 MB."""
     return f'{n / 1_000_000:.1f} MB' if n >= 1_000_000 else f'{max(1, round(n / 1000))} KB'
-
-
-def all_skills_zip(skills: Path, target: Path) -> None:
-    """Every skill in one zip: each skill's zip copied in whole, its one top folder named as the skill, so the zip
-    unpacks into a skills folder as the separate zips do. Entries keep their own dates, so the same skills give the same bytes."""
-    import zipfile
-    with zipfile.ZipFile(target, 'w', zipfile.ZIP_DEFLATED) as whole:
-        for name, _ in SKILLS:
-            with zipfile.ZipFile(skills / f'{name}.zip') as one:
-                for info in one.infolist():
-                    whole.writestr(info, one.read(info))
 
 
 def downloads_page(version: str, out: Path) -> str:
@@ -341,31 +326,35 @@ def downloads_page(version: str, out: Path) -> str:
                 f'<td class="format">{e(kind)}</td><td class="size">{_size(path.stat().st_size)}</td></tr>')
 
     head = '<thead><tr><th scope="col">File</th><th scope="col">What it is</th><th scope="col">Format</th><th scope="col">Size</th></tr></thead>'
-    skills = [row(ALL_SKILLS, out / 'downloads' / ALL_SKILLS, 'All seven skills in one zip', 'Agent Skills')]
-    skills += [row(f'../skills/{name}.zip', out / 'skills' / f'{name}.zip', words, 'Agent Skills') for name, words in SKILLS]
+    install = f"uv tool install 'prontoview[validate] @ git+{REPOSITORY}@{tag}'"
+    skills = [row(f'../skills/{name}.zip', out / 'skills' / f'{name}.zip', words, 'Agent Skills') for name, words in SKILLS]
     examples = [row(name, out / 'downloads' / name, words, 'Turtle (OWL, SHACL)') for name, words in EXAMPLES]
     examples.append(row('SHA256SUMS', out / 'downloads/SHA256SUMS', 'The SHA-256 of every file on this page', 'Text'))
     return f"""{_head('../', 'Downloads | ProntoView', version, 'downloads')}
 <main>
 <nav aria-label="Where you are"><a href="../">ProntoView</a> / Downloads</nav>
 <h1>Downloads</h1>
-<p class="lead">Every file release {e(tag)} publishes on this site: the skills that build an ontology with you, and the
-two fictional examples the viewer shows.</p>
-<h2>Ontology skills</h2>
-<p>Each skill is an Agent Skills skill that an AI app such as Claude can load and run with you. Unzip a skill into your
-app's skills folder, or upload its zip as a skill. Most of them use test-an-ontology, so the zip of all seven is the
-simplest start.</p>
+<p class="lead">The viewer, release {e(tag)}, and the files it publishes on this site.</p>
+<h2>The viewer</h2>
+<p>You need Python 3.11 or later and <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a>. Install
+this release with:</p>
+<pre><code>{e(install, quote=False)}</code></pre>
+<p>The Python package, with its digests and provenance, is on the <a href="{e(REPOSITORY)}/releases/tag/{e(tag)}">release
+page</a>. If your AI app can run ProntoView on your computer, add ProntoView's own skill, which runs the viewer's wizard
+with you:</p>
 <table>{head}<tbody>
 {chr(10).join(skills)}
 </tbody></table>
+<h2>Ontology skills</h2>
+<p>The skills that build, test, extend and map an ontology with you are published, at their latest, on
+<a href="{e(ONTOLOGY_SKILLS)}" data-skills-site>the ontology site</a>. Download them there: ProntoView does not offer a
+second copy.</p>
 <h2>Examples and digests</h2>
-<p>Both examples are made up. Open either in ProntoView, or in any tool that reads Turtle.</p>
+<p>The two examples the viewer shows. Both are made up. Open either in ProntoView, or in any tool that reads Turtle.</p>
 <table>{head}<tbody>
 {chr(10).join(examples)}
 </tbody></table>
-<p>Check a download with <code>sha256sum -c SHA256SUMS</code> from the top of a copy of this site. The Python package,
-with its digests and provenance, is on the <a href="{e(REPOSITORY)}/releases/tag/{e(tag)}">release page</a>; install
-it with uv as the <a href="../">front page</a> shows.</p>
+<p>Check a download with <code>sha256sum -c SHA256SUMS</code> from the top of a copy of this site.</p>
 </main>
 <footer>ProntoView is open source under the Apache License 2.0. The examples are fictional.</footer>
 </body>
@@ -406,8 +395,7 @@ def write(out: Path, skills: Path) -> dict:
         if not source.is_file():
             raise SystemExit(f'{source} is missing: write the skills with `prontoview skills --zip` first')
         shutil.copyfile(source, out / 'skills' / source.name)
-    all_skills_zip(out / 'skills', downloads / ALL_SKILLS)
-    files = [f'skills/{name}.zip' for name, _ in SKILLS] + [f'downloads/{name}' for name in (ALL_SKILLS, *(n for n, _ in EXAMPLES))]
+    files = [f'skills/{name}.zip' for name, _ in SKILLS] + [f'downloads/{name}' for name, _ in EXAMPLES]
     (downloads / 'SHA256SUMS').write_text(''.join(f'{_sha((out / f).read_bytes())}  {f}\n' for f in files))
     from prontoview import __version__
     (downloads / 'index.html').write_text(downloads_page(__version__, out))

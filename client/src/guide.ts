@@ -1,26 +1,25 @@
 // Build your own (change 059): one panel that shows a visitor, on a hosted site as well as locally, the three ways to
-// build a vocabulary, taxonomy or ontology of their own: in this browser, with an AI app that has ProntoView's skills,
-// or with ProntoView on their own computer. The skills download from the release this page was built from, so what the
-// page says and what the visitor downloads always agree. Each guide opens as a page of ProntoView's own site, which the
+// build a vocabulary, taxonomy or ontology of their own: in this browser, with an AI app that has the ontology skills,
+// or with ProntoView on their own computer. The page offers only ProntoView's own download, its wizard skill, from the
+// release this page was built from; the ontology skills are offered once, by the ontology site that publishes them,
+// and the page links there rather than offering a second copy (change 078). Each guide opens as a page of ProntoView's own site, which the
 // latest release publishes (change 068), rather than as a Markdown file on GitHub.
 import { el } from './dom';
 
 // The release this page belongs to. A release raises it with the package's version, and a test fails when they differ.
-export const RELEASE = '0.30.2';
+export const RELEASE = '0.31.0';
 const REPOSITORY = 'https://github.com/dromologue-ai/prontoview';
 // ProntoView's own site, where every guide is a page (tools/official_site.py writes them).
 export const SITE = 'https://dromologue.ai/prontoview/';
 
-// The skills a release carries, each as a zip to upload to an AI app. A test fails when a skill in skills/ is missing.
+// ProntoView's own skills, each a zip in the assets of the release. A test fails when a skill ProntoView owns has no
+// download here, or when one of the ontology skills is offered here as well as on the ontology site.
 export const SKILLS: [string, string][] = [
-  ['create-an-agent-skill', 'Package one part of the ontology and one role as a skill an AI app can use.'],
-  ['create-an-ontology', 'Build an ontology with you from a blank page, in seven tasks and one of five designs.'],
-  ['create-an-ontology-from-documents', 'Draw the terms from your own documents, then build the ontology from them.'],
-  ['extend-an-ontology', 'Add to an ontology you already have, and set the version the change needs.'],
-  ['map-an-ontology-to-data', 'Map the ontology onto your data sources, with provenance and a check against its rules.'],
   ['prontoview-ontology-wizard', 'How to run ProntoView\'s wizard with you and show you the result, where the app can run ProntoView.'],
-  ['test-an-ontology', 'Check an ontology project and report every finding with its place and its fix.'],
 ];
+// Where the ontology skills are downloaded: the site that publishes them (tools/ontology_skills.py checks the copies in
+// skills/ against it before every release).
+export const ONTOLOGY_SKILLS = 'https://ontology.dromologue.ai/downloads/';
 
 export function skillAddress(name: string, release = RELEASE): string {
   return `${REPOSITORY}/releases/download/v${release}/${name}.zip`;
@@ -73,9 +72,11 @@ export function guidePanel(actions: GuideActions): HTMLElement[] {
          el('strong', {}, 'Open a file'), ' brings it back.'])),
     el('section', { class: 'guide-way', 'aria-label': 'With an AI app' },
       el('h3', {}, '2. With an AI app'),
-      el('p', {}, 'Download the skills and add them to an AI app that takes Agent Skills, such as Claude. Then ask it: ' +
+      el('p', {}, 'Download the ontology skills from ', link(ONTOLOGY_SKILLS, 'the ontology site', { 'data-skills-site': '' }),
+        ' and add them to an AI app that takes Agent Skills, such as Claude. Then ask it: ' +
         '\u201CBuild an ontology with me.\u201D It asks you one question at a time, or reads a document you give it, and ' +
         'gives you the Turtle files. Open them here with Open a file.'),
+      el('p', {}, 'If the app can run ProntoView on your computer, add ProntoView\'s own skill too:'),
       el('ul', { class: 'guide-skills' }, ...SKILLS.map(([name, words]) => el('li', {},
         link(skillAddress(name), `${name}.zip`, { 'data-skill': name, download: `${name}.zip` }), ': ', words)))),
     el('section', { class: 'guide-way', 'aria-label': 'On your computer' },

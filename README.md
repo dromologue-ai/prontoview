@@ -11,7 +11,7 @@ ProntoView is an open-source ontology viewer, ontology editor and SHACL validato
   <img src="docs/images/pantry-focus.png" alt="A shift in the Riverside Community Pantry rota, built with the wizard: its archetype, its links and its definition">
 </picture>
 
-ProntoView's own site, published by each release and so always this repository's latest release, is at [dromologue.ai/prontoview](https://dromologue.ai/prontoview/): open the viewer, build your own ontology and download the skills there.
+ProntoView's own site, published by each release and so always this repository's latest release, is at [dromologue.ai/prontoview](https://dromologue.ai/prontoview/): open the viewer, build your own ontology and download the viewer there. The six ontology skills are downloaded from the [ontology site](https://ontology.dromologue.ai/downloads/), which publishes them; ProntoView links there rather than offering a second copy.
 
 ## What you get
 
@@ -49,11 +49,11 @@ It also uses Dublin Core terms, FOAF and schema.org where an ontology names them
 You need Python 3.11 or later and [uv](https://docs.astral.sh/uv/getting-started/installation/), a small installer for Python programs.
 
 ```sh
-uv tool install 'prontoview[validate] @ git+https://github.com/dromologue-ai/prontoview@v0.30.2'
+uv tool install 'prontoview[validate] @ git+https://github.com/dromologue-ai/prontoview@v0.31.0'
 prontoview --help
 ```
 
-To install a fixed release instead, download the `.whl` file from [Releases](https://github.com/dromologue-ai/prontoview/releases) and run `uv tool install 'prontoview[validate] @ ./prontoview-VERSION-py3-none-any.whl'` in the folder you saved it to. Each release also carries one zip file per skill, ready to upload to an AI app.
+To install a fixed release instead, download the `.whl` file from [Releases](https://github.com/dromologue-ai/prontoview/releases) and run `uv tool install 'prontoview[validate] @ ./prontoview-VERSION-py3-none-any.whl'` in the folder you saved it to. Each release also carries ProntoView's own skill, `prontoview-ontology-wizard.zip`, ready to upload to an AI app; download the six ontology skills from the [ontology site](https://ontology.dromologue.ai/downloads/).
 
 Then make a folder for your ontologies. The examples below use `~/ontologies`; where a setting asks for a full path, write it out, such as `/Users/you/ontologies` on a Mac or `C:\Users\you\ontologies` on Windows.
 
@@ -127,7 +127,7 @@ Any app that can start a local MCP server runs ProntoView with the command `pron
 
 ## Build an ontology step by step
 
-New to ontologies? [Build your own ontology](docs/build-your-own.md) is a step-by-step guide to the three ways: in the browser with nothing to install, with an AI app and the skills, or with the wizard on your computer. On any ProntoView page, including the hosted ones, **Build your own** beside the menu opens the same three ways and downloads the skills of that release.
+New to ontologies? [Build your own ontology](docs/build-your-own.md) is a step-by-step guide to the three ways: in the browser with nothing to install, with an AI app and the skills, or with the wizard on your computer. On any ProntoView page, including the hosted ones, **Build your own** beside the menu opens the same three ways, offers ProntoView's own skill from that release and links to the ontology site for the ontology skills.
 
 The wizard asks one question at a time, in the order of modelling in colour, and writes the ontology as you answer. At the end it checks the result and opens it in ProntoView.
 

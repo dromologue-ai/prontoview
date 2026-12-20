@@ -77,15 +77,18 @@ browser. Both are read-only; a visitor's own drafts (spec 008 V-12) stay in the 
   the rules are each held to a budget: 10, 2, 1.5, 4 and 4 seconds. The limit is raised only when this measurement shows
   the larger size within the budgets.
 
-- H-05 (added by change 059): Every page offers **Build your own** beside the menu, in sight without opening it, and at
+- H-05 (added by change 059, changed by change 078): Every page offers **Build your own** beside the menu, in sight without opening it, and at
   the address `#build`. It shows three ways to build a vocabulary, taxonomy or ontology: in this browser, starting
-  Create or Open a file from it; with an AI app, with a download of each skill in `skills/` as `NAME.zip` from the
-  assets of the release the page belongs to; and on the person's computer, with that release's install line and the
+  Create or Open a file from it; with an AI app, with a link to the ontology site
+  (`https://ontology.dromologue.ai/downloads/`) for the six ontology skills, which the page does not offer itself, and a
+  download of each of ProntoView's own skills (those in `skills/` that `skills/pack.yaml` does not list) as `NAME.zip`
+  from the assets of the release the page belongs to; and on the person's computer, with that release's install line and the
   wizard. It links the guides, starting with `docs/introduction.md`, each to its page on ProntoView's own site
   (`https://dromologue.ai/prontoview/guides/NAME.html`, changed by change 068; it linked the Markdown at the release's
   tag before). Its words are the page's
   own and become no markup; it sends the host nothing. From release 0.24.0 the daily site check holds the hosted page to
-  offering the skills of the release it serves, each one there to download.
+  offering the skills of the release it serves, each one there to download; from 0.31.0 it also holds it to offering
+  ProntoView's own skill alone and to linking to the ontology site.
 
 ### Key entities
 
@@ -109,5 +112,5 @@ browser. Both are read-only; a visitor's own drafts (spec 008 V-12) stay in the 
 | H-02 | `tests/test_publish.py::test_a_plain_file_server_shows_the_published_sources_and_their_faults` (nothing kept in the browser; only the page, `sources.json` and the files requested) |
 | H-03 | `tests/test_publish.py::test_the_page_the_server_serves_never_asks_for_published_sources` |
 | H-04 | `tests/test_publish.py::test_publish_refuses_what_the_page_could_not_show` (seven planted settings), `::test_publish_refuses_a_file_that_is_not_turtle` and `::test_publish_refuses_more_statements_than_a_page_can_hold` |
-| H-05 | `tests/test_guide.py::test_a_visitor_finds_the_guide_and_builds_an_ontology_in_words` (in sight, by keyboard and at `#build`; the skills and guides of this release; no write reaches the host), `::test_the_guide_names_this_release_every_skill_and_guides_that_exist` (planted: a release left behind, a skill with no download, a download of no skill, a guide moved away), `::test_the_built_page_carries_the_guide_of_this_release`, `::test_the_release_publishes_the_skills_the_guide_offers`; `tests/test_site.py::test_the_site_check_passes_on_a_good_host_and_catches_planted_defects` and `::test_the_site_check_holds_a_release_to_the_checks_it_had` (planted: skills of another release than the one served) |
+| H-05 | `tests/test_guide.py::test_a_visitor_finds_the_guide_and_builds_an_ontology_in_words` (in sight, by keyboard and at `#build`; the skills and guides of this release; no write reaches the host), `::test_the_guide_names_this_release_every_skill_and_guides_that_exist` (planted: a release left behind, a skill with no download, a download of no skill, a guide moved away, an ontology skill offered here as well as on the ontology site, the link to that site lost), `::test_the_built_page_carries_the_guide_of_this_release`, `::test_the_release_publishes_the_skills_the_guide_offers` (and no ontology skill); `tests/test_site.py::test_the_site_check_passes_on_a_good_host_and_catches_planted_defects` and `::test_the_site_check_holds_a_release_to_the_checks_it_had` (planted: skills of another release than the one served; a page that does not link to the ontology site) |
 | V-17 | `tests/test_published_size.py::test_a_site_of_the_largest_size_opens_within_its_budgets`, `::test_the_limit_is_the_measured_size_and_one_statement_more_is_refused` and `::test_a_budget_that_is_not_met_is_reported` (a planted slow step reported) |
