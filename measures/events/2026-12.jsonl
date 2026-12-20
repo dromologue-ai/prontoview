@@ -554,3 +554,4 @@
 {"at":"2026-12-19T20:57:11Z","id":"github:GH-43:done","links":[],"ref":"GH-43","source":"github","type":"work_item.done"}
 {"at":"2026-12-19T21:12:36Z","id":"customer:v0.28.2","links":["GH-43","GH-47","GH-48"],"ref":"v0.28.2","sha":"91e6267f6cb2109fd117edcb8ef43961f158f871","source":"github","type":"customer.released"}
 {"at":"2026-12-19T21:12:36Z","id":"step:072:release:2026-12-19T21:12:36Z","kind":"release","links":["PR-43","v0.28.2"],"ref":"072","sha":"91e6267f6cb2109fd117edcb8ef43961f158f871","source":"recorded","type":"loop.step"}
+{"at":"2026-12-20T19:12:31Z","id":"failure:incident:GH-51","kind":"incident","links":["v0.26.0"],"ref":"GH-51","source":"recorded","type":"failure.attributed"}
