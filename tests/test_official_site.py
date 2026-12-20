@@ -320,3 +320,60 @@ def test_the_downloads_page_lists_every_file_with_its_size_and_digest(site):
     # Planted: a page that leaves a file out no longer offers every file.
     left_out = page.replace('<td><a href="tool-library.ttl">', '<td><a href="#">')
     assert sorted(re.findall(r'<td><a href="([^"#]+)">', left_out)) != sorted(offered)
+
+
+# The look the site shares with its sibling site (issue #58): the sibling's tokens, value for value, in light and dark,
+# and the rules that set its masthead, measure and type. Copied from the sibling's stylesheet on 20 December 2026.
+SHARED_TOKENS = {
+    'bg': ('#ffffff', '#17151a'), 'raised': ('#f6f5f3', '#25222a'), 'line': ('#e7e4e0', '#38343d'),
+    'line-strong': ('#d4d0ca', '#5a5461'), 'ink': ('#1d1b19', '#ece8f1'), 'muted': ('#55504a', '#c2bbc9'),
+    'faint': ('#6f6962', '#a8a0b0'), 'gold': ('#c2410c', '#c2410c'), 'gold-ink': ('#b23c0b', '#ff9a5c'),
+    'gold-soft': ('#fdf1ea', '#3b2216'), 'plum': ('#4a2660', '#d3b5ea'), 'plum-soft': ('#efe7f3', '#2e2238'),
+    'band': ('#4a2660', '#4a2660'), 'on-band': ('#ffffff', '#ffffff'), 'on-band-muted': ('#efe7f3', '#efe7f3'),
+    'focus-ring': ('#c2410c', '#ff9a5c')}
+SHARED_RULES = [
+    'color-scheme: light dark;', '--measure: 960px;',
+    'body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }',
+    '.mast { max-width: var(--measure); margin: 0 auto; padding: 14px 32px; display: flex; align-items: center; gap: 28px; flex-wrap: wrap; }',
+    '.mark { width: 16px; height: 16px; border: 2px solid var(--gold); transform: rotate(45deg); margin: 0 4px; flex: none; }',
+    '.brand-word { font-family: var(--mono); font-size: 13px; font-weight: 500; letter-spacing: 0.2em; text-transform: uppercase; color: var(--on-band); }',
+    '.site-nav a[aria-current="page"] { color: var(--on-band); box-shadow: inset 0 -2px 0 var(--gold); }',
+    'main { max-width: var(--measure); margin: 0 auto; padding: 40px 32px 64px; }',
+    '.eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--plum); margin: 0; }',
+    'h2 { font-size: 1.3rem; margin: 40px 0 12px; padding-top: 16px; border-top: 1px solid var(--line); }',
+    '.lede { font-size: 1.1rem; color: var(--muted); max-width: 46rem; }',
+    '.site-footer p { max-width: var(--measure); margin: 0 auto; padding: 20px 32px; font-size: 14px; color: var(--muted); }']
+
+
+def _look_problems(css: str) -> list[str]:
+    """Where a stylesheet differs from the look the site shares with its sibling."""
+    root = css[css.index(':root {'):css.index('}', css.index(':root {'))] if ':root {' in css else ''
+    found = []
+    for name, (light, dark) in SHARED_TOKENS.items():
+        value = re.search(rf'--{name}:\s*(light-dark\(\s*(#\w+),\s*(#\w+)\s*\)|#\w+)', root)
+        got = (value.group(2), value.group(3)) if value and value.group(2) else (value.group(1),) * 2 if value else None
+        if got != (light, dark):
+            found.append(f'--{name} is {got}, not {(light, dark)}')
+    found += [f'missing: {rule}' for rule in SHARED_RULES if rule not in css]
+    return found
+
+
+def test_the_site_shares_its_siblings_look(site):
+    """Issue #58: the site's stylesheet carries the sibling's tokens in light and dark and its masthead, measure and
+    type; every page uses the classes those rules style; and every text on its ground meets WCAG 2.2 AA on both sides."""
+    from test_look import ratio
+    folder, _ = site
+    assert _look_problems((folder / 'site.css').read_text()) == []
+    for name in ('index.html', 'guides/index.html', 'guides/using.html', 'downloads/index.html'):
+        page = (folder / name).read_text()
+        assert all(f'class="{c}"' in page for c in ('skip', 'site-header', 'mast', 'eyebrow', 'site-footer')), name
+        assert '<main id="main">' in page, name
+    for side in (0, 1):
+        t = {k: v[side] for k, v in SHARED_TOKENS.items()}
+        for text, ground in [('ink', 'bg'), ('muted', 'bg'), ('faint', 'bg'), ('gold-ink', 'bg'), ('plum', 'bg'),
+                             ('muted', 'raised'), ('on-band', 'band'), ('on-band-muted', 'band'), ('ink', 'raised')]:
+            assert ratio(t[text], t[ground]) >= 4.5, (side, text, ground)
+    # Planted: the light-only stylesheet the site had before this change is found to differ.
+    old = ('body { margin: 0; font-family: "IBM Plex Sans", sans-serif; color: #1d1b19; background: #fff; }\n'
+           'header { background: #4a2660; color: #fff; padding: 14px 24px; }\n')
+    assert len(_look_problems(old)) == len(SHARED_TOKENS) + len(SHARED_RULES)

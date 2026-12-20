@@ -30,6 +30,7 @@
 - [x] T016 SAST is held on `main` at `main`'s own measure, on a pull request at the configuration's (R-15) (change 073)
 - [x] T017 Each example on the site is one source with its records in it; the records sources are gone (R-14) (change 076)
 - [x] T018 Every page of the site carries the mark, a menu and the tab's icon; a Downloads page lists every file with its size and digest (R-14) (change 077)
+- [x] T019 The site takes its sibling's look, in light and dark (R-14) (change 079)
 
 ## Open
 
