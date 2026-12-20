@@ -1,7 +1,8 @@
 """Write and check ProntoView's own site, which each release publishes from its own commit (change 061).
 
 The site is built only from the release being made, so it cannot drift from the repository: its front page names that
-release, offers the skills that release carries, shows its guides as pages of the site (change 068), and opens the viewer, a
+release, offers that release's download of the viewer and ProntoView's own skill, links to the ontology site for the
+ontology skills (change 077), shows its guides as pages of the site (change 068), and opens the viewer, a
 published view (`prontoview publish`) of two fictional examples with that release's page: Calderbank, a made-up firm's
 ontology and records (`examples/calderbank/`, change 066), and the builder kit's small tool library, each one source
 with its records in it (issue #52). A file, `release.json`, names the release and the SHA-256 of the viewer's script and of each guide's page, so the check that ends
@@ -35,13 +36,10 @@ REPOSITORY = 'https://github.com/dromologue-ai/prontoview'
 KIT = ROOT / 'builder/kit'
 CALDERBANK = ROOT / 'examples/calderbank'
 CALDERBANK_ONTOLOGY = ('vocabulary.ttl.gz', 'graph.ttl.gz', 'shapes.ttl.gz')
-SKILLS = [('create-an-agent-skill', 'Package one part of the ontology and one role as a skill an AI app can use.'),
-          ('create-an-ontology', 'Build an ontology with you from a blank page, in seven tasks and one of five designs.'),
-          ('create-an-ontology-from-documents', 'Draw the terms from your own documents, then build the ontology from them.'),
-          ('extend-an-ontology', 'Add to an ontology you already have, and set the version the change needs.'),
-          ('map-an-ontology-to-data', 'Map the ontology onto your data sources, with provenance and a check against its rules.'),
-          ('prontoview-ontology-wizard', "Run ProntoView's wizard with you and show you the result."),
-          ('test-an-ontology', 'Check an ontology project and report every finding with its place and its fix.')]
+# ProntoView's own skills, each a zip the site serves. The ontology skills are not among them: the ontology site
+# publishes those, and this site links there rather than serve a second copy (change 077).
+SKILLS = [('prontoview-ontology-wizard', "Run ProntoView's wizard with you and show you the result, where an AI app can run ProntoView.")]
+ONTOLOGY_SKILLS = 'https://ontology.dromologue.ai/downloads/'
 # Each guide the site shows as a page, in the order the front page lists them. A guide's page is guides/NAME.html, where
 # NAME is its file's name, or its folder's for a skill's SKILL.md (see page_name).
 GUIDES = [('docs/introduction.md', 'An introduction to ontologies: what they are, why agents need them, and the standards'),
@@ -122,18 +120,19 @@ agent needs one and which open standards they are written in.</p>
 <p>There are three ways. Each gives you Turtle files, the standard text form of an ontology, that open in ProntoView anywhere.</p>
 <ol>
 <li><strong>In the browser.</strong> <a href="viewer/#build">Open the viewer</a> and choose Build your own. What you make stays in your browser until you download it.</li>
-<li><strong>With an AI app.</strong> Download the skills below and add them to an AI app that takes Agent Skills, such as Claude. Then ask it: "Build an ontology with me."</li>
-<li><strong>On your computer.</strong> Install ProntoView and run its wizard.</li>
+<li><strong>With an AI app.</strong> Download the ontology skills from <a href="{e(ONTOLOGY_SKILLS)}" data-skills-site>the ontology site</a> and add them to an AI app that takes Agent Skills, such as Claude. Then ask it: "Build an ontology with me."</li>
+<li><strong>On your computer.</strong> Download ProntoView and run its wizard.</li>
 </ol>
-<h2>Download the skills</h2>
-<ul>
-{skills}
-</ul>
-<h2>Install</h2>
+<h2>Download the viewer</h2>
 <p>You need Python 3.11 or later and <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a>.</p>
 <pre><code>{e(install, quote=False)}
 prontoview wizard my-ontology --workspace ~/ontologies --open</code></pre>
-<p>Every file of this release, with its digests and provenance, is on the <a href="{e(REPOSITORY)}/releases/tag/{e(tag)}">release page</a>.</p>
+<p>If your AI app can run ProntoView on your computer, add ProntoView's own skill to it as well:</p>
+<ul>
+{skills}
+</ul>
+<p>Every file of this release, with its digests and provenance, is on the <a href="{e(REPOSITORY)}/releases/tag/{e(tag)}">release page</a>.
+The ontology skills are published, and kept up to date, on <a href="{e(ONTOLOGY_SKILLS)}">the ontology site</a>.</p>
 <h2>Guides</h2>
 {guides}
 </main>

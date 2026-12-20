@@ -26,7 +26,8 @@ def site(tmp_path_factory):
     folder = tmp_path_factory.mktemp('site')
     skills = folder / 'dist'
     skills.mkdir()
-    for name, _ in official_site.SKILLS:
+    # Every skill in skills/, as `prontoview skills --zip` writes them: the site must still serve only its own (change 077).
+    for name in (p.parent.name for p in (ROOT / 'skills').glob('*/SKILL.md')):
         (skills / f'{name}.zip').write_bytes(f'zip of {name}'.encode())
     record = official_site.write(folder / 'site', skills)
     return folder / 'site', record
@@ -54,6 +55,13 @@ def test_the_site_is_this_release(site):
     assert f'<meta name="prontoview-release" content="{__version__}">' in page
     assert f"prontoview@v{__version__}'" in page and 'href="viewer/"' in page and 'href="viewer/#build"' in page
     assert re.findall(r'href="skills/([\w-]+)\.zip"', page) == [name for name, _ in official_site.SKILLS]
+    # Change 077: the page offers the viewer and its own skill only, and sends a visitor to the ontology site for the
+    # ontology skills, which it never serves itself.
+    assert [name for name, _ in official_site.SKILLS] == ['prontoview-ontology-wizard']
+    assert 'Download the viewer' in page and 'href="https://ontology.dromologue.ai/downloads/" data-skills-site' in page
+    ontology = re.findall(r'^  - ([a-z0-9-]+)$', (ROOT / 'skills/pack.yaml').read_text(), re.M)
+    assert ontology and not any(f'{name}.zip' in page for name in ontology)
+    assert sorted(p.name for p in (folder / 'skills').iterdir()) == ['prontoview-ontology-wizard.zip']
     # Change 068: every guide is a page of the site, never a link to the Markdown on GitHub.
     assert re.findall(r'<li><a href="guides/([\w-]+)\.html">', page) == [official_site.page_name(p) for p, _ in official_site.GUIDES]
     assert 'blob/' not in page and 'href="guides/introduction.html"' in page
@@ -68,8 +76,11 @@ def test_the_site_is_this_release(site):
     assert 'prontoview-published' in (folder / 'viewer/index.html').read_text()
 
 
-def test_the_site_offers_every_skill_the_repository_has():
-    assert sorted(name for name, _ in official_site.SKILLS) == sorted(p.parent.name for p in (ROOT / 'skills').glob('*/SKILL.md'))
+def test_the_site_offers_every_skill_prontoview_owns_and_none_the_ontology_site_offers():
+    ontology = re.findall(r'^  - ([a-z0-9-]+)$', (ROOT / 'skills/pack.yaml').read_text(), re.M)
+    own = sorted(p.parent.name for p in (ROOT / 'skills').glob('*/SKILL.md') if p.parent.name not in ontology)
+    assert sorted(name for name, _ in official_site.SKILLS) == own
+    assert official_site.ONTOLOGY_SKILLS == 'https://ontology.dromologue.ai/downloads/'
 
 
 def test_a_site_serving_the_release_passes_the_check(site):
@@ -83,7 +94,7 @@ def test_a_site_serving_the_release_passes_the_check(site):
 
 @pytest.mark.parametrize('plant, words', [
     (lambda f: (f / 'viewer/static/app.js').write_text('an old viewer'), "the viewer's script"),
-    (lambda f: (f / 'skills/create-an-ontology.zip').unlink(), 'the skill create-an-ontology is missing'),
+    (lambda f: (f / 'skills/prontoview-ontology-wizard.zip').unlink(), 'the skill prontoview-ontology-wizard is missing'),
     (lambda f: (f / 'release.json').write_text(json.dumps({'release': '0.0.1'})), 'names release 0.0.1'),
     (lambda f: (f / 'release.json').unlink(), 'serves no release.json'),
     (lambda f: (f / 'index.html').write_text('<p>An old front page</p>'), 'does not name release'),
