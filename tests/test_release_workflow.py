@@ -26,6 +26,8 @@ def problems(text: str) -> list[str]:
         found.append("releases a version twice")
     if "commits/main" not in text:
         found.append("releases an older commit")
+    if "tools/ontology_skills.py check" not in text:
+        found.append("releases ontology skills not checked as the latest")
     if '--target "$SHA"' not in text:
         found.append("tags another commit than the one checked")
     steps = flow["jobs"]["release"]["steps"]
@@ -46,6 +48,7 @@ def test_the_release_workflow_releases_on_its_own():
     (lambda t: t.replace("github.event.workflow_run.conclusion == 'success' && ", ""), "releases after failed checks"),
     (lambda t: t.replace("releases/tags/$tag", "releases/latest"), "releases a version twice"),
     (lambda t: t.replace('--target "$SHA"', '--target "$GITHUB_SHA"'), "tags another commit than the one checked"),
+    (lambda t: t.replace("tools/ontology_skills.py check", "tools/ontology_skills.py --help"), "releases ontology skills not checked as the latest"),
     (lambda t: t.replace("      - name: Write the release notes and the contract version for the publish job\n        if: env.SKIP != 'true'\n",
                          "      - name: Write the release notes and the contract version for the publish job\n"), "a skipped run still publishes"),
     (lambda t: t.replace("    if: needs.release.outputs.skip != 'true'\n", ""), "a skipped run still publishes"),

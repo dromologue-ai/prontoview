@@ -1,6 +1,6 @@
 # The checks, for reading by hand
 
-Use this when you cannot run `scripts/check_ontology.py`. Work through the project in this order and note each finding as error, warning or advice, exactly as the checker would.
+Work through these checks with the tools the environment has, and by reading where it has none. Work through the project in this order and note each finding as error, warning or advice, exactly as the checker would.
 
 ## 1. Parse
 

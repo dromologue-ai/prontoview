@@ -26,6 +26,7 @@ When you download ProntoView you get three things.
   - [`extend-an-ontology`](skills/extend-an-ontology/SKILL.md) adds to an ontology you already have by a declared extension, and sets the version the change needs.
   - [`map-an-ontology-to-data`](skills/map-an-ontology-to-data/SKILL.md) maps the ontology's classes and properties onto your data sources with RML, with provenance and a check against its rules.
   - [`create-an-agent-skill`](skills/create-an-agent-skill/SKILL.md) packages one part of the ontology and one role as a skill an AI app can use, checked by [Skill-O](https://github.com/dromologue-ai/Skill-O).
+  Every skill is text only. A step that needs a tool, such as an RDF parser, a SHACL validator or an RML processor, looks for one where the AI app runs, uses it if it is there, and otherwise asks you whether to install one or carry on by hand. The six are the latest their source publishes at [ontology.dromologue.ai](https://ontology.dromologue.ai/downloads/), and a release is refused if they are not.
   The seventh, [`prontoview-ontology-wizard`](skills/prontoview-ontology-wizard/SKILL.md), tells an AI app how to run the wizard with you and show you the result.
 
 ## Standards and formats
@@ -48,7 +49,7 @@ It also uses Dublin Core terms, FOAF and schema.org where an ontology names them
 You need Python 3.11 or later and [uv](https://docs.astral.sh/uv/getting-started/installation/), a small installer for Python programs.
 
 ```sh
-uv tool install 'prontoview[validate] @ git+https://github.com/dromologue-ai/prontoview@v0.29.0'
+uv tool install 'prontoview[validate] @ git+https://github.com/dromologue-ai/prontoview@v0.30.0'
 prontoview --help
 ```
 

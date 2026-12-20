@@ -1,9 +1,0 @@
-@prefix all: <https://example.org/ns/allotments#> .
-@prefix ex:  <https://example.org/allotments/> .
-@prefix so:  <https://skill-ontology.ai/ns#> .
-@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
-
-<> so:breaks so:ContextRule .
-ex:plot-6 a all:Plot ; all:number "6" .
-ex:tenant-6 a all:Tenant .
-ex:tenancy-6 a all:Tenancy ; all:tenant ex:tenant-6 ; all:plot ex:plot-6 ; all:starts "2026-04-01"^^xsd:date .

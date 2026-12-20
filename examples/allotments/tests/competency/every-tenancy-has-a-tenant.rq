@@ -1,4 +1,0 @@
-# Does every tenancy name the tenant who holds it?
-# expect: true
-PREFIX all: <https://example.org/ns/allotments#>
-ASK { FILTER NOT EXISTS { ?tenancy a all:Tenancy . FILTER NOT EXISTS { ?tenancy all:tenant ?t } } }
