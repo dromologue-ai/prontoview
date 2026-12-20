@@ -62,3 +62,11 @@ the README, the wizard skill (1.3.2) and the Build your own guide.
   does, and compares the page's tops with the server's directly.
 - The site's own check passed a page whose map was one tile, because it counted that a map was drawn, not what it held.
   It now counts the clusters.
+
+**Review.** Before release the change was read by a reviewer who did not build it, who traced both readings' tops for
+each perspective and layer, the merged files' prefixes and blank nodes, every caller of the removed code and every
+version line, and found nothing material. Acted on: the new test's docstring named the wrong requirement, and it sorted
+the outline before comparing it, so the order of the tops went unchecked; it now compares them in order. The reviewer
+noted that the test compares the page with the server rather than planting a defect itself; it was seen red on the page
+built before the fix, as the Oracle says. The check of the data against the rules was run on both merged sources in
+Chromium: the tool library's two planted faults are found, as before.

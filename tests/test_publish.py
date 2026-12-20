@@ -179,8 +179,8 @@ SHOP = '''@prefix : <https://example.org/shop#> .
 
 @pytest.mark.skipif(node_playwright() is None, reason='needs Node with Playwright')
 def test_a_published_hierarchy_has_the_tops_the_server_gives(tmp_path):
-    """Issue #51, spec 005 V-50: a published view's map and outline start from the same tops as the server's reading,
-    parents the source only names included. Planted defect: the page's reading before the fix drew only Item."""
+    """Issue #51, spec 005 V-52: a published view's map and outline start from the same tops as the server's reading,
+    parents the source only names included. Seen red on the page built before the fix, which drew only Item."""
     from prontoview import index, views
     source = tmp_path / 'shop.ttl'
     source.write_text(SHOP)
@@ -203,4 +203,4 @@ def test_a_published_hierarchy_has_the_tops_the_server_gives(tmp_path):
         server.shutdown(); server.server_close()
     assert seen['errors'] == []
     assert seen['map'] == server_map
-    assert sorted(seen['outline']) == sorted(server_tops), (seen['outline'], server_tops)
+    assert seen['outline'] == server_tops, (seen['outline'], server_tops)
