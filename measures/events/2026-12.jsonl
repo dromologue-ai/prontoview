@@ -594,3 +594,4 @@
 {"at":"2026-12-20T19:57:31Z","id":"failure:incident:GH-55","kind":"incident","links":["v0.30.0"],"ref":"GH-55","source":"recorded","type":"failure.attributed"}
 {"at":"2026-12-20T20:04:25Z","id":"recovered:recorded:v0.25.3:GH-52:v0.25.3","links":["v0.25.3"],"ref":"v0.25.3","source":"recorded","type":"failure.recovered"}
 {"at":"2026-12-20T20:04:25Z","id":"recovered:recorded:v0.26.0:GH-51","links":["v0.26.0"],"ref":"GH-51","source":"recorded","type":"failure.recovered"}
+{"at":"2026-12-20T20:21:13Z","id":"failure:incident:GH-58","kind":"incident","links":["v0.30.1"],"ref":"GH-58","source":"recorded","type":"failure.attributed"}
