@@ -1,51 +1,55 @@
 {
   "$schema": "https://raw.githubusercontent.com/dromologue-ai/sloop/main/skills/sloop-measures/references/measures.schema.json",
-  "schema_version": "1.5.0",
-  "generated_at": "2026-12-20T10:48:37Z",
+  "schema_version": "1.6.0",
+  "generated_at": "2026-12-20T13:53:14Z",
   "as_of": "2026-12-20",
   "generator": {
     "name": "sloop-measures",
-    "version": "0.7.0"
+    "version": "0.8.0"
   },
   "sources": [
     {
       "id": "deployments",
       "adapter": "tags",
       "status": "ok",
-      "last_sync": "2026-12-20T10:48:37Z"
+      "last_sync": "2026-12-20T13:53:14Z"
     },
     {
       "id": "version_releases",
       "adapter": "tags",
       "status": "ok",
-      "last_sync": "2026-12-20T10:48:37Z"
+      "last_sync": "2026-12-20T13:53:14Z"
     },
     {
       "id": "customer_releases",
       "adapter": "releases",
       "status": "ok",
-      "last_sync": "2026-12-20T10:48:37Z"
+      "last_sync": "2026-12-20T13:53:14Z"
     },
     {
       "id": "work_items",
       "adapter": "github-pulls",
       "status": "ok",
-      "last_sync": "2026-12-20T10:48:37Z",
-      "cursor": "2026-12-20T10:48:37Z"
+      "last_sync": "2026-12-20T13:53:14Z",
+      "cursor": "2026-12-20T13:53:14Z"
     },
     {
       "id": "checks",
       "adapter": "github",
       "status": "ok",
-      "last_sync": "2026-12-20T10:48:37Z"
+      "last_sync": "2026-12-20T13:53:14Z"
     },
     {
       "id": "obligations",
       "adapter": "checks",
       "status": "ok",
-      "last_sync": "2026-12-20T10:48:37Z"
+      "last_sync": "2026-12-20T13:53:14Z"
     }
   ],
+  "tracker": {
+    "source": "pull_requests",
+    "browse_url": "https://github.com/dromologue-ai/prontoview/pull/{number}"
+  },
   "definitions": [
     {
       "id": "cycle-time",
@@ -560,7 +564,7 @@
       "measure": "deployment-frequency",
       "definition_version": "2.0.0",
       "period": "rolling-30d",
-      "value": 40.0,
+      "value": 37.33,
       "n": 40,
       "status": "ok"
     },
@@ -568,7 +572,7 @@
       "measure": "deployment-frequency",
       "definition_version": "2.0.0",
       "period": "rolling-90d",
-      "value": 40.0,
+      "value": 37.33,
       "n": 40,
       "status": "ok"
     },
@@ -576,7 +580,7 @@
       "measure": "deployment-frequency",
       "definition_version": "2.0.0",
       "period": "2026-12",
-      "value": 40.0,
+      "value": 37.33,
       "n": 40,
       "status": "ok",
       "evidence": "events/2026-12.jsonl"
