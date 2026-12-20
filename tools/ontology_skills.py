@@ -8,7 +8,8 @@ SHA-256 of each of its files, at https://ontology.dromologue.ai/downloads/. Pron
     python3 tools/ontology_skills.py check --if-release BASE  check only when the package version differs from BASE's
     python3 tools/ontology_skills.py update                 replace the copies with the latest published, then relock
 
-The release workflow runs `check` before it builds anything, and ci runs it on any change that raises the version, so
+Every file of the update is checked, by name and by digest, before anything is written. The release workflow runs
+`check` before it builds anything, and ci runs it on any change that raises the version, so
 no release ships skills older than the latest published. `update` takes the zip of all six, checks every file against
 the manifest before writing, and rewrites builder/KIT-LOCK.json.
 """
@@ -22,6 +23,7 @@ import re
 import shutil
 import subprocess
 import sys
+import urllib.error
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -34,8 +36,11 @@ LIMIT = 20 * 1024 * 1024  # bytes read from the source at most: the manifest and
 
 def fetch(url: str) -> bytes:
     request = urllib.request.Request(url, headers={'User-Agent': 'prontoview-ontology-skills', 'Cache-Control': 'no-cache'})
-    with urllib.request.urlopen(request, timeout=60) as response:  # noqa: S310 (a fixed https address, or a test's)
-        data = response.read(LIMIT + 1)
+    try:
+        with urllib.request.urlopen(request, timeout=60) as response:  # noqa: S310 (a fixed https address, or a test's)
+            data = response.read(LIMIT + 1)
+    except (urllib.error.URLError, TimeoutError) as error:
+        raise SystemExit(f'{url} could not be read: {error}') from None
     if len(data) > LIMIT:
         raise SystemExit(f'{url} is larger than {LIMIT} bytes')
     return data
@@ -78,6 +83,9 @@ def problems(manifest: dict, root: Path = ROOT) -> list[str]:
 
 def version_changed(base: str, root: Path = ROOT) -> bool:
     """Whether the package version differs from BASE's; true when there is no base to compare with."""
+    def version(text: str) -> str | None:
+        match = re.search(r'^__version__ = "([^"]+)"$', text, re.M)
+        return match.group(1) if match else None
     if not base or set(base) == {'0'}:
         return True
     path = 'src/prontoview/__init__.py'
@@ -85,13 +93,24 @@ def version_changed(base: str, root: Path = ROOT) -> bool:
         before = subprocess.run(['git', 'show', f'{base}:{path}'], cwd=root, capture_output=True, text=True, check=True).stdout
     except subprocess.CalledProcessError:
         return True
-    return before != (root / path).read_text(encoding='utf-8')
+    return version(before) != version((root / path).read_text(encoding='utf-8'))
 
 
 def update(source: str, root: Path = ROOT) -> list[str]:
     """Replace the copies with the latest published, each file checked against the manifest first."""
     manifest = json.loads(fetch(source + MANIFEST))
-    archive = zipfile.ZipFile(io.BytesIO(fetch(source + manifest['bundle'])))
+    bundle = manifest.get('bundle', '')
+    if not re.fullmatch(r'/downloads/[\w.-]+\.zip', bundle):
+        raise SystemExit(f'the manifest names {bundle!r} as its zip; nothing was changed')
+    pack = re.findall(r'^  - ([a-z0-9-]+)$', (skills_dir(root) / 'pack.yaml').read_text(encoding='utf-8'), re.M)
+    for name, entry in manifest['skills'].items():
+        if name not in pack:
+            raise SystemExit(f'the manifest names {name!r}, which skills/pack.yaml does not list; nothing was changed')
+        for path in entry['files']:
+            parts = Path(path).parts
+            if Path(path).is_absolute() or not parts or any(part in ('..', '') for part in parts) or '\\' in path:
+                raise SystemExit(f'the manifest names {name}/{path}, outside its skill; nothing was changed')
+    archive = zipfile.ZipFile(io.BytesIO(fetch(source + bundle)))
     staged: dict[str, dict[str, bytes]] = {}
     for name, entry in manifest['skills'].items():
         staged[name] = {}
@@ -106,8 +125,6 @@ def update(source: str, root: Path = ROOT) -> list[str]:
             shutil.rmtree(folder)
         for path, data in files.items():
             target = folder / path
-            if folder.resolve() not in target.resolve().parents:
-                raise SystemExit(f'{name}/{path} would be written outside its skill')
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(data)
     return [f'{name} {entry["version"]}' for name, entry in sorted(manifest['skills'].items())]

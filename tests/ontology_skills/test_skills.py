@@ -45,8 +45,8 @@ def test_every_skill_is_valid_and_conforms(skill):
 
 @pytest.mark.parametrize("skill", SHIPPED, ids=lambda p: p.name)
 def test_every_shipped_skill_is_text_only(skill):
-    # Change 075: skills always ship as text only; a library that takes ProntoView's pack refuses a skill that carries
-    # a program. A step that needs a tool looks for one in the environment and asks the person when there is none.
+    # Change 075: skills always ship as text only. A step that needs a tool looks for one in the environment and asks
+    # the person when there is none.
     assert programs_in(skill) == [], [str(p.relative_to(ROOT)) for p in programs_in(skill)]
 
 

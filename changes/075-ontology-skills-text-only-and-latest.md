@@ -6,12 +6,12 @@ Tier: standard. 20 December 2026. Spec 009-ontology-builder-and-wizard (O-18 cha
 ## Scope
 
 **Problem.** The six ontology skills of change 074 each carried a `scripts/` folder of Python programs that their steps
-ran. A library that takes ProntoView's skills pack refuses any skill that carries a program, so it could not take 0.29.0
-and still offered the withdrawn build-an-ontology skill. Separately, nothing stopped a release from carrying copies of
+ran. ProntoView's rule is now that skills ship as text only: a skill that carries a program asks whoever loads it to
+trust code they did not choose, and an AI app can only take it whole. Separately, nothing stopped a release from carrying copies of
 the skills older than the latest their source had published.
 
 **Hypothesis.** If every skill ProntoView ships is text only, and a step that needs a tool looks for one where the AI app
-runs and asks the person when there is none, then a library that refuses programs can take the pack. If the release
+runs and asks the person when there is none, then any library or AI app can take the pack as text. If the release
 workflow, and ci on any change that raises the version, compare the copies with the manifest the source publishes and
 fail on any difference, then no release carries older skills.
 
@@ -43,9 +43,8 @@ manifest before it writes, and writes nothing on a mismatch.
 | Calls recorded, not stalls | on | built by an agent, unattended |
 | Review by somebody who did not build it | on, before release | always |
 
-**Calls recorded.** Reading the source's repository from ProntoView's workflows was refused: ProntoView reaches no other
-repository, and its source is not public. Its public site already publishes the skills as zips, so it now also
-publishes a manifest of each skill's version and each file's digest, and the check reads that. ci checks only a change
+**Calls recorded.** ProntoView reaches no other repository, so the check reads what the source publishes on its public
+site: the skills as zips, and a manifest of each skill's version and each file's digest. ci checks only a change
 that raises the version, so a new version of the skills published elsewhere does not turn every unrelated pull request
 red; the release workflow always checks.
 
@@ -81,11 +80,17 @@ the README, the wizard skill and the Build your own guide move to it, and the pa
 
 **Lessons.**
 
-- Change 074 copied the skills whole, as it should, but nothing asked whether a library that takes the pack would accept
-  what was in them. The text-only test now holds every shipped skill to the rule that library keeps.
+- Change 074 copied the skills whole, as it should, but nothing held what was in them to a rule about programs. The
+  text-only test now holds every shipped skill to it.
 - The first test of `--if-release` compared the version with the last commit, and passed or failed according to whether
   the version bump was committed yet. It now builds a small repository of its own.
 
-**Review.** Before release the change was read by a reviewer who did not build it.
+**Review.** Before release the change was read by a reviewer who did not build it, who ran the targeted tests, the
+trace and the lock. Fixed, each with a planted test: `update` could delete outside the six skills, or leave a partial
+update, given a manifest naming another skill or a path with `..`, and it took its zip's address unchecked; every name,
+path and the zip's address are now checked before anything is written. `--if-release` counted any edit to the package's
+`__init__.py` as a release; it now compares the version alone. An unreachable source now fails in plain words. The
+record's account of why the skills are text only was reworded as ProntoView's own rule. Kept: a missing blank line in
+test-an-ontology's `SKILL.md`, which is for the source to fix, since an edit here alone would be drift.
 
 **Verdict, and the next Scope.** To be read from the repository's page after release.

@@ -99,6 +99,31 @@ def test_update_refuses_a_zip_that_does_not_match_its_manifest(served, tmp_path)
     assert (repo / 'skills/test-an-ontology/SKILL.md').read_bytes() == before
 
 
+@pytest.mark.parametrize('plant, words', [
+    (lambda m: m['skills'].update({'prontoview-ontology-wizard': m['skills']['test-an-ontology']}), 'skills/pack.yaml does not list'),
+    (lambda m: m['skills'].update({'..': m['skills']['test-an-ontology']}), 'skills/pack.yaml does not list'),
+    (lambda m: m['skills']['test-an-ontology']['files'].update({'../../src/x.py': '0' * 64}), 'outside its skill'),
+    (lambda m: m['skills']['test-an-ontology']['files'].update({'/etc/x': '0' * 64}), 'outside its skill'),
+    (lambda m: m.update({'bundle': '@elsewhere.test/all.zip'}), 'as its zip'),
+])
+def test_update_refuses_a_manifest_that_reaches_outside_the_six_and_writes_nothing(served, tmp_path, plant, words):
+    site, address = served
+    repo = tmp_path / 'repo'
+    shutil.copytree(ROOT / 'skills', repo / 'skills')
+    manifest = publish(site, ROOT / 'skills', bump='create-an-ontology')
+    plant(manifest)
+    (site / 'downloads/skills.json').write_text(json.dumps(manifest), encoding='utf-8')
+    before = {p: p.read_bytes() for p in (repo / 'skills').rglob('*') if p.is_file()}
+    with pytest.raises(SystemExit, match=words):
+        tool.update(address, repo)
+    assert {p: p.read_bytes() for p in (repo / 'skills').rglob('*') if p.is_file()} == before
+
+
+def test_an_unreachable_source_is_named_in_plain_words():
+    with pytest.raises(SystemExit, match='could not be read'):
+        tool.fetch('http://127.0.0.1:9/downloads/skills.json')
+
+
 def test_the_command_exits_non_zero_on_a_difference(served):
     site, address = served
     publish(site, ROOT / 'skills', bump='test-an-ontology')
@@ -122,6 +147,8 @@ def test_only_a_change_that_raises_the_version_is_checked_in_ci(tmp_path):
     git('add', '.')
     git('commit', '-q', '-m', 'one')
     assert tool.version_changed('HEAD', repo) is False
+    init.write_text('"""A new docstring."""\n__version__ = "1.0.0"\n')
+    assert tool.version_changed('HEAD', repo) is False  # an edit that keeps the version is no release
     init.write_text('__version__ = "1.1.0"\n')
     assert tool.version_changed('HEAD', repo) is True
     assert tool.version_changed('', repo) is True and tool.version_changed('0' * 40, repo) is True
