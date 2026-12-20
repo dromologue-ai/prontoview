@@ -1,49 +1,49 @@
 {
   "$schema": "https://raw.githubusercontent.com/dromologue-ai/sloop/main/skills/sloop-measures/references/measures.schema.json",
-  "schema_version": "1.7.0",
-  "generated_at": "2026-12-20T21:01:06Z",
+  "schema_version": "1.8.0",
+  "generated_at": "2026-12-20T21:13:00Z",
   "as_of": "2026-12-20",
   "generator": {
     "name": "sloop-measures",
-    "version": "0.9.0"
+    "version": "0.10.0"
   },
   "sources": [
     {
       "id": "deployments",
       "adapter": "tags",
       "status": "ok",
-      "last_sync": "2026-12-20T21:01:06Z"
+      "last_sync": "2026-12-20T21:13:00Z"
     },
     {
       "id": "version_releases",
       "adapter": "tags",
       "status": "ok",
-      "last_sync": "2026-12-20T21:01:06Z"
+      "last_sync": "2026-12-20T21:13:00Z"
     },
     {
       "id": "customer_releases",
       "adapter": "releases",
       "status": "ok",
-      "last_sync": "2026-12-20T21:01:06Z"
+      "last_sync": "2026-12-20T21:13:00Z"
     },
     {
       "id": "work_items",
       "adapter": "github-pulls",
       "status": "ok",
-      "last_sync": "2026-12-20T21:01:06Z",
-      "cursor": "2026-12-20T21:01:06Z"
+      "last_sync": "2026-12-20T21:13:00Z",
+      "cursor": "2026-12-20T21:13:00Z"
     },
     {
       "id": "checks",
       "adapter": "github",
       "status": "ok",
-      "last_sync": "2026-12-20T21:01:06Z"
+      "last_sync": "2026-12-20T21:13:00Z"
     },
     {
       "id": "obligations",
       "adapter": "checks",
       "status": "ok",
-      "last_sync": "2026-12-20T21:01:06Z"
+      "last_sync": "2026-12-20T21:13:00Z"
     }
   ],
   "tracker": {
@@ -272,6 +272,12 @@
       "value": 0.01,
       "n": 32,
       "status": "ok",
+      "covered": {
+        "from": "2026-12-17",
+        "to": "2026-12-20",
+        "days": 4
+      },
+      "complete": false,
       "aggregates": {
         "median": 0.01,
         "p85": 0.02
@@ -284,6 +290,12 @@
       "value": 0.01,
       "n": 32,
       "status": "ok",
+      "covered": {
+        "from": "2026-12-17",
+        "to": "2026-12-20",
+        "days": 4
+      },
+      "complete": false,
       "aggregates": {
         "median": 0.01,
         "p85": 0.02
@@ -296,6 +308,12 @@
       "value": 0.01,
       "n": 32,
       "status": "ok",
+      "covered": {
+        "from": "2026-12-17",
+        "to": "2026-12-20",
+        "days": 4
+      },
+      "complete": false,
       "aggregates": {
         "median": 0.01,
         "p85": 0.02
@@ -309,6 +327,12 @@
       "value": 0.01,
       "n": 32,
       "status": "ok",
+      "covered": {
+        "from": "2026-12-17",
+        "to": "2026-12-20",
+        "days": 4
+      },
+      "complete": false,
       "aggregates": {
         "median": 0.01,
         "p85": 0.02
@@ -321,6 +345,12 @@
       "value": 16.0,
       "n": 25,
       "status": "ok",
+      "covered": {
+        "from": "2026-12-17",
+        "to": "2026-12-20",
+        "days": 4
+      },
+      "complete": false,
       "numerator": 4,
       "denominator": 25
     },
@@ -331,6 +361,12 @@
       "value": 16.0,
       "n": 25,
       "status": "ok",
+      "covered": {
+        "from": "2026-12-17",
+        "to": "2026-12-20",
+        "days": 4
+      },
+      "complete": false,
       "numerator": 4,
       "denominator": 25
     },
@@ -341,6 +377,12 @@
       "value": 16.0,
       "n": 25,
       "status": "ok",
+      "covered": {
+        "from": "2026-12-17",
+        "to": "2026-12-20",
+        "days": 4
+      },
+      "complete": false,
       "numerator": 4,
       "denominator": 25,
       "evidence": "events/2026-12.jsonl"
@@ -352,6 +394,12 @@
       "value": 16.0,
       "n": 25,
       "status": "ok",
+      "covered": {
+        "from": "2026-12-17",
+        "to": "2026-12-20",
+        "days": 4
+      },
+      "complete": false,
       "numerator": 4,
       "denominator": 25
     },
@@ -362,6 +410,12 @@
       "value": 0.16,
       "n": 45,
       "status": "ok",
+      "covered": {
+        "from": "2026-12-17",
+        "to": "2026-12-20",
+        "days": 4
+      },
+      "complete": false,
       "aggregates": {
         "median": 0.16,
         "p85": 0.34
@@ -374,6 +428,12 @@
       "value": 0.16,
       "n": 45,
       "status": "ok",
+      "covered": {
+        "from": "2026-12-17",
+        "to": "2026-12-20",
+        "days": 4
+      },
+      "complete": false,
       "aggregates": {
         "median": 0.16,
         "p85": 0.34
@@ -386,6 +446,12 @@
       "value": 0.16,
       "n": 45,
       "status": "ok",
+      "covered": {
+        "from": "2026-12-17",
+        "to": "2026-12-20",
+        "days": 4
+      },
+      "complete": false,
       "aggregates": {
         "median": 0.16,
         "p85": 0.34
@@ -399,6 +465,12 @@
       "value": 0.16,
       "n": 45,
       "status": "ok",
+      "covered": {
+        "from": "2026-12-17",
+        "to": "2026-12-20",
+        "days": 4
+      },
+      "complete": false,
       "aggregates": {
         "median": 0.16,
         "p85": 0.34
@@ -411,6 +483,12 @@
       "value": 0.16,
       "n": 45,
       "status": "ok",
+      "covered": {
+        "from": "2026-12-17",
+        "to": "2026-12-20",
+        "days": 4
+      },
+      "complete": false,
       "aggregates": {
         "median": 0.16,
         "p85": 0.34
@@ -423,6 +501,12 @@
       "value": 0.16,
       "n": 45,
       "status": "ok",
+      "covered": {
+        "from": "2026-12-17",
+        "to": "2026-12-20",
+        "days": 4
+      },
+      "complete": false,
       "aggregates": {
         "median": 0.16,
         "p85": 0.34
@@ -435,6 +519,12 @@
       "value": 0.16,
       "n": 45,
       "status": "ok",
+      "covered": {
+        "from": "2026-12-17",
+        "to": "2026-12-20",
+        "days": 4
+      },
+      "complete": false,
       "aggregates": {
         "median": 0.16,
         "p85": 0.34
@@ -448,6 +538,12 @@
       "value": 0.16,
       "n": 45,
       "status": "ok",
+      "covered": {
+        "from": "2026-12-17",
+        "to": "2026-12-20",
+        "days": 4
+      },
+      "complete": false,
       "aggregates": {
         "median": 0.16,
         "p85": 0.34
@@ -460,6 +556,12 @@
       "value": 0.4,
       "n": 45,
       "status": "ok",
+      "covered": {
+        "from": "2026-12-17",
+        "to": "2026-12-20",
+        "days": 4
+      },
+      "complete": false,
       "aggregates": {
         "median": 0.4,
         "p85": 0.6
@@ -472,6 +574,12 @@
       "value": 0.4,
       "n": 45,
       "status": "ok",
+      "covered": {
+        "from": "2026-12-17",
+        "to": "2026-12-20",
+        "days": 4
+      },
+      "complete": false,
       "aggregates": {
         "median": 0.4,
         "p85": 0.6
@@ -484,6 +592,12 @@
       "value": 0.4,
       "n": 45,
       "status": "ok",
+      "covered": {
+        "from": "2026-12-17",
+        "to": "2026-12-20",
+        "days": 4
+      },
+      "complete": false,
       "aggregates": {
         "median": 0.4,
         "p85": 0.6
@@ -497,6 +611,12 @@
       "value": 0.4,
       "n": 45,
       "status": "ok",
+      "covered": {
+        "from": "2026-12-17",
+        "to": "2026-12-20",
+        "days": 4
+      },
+      "complete": false,
       "aggregates": {
         "median": 0.4,
         "p85": 0.6
@@ -508,7 +628,19 @@
       "period": "rolling-30d",
       "value": null,
       "n": 25,
-      "status": "insufficient_evidence"
+      "status": "insufficient_evidence",
+      "covered": {
+        "from": "2026-12-17",
+        "to": "2026-12-20",
+        "days": 4
+      },
+      "complete": false,
+      "to_date": {
+        "value": 25,
+        "n": 25,
+        "covered_days": 4,
+        "basis": "25 deployments in the 4 days measured"
+      }
     },
     {
       "measure": "deployment-frequency",
@@ -516,7 +648,19 @@
       "period": "rolling-90d",
       "value": null,
       "n": 25,
-      "status": "insufficient_evidence"
+      "status": "insufficient_evidence",
+      "covered": {
+        "from": "2026-12-17",
+        "to": "2026-12-20",
+        "days": 4
+      },
+      "complete": false,
+      "to_date": {
+        "value": 25,
+        "n": 25,
+        "covered_days": 4,
+        "basis": "25 deployments in the 4 days measured"
+      }
     },
     {
       "measure": "deployment-frequency",
@@ -525,6 +669,18 @@
       "value": null,
       "n": 25,
       "status": "insufficient_evidence",
+      "covered": {
+        "from": "2026-12-17",
+        "to": "2026-12-20",
+        "days": 4
+      },
+      "complete": false,
+      "to_date": {
+        "value": 25,
+        "n": 25,
+        "covered_days": 4,
+        "basis": "25 deployments in the 4 days measured"
+      },
       "evidence": "events/2026-12.jsonl"
     },
     {
@@ -533,7 +689,19 @@
       "period": "sprint-2026-12-17",
       "value": null,
       "n": 25,
-      "status": "insufficient_evidence"
+      "status": "insufficient_evidence",
+      "covered": {
+        "from": "2026-12-17",
+        "to": "2026-12-20",
+        "days": 4
+      },
+      "complete": false,
+      "to_date": {
+        "value": 25,
+        "n": 25,
+        "covered_days": 4,
+        "basis": "25 deployments in the 4 days measured"
+      }
     },
     {
       "measure": "rework-rate",
@@ -542,6 +710,12 @@
       "value": 0.0,
       "n": 25,
       "status": "ok",
+      "covered": {
+        "from": "2026-12-17",
+        "to": "2026-12-20",
+        "days": 4
+      },
+      "complete": false,
       "numerator": 0,
       "denominator": 25
     },
@@ -552,6 +726,12 @@
       "value": 0.0,
       "n": 25,
       "status": "ok",
+      "covered": {
+        "from": "2026-12-17",
+        "to": "2026-12-20",
+        "days": 4
+      },
+      "complete": false,
       "numerator": 0,
       "denominator": 25
     },
@@ -562,6 +742,12 @@
       "value": 0.0,
       "n": 25,
       "status": "ok",
+      "covered": {
+        "from": "2026-12-17",
+        "to": "2026-12-20",
+        "days": 4
+      },
+      "complete": false,
       "numerator": 0,
       "denominator": 25,
       "evidence": "events/2026-12.jsonl"
@@ -573,6 +759,12 @@
       "value": 0.0,
       "n": 25,
       "status": "ok",
+      "covered": {
+        "from": "2026-12-17",
+        "to": "2026-12-20",
+        "days": 4
+      },
+      "complete": false,
       "numerator": 0,
       "denominator": 25
     },
@@ -583,6 +775,12 @@
       "value": 34.42,
       "n": 3,
       "status": "ok",
+      "covered": {
+        "from": "2026-12-17",
+        "to": "2026-12-20",
+        "days": 4
+      },
+      "complete": false,
       "aggregates": {
         "median": 34.42,
         "p85": 45.44
@@ -595,6 +793,12 @@
       "value": 34.42,
       "n": 3,
       "status": "ok",
+      "covered": {
+        "from": "2026-12-17",
+        "to": "2026-12-20",
+        "days": 4
+      },
+      "complete": false,
       "aggregates": {
         "median": 34.42,
         "p85": 45.44
@@ -607,6 +811,12 @@
       "value": 34.42,
       "n": 3,
       "status": "ok",
+      "covered": {
+        "from": "2026-12-17",
+        "to": "2026-12-20",
+        "days": 4
+      },
+      "complete": false,
       "aggregates": {
         "median": 34.42,
         "p85": 45.44
@@ -620,6 +830,12 @@
       "value": 34.42,
       "n": 3,
       "status": "ok",
+      "covered": {
+        "from": "2026-12-17",
+        "to": "2026-12-20",
+        "days": 4
+      },
+      "complete": false,
       "aggregates": {
         "median": 34.42,
         "p85": 45.44
@@ -632,6 +848,12 @@
       "value": 0.0,
       "n": 24,
       "status": "ok",
+      "covered": {
+        "from": "2026-12-17",
+        "to": "2026-12-20",
+        "days": 4
+      },
+      "complete": false,
       "numerator": 0,
       "denominator": 24
     },
@@ -642,6 +864,12 @@
       "value": 0.0,
       "n": 24,
       "status": "ok",
+      "covered": {
+        "from": "2026-12-17",
+        "to": "2026-12-20",
+        "days": 4
+      },
+      "complete": false,
       "numerator": 0,
       "denominator": 24
     },
@@ -652,6 +880,12 @@
       "value": 0.0,
       "n": 24,
       "status": "ok",
+      "covered": {
+        "from": "2026-12-17",
+        "to": "2026-12-20",
+        "days": 4
+      },
+      "complete": false,
       "numerator": 0,
       "denominator": 24,
       "evidence": "events/2026-12.jsonl"
@@ -663,6 +897,12 @@
       "value": 0.0,
       "n": 24,
       "status": "ok",
+      "covered": {
+        "from": "2026-12-17",
+        "to": "2026-12-20",
+        "days": 4
+      },
+      "complete": false,
       "numerator": 0,
       "denominator": 24
     },
@@ -673,6 +913,12 @@
       "value": 100.0,
       "n": 48,
       "status": "ok",
+      "covered": {
+        "from": "2026-12-17",
+        "to": "2026-12-20",
+        "days": 4
+      },
+      "complete": false,
       "numerator": 48,
       "denominator": 48
     },
@@ -683,6 +929,12 @@
       "value": 100.0,
       "n": 48,
       "status": "ok",
+      "covered": {
+        "from": "2026-12-17",
+        "to": "2026-12-20",
+        "days": 4
+      },
+      "complete": false,
       "numerator": 48,
       "denominator": 48
     },
@@ -693,6 +945,12 @@
       "value": 100.0,
       "n": 48,
       "status": "ok",
+      "covered": {
+        "from": "2026-12-17",
+        "to": "2026-12-20",
+        "days": 4
+      },
+      "complete": false,
       "numerator": 48,
       "denominator": 48,
       "evidence": "events/2026-12.jsonl"
@@ -704,6 +962,12 @@
       "value": 100.0,
       "n": 48,
       "status": "ok",
+      "covered": {
+        "from": "2026-12-17",
+        "to": "2026-12-20",
+        "days": 4
+      },
+      "complete": false,
       "numerator": 48,
       "denominator": 48
     }
