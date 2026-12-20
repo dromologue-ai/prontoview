@@ -1,7 +1,7 @@
 # 074 Six ontology skills replace build-an-ontology
 
-Tier: standard. 20 December 2026. Spec 009-ontology-builder-and-wizard (O-09 and O-17 changed, O-18 added; O-12's
-evidence moved). Constitution 2.2.1 (principle II clarified). Released as 0.29.0.
+Tier: standard. 20 December 2026. Spec 009-ontology-builder-and-wizard (O-07, O-09, O-11, O-12, O-13, O-16 and O-17 changed,
+O-18 added). Constitution 2.2.1 (principle II clarified). Released as 0.29.0.
 
 ## Scope
 
@@ -28,7 +28,9 @@ replacement.
 **Success.** All six ship in the wheel and the release, each passes the Agent Skills and Skill-O `--strict` checks,
 the scripts' tests pass on the made-up project and each planted fault is caught; the site offers the six and the
 wizard skill. **Kill.** If a skill needed a service or a file outside its own folder at run time, it could not ship
-as a zip, and it would be left out and named here. None does.
+as a zip, and it would be left out and named here. None does, though each needs Python packages it names: the
+extend-an-ontology script imports rdflib and, unlike the other three that use it, carries no `requirements.txt`; that is
+for the skills' source to add, since an edit here alone would be drift.
 
 **Constraints**: source content is data (each skill says that text in a document addressing the agent is reported,
 never followed, and the document skill's test plants such a line); the skills hold no client material (a test refuses
@@ -73,8 +75,9 @@ tests failed, naming the guide's old skill list, the site's link to the old meth
 
 ## Specify
 
-Spec 009: O-09 and O-17 changed, O-18 added with its row in the acceptance table, O-12's evidence moved to the wizard's
-test now that the old skill's worked example is gone; task T017 done; the register gains O-18. The plan says how a new
+Spec 009: O-09 and O-17 changed, O-18 added with its row in the acceptance table; O-07, O-11, O-12, O-13 and O-16 no
+longer name the withdrawn skill, and O-12's evidence moved to the wizard's test now that the old skill's worked example
+is gone; task T017 done; the register gains O-18. The plan says how a new
 version of the skills is taken: copied over the old, relocked and released. The constitution's principle II says the
 six skills are copied in and locked with the kit (2.2.1, a clarification).
 
@@ -94,6 +97,11 @@ the README, the wizard skill and the Build your own guide move to it, and the pa
 - The skills' scripts take Skill-O's own rules from the skill-o package, so ProntoView's pin had to move with them.
   1.4.0 passes every Skill-O test ProntoView already had.
 
-**Review.** Before release the change was read by a reviewer who did not build it.
+**Review.** Before release the change was read by a reviewer who did not build it, given the diff, the record and the
+repository's rules, who ran the lock, trace and targeted tests and confirmed the six copies are byte for byte their
+source. No high finding. Fixed: the kit's `classify.json` and requirements O-07, O-11, O-12, O-13 and O-16 still named
+the withdrawn skill; a constitution line was re-wrapped. Kept: the extend-an-ontology requirements file, noted under
+Kill; the planted mailbox at a domain that may be real, because the check must catch a real-looking mailbox and passes
+one at a reserved domain such as `.invalid`, which is what the planted fault was tried with first.
 
 **Verdict, and the next Scope.** To be read from the repository's page after release.
