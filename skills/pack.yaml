@@ -5,7 +5,7 @@ label: ProntoView skills
 description: Skills for creating, testing, extending and using a team's ontology, from a blank page or the team's own documents to data mapped onto it and agent skills built on it, released with ProntoView, the open viewer and editor for ontologies.
 owner: dromologue
 licence: CC-BY-4.0
-version: 0.30.1
+version: 0.30.2
 skills:
   - create-an-agent-skill
   - create-an-ontology
