@@ -7,7 +7,7 @@
 import { el } from './dom';
 
 // The release this page belongs to. A release raises it with the package's version, and a test fails when they differ.
-export const RELEASE = '0.31.0';
+export const RELEASE = '0.31.1';
 const REPOSITORY = 'https://github.com/dromologue-ai/prontoview';
 // ProntoView's own site, where every guide is a page (tools/official_site.py writes them).
 export const SITE = 'https://dromologue.ai/prontoview/';

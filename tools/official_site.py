@@ -7,10 +7,11 @@ ontology and records (`examples/calderbank/`, change 066), and the builder kit's
 with its records in it (issue #52). A file, `release.json`, names the release and the SHA-256 of the viewer's script and of each guide's page, so the check that ends
 each release can tell that the live site serves exactly what was built.
 
-Every page carries the viewer's mark and name, a menu of the site's pages and the mark as the tab's icon (issue #54,
+Every page carries the mark and name, a menu of the site's pages and the mark as the tab's icon (issue #54,
 change 077). A Downloads page lists every file the release publishes, with what it is, its format and its size: the
 viewer's install line and ProntoView's own skill, both examples as Turtle, and SHA256SUMS, the digest of each (issue
 #55). The ontology skills are downloaded from the ontology site, which the site links to and never copies (change 078).
+Every page takes the look of its sibling, https://ontology.dromologue.ai/, in light and dark (issue #58, change 079).
 
 Each guide is a Markdown file of the repository, written into `guides/NAME.html` in the site's own style. Raw HTML in a
 guide is shown as text, never as markup. A link to another guide leads to its page, a picture is copied beside the pages,
@@ -57,37 +58,75 @@ GUIDES = [('docs/introduction.md', 'An introduction to ontologies: what they are
           ('docs/agents.md', 'ProntoView for an AI agent')]
 
 STYLE = """
-body { margin: 0; font-family: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif; color: #1d1b19; background: #fff; line-height: 1.55; }
-.site-header { background: #4a2660; color: #fff; padding: 12px 24px; }
-.mast { max-width: 880px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; }
-.site-header a { color: #fff; text-decoration: none; }
-.brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 1.05rem; }
-.mark { width: 14px; height: 14px; margin: 0 4px; flex: none; background: #c2410c; border: 2px solid #fff; transform: rotate(45deg); }
-.site-nav { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 0.95rem; }
-.site-nav a { color: #e6dbef; padding: 4px 0; }
-.site-nav a:hover { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
-.site-nav a[aria-current="page"] { color: #fff; box-shadow: inset 0 -2px 0 #fff; }
-.site-header a:focus-visible { outline-color: #fff; }
-.size, .format { white-space: nowrap; }
-main { max-width: 880px; margin: 0 auto; padding: 24px; }
-h1 { font-size: 2.2rem; margin: 0.4em 0 0.2em; } h2 { margin-top: 1.8em; border-top: 1px solid #e7e4e0; padding-top: 0.8em; }
-.lead { font-size: 1.15rem; color: #55504a; }
-.buttons { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0; }
-.button { display: inline-block; padding: 10px 16px; border-radius: 6px; border: 1px solid #c2410c; color: #c2410c; text-decoration: none; font-weight: 500; }
-.button.primary { background: #c2410c; color: #fff; }
-.button:focus-visible, a:focus-visible { outline: 3px solid #c2410c; outline-offset: 2px; }
-a { color: #b23c0b; }
-nav { font-size: 0.95rem; color: #6f6962; margin-top: 8px; }
-code { background: #f6f5f3; border-radius: 4px; padding: 0 3px; font-size: 0.92em; }
-pre code { background: none; padding: 0; }
-table { border-collapse: collapse; display: block; overflow-x: auto; margin: 1em 0; }
-th, td { border: 1px solid #e7e4e0; padding: 6px 10px; text-align: left; vertical-align: top; }
-th { background: #f6f5f3; }
-img { max-width: 100%; height: auto; border: 1px solid #e7e4e0; border-radius: 6px; }
-blockquote { margin: 1em 0; padding: 0 1em; border-left: 4px solid #e7e4e0; color: #55504a; }
-.guide-source { color: #6f6962; font-size: 0.9rem; }
-pre { background: #f6f5f3; border: 1px solid #e7e4e0; border-radius: 6px; padding: 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
-footer { max-width: 880px; margin: 0 auto; padding: 24px; color: #6f6962; font-size: 0.9rem; }
+/* ProntoView's site in the look it shares with its sibling, https://ontology.dromologue.ai/ (issue #58, change 079): a white page with
+   thin warm-grey lines, a plum masthead, burnt orange for links and what is current, IBM Plex Sans throughout and IBM Plex
+   Mono for names and identifiers. The typefaces ship with the viewer (fonts.css), so a page loads nothing from elsewhere.
+   Colours follow the device's light or dark theme. The tokens and the masthead are the sibling's own, value for value. */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#ffffff, #17151a); --raised: light-dark(#f6f5f3, #25222a);
+  --line: light-dark(#e7e4e0, #38343d); --line-strong: light-dark(#d4d0ca, #5a5461);
+  --ink: light-dark(#1d1b19, #ece8f1); --muted: light-dark(#55504a, #c2bbc9); --faint: light-dark(#6f6962, #a8a0b0);
+  --gold: #c2410c; --gold-ink: light-dark(#b23c0b, #ff9a5c); --gold-soft: light-dark(#fdf1ea, #3b2216);
+  --plum: light-dark(#4a2660, #d3b5ea); --plum-soft: light-dark(#efe7f3, #2e2238); --band: #4a2660;
+  --on-band: #ffffff; --on-band-muted: #efe7f3; --on-band-rule: rgba(255, 255, 255, 0.25);
+  --focus-ring: light-dark(#c2410c, #ff9a5c);
+  --sans: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  --measure: 960px;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 90px; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
+a { color: var(--gold-ink); text-decoration: none; } a:hover { text-decoration: underline; text-underline-offset: 3px; }
+h1, h2, h3 { font-weight: 500; letter-spacing: -0.01em; }
+code { font-family: var(--mono); font-size: 0.9em; overflow-wrap: anywhere; }
+.skip { position: absolute; left: -999px; }
+.skip:focus { left: 16px; top: 12px; z-index: 30; background: var(--gold); color: #ffffff; padding: 8px 12px; border-radius: 2px; }
+:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+
+.site-header { position: sticky; top: 0; z-index: 20; background: var(--band); border-bottom: 1px solid var(--on-band-rule); }
+.mast { max-width: var(--measure); margin: 0 auto; padding: 14px 32px; display: flex; align-items: center; gap: 28px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand:hover { text-decoration: none; }
+.mark { width: 16px; height: 16px; border: 2px solid var(--gold); transform: rotate(45deg); margin: 0 4px; flex: none; }
+.brand-word { font-family: var(--mono); font-size: 13px; font-weight: 500; letter-spacing: 0.2em; text-transform: uppercase; color: var(--on-band); }
+.brand-product { font-family: var(--mono); font-size: 13px; letter-spacing: 0.2em; text-transform: uppercase; color: #ff9a5c; padding-left: 14px; border-left: 1px solid var(--on-band-rule); }
+.site-nav { display: flex; gap: 4px; margin-left: auto; flex-wrap: wrap; }
+.site-nav a { color: var(--on-band-muted); font-size: 15px; padding: 6px 12px; border-radius: 2px; }
+.site-nav a:hover { color: var(--on-band); text-decoration: none; }
+.site-nav a[aria-current="page"] { color: var(--on-band); box-shadow: inset 0 -2px 0 var(--gold); }
+
+main { max-width: var(--measure); margin: 0 auto; padding: 40px 32px 64px; }
+.eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--plum); margin: 0; }
+.eyebrow a { color: var(--plum); }
+h1 { font-size: clamp(1.8rem, 1.2rem + 1.6vw, 2.6rem); line-height: 1.1; margin: 8px 0 16px; }
+h2 { font-size: 1.3rem; margin: 40px 0 12px; padding-top: 16px; border-top: 1px solid var(--line); }
+.lede { font-size: 1.1rem; color: var(--muted); max-width: 46rem; }
+.concepts { list-style: none; padding: 0; margin: 24px 0; display: grid; gap: 12px; }
+.concept { border: 1px solid var(--line); border-left: 3px solid var(--plum); border-radius: 2px; padding: 14px 18px; background: var(--bg); }
+.concept .code { font-family: var(--mono); font-size: 12px; color: var(--faint); margin-left: 8px; }
+.concept p { margin: 4px 0 0; color: var(--muted); }
+main .concepts li { margin-bottom: 0; }
+main ol li, main ul li { margin-bottom: 6px; }
+@media (max-width: 600px) { .mast, main { padding-left: 18px; padding-right: 18px; } }
+.site-footer { border-top: 1px solid var(--line); background: var(--raised); }
+.site-footer p { max-width: var(--measure); margin: 0 auto; padding: 20px 32px; font-size: 14px; color: var(--muted); }
+.table { overflow-x: auto; margin: 16px 0 24px; }
+main table { border-collapse: collapse; width: 100%; font-size: 15px; }
+main th, main td { text-align: left; vertical-align: top; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+main th { font-family: var(--mono); font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--plum); font-weight: 500; }
+.table td:last-child, .table th:last-child { white-space: nowrap; }
+main > table { display: block; overflow-x: auto; }
+
+/* What the sibling has no need of: the guides' code, pictures and quotations. */
+pre { background: var(--raised); border: 1px solid var(--line); border-radius: 2px; padding: 12px 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+pre code { font-size: 0.85em; }
+:not(pre) > code { background: var(--raised); border-radius: 2px; padding: 0 3px; }
+img { max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 2px; }
+blockquote { margin: 1em 0; padding: 0 1em; border-left: 3px solid var(--plum); color: var(--muted); }
+.guide-source { color: var(--faint); font-size: 14px; }
 """
 
 
@@ -96,9 +135,10 @@ def _sha(data: bytes) -> str:
 
 
 # The pages of the site, as its menu lists them: the key, the address from the site's top, and the words shown.
-MENU = [('viewer', 'viewer/', 'Viewer'), ('guides', 'guides/', 'Guides'), ('downloads', 'downloads/', 'Downloads')]
-# The mark the viewer draws beside its name, an orange diamond edged in white, as the tab's icon.
-ICON = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#4a2660"/><rect x="9" y="9" width="14" height="14" fill="#c2410c" stroke="#fff" stroke-width="2.5" transform="rotate(45 16 16)"/></svg>
+MENU = [('overview', '', 'Overview'), ('viewer', 'viewer/', 'Viewer'), ('guides', 'guides/', 'Guides'),
+        ('downloads', 'downloads/', 'Downloads')]
+# The mark beside the name, a hollow orange diamond on the plum band as the sibling site draws it, as the tab's icon.
+ICON = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#4a2660"/><rect x="10" y="10" width="12" height="12" fill="none" stroke="#c2410c" stroke-width="3" transform="rotate(45 16 16)"/></svg>
 """
 
 
@@ -118,16 +158,28 @@ def _head(up: str, title: str, version: str, current: str = '', description: str
 <link rel="stylesheet" href="{up}site.css">
 </head>
 <body>
+<a class="skip" href="#main">Skip to the content</a>
 {_masthead(up, current)}"""
 
 
 def _masthead(up: str, current: str = '') -> str:
-    """The viewer's mark and name, leading to the front page, then the menu of the site's pages and its source."""
-    items = [f'<a href="{up}{href}"{' aria-current="page"' if key == current else ''}>{words}</a>' for key, href, words in MENU]
-    items.append(f'<a href="{REPOSITORY}">GitHub</a>')
+    """The masthead as the sibling site draws it: the mark, the maker and the product, leading to the front page, then
+    the menu of the site's pages, the source and the maker's site."""
+    current_page = ' aria-current="page"'
+    items = [f'<a href="{up + href if up + href else "./"}"{current_page if key == current else ""}>{words}</a>'
+             for key, href, words in MENU]
+    items += [f'<a href="{REPOSITORY}">GitHub</a>', '<a href="https://dromologue.ai/">dromologue.ai</a>']
     return ('<header class="site-header"><div class="mast">'
-            f'<a class="brand" href="{up or "./"}"><span class="mark" aria-hidden="true"></span><span class="brand-word">ProntoView</span></a>'
-            f'<nav class="site-nav" aria-label="Site">{"".join(items)}</nav></div></header>')
+            f'<a class="brand" href="{up or "./"}"><span class="mark" aria-hidden="true"></span>'
+            '<span class="brand-word">Dromologue</span><span class="brand-product">ProntoView</span></a>'
+            f'<nav class="site-nav" aria-label="Primary">{"".join(items)}</nav></div></header>')
+
+
+def _footer(up: str) -> str:
+    """The footer every page shares, as the sibling writes its own: who publishes it, its licence, and where every file is."""
+    return ('<footer class="site-footer"><p>Published by <a href="https://dromologue.ai/">Dromologue</a> under the '
+            '<a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License 2.0</a>. The examples are fictional. Every '
+            f'file is on the <a href="{up}downloads/">Downloads</a> page.</p></footer>')
 
 
 def front_page(version: str) -> str:
@@ -137,24 +189,24 @@ def front_page(version: str) -> str:
     skills = '\n'.join(f'<li><a href="skills/{e(name)}.zip" data-skill="{e(name)}">{e(name)}.zip</a>: {e(words)}</li>'
                        for name, words in SKILLS)
     guides = _guide_list()
-    head = _head('', 'ProntoView: an open ontology viewer and editor', version, description=(
+    head = _head('', 'ProntoView: an open ontology viewer and editor', version, 'overview', description=(
         'ProntoView is an open-source ontology viewer, ontology editor and SHACL validator. Build your own ontology in the '
         'browser, with an AI app or on your computer.'))
     return f"""{head}
-<main>
+<main id="main">
+<p class="eyebrow">Release {e(tag)}</p>
 <h1>ProntoView</h1>
-<p class="lead">An open-source ontology viewer, ontology editor and SHACL validator. It reads OWL 2, RDF and RDFS, draws an
+<p class="lede">An open-source ontology viewer, ontology editor and SHACL validator. It reads OWL 2, RDF and RDFS, draws an
 ontology in the VOWL 2 notation, browses SKOS taxonomies and checks records against SHACL rules. Every picture has a text
 view usable by keyboard and screen reader.</p>
-<p>Release <strong data-release>{e(tag)}</strong>. This site is published by that release, from the same commit.</p>
-<div class="buttons">
-<a class="button primary" href="viewer/">Open the viewer</a>
-<a class="button" href="viewer/#build">Build your own</a>
-<a class="button" href="guides/introduction.html">An introduction to ontologies</a>
-<a class="button" href="{e(REPOSITORY)}">Source on GitHub</a>
-</div>
-<p>New to ontologies? <a href="guides/introduction.html">An introduction to ontologies</a> says what they are, why an
-agent needs one and which open standards they are written in.</p>
+<ul class="concepts">
+<li class="concept"><a href="viewer/">Open the viewer</a><span class="code">VIEW</span><p>Two fictional examples, Calderbank and a tool library, drawn as a picture, a table, a tree and text.</p></li>
+<li class="concept"><a href="viewer/#build">Build your own</a><span class="code">BUILD</span><p>Make a vocabulary, a taxonomy or an ontology in the browser. It stays there until you download it.</p></li>
+<li class="concept"><a href="guides/introduction.html">An introduction to ontologies</a><span class="code">LEARN</span><p>What they are, why an agent needs one, and which open standards they are written in.</p></li>
+<li class="concept"><a href="downloads/">Downloads</a><span class="code">GET</span><p>The viewer, its own skill and both examples, each with its size and its SHA-256.</p></li>
+</ul>
+<p>Release <strong data-release>{e(tag)}</strong>. This site is published by that release, from the same commit. The
+source is on <a href="{e(REPOSITORY)}">GitHub</a>.</p>
 <h2>Build your own ontology</h2>
 <p>There are three ways. Each gives you Turtle files, the standard text form of an ontology, that open in ProntoView anywhere.</p>
 <ol>
@@ -175,7 +227,7 @@ ontology skills are published, and kept up to date, on <a href="{e(ONTOLOGY_SKIL
 <h2>Guides</h2>
 {guides}
 </main>
-<footer>ProntoView is open source under the Apache License 2.0. The examples in the viewer, Calderbank and a tool library, are fictional.</footer>
+{_footer('')}
 </body>
 </html>
 """
@@ -188,9 +240,14 @@ def page_name(path: str) -> str:
 
 
 def _guide_list(prefix: str = 'guides/') -> str:
+    """The guides as the sibling lists its concepts: a card each, its title linked and its summary beneath."""
     e = html.escape
-    items = '\n'.join(f'<li><a href="{e(prefix + page_name(path))}.html">{e(words)}</a></li>' for path, words in GUIDES)
-    return f'<ul class="guides">\n{items}\n</ul>'
+    items = []
+    for path, words in GUIDES:
+        title, _, summary = words.partition(': ')
+        more = f'<p>{e(summary[:1].upper() + summary[1:])}.</p>' if summary else ''
+        items.append(f'<li class="concept"><a href="{e(prefix + page_name(path))}.html">{e(title)}</a>{more}</li>')
+    return '<ul class="concepts guides">\n' + '\n'.join(items) + '\n</ul>'
 
 
 def _slug(words: str, taken: dict[str, int]) -> str:
@@ -245,12 +302,12 @@ def render_guide(path: str, version: str, pictures: set[str]) -> str:
     body = md.renderer.render(tokens, md.options, {})
     source = f'{REPOSITORY}/blob/{tag}/{path}'
     return f"""{_head('../', f'{title} | ProntoView', version, 'guides')}
-<main>
-<nav aria-label="Where you are"><a href="../">ProntoView</a> / <a href="./">Guides</a></nav>
+<main id="main">
+<p class="eyebrow"><a href="./">Guides</a></p>
 {body}
 <p class="guide-source">This guide is <a href="{e(source)}">{e(path)}</a> in release {e(tag)}.</p>
 </main>
-<footer>ProntoView is open source under the Apache License 2.0. <a href="./">Every guide</a> · <a href="../viewer/">Open the viewer</a></footer>
+{_footer('../')}
 </body>
 </html>
 """
@@ -259,13 +316,13 @@ def render_guide(path: str, version: str, pictures: set[str]) -> str:
 def guides_index(version: str) -> str:
     e = html.escape
     return f"""{_head('../', 'Guides | ProntoView', version, 'guides')}
-<main>
-<nav aria-label="Where you are"><a href="../">ProntoView</a> / Guides</nav>
+<main id="main">
+<p class="eyebrow">Guides</p>
 <h1>Guides</h1>
-<p class="lead">Every guide of release v{e(version)}, from what an ontology is to how an agent uses ProntoView.</p>
+<p class="lede">Every guide of release v{e(version)}, from what an ontology is to how an agent uses ProntoView.</p>
 {_guide_list('')}
 </main>
-<footer>ProntoView is open source under the Apache License 2.0.</footer>
+{_footer('../')}
 </body>
 </html>
 """
@@ -331,10 +388,10 @@ def downloads_page(version: str, out: Path) -> str:
     examples = [row(name, out / 'downloads' / name, words, 'Turtle (OWL, SHACL)') for name, words in EXAMPLES]
     examples.append(row('SHA256SUMS', out / 'downloads/SHA256SUMS', 'The SHA-256 of every file on this page', 'Text'))
     return f"""{_head('../', 'Downloads | ProntoView', version, 'downloads')}
-<main>
-<nav aria-label="Where you are"><a href="../">ProntoView</a> / Downloads</nav>
+<main id="main">
+<p class="eyebrow">Downloads</p>
 <h1>Downloads</h1>
-<p class="lead">The viewer, release {e(tag)}, and the files it publishes on this site.</p>
+<p class="lede">The viewer, release {e(tag)}, and the files it publishes on this site.</p>
 <h2>The viewer</h2>
 <p>You need Python 3.11 or later and <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a>. Install
 this release with:</p>
@@ -342,21 +399,21 @@ this release with:</p>
 <p>The Python package, with its digests and provenance, is on the <a href="{e(REPOSITORY)}/releases/tag/{e(tag)}">release
 page</a>. If your AI app can run ProntoView on your computer, add ProntoView's own skill, which runs the viewer's wizard
 with you:</p>
-<table>{head}<tbody>
+<div class="table"><table>{head}<tbody>
 {chr(10).join(skills)}
-</tbody></table>
+</tbody></table></div>
 <h2>Ontology skills</h2>
 <p>The skills that build, test, extend and map an ontology with you are published, at their latest, on
 <a href="{e(ONTOLOGY_SKILLS)}" data-skills-site>the ontology site</a>. Download them there: ProntoView does not offer a
 second copy.</p>
 <h2>Examples and digests</h2>
 <p>The two examples the viewer shows. Both are made up. Open either in ProntoView, or in any tool that reads Turtle.</p>
-<table>{head}<tbody>
+<div class="table"><table>{head}<tbody>
 {chr(10).join(examples)}
-</tbody></table>
+</tbody></table></div>
 <p>Check a download with <code>sha256sum -c SHA256SUMS</code> from the top of a copy of this site.</p>
 </main>
-<footer>ProntoView is open source under the Apache License 2.0. The examples are fictional.</footer>
+{_footer('../')}
 </body>
 </html>
 """

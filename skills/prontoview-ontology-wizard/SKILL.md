@@ -2,9 +2,9 @@
 name: prontoview-ontology-wizard
 description: "Build an ontology with a person one step at a time through ProntoView's wizard, then show it to them in ProntoView. Use when someone wants to make an ontology, a data model or a set of record rules from inside an AI app that has ProntoView's MCP server, or asks to see an ontology they are building."
 license: Apache-2.0
-compatibility: "Needs ProntoView 0.22.0 or later, its MCP server started with --workspace, and Python 3.11 or later. Install with: uv tool install 'prontoview[validate] @ git+https://github.com/dromologue-ai/prontoview@v0.31.0'"
+compatibility: "Needs ProntoView 0.22.0 or later, its MCP server started with --workspace, and Python 3.11 or later. Install with: uv tool install 'prontoview[validate] @ git+https://github.com/dromologue-ai/prontoview@v0.31.1'"
 metadata:
-  version: 1.3.4
+  version: 1.3.5
   tags: "ontology, prontoview, wizard"
 ---
 
