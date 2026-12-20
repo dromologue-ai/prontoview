@@ -160,3 +160,47 @@ def test_a_published_site_carries_its_readings_and_no_local_path(tmp_path):
     onto, _ = files(tmp_path)
     publish(plain, [f'a={onto}'])
     assert not (plain / 'readings').exists()
+
+
+# Issue #51: classes under a parent the source only names, such as prov:Entity, the way most real ontologies are written.
+SHOP = '''@prefix : <https://example.org/shop#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+:Order a owl:Class ; rdfs:label "Order" ; rdfs:subClassOf prov:Entity .
+:Invoice a owl:Class ; rdfs:label "Invoice" ; rdfs:subClassOf prov:Entity .
+:Delivery a owl:Class ; rdfs:label "Delivery" ; rdfs:subClassOf prov:Activity .
+:Return a owl:Class ; rdfs:label "Return" ; rdfs:subClassOf prov:Activity .
+:Item a owl:Class ; rdfs:label "Item" .
+:Book a owl:Class ; rdfs:label "Book" ; rdfs:subClassOf :Item .
+:Note a owl:Class ; rdfs:label "Note" .
+'''
+
+
+@pytest.mark.skipif(node_playwright() is None, reason='needs Node with Playwright')
+def test_a_published_hierarchy_has_the_tops_the_server_gives(tmp_path):
+    """Issue #51, spec 005 V-50: a published view's map and outline start from the same tops as the server's reading,
+    parents the source only names included. Planted defect: the page's reading before the fix drew only Item."""
+    from prontoview import index, views
+    source = tmp_path / 'shop.ttl'
+    source.write_text(SHOP)
+    ix = index.open_source(source, tmp_path / 'cache')
+    server_map = sorted(i['label'] for i in views.map_view(ix, None, 100, layer='ontology', perspective='hierarchy')['items'])
+    server_tops = [i['label'] for i in views.roots(ix, 0, 100, 'ontology', 'hierarchy')['items']]
+    assert server_map == ['Activity', 'Entity', 'Item']
+    out = tmp_path / 'site'
+    publish(out, [f'shop={source}'])
+    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(out))
+    handler.log_message = lambda *a: None
+    server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        run = subprocess.run(['node', str(HERE / 'browser/tops.cjs'), f'http://127.0.0.1:{server.server_port}/'],
+                             capture_output=True, text=True, timeout=120, env=dict(os.environ, NODE_PATH=node_playwright()))
+        assert run.returncode == 0, run.stderr
+        seen = json.loads(run.stdout.strip().splitlines()[-1])
+    finally:
+        server.shutdown(); server.server_close()
+    assert seen['errors'] == []
+    assert seen['map'] == server_map
+    assert sorted(seen['outline']) == sorted(server_tops), (seen['outline'], server_tops)

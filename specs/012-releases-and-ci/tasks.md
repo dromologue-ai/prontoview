@@ -28,6 +28,7 @@
 - [x] T014 What Scorecard found: the release's checkout, Playwright by hash, CodeQL, the security policy; the gate holds main's own checks (R-15, R-16) (change 071)
 - [x] T015 The README's pictures taken by `tools/readme_pictures.py` in light and dark, and held to the look they show (R-17) (change 072)
 - [x] T016 SAST is held on `main` at `main`'s own measure, on a pull request at the configuration's (R-15) (change 073)
+- [x] T017 Each example on the site is one source with its records in it; the records sources are gone (R-14) (change 076)
 
 ## Open
 

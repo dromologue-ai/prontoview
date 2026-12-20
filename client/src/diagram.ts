@@ -124,7 +124,7 @@ export class DiagramView {
     this.svg.setAttribute('aria-label', `${diagram.perspective} drawn ${notation === 'vowl' ? 'in VOWL' : 'in UML'}`);
     this.host.dataset.notation = notation;
     this.bodies = this.measure(shown, notation, nodes);
-    this.layout(shown, notation, options.saved ?? {});
+    this.layout(shown, options.saved ?? {});
     if (!this.selected || !this.bodies.some(b => b.id === this.selected)) this.selected = shown.nodes.find(n => n.focus)?.id ?? null;
     this.paint(shown, notation, nodes, options);
     this.writeTwin(shown, notation, nodes, options);
@@ -319,7 +319,7 @@ export class DiagramView {
 
   // The layout: the hierarchy and the vocabulary as trees from the top down, the links and the rules outward from where they
   // unfold; it starts from nothing each time, so the same graph is drawn the same way, and no two bodies are left overlapping.
-  private layout(diagram: Diagram, notation: Notation, saved: Record<string, [number, number]>) {
+  private layout(diagram: Diagram, saved: Record<string, [number, number]>) {
     const bodies = this.bodies, byId = new Map(bodies.map(b => [b.id, b]));
     if (TREES.has(diagram.perspective)) this.arrange(diagram, byId);
     else { this.placed = new Map(); this.bus = new Map(); this.radiate(diagram, byId); }

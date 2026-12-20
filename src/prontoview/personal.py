@@ -64,11 +64,6 @@ def path_for(source: Path) -> Path:
     return source.parent / (stem + SUFFIX)
 
 
-def is_personal_file(path: Path) -> bool:
-    """A personal file is never read as a source, even when it lies in a folder opened as one."""
-    return Path(path).name.lower().endswith(SUFFIX)
-
-
 def empty(source_name: str = '') -> dict:
     return {'prontoview': KIND, 'version': VERSION, 'source': source_name, 'elements': {}, 'layout': {}}
 
