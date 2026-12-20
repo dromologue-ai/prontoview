@@ -5,7 +5,7 @@ The archetypes, their colours, usual attributes, links and plug-in points are th
 Jeff De Luca, "Java Modeling in Color with UML: Enterprise Components and Process" (Prentice Hall, 1999), chapter 1.
 
 Everything here reads one kit, kept in builder/ beside this package and installed inside it. The kit's home is this
-repository (change 034): builder/ and the build-an-ontology skill in skills/ are edited here, and KIT-LOCK.json records
+repository (change 034): builder/ and the ontology skills in skills/ are kept here, and KIT-LOCK.json records
 each file; `drift()` compares the kit with its lock, and the tests fail when the two differ, so the page, the MCP tools and the skill work to the
 same archetypes, rules and standards (spec 002 B-01 to B-06).
 """
@@ -53,14 +53,17 @@ def home() -> Path:
 
 
 def skills_home() -> list[Path]:
-    """The folder of skills ProntoView ships, beside the kit: build-an-ontology, copied whole from its source with the
-    kit and under its lock, and ProntoView's own prontoview-ontology-wizard."""
+    """The folder of skills ProntoView ships, beside the kit: the six ontology skills, copied whole from their source and
+    held under the kit's lock (change 074), and ProntoView's own prontoview-ontology-wizard."""
     return [home().parent / 'skills']
 
 
-# Each locked folder and where it sits: the kit's own inside the kit's folder; the shipped skill in the top-level
-# skills/ folder beside it, where a person downloading ProntoView sees it.
-LOCKED = (('kit', ''), ('standards', ''), ('skills/build-an-ontology', '..'))
+# The ontology skills ProntoView ships (change 074), each copied whole and held under the kit's lock.
+ONTOLOGY_SKILLS = ('create-an-agent-skill', 'create-an-ontology', 'create-an-ontology-from-documents', 'extend-an-ontology',
+                   'map-an-ontology-to-data', 'test-an-ontology')
+# Each locked folder and where it sits: the kit's own inside the kit's folder; the shipped skills in the top-level
+# skills/ folder beside it, where a person downloading ProntoView sees them.
+LOCKED = (('kit', ''), ('standards', ''), *((f'skills/{name}', '..') for name in ONTOLOGY_SKILLS))
 
 
 def drift(base: Path | None = None) -> list[str]:

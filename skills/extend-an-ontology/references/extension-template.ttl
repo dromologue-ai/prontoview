@@ -1,0 +1,22 @@
+# An extension: an ontology of its own that builds on another without changing it.
+# Replace BASE with the namespace of the ontology you extend, EXT with the extension's own namespace (BASE's address
+# with a short name added, ending in # or /), and NAME with a short name.
+@prefix base:    <BASE> .
+@prefix ext:     <EXT> .
+@prefix dro:     <https://ontology.dromologue.ai/scheme/> .
+@prefix dmo:     <https://ontology.dromologue.ai/method#> .
+@prefix owl:     <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix skos:    <http://www.w3.org/2004/02/skos/core#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix sh:      <http://www.w3.org/ns/shacl#> .
+
+<EXT> a owl:Ontology ;
+    rdfs:label "NAME"@en ;
+    rdfs:comment "TO DO: what this extension adds, and why it is not in the ontology it extends."@en ;
+    owl:imports <BASE> ;
+    owl:versionInfo "0.1.0" .
+
+# New concepts, each under a concept of the base ontology or of the Dromologue scheme.
+# New classes and properties, in the extension's own namespace, each with dcterms:subject and dmo:archetype.
+# New shapes for the new classes only. Never add a constraint to a base class here: that changes the base's rules.

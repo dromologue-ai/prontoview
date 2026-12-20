@@ -1,8 +1,7 @@
 # The builder kit
 
-The files the build-an-ontology skill and ProntoView's builder share. Their
-home is this folder; ProntoView holds a copy whose digests a test compares with
-this one.
+The files ProntoView's builder, the page and the wizard share. Their home is
+this folder, and a test compares each file with its digest in KIT-LOCK.json.
 
 - `archetypes.ttl`: the archetype ontology, `https://dromologue.ai/ns/archetypes`, with the four archetypes as a SKOS concept scheme, their colours, usual attributes and links, the lifecycle statuses, the plug-in point annotations and `arc:inGroup`, which tags a class with the concept it falls into: a grouping that is not an archetype, and its place in the ontology's taxonomy.
 - `archetype-shapes.ttl`: each archetype's usual rules as SHACL shapes that target nothing; an ontology attaches them to its classes at warning severity.

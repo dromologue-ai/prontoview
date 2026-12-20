@@ -1,0 +1,9 @@
+@prefix all: <https://example.org/ns/allotments#> .
+@prefix ex:  <https://example.org/allotments/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+ex:grade-full a all:PlotGrade ; all:rent "80.00"^^xsd:decimal .
+ex:plot-3 a all:Plot ; all:number "3" ; all:grade ex:grade-full .
+ex:plot-4 a all:Plot ; all:number "4" ; all:grade ex:grade-full .
+ex:inspection-3-july a all:Inspection ; all:plot ex:plot-3 ; all:onDate "2026-07-05"^^xsd:date ; all:cultivated true .
+ex:inspection-4-july a all:Inspection ; all:plot ex:plot-4 ; all:onDate "2026-07-05"^^xsd:date ; all:cultivated false .

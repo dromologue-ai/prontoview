@@ -1,0 +1,36 @@
+@prefix dmo:     <https://ontology.dromologue.ai/method#> .
+@prefix skos:    <http://www.w3.org/2004/02/skos/core#> .
+@prefix owl:     <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+
+<https://ontology.dromologue.ai/method> a owl:Ontology ;
+    rdfs:label "Dromologue method vocabulary"@en ;
+    rdfs:comment "Terms the Dromologue ontology method adds: the colour archetype of a class."@en ;
+    dcterms:license <https://creativecommons.org/licenses/by/4.0/> ;
+    owl:versionInfo "1.0.0" .
+
+dmo:archetype a owl:AnnotationProperty ;
+    rdfs:label "archetype"@en ;
+    rdfs:comment "The colour archetype a class plays in the domain-neutral component: a moment-interval, a role, a description, or a party, place or thing."@en ;
+    rdfs:range skos:Concept .
+
+dmo:Archetypes a skos:ConceptScheme ;
+    skos:prefLabel "Colour archetypes"@en ;
+    skos:hasTopConcept dmo:MomentInterval , dmo:Role , dmo:Description , dmo:Thing .
+
+dmo:MomentInterval a skos:Concept ; skos:inScheme dmo:Archetypes ; skos:topConceptOf dmo:Archetypes ;
+    skos:prefLabel "Moment-interval"@en ; skos:altLabel "Pink"@en ; skos:notation "MI" ;
+    skos:definition "Something that happens at a moment or lasts for an interval, which the business must track, such as a sale, a loan or an inspection."@en .
+
+dmo:Role a skos:Concept ; skos:inScheme dmo:Archetypes ; skos:topConceptOf dmo:Archetypes ;
+    skos:prefLabel "Role"@en ; skos:altLabel "Yellow"@en ; skos:notation "RO" ;
+    skos:definition "A way in which a party, place or thing takes part in a moment-interval, such as a borrower or an approver."@en .
+
+dmo:Description a skos:Concept ; skos:inScheme dmo:Archetypes ; skos:topConceptOf dmo:Archetypes ;
+    skos:prefLabel "Description"@en ; skos:altLabel "Blue"@en ; skos:notation "DE" ;
+    skos:definition "A catalogue-like entry that describes many things alike, such as a product type or a grade."@en .
+
+dmo:Thing a skos:Concept ; skos:inScheme dmo:Archetypes ; skos:topConceptOf dmo:Archetypes ;
+    skos:prefLabel "Party, place or thing"@en ; skos:altLabel "Green"@en ; skos:notation "PPT" ;
+    skos:definition "A person, organisation, place or object that is uniquely identifiable; the default when nothing else fits."@en .

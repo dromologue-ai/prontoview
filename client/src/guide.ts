@@ -6,15 +6,20 @@
 import { el } from './dom';
 
 // The release this page belongs to. A release raises it with the package's version, and a test fails when they differ.
-export const RELEASE = '0.28.2';
+export const RELEASE = '0.29.0';
 const REPOSITORY = 'https://github.com/dromologue-ai/prontoview';
 // ProntoView's own site, where every guide is a page (tools/official_site.py writes them).
 export const SITE = 'https://dromologue.ai/prontoview/';
 
 // The skills a release carries, each as a zip to upload to an AI app. A test fails when a skill in skills/ is missing.
 export const SKILLS: [string, string][] = [
-  ['build-an-ontology', 'The method: how to build an ontology with you, in conversation or from your documents.'],
+  ['create-an-agent-skill', 'Package one part of the ontology and one role as a skill an AI app can use.'],
+  ['create-an-ontology', 'Build an ontology with you from a blank page, in seven tasks and one of five designs.'],
+  ['create-an-ontology-from-documents', 'Draw the terms from your own documents, then build the ontology from them.'],
+  ['extend-an-ontology', 'Add to an ontology you already have, and set the version the change needs.'],
+  ['map-an-ontology-to-data', 'Map the ontology onto your data sources, with provenance and a check against its rules.'],
   ['prontoview-ontology-wizard', 'How to run ProntoView\'s wizard with you and show you the result, where the app can run ProntoView.'],
+  ['test-an-ontology', 'Check an ontology project and report every finding with its place and its fix.'],
 ];
 
 export function skillAddress(name: string, release = RELEASE): string {
@@ -33,7 +38,7 @@ export const GUIDES: [string, string][] = [
   ['docs/build-your-own.md', 'Build your own ontology: a step-by-step guide'],
   ['docs/wizard.md', 'The wizard, one question at a time'],
   ['docs/using.md', 'Using ProntoView: every view and form'],
-  ['skills/build-an-ontology/SKILL.md', 'The build-an-ontology method in full'],
+  ['skills/create-an-ontology/SKILL.md', 'The create-an-ontology method in full'],
 ];
 
 function link(href: string, text: string, extra: Record<string, string> = {}): HTMLAnchorElement {

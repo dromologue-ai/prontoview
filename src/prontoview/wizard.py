@@ -1,4 +1,4 @@
-"""The ontology wizard: the build-an-ontology skill's steps, one at a time, for a person working through a model harness
+"""The ontology wizard: the steps of modelling in colour, one at a time, for a person working through a model harness
 (over MCP) or a terminal (`prontoview wizard`), ending in files ProntoView opens and checks.
 
 Each step says what to ask the person, what an agent should do with the answer, the answer's JSON shape and an example.

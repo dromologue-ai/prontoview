@@ -49,7 +49,7 @@ def test_the_guide_names_this_release_every_skill_and_guides_that_exist():
     # Planted: a release left behind, a skill added without a download, a download of no skill, and a guide moved away.
     assert guide_problems(GUIDE, '99.0.0', _skills(), ROOT) == ['the guide names release ' + __version__ + ', not 99.0.0']
     assert guide_problems(GUIDE, __version__, [*_skills(), 'a-new-skill'], ROOT) == ['the guide offers no download of the skill a-new-skill']
-    assert guide_problems(GUIDE, __version__, _skills()[:1], ROOT) == [f'the guide offers {_skills()[1]}, which no release carries']
+    assert guide_problems(GUIDE, __version__, _skills()[:-1], ROOT) == [f'the guide offers {_skills()[-1]}, which no release carries']
     moved = GUIDE.replace("'docs/build-your-own.md'", "'docs/gone.md'")
     assert guide_problems(moved, __version__, _skills(), ROOT) == ['the guide links to docs/gone.md, which is not in the repository']
 

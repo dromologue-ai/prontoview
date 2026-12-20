@@ -1,0 +1,5 @@
+@prefix cmp: <https://example.org/ns/allotments/composting#> .
+@prefix ex:  <https://example.org/allotments/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+ex:delivery-2 a cmp:Delivery ; cmp:on "2026-05-09"^^xsd:date .

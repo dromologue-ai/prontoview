@@ -1,0 +1,12 @@
+@prefix all: <https://example.org/ns/allotments#> .
+@prefix ex:  <https://example.org/allotments/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+ex:grade-half a all:PlotGrade ; all:rent "45.00"^^xsd:decimal .
+ex:plot-12 a all:Plot ; all:number "12" ; all:grade ex:grade-half .
+ex:member-7 a all:Member ; all:name "Alex Example" .
+ex:tenant-7 a all:Tenant ; all:playedBy ex:member-7 .
+ex:tenancy-12-2026 a all:Tenancy ; all:tenant ex:tenant-7 ; all:plot ex:plot-12 ; all:starts "2026-04-01"^^xsd:date .
+ex:inspection-12-june a all:Inspection ; all:plot ex:plot-12 ; all:onDate "2026-06-14"^^xsd:date ; all:cultivated true .
+ex:inspection-12-august a all:Inspection ; all:plot ex:plot-12 ; all:onDate "2026-08-09"^^xsd:date ; all:cultivated false ;
+    all:reasonGiven "Away for the summer." .

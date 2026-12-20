@@ -515,9 +515,6 @@ def default_dirs():
     """Where the standards and the kit are, beside this file in either home."""
     for base in (HERE.parent, HERE):
         st = base / "standards"
-        kit = base / "free-skills" / "build-an-ontology" / "references" / "kit"
-        if (st / "lock.json").exists() and kit.exists():
-            return st, kit
         if (st / "lock.json").exists() and (base / "kit").exists():
             return st, base / "kit"
     return None, None

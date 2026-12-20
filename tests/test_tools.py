@@ -79,7 +79,9 @@ def test_the_kit_lives_here_and_a_planted_change_is_named(monkeypatch, tmp_path)
     assert json.loads((ROOT / 'builder/KIT-LOCK.json').read_text())['home'] == 'https://github.com/dromologue-ai/prontoview'
     copy = tmp_path / 'repo'
     shutil.copytree(ROOT / 'builder', copy / 'builder')
-    shutil.copytree(ROOT / 'skills/build-an-ontology', copy / 'skills/build-an-ontology')
+    from prontoview import builder
+    for name in builder.ONTOLOGY_SKILLS:
+        shutil.copytree(ROOT / 'skills' / name, copy / 'skills' / name)
     monkeypatch.setattr(kit, 'BUILDER', copy / 'builder')
     monkeypatch.setattr(kit, 'SHARED', [(copy / 'builder' / s.relative_to(ROOT / 'builder'), d) if 'builder' in s.parts
                                         else (copy / s.relative_to(ROOT), d) for s, d in kit.SHARED])

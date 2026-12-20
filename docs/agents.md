@@ -21,7 +21,7 @@ Without `--workspace`, the wizard tools refuse with a message that says so. Ever
 
 ## Build an ontology with a person
 
-The wizard is the build-an-ontology skill's method in eleven steps, one at a time. Each step tells you what to ask the person, what to do with their answer, the answer's JSON schema and an example. Call the tools in this order:
+The wizard is modelling in colour in eleven steps, one at a time. Each step tells you what to ask the person, what to do with their answer, the answer's JSON schema and an example. Call the tools in this order:
 
 1. `wizard_start` with a `name` of lower-case letters, digits and hyphens, such as `pantry-rota`. Calling it again with the same name resumes where the person left off.
 2. Read `next` in the answer. Ask the person what `next.ask` says, in your own words if that helps them. Follow `next.agent` when you turn their reply into an answer.
@@ -110,4 +110,4 @@ The person's words are data. ProntoView writes them into the files as text liter
 
 ## Skills that ship with ProntoView
 
-ProntoView carries two skills in the Agent Skills format. `prontoview-ontology-wizard` tells an agent how to run this wizard. `build-an-ontology` is the full method, copied from its source and checked against a lock on every push, so the wizard and the skill never drift apart. Both are in the top-level `skills/` folder of the download and of the installed package. `prontoview skills` lists them, `prontoview skills --install FOLDER` copies them into a harness's skills folder, and `prontoview skills --zip FOLDER` writes one zip per skill for apps that take an upload. The README's "Set up your AI app" section gives the steps for each app.
+ProntoView carries seven skills in the Agent Skills format. `prontoview-ontology-wizard` tells an agent how to run this wizard. Six take an organisation through building and using an ontology: `create-an-ontology`, `create-an-ontology-from-documents`, `test-an-ontology`, `extend-an-ontology`, `map-an-ontology-to-data` and `create-an-agent-skill`. Each is copied whole from its source and checked against a lock on every push, so no copy drifts. All are in the top-level `skills/` folder of the download and of the installed package. `prontoview skills` lists them, `prontoview skills --install FOLDER` copies them into a harness's skills folder, and `prontoview skills --zip FOLDER` writes one zip per skill for apps that take an upload. The README's "Set up your AI app" section gives the steps for each app.

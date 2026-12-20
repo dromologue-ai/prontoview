@@ -83,7 +83,7 @@ def test_a_site_serving_the_release_passes_the_check(site):
 
 @pytest.mark.parametrize('plant, words', [
     (lambda f: (f / 'viewer/static/app.js').write_text('an old viewer'), "the viewer's script"),
-    (lambda f: (f / 'skills/build-an-ontology.zip').unlink(), 'the skill build-an-ontology is missing'),
+    (lambda f: (f / 'skills/create-an-ontology.zip').unlink(), 'the skill create-an-ontology is missing'),
     (lambda f: (f / 'release.json').write_text(json.dumps({'release': '0.0.1'})), 'names release 0.0.1'),
     (lambda f: (f / 'release.json').unlink(), 'serves no release.json'),
     (lambda f: (f / 'index.html').write_text('<p>An old front page</p>'), 'does not name release'),
@@ -122,10 +122,10 @@ def test_every_guide_is_a_page_of_the_site(site):
             elif not re.match(r'^[a-z]+:', href):
                 assert (folder / 'guides' / href.split('#')[0]).resolve().exists() or href in ('../', './'), (path, href)
     built = (folder / 'guides/build-your-own.html').read_text()
-    assert 'href="wizard.html"' in built and 'href="build-an-ontology.html"' in built
+    assert 'href="wizard.html"' in built and 'href="create-an-ontology.html"' in built
     assert f'href="{official_site.REPOSITORY}/blob/{tag}/README.md#set-up-your-ai-app"' in built
-    method = (folder / 'guides/build-an-ontology.html').read_text()
-    assert 'name: build-an-ontology' not in method  # the skill's front matter is not shown
+    method = (folder / 'guides/create-an-ontology.html').read_text()
+    assert 'name: create-an-ontology' not in method  # the skill's front matter is not shown
     index = (folder / 'guides/index.html').read_text()
     assert re.findall(r'href="([\w-]+)\.html"', index) == [official_site.page_name(p) for p, _ in official_site.GUIDES]
 

@@ -89,5 +89,5 @@ database need a standard route from their tables to an ontology.
   mapped onto it.
 - Build one of your own with the [step-by-step guide](build-your-own.md), which offers three ways: in the browser, with
   an AI app, or on your computer.
-- Read the [build-an-ontology method](../skills/build-an-ontology/SKILL.md) in full: the steps an AI app follows to
-  build an ontology with you.
+- Read the [create-an-ontology method](../skills/create-an-ontology/SKILL.md) in full: the seven tasks an AI app follows
+  to build an ontology with you.

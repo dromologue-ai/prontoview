@@ -19,9 +19,14 @@ When you download ProntoView you get three things.
 
 - **The viewer and editor**, a page in your browser that shows an ontology as a picture, a table, a map, plain text and its rules. It answers the questions a source declares, drawn as a table, heat map or diagram, shows the pictures and documents beside it, compares two sets of data on one ontology, and gives every view an address you can bookmark or send.
 - **The wizard**, which builds an ontology with you one question at a time, from your AI app or a terminal.
-- **Two skills** in the [`skills/`](skills/) folder, in the open Agent Skills format that AI apps load to learn a task:
-  - [`build-an-ontology`](skills/build-an-ontology/SKILL.md) is the full method for building an ontology in conversation or from your documents, with modelling in colour offered as one way to find the things, not required. It is an exact copy of the skill's own, and a check fails if the two ever differ.
-  - [`prontoview-ontology-wizard`](skills/prontoview-ontology-wizard/SKILL.md) tells an AI app how to run the wizard with you and show you the result.
+- **Seven skills** in the [`skills/`](skills/) folder, in the open Agent Skills format that AI apps load to learn a task. Six take an organisation through building and using an ontology:
+  - [`create-an-ontology`](skills/create-an-ontology/SKILL.md) takes you from a blank page to a tested ontology of how your organisation works, in seven tasks, with a choice of five designs. Modelling in colour is the default design, not a requirement.
+  - [`create-an-ontology-from-documents`](skills/create-an-ontology-from-documents/SKILL.md) draws candidate terms from your own documents, each with the passage it came from, then hands over to create-an-ontology.
+  - [`test-an-ontology`](skills/test-an-ontology/SKILL.md) checks an ontology project and reports every finding with its place and its fix.
+  - [`extend-an-ontology`](skills/extend-an-ontology/SKILL.md) adds to an ontology you already have by a declared extension, and sets the version the change needs.
+  - [`map-an-ontology-to-data`](skills/map-an-ontology-to-data/SKILL.md) maps the ontology's classes and properties onto your data sources with RML, with provenance and a check against its rules.
+  - [`create-an-agent-skill`](skills/create-an-agent-skill/SKILL.md) packages one part of the ontology and one role as a skill an AI app can use, checked by [Skill-O](https://github.com/dromologue-ai/Skill-O).
+  The seventh, [`prontoview-ontology-wizard`](skills/prontoview-ontology-wizard/SKILL.md), tells an AI app how to run the wizard with you and show you the result.
 
 ## Standards and formats
 
@@ -43,7 +48,7 @@ It also uses Dublin Core terms, FOAF and schema.org where an ontology names them
 You need Python 3.11 or later and [uv](https://docs.astral.sh/uv/getting-started/installation/), a small installer for Python programs.
 
 ```sh
-uv tool install 'prontoview[validate] @ git+https://github.com/dromologue-ai/prontoview@v0.28.2'
+uv tool install 'prontoview[validate] @ git+https://github.com/dromologue-ai/prontoview@v0.29.0'
 prontoview --help
 ```
 
@@ -85,11 +90,11 @@ Start a new Claude Code session and ask: "Build an ontology with me using Pronto
 
 ### Claude on the web (claude.ai)
 
-Upload the two skill zips as in step 2 above. A web page cannot reach a program on your computer, so the wizard and the viewer are not available there: Claude follows the build-an-ontology method in the conversation and gives you the files. Open them with `prontoview serve FILE.ttl`, or use Claude Desktop to have the wizard and viewer in the chat.
+Upload the skill zips as in step 2 above. A web page cannot reach a program on your computer, so the wizard and the viewer are not available there: Claude follows the create-an-ontology method in the conversation and gives you the files. Open them with `prontoview serve FILE.ttl`, or use Claude Desktop to have the wizard and viewer in the chat.
 
 ### ChatGPT
 
-ChatGPT connects only to MCP servers on the internet, not to one on your computer, so it cannot run ProntoView's wizard. Upload the skills where your ChatGPT app offers skills (the desktop app does), and ChatGPT follows the build-an-ontology method in the conversation. Run the wizard yourself with `prontoview wizard NAME --workspace ~/ontologies --open`.
+ChatGPT connects only to MCP servers on the internet, not to one on your computer, so it cannot run ProntoView's wizard. Upload the skills where your ChatGPT app offers skills (the desktop app does), and ChatGPT follows the create-an-ontology method in the conversation. Run the wizard yourself with `prontoview wizard NAME --workspace ~/ontologies --open`.
 
 ### GitHub Copilot in VS Code
 
@@ -121,9 +126,9 @@ Any app that can start a local MCP server runs ProntoView with the command `pron
 
 ## Build an ontology step by step
 
-New to ontologies? [Build your own ontology](docs/build-your-own.md) is a step-by-step guide to the three ways: in the browser with nothing to install, with an AI app and the two skills, or with the wizard on your computer. On any ProntoView page, including the hosted ones, **Build your own** beside the menu opens the same three ways and downloads the skills of that release.
+New to ontologies? [Build your own ontology](docs/build-your-own.md) is a step-by-step guide to the three ways: in the browser with nothing to install, with an AI app and the skills, or with the wizard on your computer. On any ProntoView page, including the hosted ones, **Build your own** beside the menu opens the same three ways and downloads the skills of that release.
 
-The wizard asks one question at a time, in the order the build-an-ontology skill uses, and writes the ontology as you answer. At the end it checks the result and opens it in ProntoView.
+The wizard asks one question at a time, in the order of modelling in colour, and writes the ontology as you answer. At the end it checks the result and opens it in ProntoView.
 
 **In your AI app.** Once the app is set up, ask it to build an ontology with you using ProntoView's wizard. It asks you the questions and, when you finish, gives you an address to see your ontology in the browser.
 
@@ -205,4 +210,4 @@ Each guide below is also a page of [ProntoView's own site](https://dromologue.ai
 
 ## Licence
 
-ProntoView is under the Apache License 2.0; see [LICENSE](LICENSE) and [NOTICE](NOTICE). The build-an-ontology skill in `skills/build-an-ontology/` and its kit in `builder/` are under Creative Commons Attribution 4.0. Sign off each commit with `git commit -s`.
+ProntoView is under the Apache License 2.0; see [LICENSE](LICENSE) and [NOTICE](NOTICE). The six ontology skills in `skills/` and the builder's kit in `builder/` are under Creative Commons Attribution 4.0. Sign off each commit with `git commit -s`.

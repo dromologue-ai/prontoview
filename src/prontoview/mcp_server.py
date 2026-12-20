@@ -210,7 +210,7 @@ class Tools:
                          _schema({'sources': {'type': 'array', 'items': {'type': 'string'}, 'description': 'Source names; all when left out'}}),
                          read, lambda a: s.validate(a.get('sources') or [])),
             'wizard_start': ('Start (or resume) the ontology wizard under a name, in the workspace (ProntoView started with --workspace). It '
-                             'walks the build-an-ontology skill\'s steps one at a time: name, questions, what happens (pink), roles (yellow), '
+                             'walks the steps of modelling in colour one at a time: name, questions, what happens (pink), roles (yellow), '
                              'descriptions (blue), parties, places and things (green), links and details, open vocabulary terms, sample '
                              'records, then write, check and view. The answer gives the next step: what to ask the person (ask), what to do '
                              'with their answer (agent), the answer\'s JSON schema and an example.',

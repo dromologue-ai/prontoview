@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """The builder kit, whose home is ProntoView (change 034): one set of archetypes, rules, review terms, open terms,
-standards and checks, shared by the build-an-ontology skill and ProntoView's builder.
+standards and checks used by ProntoView's builder, and the lock of the six ontology skills ProntoView ships.
 
     python3 tools/builder_kit.py --check      # every offered open term exists in its stored vocabulary
     python3 tools/builder_kit.py --lock       # rewrite builder/KIT-LOCK.json from the kit as it stands
     python3 tools/builder_kit.py --verify     # exit 1 if a kit file differs from builder/KIT-LOCK.json
 
-The kit is edited here: builder/kit, builder/standards, builder/ontology_check.py, builder/standards.py and the
-skill in skills/build-an-ontology. Anyone who uses the kit or the skill takes it from a
-ProntoView release. KIT-LOCK.json is the kit's own record of its files, read by `prontoview kit`; it pins nothing
+The kit is edited here: builder/kit, builder/standards, builder/ontology_check.py and builder/standards.py. The six
+ontology skills in skills/ are copied in whole and locked with the kit (change 074). Anyone who uses the kit or the
+skills takes them from a ProntoView release. KIT-LOCK.json is the kit's own record of its files, read by `prontoview kit`; it pins nothing
 outside this repository.
 """
 from __future__ import annotations
@@ -23,7 +23,9 @@ REPO = Path(__file__).resolve().parent.parent
 BUILDER = REPO / "builder"
 KIT = BUILDER / "kit"
 SHARED = [(KIT, "kit"), (BUILDER / "standards", "standards"),
-          (REPO / "skills" / "build-an-ontology", "skills/build-an-ontology"),
+          *((REPO / "skills" / name, f"skills/{name}") for name in (
+              "create-an-agent-skill", "create-an-ontology", "create-an-ontology-from-documents", "extend-an-ontology",
+              "map-an-ontology-to-data", "test-an-ontology")),
           (BUILDER / "ontology_check.py", "ontology_check.py"),
           (BUILDER / "standards.py", "standards.py")]
 HOME = "https://github.com/dromologue-ai/prontoview"

@@ -76,7 +76,7 @@ def main(argv=None) -> int:
                        'conformance kit\'s example by default, which the large fixture is written in')
     sub.add_parser('contract', help='Show the pinned contract')
     check = sub.add_parser('validate', help='Check ontology, shape and data files against the stored standards, as the '
-                           'build-an-ontology skill does; exits non-zero on any failure. Needs the validate extra')
+                           'wizard does; exits non-zero on any failure. Needs the validate extra')
     check.add_argument('files', nargs='+', type=Path)
     check.add_argument('--robot', help='ROBOT\'s jar, for the OWL 2 DL and reasoner checks (default: ONTOLOGY_CHECK_ROBOT)')
     check.add_argument('--questions', type=Path, help='A questions file whose SPARQL answers are checked')
@@ -104,7 +104,7 @@ def main(argv=None) -> int:
     pub.add_argument('--home', help='The address of the site the page belongs to, shown as a link back')
     pub.add_argument('--home-label', default='Back to the site')
     pub.add_argument('--page-title', default='ProntoView', help='The title of the page itself')
-    wiz = sub.add_parser('wizard', help='Build an ontology step by step, as the build-an-ontology skill does, then open it')
+    wiz = sub.add_parser('wizard', help='Build an ontology step by step, by modelling in colour, then open it')
     wiz.add_argument('name', help='The wizard\'s name: lower-case letters, digits and -, such as pantry-rota')
     wiz.add_argument('--workspace', type=Path, default=Path('.'), help='Where its answers and files are kept (default: here)')
     wiz.add_argument('--answers', type=Path, help='A JSON file of {step: answer} to give without asking, such as from a harness')
@@ -366,7 +366,7 @@ def _skills(args) -> int:
         target = args.install.expanduser()
         target.mkdir(parents=True, exist_ok=True)
         for skill in found:
-            shutil.copytree(skill, target / skill.name, dirs_exist_ok=True)
+            shutil.copytree(skill, target / skill.name, dirs_exist_ok=True, ignore=shutil.ignore_patterns('__pycache__'))
             print(f'installed {skill.name} in {target / skill.name}')
     if args.zip:
         import zipfile

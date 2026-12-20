@@ -1,0 +1,4 @@
+# Which plots were found uncultivated at their last inspection?
+# expect: 1 row
+PREFIX all: <https://example.org/ns/allotments#>
+SELECT ?plot WHERE { ?i a all:Inspection ; all:plot ?plot ; all:cultivated false }

@@ -1,0 +1,6 @@
+@prefix cmp: <https://example.org/ns/allotments/composting#> .
+@prefix ex:  <https://example.org/allotments/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+ex:bay-1 a cmp:CompostBay .
+ex:delivery-1 a cmp:Delivery ; cmp:bay ex:bay-1 ; cmp:on "2026-05-02"^^xsd:date .
