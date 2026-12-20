@@ -218,7 +218,7 @@ class _Builder:
                                                     f'WHERE tree.parent = ? AND tree.via NOT IN ({marks}) LIMIT 50', (tid, *skip)):
                 self.edge('parent', self.node(ox.NamedNode(child)), key, via)
 
-    def link_end(self, ends: list, prop_key: str, datatype_link: bool, owner: str) -> list[str]:
+    def link_end(self, ends: list, datatype_link: bool, owner: str) -> list[str]:
         """The nodes at one end of a link: each named class, a set of classes, or Thing or Literal where none is named."""
         found = []
         for end in ends:
@@ -236,8 +236,8 @@ class _Builder:
     def link(self, prop: ox.NamedNode, from_key: str | None = None, to_key: str | None = None, **extra) -> list[dict]:
         types = self.types(prop)
         datatype_link = OWL + 'DatatypeProperty' in types
-        sources = [from_key] if from_key else self.link_end(self.objects(prop, RDFS + 'domain'), prop.value, False, f'{prop.value} domain')
-        targets = [to_key] if to_key else self.link_end(self.objects(prop, RDFS + 'range'), prop.value, datatype_link, prop.value)
+        sources = [from_key] if from_key else self.link_end(self.objects(prop, RDFS + 'domain'), False, f'{prop.value} domain')
+        targets = [to_key] if to_key else self.link_end(self.objects(prop, RDFS + 'range'), datatype_link, prop.value)
         characteristics = [CHARACTERISTICS[t] for t in sorted(types) if t in CHARACTERISTICS]
         inverse = next((o for o in self.objects(prop, OWL + 'inverseOf') + self.subjects(OWL + 'inverseOf', prop) if isinstance(o, ox.NamedNode)), None)
         made = []
@@ -292,11 +292,11 @@ class _Builder:
             high = exact if exact is not None else self.number(restriction, OWL + 'maxCardinality', OWL + 'maxQualifiedCardinality')
             target = None
             if filler is not None:
-                target = self.link_end([filler], prop.value, False, f'{prop.value} {key}')[0]
+                target = self.link_end([filler], False, f'{prop.value} {key}')[0]
                 ends = {target}
             else:
                 # A restriction that names no class is on the line to the link's range, whatever order it is read in.
-                ends = set(self.link_end(self.objects(prop, RDFS + 'range'), prop.value, OWL + 'DatatypeProperty' in self.types(prop), prop.value))
+                ends = set(self.link_end(self.objects(prop, RDFS + 'range'), OWL + 'DatatypeProperty' in self.types(prop), prop.value))
             existing = [e for e in self.edges.values() if e['kind'] == 'property' and (e['to'] if e['iri'] == prop.value else e['from']) in ends
                         and ((e['iri'] == prop.value and e['from'] == key) or ((e.get('inverse') or {}).get('iri') == prop.value and e['to'] == key))]
             for e in existing or self.link(prop, from_key=key, to_key=target):

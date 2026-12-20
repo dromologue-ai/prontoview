@@ -3,8 +3,8 @@
 The site is built only from the release being made, so it cannot drift from the repository: its front page names that
 release, offers the skills that release carries, shows its guides as pages of the site (change 068), and opens the viewer, a
 published view (`prontoview publish`) of two fictional examples with that release's page: Calderbank, a made-up firm's
-ontology and records (`examples/calderbank/`, change 066), and the builder kit's small tool library. A file,
-`release.json`, names the release and the SHA-256 of the viewer's script and of each guide's page, so the check that ends
+ontology and records (`examples/calderbank/`, change 066), and the builder kit's small tool library, each one source
+with its records in it (issue #52). A file, `release.json`, names the release and the SHA-256 of the viewer's script and of each guide's page, so the check that ends
 each release can tell that the live site serves exactly what was built.
 
 Each guide is a Markdown file of the repository, written into `guides/NAME.html` in the site's own style. Raw HTML in a
@@ -273,21 +273,21 @@ def write_guides(out: Path, version: str) -> dict[str, str]:
     return digests
 
 
-def _calderbank(work: Path) -> tuple[Path, Path]:
-    """Calderbank's ontology as one Turtle file and its records, taken out of their named graphs, as another: the forms
-    `prontoview publish` reads. The three ontology files share their prefixes and name no blank node, so they are joined
-    as written; the records are written as Turtle with the same prefixes. The statements are the files' own, unchanged."""
+def _calderbank(work: Path) -> Path:
+    """Calderbank as one Turtle file, the form `prontoview publish` reads: its three ontology files joined as written, then
+    its records, taken out of their named graphs and written as Turtle with the same prefixes. The page tells the two
+    apart by its layers, so the records are what the example's Data switch shows (issue #52). The ontology files name
+    no blank node, so the records' own cannot meet one of theirs. The statements are the files' own, unchanged."""
     import gzip
     import pyoxigraph as ox
     texts = [gzip.decompress((CALDERBANK / name).read_bytes()).decode('utf-8') for name in CALDERBANK_ONTOLOGY]
-    merged = work / 'calderbank.ttl'
-    merged.write_text('\n'.join(texts), encoding='utf-8')
     prefixes = dict(re.findall(r'^@prefix ([\w-]*): <([^>]*)> \.$', texts[0], re.M))
     triples = sorted({ox.Triple(q.subject, q.predicate, q.object) for q in
                       ox.parse(gzip.decompress((CALDERBANK / 'records.nq.gz').read_bytes()), ox.RdfFormat.N_QUADS)}, key=str)
-    records = work / 'calderbank-records.ttl'
-    records.write_bytes(ox.serialize(triples, format=ox.RdfFormat.TURTLE, prefixes=prefixes))
-    return merged, records
+    records = ox.serialize(triples, format=ox.RdfFormat.TURTLE, prefixes=prefixes).decode('utf-8')
+    merged = work / 'calderbank.ttl'
+    merged.write_text('\n'.join([*texts, records]), encoding='utf-8')
+    return merged
 
 
 def write(out: Path, skills: Path) -> dict:
@@ -298,20 +298,16 @@ def write(out: Path, skills: Path) -> dict:
     work = out.parent / f'.{out.name}-sources'
     work.mkdir(parents=True, exist_ok=True)
     try:
-        calderbank, records = _calderbank(work)
+        calderbank = _calderbank(work)
         tools = work / 'tool-library.ttl'
-        tools.write_text((KIT / 'example-ontology.ttl').read_text() + '\n' + (KIT / 'example-shapes.ttl').read_text())
+        tools.write_text('\n'.join((KIT / name).read_text() for name in ('example-ontology.ttl', 'example-shapes.ttl', 'example-data.ttl')))
         from prontoview.cli import main as prontoview
-        code = prontoview(['publish', str(viewer),
-                           '--source', f'calderbank={calderbank}', '--source', f'calderbank-records={records}',
-                           '--source', f'tool-library={tools}', '--source', f'records={KIT / "example-data.ttl"}',
-                           '--map', 'calderbank-records=calderbank', '--map', 'records=tool-library',
+        # One source for each example, its records in it: the page's Data switch shows them (issue #52).
+        code = prontoview(['publish', str(viewer), '--source', f'calderbank={calderbank}', '--source', f'tool-library={tools}',
                            '--title', 'calderbank=Calderbank, a fictional example',
-                           '--description', 'calderbank=The ontology of a made-up firm: its structure and its rules.',
-                           '--title', 'calderbank-records=Calderbank records, a fictional example',
-                           '--description', "calderbank-records=A made-up firm's records, mapped onto its own ontology and checked against its rules.",
+                           '--description', 'calderbank=A made-up firm: its ontology, its rules and its records, checked against them.',
                            '--title', 'tool-library=A tool library, a fictional example',
-                           '--title', "records=The tool library's records",
+                           '--description', 'tool-library=A small lending library: its ontology, its rules and its records.',
                            '--home', '../', '--home-label', 'ProntoView', '--page-title', 'ProntoView viewer'])
         if code:
             raise SystemExit(f'publishing the viewer failed ({code})')

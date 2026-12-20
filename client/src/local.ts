@@ -755,7 +755,9 @@ function sectionItem(graph: Graph, t: Term, section: Section, withParents = fals
 }
 function sectionTops(graph: Graph, section: Section, inLayer: (t: Term) => boolean): Term[] {
   const tree = sectionTree(graph, section);
-  const named = [...graph.terms.values()].filter(t => t.out > 0 && inLayer(t) && tree.parents(t.iri).size === 0);
+  // A parent the source only names, such as prov:Entity above its own classes, is a top as the server counts it (#51):
+  // a term needs statements of its own only when nothing in this section hangs beneath it.
+  const named = [...graph.terms.values()].filter(t => (t.out > 0 || tree.children(t.iri).size > 0) && inLayer(t) && tree.parents(t.iri).size === 0);
   const kind = (t: Term) => t.kind || '';
   const bySize = (a: Term, b: Term) => graph.size(b.iri) - graph.size(a.iri) || naturalKey(a.label).localeCompare(naturalKey(b.label));
   if (section === 'links') return graph.sorted(named.filter(t => PROPERTY_TYPES.includes(kind(t))).map(t => t.iri));

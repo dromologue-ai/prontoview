@@ -27,7 +27,6 @@ import zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-README = ROOT / 'README.md'
 IMAGES = ROOT / 'docs' / 'images'
 RECORD = IMAGES / 'pictures.json'
 LOOK = ('src/prontoview/static/app.css', 'src/prontoview/static/index.html', 'src/prontoview/static/app.js')

@@ -14,8 +14,8 @@ some 4,000 records checked against them. Nothing here describes a real organisat
 The three Turtle files together are the ontology, 57,042 statements; the records are 35,714 more. Each file is gzipped
 with `gzip -9n`, and ProntoView reads gzipped Turtle and N-Quads as they are.
 
-ProntoView's own site opens Calderbank first in its viewer, its records mapped onto it, beside the smaller tool library
-of the builder kit. `tools/official_site.py` joins the three ontology files into one Turtle file and writes the records
-as Turtle for `prontoview publish`, and `tests/test_official_site.py` checks that no statement is lost on the way.
+ProntoView's own site opens Calderbank first in its viewer, one source with its records in it, beside the smaller tool library
+of the builder kit. `tools/official_site.py` joins the three ontology files and the records, taken out of their named graphs, into one
+Turtle file for `prontoview publish`, so the viewer's Data switch shows the records, and `tests/test_official_site.py` checks that no statement is lost on the way.
 
 These files are under the Apache License 2.0, like the rest of this repository.

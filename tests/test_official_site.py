@@ -60,11 +60,11 @@ def test_the_site_is_this_release(site):
     assert record['guides'] == {official_site.page_name(p): hashlib.sha256((folder / f'guides/{official_site.page_name(p)}.html').read_bytes()).hexdigest()
                                 for p, _ in official_site.GUIDES}
     sources = json.loads((folder / 'viewer/sources.json').read_text())
-    # Calderbank opens first (change 066), its records mapped onto it, then the kit's smaller tool library.
+    # Calderbank opens first (change 066), then the kit's smaller tool library; each is one source with its records in
+    # it, shown by the page's Data switch, so no records source stands beside it (issue #52).
     assert [(s['name'], s['kind'], s.get('ontology')) for s in sources['sources']] == [
-        ('calderbank', 'ontology', None), ('calderbank-records', 'data', 'calderbank'),
-        ('tool-library', 'ontology', None), ('records', 'data', 'tool-library')]
-    assert all('fictional' in s['title'] for s in sources['sources'] if s['name'] != 'records')
+        ('calderbank', 'ontology', None), ('tool-library', 'ontology', None)]
+    assert all('fictional' in s['title'] for s in sources['sources'])
     assert 'prontoview-published' in (folder / 'viewer/index.html').read_text()
 
 
@@ -170,29 +170,48 @@ def test_the_check_needs_nothing_but_the_standard_library():
     assert 'import prontoview' not in top and 'from prontoview' not in top
 
 
+def named(store) -> set:
+    """The statements of a store that name no blank node, which are the same whichever file they were read from."""
+    import pyoxigraph as ox
+    return {q for q in store if not isinstance(q.subject, ox.BlankNode) and not isinstance(q.object, ox.BlankNode)}
+
+
 def test_calderbank_is_published_whole_and_unchanged(site, tmp_path):
-    """Change 066: the published Calderbank holds every statement of its files, the ontology's three joined and the
-    records taken out of their named graphs. Planted defect: a file left out, or a graph's statements dropped."""
+    """Change 066, issue #52: the published Calderbank is one source holding every statement of its files, the
+    ontology's three joined and the records taken out of their named graphs. Planted defect: a file left out, or the
+    records left out."""
     import gzip
     import pyoxigraph as ox
     folder, _ = site
-    def count(data: bytes, form) -> int:
-        store = ox.Store()
-        store.load(data, form)
-        return len(store)
-    published = {name: count((folder / f'viewer/sources/{name}.ttl').read_bytes(), ox.RdfFormat.TURTLE)
-                 for name in ('calderbank', 'calderbank-records')}
+    published = ox.Store()
+    published.load((folder / 'viewer/sources/calderbank.ttl').read_bytes(), ox.RdfFormat.TURTLE)
     files = official_site.CALDERBANK
-    ontology = ox.Store()
+    whole = ox.Store()
     for name in official_site.CALDERBANK_ONTOLOGY:
-        ontology.load(gzip.decompress((files / name).read_bytes()), ox.RdfFormat.TURTLE)
+        whole.load(gzip.decompress((files / name).read_bytes()), ox.RdfFormat.TURTLE)
+    ontology = len(whole)
     records = {(q.subject, q.predicate, q.object) for q in ox.parse(gzip.decompress((files / 'records.nq.gz').read_bytes()), ox.RdfFormat.N_QUADS)}
-    assert published == {'calderbank': len(ontology), 'calderbank-records': len(records)} == {'calderbank': 57042, 'calderbank-records': 35714}
-    # The planted defect: one of the ontology's files left out is a smaller ontology, which the check refuses.
+    whole.extend(ox.Quad(*t) for t in records)
+    assert (ontology, len(records)) == (57042, 35714)
+    assert len(published) == len(whole) and named(published) == named(whole)
+    assert not (folder / 'viewer/sources/calderbank-records.ttl').exists() and not (folder / 'viewer/sources/records.ttl').exists()
+    # The planted defects: one of the ontology's files left out, or the records left out, is a smaller source.
     short = ox.Store()
     for name in official_site.CALDERBANK_ONTOLOGY[:2]:
         short.load(gzip.decompress((files / name).read_bytes()), ox.RdfFormat.TURTLE)
-    assert len(short) != published['calderbank']
+    assert len(short) != len(published) and ontology != len(published)
+
+
+def test_the_tool_library_carries_its_records(site):
+    """Issue #52: the tool library's records are in its own source, every statement of the kit's three files."""
+    import pyoxigraph as ox
+    folder, _ = site
+    published = ox.Store()
+    published.load((folder / 'viewer/sources/tool-library.ttl').read_bytes(), ox.RdfFormat.TURTLE)
+    kit = ox.Store()
+    for name in ('example-ontology.ttl', 'example-shapes.ttl', 'example-data.ttl'):
+        kit.load((official_site.KIT / name).read_bytes(), ox.RdfFormat.TURTLE)
+    assert len(published) == len(kit) and named(published) == named(kit)
 
 
 # Budgets in milliseconds for a shared continuous-integration runner; measured at under a second for each on a laptop.
@@ -200,8 +219,9 @@ OPENING_BUDGETS = {'first': 15_000, 'records': 10_000}
 
 
 def test_a_visitor_opens_calderbank_first_and_then_its_records(site):
-    """Change 066: the site's viewer opens on Calderbank, lists each family once, ontology before its records, and opens
-    the records mapped onto it, each within its budget, measured in a real browser on every run. Change 067: its
+    """Change 066: the site's viewer opens on Calderbank and lists each example once. Issue #52: the example's records
+    open from its own Data switch, each step within its budget, measured in a real browser on every run. Issue #51: the
+    hierarchy map of the whole source shows every cluster the server's reading gives, not one. Change 067: its
     ProntoView title is a link that returns to the site's front page."""
     import os
     import subprocess
@@ -219,9 +239,14 @@ def test_a_visitor_opens_calderbank_first_and_then_its_records(site):
         server.shutdown(); server.server_close()
     print('official site opening (ms):', {k: seen[k] for k in OPENING_BUDGETS})
     assert seen['banner'] == 'Calderbank, a fictional example'
-    assert seen['options'] == ['Calderbank, a fictional example', 'Calderbank records, a fictional example',
-                               'A tool library, a fictional example', "The tool library's records"] and seen['groups'] == []
-    assert seen['eyebrow'].startswith('Data · mapped onto Calderbank')
+    assert seen['options'] == ['Calderbank, a fictional example', 'A tool library, a fictional example'] and seen['groups'] == []
+    # The records are the example's data: thousands of items behind its Data switch, not the few the ontology names.
+    data = int(re.search(r'Data · ([\d,]+) items', seen['layers'][1]).group(1).replace(',', ''))
+    assert data > 3_964, seen['layers']
+    assert re.search(r'[\d,]+ items, each an instance', seen['panel']), seen['panel']
+    # Issue #51: Calderbank's classes sit under classes it only names, such as prov:Entity; each is a cluster (25 as
+    # the server reads them), where the page drew only one before.
+    assert seen['clusters'] >= 20, seen['clusters']
     # Change 067: a click on the ProntoView title returns to the site's front page.
     assert seen['brand'] == {'tag': 'A', 'href': '../'} and seen['landed'] == {'path': '/', 'heading': 'ProntoView'}
     assert all(seen[k] <= budget for k, budget in OPENING_BUDGETS.items()), seen
