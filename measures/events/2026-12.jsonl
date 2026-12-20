@@ -592,4 +592,5 @@
 {"at":"2026-12-20T19:38:33Z","id":"withdrawn:failure:incident:GH-52","links":[],"reason":"wrong-deployment-v0.25.1-is-not-a-tag","ref":"failure:incident:GH-52","source":"recorded","type":"event.withdrawn"}
 {"at":"2026-12-20T19:57:26Z","id":"failure:incident:GH-54","kind":"incident","links":["v0.25.3"],"ref":"GH-54","source":"recorded","type":"failure.attributed"}
 {"at":"2026-12-20T19:57:31Z","id":"failure:incident:GH-55","kind":"incident","links":["v0.30.0"],"ref":"GH-55","source":"recorded","type":"failure.attributed"}
+{"at":"2026-12-20T20:04:25Z","id":"recovered:recorded:v0.25.3:GH-52:v0.25.3","links":["v0.25.3"],"ref":"v0.25.3","source":"recorded","type":"failure.recovered"}
 {"at":"2026-12-20T20:04:25Z","id":"recovered:recorded:v0.26.0:GH-51","links":["v0.26.0"],"ref":"GH-51","source":"recorded","type":"failure.recovered"}
