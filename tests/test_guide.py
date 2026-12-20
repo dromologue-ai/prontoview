@@ -1,6 +1,6 @@
 """Build your own (change 059): a visitor to a hosted site finds, beside the menu and at the address #build, the three
 ways to build an ontology of their own, downloads ProntoView's own skill from the page's own release and is sent to the
-ontology site for the ontology skills (change 077), opens its guides, and builds an ontology in words, with links and
+ontology site for the ontology skills (change 078), opens its guides, and builds an ontology in words, with links and
 details, while the host receives nothing but GET requests."""
 import json
 import os
@@ -28,7 +28,7 @@ def guide_problems(text: str, version: str, skills: list[str], root: Path, ontol
     """What is wrong with the guide's release, skills and guides: each must match the package and the repository.
 
     SKILLS are ProntoView's own, each offered for download; ONTOLOGY are the ontology skills, offered only by the ontology
-    site, so the guide must link there and offer none of them itself (change 077)."""
+    site, so the guide must link there and offer none of them itself (change 078)."""
     ontology = _ontology_skills() if ontology is None else ontology
     found = []
     release = re.search(r"export const RELEASE = '([^']+)'", text)
@@ -69,7 +69,7 @@ def test_the_guide_names_this_release_every_skill_and_guides_that_exist():
     assert guide_problems(GUIDE, '99.0.0', _skills(), ROOT) == ['the guide names release ' + __version__ + ', not 99.0.0']
     assert guide_problems(GUIDE, __version__, [*_skills(), 'a-new-skill'], ROOT) == ['the guide offers no download of the skill a-new-skill']
     assert guide_problems(GUIDE, __version__, _skills()[:-1], ROOT) == [f'the guide offers {_skills()[-1]}, which no release carries']
-    # Change 077 planted: an ontology skill offered here as well as on the ontology site, and the link to that site lost.
+    # Change 078 planted: an ontology skill offered here as well as on the ontology site, and the link to that site lost.
     again = GUIDE.replace("export const SKILLS: [string, string][] = [", "export const SKILLS: [string, string][] = [\n  ['test-an-ontology', 'Check it.'],")
     assert guide_problems(again, __version__, _skills(), ROOT) == ['the guide offers test-an-ontology, which the ontology site offers']
     lost = GUIDE.replace(ONTOLOGY_SITE, 'https://example.org/skills/')
@@ -86,7 +86,7 @@ def test_the_built_page_carries_the_guide_of_this_release():
 
 def test_the_release_publishes_the_skills_the_guide_offers():
     """The guide downloads ProntoView's own skills from the release's assets, so the release must publish each as NAME.zip,
-    and only those: the ontology skills are downloaded from the ontology site (change 077)."""
+    and only those: the ontology skills are downloaded from the ontology site (change 078)."""
     release = (ROOT / '.github/workflows/release.yml').read_text()
     assert 'prontoview skills --zip "$RUNNER_TEMP/skills"' in release
     for name in _skills():

@@ -105,7 +105,7 @@ jobs:
           (cd client && npm ci && npm run build && git diff --exit-code -- ../src/prontoview/static)
           uv build --wheel --out-dir dist
           uv run --frozen python tools/web_build.py --out dist
-          # Change 077: the release offers ProntoView's own skill alone. The ontology skills are downloaded from the
+          # Change 078: the release offers ProntoView's own skill alone. The ontology skills are downloaded from the
           # ontology site that publishes them, so the release carries no second copy of them.
           uv run --frozen prontoview skills --zip "$RUNNER_TEMP/skills"
           cp "$RUNNER_TEMP/skills/prontoview-ontology-wizard.zip" dist/

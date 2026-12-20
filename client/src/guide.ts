@@ -2,7 +2,7 @@
 // build a vocabulary, taxonomy or ontology of their own: in this browser, with an AI app that has the ontology skills,
 // or with ProntoView on their own computer. The page offers only ProntoView's own download, its wizard skill, from the
 // release this page was built from; the ontology skills are offered once, by the ontology site that publishes them,
-// and the page links there rather than offering a second copy (change 077). Each guide opens as a page of ProntoView's own site, which the
+// and the page links there rather than offering a second copy (change 078). Each guide opens as a page of ProntoView's own site, which the
 // latest release publishes (change 068), rather than as a Markdown file on GitHub.
 import { el } from './dom';
 

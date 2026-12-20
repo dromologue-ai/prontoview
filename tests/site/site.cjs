@@ -205,7 +205,7 @@ const overlaps = page => page.$$eval(drawing.shapes, nodes => {
       const asset = /^https:\/\/github\.com\/dromologue-ai\/prontoview\/releases\/download\/(v[\d.]+)\/[\w-]+\.zip$/;
       check(seen.skills.length >= (since('v0.31.0') ? 1 : 2) && seen.skills.every(h => asset.test(h) && (served === 'HEAD' || h.match(asset)[1] === served)),
             'Build your own offers the skills of the release the site serves');
-      // From 0.31.0 (change 077): the page offers ProntoView's own skill alone, and links to the ontology site for the
+      // From 0.31.0 (change 078): the page offers ProntoView's own skill alone, and links to the ontology site for the
       // ontology skills, which it no longer offers a second copy of.
       if (since('v0.31.0')) {
         seen.skillsSite = await page.getAttribute('.detail [data-skills-site]', 'href');

@@ -77,7 +77,7 @@ browser. Both are read-only; a visitor's own drafts (spec 008 V-12) stay in the 
   the rules are each held to a budget: 10, 2, 1.5, 4 and 4 seconds. The limit is raised only when this measurement shows
   the larger size within the budgets.
 
-- H-05 (added by change 059, changed by change 077): Every page offers **Build your own** beside the menu, in sight without opening it, and at
+- H-05 (added by change 059, changed by change 078): Every page offers **Build your own** beside the menu, in sight without opening it, and at
   the address `#build`. It shows three ways to build a vocabulary, taxonomy or ontology: in this browser, starting
   Create or Open a file from it; with an AI app, with a link to the ontology site
   (`https://ontology.dromologue.ai/downloads/`) for the six ontology skills, which the page does not offer itself, and a

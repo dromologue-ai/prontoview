@@ -42,7 +42,7 @@ TYPES = {'.css': 'text/css', '.js': 'application/javascript', '.woff2': 'font/wo
 
 def host(viewer, password, csp=CSP, plant_form=False, slow=0.0, plant_skills=False):
     files = web_build.build()
-    if plant_skills:  # a planted defect (change 077): a page that sends a visitor elsewhere for the ontology skills
+    if plant_skills:  # a planted defect (change 078): a page that sends a visitor elsewhere for the ontology skills
         files['app.js'] = files['app.js'].replace(b'https://ontology.dromologue.ai/downloads/', b'https://example.org/skills/')
     if plant_form:  # a planted defect: a page that offers a form on a read-only site
         files['app.js'] += b'\ndocument.addEventListener("DOMContentLoaded",()=>{});setTimeout(()=>document.body.append(document.createElement("form")),0);\n'
@@ -173,7 +173,7 @@ def test_the_site_check_holds_a_release_to_the_checks_it_had(viewer):
         # Change 059: a page whose skills name another release than the one the site serves is caught.
         code, seen = run_site(f'http://127.0.0.1:{good.server_port}/pronto/viewer/', 'secret', served='v99.0.0')
         assert code == 1 and 'Build your own offers the skills of the release the site serves' in seen['failures']
-        # Change 077: from 0.31.0 a page that does not link to the ontology site for the ontology skills is caught.
+        # Change 078: from 0.31.0 a page that does not link to the ontology site for the ontology skills is caught.
         code, seen = run_site(f'http://127.0.0.1:{elsewhere.server_port}/pronto/viewer/', 'secret')
         assert code == 1 and seen['failures'] == ['Build your own links to the ontology site for the ontology skills']
     finally:

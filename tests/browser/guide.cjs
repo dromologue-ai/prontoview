@@ -1,6 +1,6 @@
 // Build your own (change 059), as a visitor to a hosted site: the guide is in sight beside the menu and at the address
 // #build; it offers ProntoView's own skill from this page's release, a link to the ontology site for the ontology
-// skills (change 077), and its guides; from it the visitor creates an ontology, adds a class, links it to a class it
+// skills (change 078), and its guides; from it the visitor creates an ontology, adds a class, links it to a class it
 // names, gives it a detail, and downloads the Turtle. The host sees only GET requests.
 // Prints one JSON line; the Python test judges it.
 const fs = require('fs');

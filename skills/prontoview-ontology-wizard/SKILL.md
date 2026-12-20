@@ -4,7 +4,7 @@ description: "Build an ontology with a person one step at a time through ProntoV
 license: Apache-2.0
 compatibility: "Needs ProntoView 0.22.0 or later, its MCP server started with --workspace, and Python 3.11 or later. Install with: uv tool install 'prontoview[validate] @ git+https://github.com/dromologue-ai/prontoview@v0.31.0'"
 metadata:
-  version: 1.3.3
+  version: 1.3.4
   tags: "ontology, prontoview, wizard"
 ---
 

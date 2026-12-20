@@ -26,9 +26,11 @@ def site(tmp_path_factory):
     folder = tmp_path_factory.mktemp('site')
     skills = folder / 'dist'
     skills.mkdir()
-    # Every skill in skills/, as `prontoview skills --zip` writes them: the site must still serve only its own (change 077).
+    import zipfile
+    # Every skill in skills/, as `prontoview skills --zip` writes them: the site must still serve only its own (change 078).
     for name in (p.parent.name for p in (ROOT / 'skills').glob('*/SKILL.md')):
-        (skills / f'{name}.zip').write_bytes(f'zip of {name}'.encode())
+        with zipfile.ZipFile(skills / f'{name}.zip', 'w') as z:
+            z.writestr(f'{name}/SKILL.md', f'---\nname: {name}\n---\n')
     record = official_site.write(folder / 'site', skills)
     return folder / 'site', record
 
@@ -55,8 +57,8 @@ def test_the_site_is_this_release(site):
     assert f'<meta name="prontoview-release" content="{__version__}">' in page
     assert f"prontoview@v{__version__}'" in page and 'href="viewer/"' in page and 'href="viewer/#build"' in page
     assert re.findall(r'href="skills/([\w-]+)\.zip"', page) == [name for name, _ in official_site.SKILLS]
-    # Change 077: the page offers the viewer and its own skill only, and sends a visitor to the ontology site for the
-    # ontology skills, which it never serves itself.
+    # Change 078: the page offers the viewer and its own skill only, and sends a visitor to the ontology site for the
+    # ontology skills, which the site never serves itself.
     assert [name for name, _ in official_site.SKILLS] == ['prontoview-ontology-wizard']
     assert 'Download the viewer' in page and 'href="https://ontology.dromologue.ai/downloads/" data-skills-site' in page
     ontology = re.findall(r'^  - ([a-z0-9-]+)$', (ROOT / 'skills/pack.yaml').read_text(), re.M)
@@ -100,6 +102,8 @@ def test_a_site_serving_the_release_passes_the_check(site):
     (lambda f: (f / 'index.html').write_text('<p>An old front page</p>'), 'does not name release'),
     (lambda f: (f / 'guides/introduction.html').write_text('<p>An old guide</p>'), 'the guide introduction'),
     (lambda f: (f / 'guides/using.html').unlink(), 'the guide using is missing'),
+    (lambda f: (f / 'downloads/calderbank.ttl').write_text('an old example'), 'the download calderbank.ttl'),
+    (lambda f: (f / 'downloads/calderbank.ttl').unlink(), 'the download calderbank.ttl is missing'),
 ])
 def test_each_planted_difference_is_found(site, tmp_path, plant, words):
     folder, record = site
@@ -262,3 +266,57 @@ def test_a_visitor_opens_calderbank_first_and_then_its_records(site):
     assert seen['brand'] == {'tag': 'A', 'href': '../'} and seen['landed'] == {'path': '/', 'heading': 'ProntoView'}
     assert all(seen[k] <= budget for k, budget in OPENING_BUDGETS.items()), seen
     assert seen['errors'] == []
+
+
+def _masthead_problems(page: str, up: str) -> list[str]:
+    """What a page's header lacks of the viewer's mark and name, the site's menu and the tab's icon (issue #54)."""
+    wanted = [f'<link rel="icon" href="{up}mark.svg" type="image/svg+xml">', '<header class="site-header">',
+              '<span class="mark" aria-hidden="true"></span><span class="brand-word">ProntoView</span>',
+              '<nav class="site-nav" aria-label="Site">', f'href="{up}viewer/"', f'href="{up}guides/"', f'href="{up}downloads/"',
+              f'href="{official_site.REPOSITORY}">GitHub</a>']
+    return [w for w in wanted if w not in page]
+
+
+def test_every_page_carries_the_mark_and_the_menu(site):
+    """Issue #54: every page of the site shows the viewer's mark and name, the menu of the site's pages and the mark as
+    the tab's icon, and the menu marks the page a visitor is on."""
+    folder, _ = site
+    pages = {'index.html': '', 'guides/index.html': '../', 'downloads/index.html': '../'}
+    pages.update({f'guides/{official_site.page_name(p)}.html': '../' for p, _ in official_site.GUIDES})
+    for name, up in pages.items():
+        page = (folder / name).read_text()
+        assert _masthead_problems(page, up) == [], name
+        assert page.count('<header') == 1, name
+    assert 'aria-current="page">Downloads<' in (folder / 'downloads/index.html').read_text()
+    assert 'aria-current="page">Guides<' in (folder / 'guides/using.html').read_text()
+    icon = (folder / 'mark.svg').read_text()
+    assert icon.startswith('<svg') and '#c2410c' in icon and '<script' not in icon
+    # Planted: the header every page had before, a name with no mark, menu or icon, is found wanting.
+    assert len(_masthead_problems('<head></head><header><a href="./">ProntoView</a></header>', '')) == 8
+
+
+def test_the_downloads_page_lists_every_file_with_its_size_and_digest(site):
+    """Issue #55: the Downloads page links every file the release publishes for download, with its size, and SHA256SUMS
+    holds each file's digest. Change 078: it offers the viewer and ProntoView's own skill, links to the ontology site for
+    the ontology skills, and offers none of them itself."""
+    folder, record = site
+    page = (folder / 'downloads/index.html').read_text()
+    offered = re.findall(r'<td><a href="([^"]+)">', page)
+    files = [f'skills/{name}.zip' for name, _ in official_site.SKILLS]
+    files += ['downloads/calderbank.ttl', 'downloads/tool-library.ttl', 'downloads/SHA256SUMS']
+    assert sorted((folder / 'downloads' / href).resolve() for href in offered) == sorted((folder / f).resolve() for f in files)
+    assert re.findall(r'<td class="size">([^<]+)</td>', page) == [official_site._size((folder / 'downloads' / h).stat().st_size) for h in offered]
+    sums = dict(reversed(line.split('  ')) for line in (folder / 'downloads/SHA256SUMS').read_text().splitlines())
+    assert sorted(sums) == sorted(f for f in files if f != 'downloads/SHA256SUMS')
+    assert all(hashlib.sha256((folder / f).read_bytes()).hexdigest() == digest for f, digest in sums.items())
+    assert record['downloads'] == {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in (folder / 'downloads').iterdir()}
+    assert f"prontoview@v{__version__}'" in page and 'href="https://ontology.dromologue.ai/downloads/" data-skills-site' in page
+    ontology = re.findall(r'^  - ([a-z0-9-]+)$', (ROOT / 'skills/pack.yaml').read_text(), re.M)
+    assert not any(name in page for name in ontology) and 'prontoview-skills.zip' not in page
+    tools = (folder / 'downloads/tool-library.ttl').read_text()
+    assert all((official_site.KIT / n).read_text() in tools for n in ('example-ontology.ttl', 'example-shapes.ttl', 'example-data.ttl'))
+    front = (folder / 'index.html').read_text()
+    assert 'prontoview-skills.zip' not in front and 'href="downloads/"' in front
+    # Planted: a page that leaves a file out no longer offers every file.
+    left_out = page.replace('<td><a href="tool-library.ttl">', '<td><a href="#">')
+    assert sorted(re.findall(r'<td><a href="([^"#]+)">', left_out)) != sorted(offered)
