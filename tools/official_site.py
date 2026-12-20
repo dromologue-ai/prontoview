@@ -35,8 +35,13 @@ REPOSITORY = 'https://github.com/dromologue-ai/prontoview'
 KIT = ROOT / 'builder/kit'
 CALDERBANK = ROOT / 'examples/calderbank'
 CALDERBANK_ONTOLOGY = ('vocabulary.ttl.gz', 'graph.ttl.gz', 'shapes.ttl.gz')
-SKILLS = [('build-an-ontology', 'The method: build an ontology with you, in conversation or from your documents.'),
-          ('prontoview-ontology-wizard', "Run ProntoView's wizard with you and show you the result.")]
+SKILLS = [('create-an-agent-skill', 'Package one part of the ontology and one role as a skill an AI app can use.'),
+          ('create-an-ontology', 'Build an ontology with you from a blank page, in seven tasks and one of five designs.'),
+          ('create-an-ontology-from-documents', 'Draw the terms from your own documents, then build the ontology from them.'),
+          ('extend-an-ontology', 'Add to an ontology you already have, and set the version the change needs.'),
+          ('map-an-ontology-to-data', 'Map the ontology onto your data sources, with provenance and a check against its rules.'),
+          ('prontoview-ontology-wizard', "Run ProntoView's wizard with you and show you the result."),
+          ('test-an-ontology', 'Check an ontology project and report every finding with its place and its fix.')]
 # Each guide the site shows as a page, in the order the front page lists them. A guide's page is guides/NAME.html, where
 # NAME is its file's name, or its folder's for a skill's SKILL.md (see page_name).
 GUIDES = [('docs/introduction.md', 'An introduction to ontologies: what they are, why agents need them, and the standards'),
@@ -44,7 +49,7 @@ GUIDES = [('docs/introduction.md', 'An introduction to ontologies: what they are
           ('docs/wizard.md', 'The wizard, one question at a time'),
           ('docs/using.md', 'Using ProntoView: every view and form'),
           ('docs/hosting.md', 'Show ontologies on your own site'),
-          ('skills/build-an-ontology/SKILL.md', 'The build-an-ontology method in full'),
+          ('skills/create-an-ontology/SKILL.md', 'The create-an-ontology method in full'),
           ('docs/worked-example.md', "Worked example: an implementer's records, viewed and edited"),
           ('docs/data-authoring.md', 'The data authoring interface'),
           ('docs/agents.md', 'ProntoView for an AI agent')]

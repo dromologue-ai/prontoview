@@ -63,8 +63,9 @@ declares its own vocabulary at `GET /v1/vocabulary`, pins the contract version i
 cases through ProntoView; ProntoView reaches nothing below it, beyond the signal a published release sends to the subscribers its owner lists (change 065), and names none of an implementer's terms in its code.
 Every edit to an implementer's record goes to the authoring interface with an operation its declaration lists, and the
 implementer's answer, refusals included, is shown in its own words. ProntoView takes Skill-O from the skill-o package
-alone, pinned by version. The ontology builder's kit lives here too: `builder/` and the build-an-ontology skill are
-edited here and locked by digest in `builder/KIT-LOCK.json`, and any drift fails the build.
+alone, pinned by version. The ontology builder's kit lives here too: `builder/` is edited here, and the six ontology skills ProntoView ships
+are copied in whole from their source (change 074); both are locked by digest in `builder/KIT-LOCK.json`, and any
+drift fails the build.
 
 ### III. Local first and closed by default
 
@@ -161,4 +162,4 @@ names each principle the change touches and how it is kept; a principle that mus
 Tracking with the simpler way that was refused. `AGENTS.md` and `CLAUDE.md` give the short form of these rules for coding
 agents and must not contradict them.
 
-**Version**: 2.2.0 | **Ratified**: 2026-12-13 | **Last amended**: 2026-12-18
+**Version**: 2.2.1 | **Ratified**: 2026-12-13 | **Last amended**: 2026-12-20

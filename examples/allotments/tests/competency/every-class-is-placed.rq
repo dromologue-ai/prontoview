@@ -1,0 +1,10 @@
+# Can every class be found from a Dromologue top-level concept?
+# expect: true
+PREFIX owl: <http://www.w3.org/2002/07/owl#>
+PREFIX dcterms: <http://purl.org/dc/terms/>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+ASK { FILTER NOT EXISTS {
+  ?c a owl:Class . FILTER(STRSTARTS(STR(?c), "https://example.org/ns/allotments#"))
+  FILTER NOT EXISTS { ?c dcterms:subject/skos:broader+ ?top . ?scheme skos:hasTopConcept ?top .
+                      FILTER(STRSTARTS(STR(?top), "https://ontology.dromologue.ai/scheme/")) }
+} }

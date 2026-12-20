@@ -1,0 +1,9 @@
+@prefix all: <https://example.org/ns/allotments#> .
+@prefix ex:  <https://example.org/allotments/> .
+@prefix so:  <https://skill-ontology.ai/ns#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<> so:breaks so:AccessRule .
+ex:plot-8 a all:Plot ; all:number "8" .
+ex:inspection-8 a all:Inspection ; all:plot ex:plot-8 ; all:onDate "2026-07-05"^^xsd:date ; all:cultivated false ;
+    all:reasonGiven "Away for a month." .

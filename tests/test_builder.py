@@ -1,4 +1,4 @@
-"""The ontology builder (change 020, spec 002 B-01 to B-06): one kit shared with the build-an-ontology skill and held to
+"""The ontology builder (change 020, spec 002 B-01 to B-06): one kit shared by the page, the wizard and `validate`, and held to
 its lock; the server's and the page's checks agree with each other and with pySHACL on the kit's example; every new kind
 of rule says what is wrong; a class is added by archetype and a draft's proposals are accepted or rejected; and
 `prontoview validate` runs the skill's checks."""
@@ -364,28 +364,6 @@ def test_every_class_is_asked_for_a_place_in_the_taxonomy(tmp_path, capsys):
                      ':Thing a owl:Class ; rdfs:label "Thing" ; rdfs:comment "A thing." .\n')
     assert main(['validate', str(plain)]) == 0
     assert said not in capsys.readouterr().out
-
-
-def test_the_skills_worked_example_has_a_taxonomy_and_passes_its_own_tests(tmp_path, capsys):
-    """Change 049: the build-an-ontology skill's worked example carries a concept scheme and places every thing in it,
-    passes the kit's checks with no taxonomy warning, and meets every pattern the skill's tests.yaml requires."""
-    import re
-    import yaml
-    skill = ROOT / 'skills' / 'build-an-ontology'
-    example = (skill / 'references' / 'worked-example.md').read_text()
-    tests = yaml.safe_load((skill / 'tests.yaml').read_text())
-    for rule in tests['require']:
-        assert re.search(rule['pattern'], example), rule['id']
-    for rule in tests['refuse']:
-        assert not re.search(rule['pattern'], example), rule['id']
-    paths = []
-    for name in ('ontology.ttl', 'shapes.ttl', 'examples.ttl'):
-        paths.append(tmp_path / name)
-        paths[-1].write_text(re.search(r'\*\*' + re.escape(name) + r'\*\*\s+```turtle\n(.*?)```', example, re.S).group(1))
-    assert main(['validate', *map(str, paths)]) == 0
-    assert 'so the ontology has a taxonomy' not in capsys.readouterr().out
-    # The planted defect: without its taxonomy the example fails the skill's own test.
-    assert not re.search(next(r['pattern'] for r in tests['require'] if r['id'] == 'taxonomy'), example.replace('arc:inGroup', 'arc:note'))
 
 
 OUTLINE = """Clinic

@@ -1,4 +1,4 @@
-"""The ontology wizard (change 022, spec 002 O-07 to O-09): the build-an-ontology skill's steps one at a time over MCP and
+"""The ontology wizard (change 022, spec 002 O-07 to O-09): the steps of modelling in colour one at a time over MCP and
 in a terminal, ending in files that pass every check of the stored standards and open in ProntoView; and the skills
 ProntoView ships, held equal to the skill's own. The food bank and its people are fictional."""
 import json
@@ -172,18 +172,22 @@ def test_the_skills_ship_with_prontoview_and_match_the_skills_own(tmp_path):
     import shutil
     shutil.copytree(builder.home(), copy)
     shutil.copytree(builder.skills_home()[0], tmp_path / 'skills')  # beside the kit, as in a checkout and a wheel
-    (tmp_path / 'skills' / 'build-an-ontology' / 'SKILL.md').write_text('---\nname: build-an-ontology\n---\nchanged here alone\n')
-    assert 'skills/build-an-ontology/SKILL.md: differs from KIT-LOCK.json' in builder.drift(copy)
+    (tmp_path / 'skills' / 'create-an-ontology' / 'SKILL.md').write_text('---\nname: create-an-ontology\n---\nchanged here alone\n')
+    assert 'skills/create-an-ontology/SKILL.md: differs from KIT-LOCK.json' in builder.drift(copy)
+    # Change 074: the method skill it replaced is gone, and nothing locks it.
+    assert not any('build-an-ontology' in k for k in json.loads((builder.home() / 'KIT-LOCK.json').read_text())['files'])
     assert main(['skills', '--install', str(tmp_path / 'harness')]) == 0
     installed = sorted(p.name for p in (tmp_path / 'harness').iterdir())
-    assert installed == ['build-an-ontology', 'prontoview-ontology-wizard']
+    assert installed == sorted([*builder.ONTOLOGY_SKILLS, 'prontoview-ontology-wizard'])
+    assert not list((tmp_path / 'harness').rglob('__pycache__'))  # a script run here leaves no cache in the install
     # One zip per skill, its one top folder named as the skill, for apps that take an upload; the same bytes every time.
     import zipfile
     assert main(['skills', '--zip', str(tmp_path / 'zips')]) == 0
-    first = (tmp_path / 'zips' / 'build-an-ontology.zip').read_bytes()
-    with zipfile.ZipFile(tmp_path / 'zips' / 'build-an-ontology.zip') as z:
-        assert {n.split('/')[0] for n in z.namelist()} == {'build-an-ontology'} and 'build-an-ontology/SKILL.md' in z.namelist()
-    assert main(['skills', '--zip', str(tmp_path / 'zips')]) == 0 and (tmp_path / 'zips' / 'build-an-ontology.zip').read_bytes() == first
+    first = (tmp_path / 'zips' / 'create-an-ontology.zip').read_bytes()
+    with zipfile.ZipFile(tmp_path / 'zips' / 'create-an-ontology.zip') as z:
+        assert {n.split('/')[0] for n in z.namelist()} == {'create-an-ontology'} and 'create-an-ontology/SKILL.md' in z.namelist()
+        assert 'create-an-ontology/scripts/scaffold.py' in z.namelist()
+    assert main(['skills', '--zip', str(tmp_path / 'zips')]) == 0 and (tmp_path / 'zips' / 'create-an-ontology.zip').read_bytes() == first
     for skill in installed:
         text = (tmp_path / 'harness' / skill / 'SKILL.md').read_text()
         assert text.startswith('---\n') and f'name: {skill}\n' in text and '\ndescription: ' in text

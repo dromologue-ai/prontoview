@@ -46,15 +46,20 @@ you want to keep.
 
 ## 2. With an AI app
 
-ProntoView publishes two **skills** with each release. A skill is a folder of instructions, in the open Agent Skills
+ProntoView publishes seven **skills** with each release. A skill is a folder of instructions, in the open Agent Skills
 format, that teaches an AI app a task.
 
-- `build-an-ontology.zip` is the method: how to build an ontology with you, one question at a time, or from a document
-  you already use, such as a form, a procedure or a spreadsheet.
+- `create-an-ontology.zip` is the method: it takes you from a blank page to a tested ontology in seven tasks, with a
+  choice of five designs.
+- `create-an-ontology-from-documents.zip` draws the terms from a document you already use, such as a form, a procedure
+  or a spreadsheet, then builds the ontology from them.
+- `test-an-ontology.zip` checks the ontology and says where each fault is and how to fix it.
+- `extend-an-ontology.zip`, `map-an-ontology-to-data.zip` and `create-an-agent-skill.zip` add to an ontology you
+  already have, map it onto your data, and package part of it as a skill an AI app can use.
 - `prontoview-ontology-wizard.zip` tells an app that can run ProntoView on your computer how to run the wizard with you
   and show you the result.
 
-Download both from **Build your own** on any ProntoView page, or from the assets of the
+Download them from **Build your own** on any ProntoView page, or from the assets of the
 [latest release](https://github.com/dromologue-ai/prontoview/releases/latest). Then:
 
 **Claude on the web or in the desktop app.** Open the skills settings (Settings, then Capabilities or Customize, then
@@ -63,7 +68,7 @@ On the web, Claude follows the method in the conversation and gives you the Turt
 **Open a file**. In the desktop app with ProntoView's MCP server set up (see the
 [README](../README.md#set-up-your-ai-app)), Claude runs the wizard and opens the viewer for you.
 
-**Claude Code.** Unzip both into `~/.claude/skills`, or, with ProntoView installed, run
+**Claude Code.** Unzip them into `~/.claude/skills`, or, with ProntoView installed, run
 `prontoview skills --install ~/.claude/skills`. Start a new session and ask: "Build an ontology with me using
 ProntoView's wizard."
 
@@ -81,7 +86,7 @@ Install [uv](https://docs.astral.sh/uv/getting-started/installation/), a small i
 ProntoView:
 
 ```sh
-uv tool install 'prontoview[validate] @ git+https://github.com/dromologue-ai/prontoview@v0.28.2'
+uv tool install 'prontoview[validate] @ git+https://github.com/dromologue-ai/prontoview@v0.29.0'
 ```
 
 Run the wizard. It asks one question at a time, writes the ontology and sample records as you answer, checks them, and
@@ -116,4 +121,4 @@ To show it on a website, `prontoview publish` writes a folder that any static fi
 - [The wizard, one question at a time](wizard.md)
 - [Using ProntoView: every view and form](using.md)
 - [A worked example](worked-example.md)
-- [The build-an-ontology method in full](../skills/build-an-ontology/SKILL.md)
+- [The create-an-ontology method in full](../skills/create-an-ontology/SKILL.md)

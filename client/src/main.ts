@@ -87,7 +87,7 @@ const layerButtons = new Map<Layer, HTMLButtonElement>((['ontology', 'data'] as 
   [layer, el('button', { type: 'button', class: 'layer', 'aria-pressed': 'false', 'data-layer': layer }, layer === 'ontology' ? 'Ontology' : 'Data')]));
 const layerSwitch = el('div', { class: 'layers', role: 'group', 'aria-label': 'Layer' }, ...layerButtons.values());
 const dataPanel = el('section', { class: 'data-panel', 'aria-label': 'The data on its ontology', hidden: true });
-// A draft's proposals, from the build-an-ontology skill or the builder, each to accept or reject.
+// A draft's proposals, from the wizard, the classifier or the builder, each to accept or reject.
 const reviewPanel = el('section', { class: 'review-panel', 'aria-label': 'Proposals to review', hidden: true });
 const home = el('a', { class: 'home', hidden: true }, '');
 const siteHeader = el('header', { class: 'site-header' });
@@ -1983,7 +1983,7 @@ function emptySource() {
 
 // The ontology builder: the archetypes of modelling in colour, from Peter Coad, Eric Lefebvre and Jeff De Luca, Java
 // Modeling in Color with UML (1999). A class names its archetype with arc:archetype, never as a superclass, and carries
-// the archetype's usual rules as warnings. The kit is the build-an-ontology skill's, so the page builds as the skill does.
+// the archetype's usual rules as warnings. The kit is the wizard's, so the page builds as the wizard does.
 let kit: Kit | null = null;
 const ARC = 'https://dromologue.ai/ns/archetypes#', RV = 'https://dromologue.ai/ns/review#';
 const SKOS_DEFINITION = 'http://www.w3.org/2004/02/skos/core#definition';

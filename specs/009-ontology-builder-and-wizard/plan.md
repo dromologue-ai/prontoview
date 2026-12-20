@@ -1,11 +1,11 @@
 # Implementation plan: the ontology builder, the wizard and the shipped skills
 
-**Spec**: [spec.md](spec.md) | **Changes**: 020, 021, 022, 024, 029
+**Spec**: [spec.md](spec.md) | **Changes**: 020, 021, 022, 024, 029, 074
 
 ## Summary
 
-ProntoView includes the build-an-ontology skill's builder, uses the same standards and stays in step with the skill by a
-locked copy, never a fork.
+ProntoView includes the ontology builder's kit and ships six ontology skills, copied whole from their source and held
+to the kit's lock, so a copy never drifts (change 074).
 
 ## Technical context
 
@@ -41,8 +41,9 @@ locked copy, never a fork.
 
 ## Design
 
-- The kit's home is here (change 034): edit `builder/` or `skills/build-an-ontology`, run `tools/builder_kit.py --lock`,
-  and release. Anyone who uses the skill takes it from a release. There is one source of the kit,
+- The kit's home is here (change 034): edit `builder/`, run `tools/builder_kit.py --lock`, and release. The six
+  ontology skills are copied in whole from their source and locked the same way (change 074); a new version is copied
+  over the old, relocked and released. Anyone who uses the kit or the skills takes them from a release. There is one source of the kit,
   as before; it moved here so that ProntoView takes from Skill-O alone.
 - The wizard walks one of two paths after its `way` step (change 055): the four colour steps, or the one `things` step.
   `way_of` reads the way from the answers, and from the colour answers of a wizard begun before the step existed;

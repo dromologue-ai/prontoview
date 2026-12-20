@@ -1,6 +1,6 @@
 # The ontology wizard
 
-The wizard builds an ontology with you one question at a time. It follows the build-an-ontology skill's method. An ontology is built from nouns, the things your records hold, and verbs, the links between them, and the wizard offers you three ways to find them: from a document you already use, in your own words, or by the four archetypes of modelling in colour, from Peter Coad, Eric Lefebvre and Jeff De Luca, *Java Modeling in Color with UML* (Prentice Hall, 1999). The archetypes are a help, never a requirement. You can run it from an AI app, through ProntoView's MCP server, or in a terminal. Either way it keeps your answers in the workspace, so you can stop and carry on later, and change any answer by giving it again.
+The wizard builds an ontology with you one question at a time. It follows modelling in colour, the default design of the create-an-ontology skill. An ontology is built from nouns, the things your records hold, and verbs, the links between them, and the wizard offers you three ways to find them: from a document you already use, in your own words, or by the four archetypes of modelling in colour, from Peter Coad, Eric Lefebvre and Jeff De Luca, *Java Modeling in Color with UML* (Prentice Hall, 1999). The archetypes are a help, never a requirement. You can run it from an AI app, through ProntoView's MCP server, or in a terminal. Either way it keeps your answers in the workspace, so you can stop and carry on later, and change any answer by giving it again.
 
 ## What you get
 

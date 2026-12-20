@@ -121,7 +121,9 @@ def test_the_site_check_passes_on_a_good_host_and_catches_planted_defects(viewer
         assert seen['draft'] == {'row': ['Retention', 'How long records are kept.'], 'writes': []}
         from prontoview import __version__
         assert seen['skills'] == [f'https://github.com/dromologue-ai/prontoview/releases/download/v{__version__}/{name}.zip'
-                                  for name in ('build-an-ontology', 'prontoview-ontology-wizard')]
+                                  for name in ('create-an-agent-skill', 'create-an-ontology', 'create-an-ontology-from-documents',
+                                               'extend-an-ontology', 'map-an-ontology-to-data', 'prontoview-ontology-wizard',
+                                               'test-an-ontology')]
         assert seen['startOverlaps'] == [] and seen['dragOverlaps'] == []
         assert seen['vocabularies'] == {'terms': {'view': 'table', 'rows': 2, 'defined': 1}}
         assert seen['focus'].strip() == seen['chosen'] and seen['overlaps'] == []

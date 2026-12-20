@@ -2,15 +2,15 @@
 name: prontoview-ontology-wizard
 description: "Build an ontology with a person one step at a time through ProntoView's wizard, then show it to them in ProntoView. Use when someone wants to make an ontology, a data model or a set of record rules from inside an AI app that has ProntoView's MCP server, or asks to see an ontology they are building."
 license: Apache-2.0
-compatibility: "Needs ProntoView 0.22.0 or later, its MCP server started with --workspace, and Python 3.11 or later. Install with: uv tool install 'prontoview[validate] @ git+https://github.com/dromologue-ai/prontoview@v0.28.2'"
+compatibility: "Needs ProntoView 0.22.0 or later, its MCP server started with --workspace, and Python 3.11 or later. Install with: uv tool install 'prontoview[validate] @ git+https://github.com/dromologue-ai/prontoview@v0.29.0'"
 metadata:
-  version: 1.2.1
+  version: 1.3.0
   tags: "ontology, prontoview, wizard"
 ---
 
 # Build an ontology with ProntoView's wizard
 
-ProntoView's wizard asks the questions of the build-an-ontology skill one at a time and writes the ontology as you go. You relay each question to the person, send their answer back, and at the end open the result in ProntoView for them to see. The method is the build-an-ontology skill's, which ships beside this one: read its `SKILL.md` when you need the reasoning behind a step.
+ProntoView's wizard asks its questions one at a time and writes the ontology as you go. You relay each question to the person, send their answer back, and at the end open the result in ProntoView for them to see. For the fuller method, with its five designs, read the create-an-ontology skill, which ships beside this one; to check a finished project by that method, use the test-an-ontology skill.
 
 ## Before you start
 

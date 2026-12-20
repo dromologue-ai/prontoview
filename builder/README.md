@@ -1,6 +1,6 @@
 # The ontology builder's kit
 
-This folder is the home of the build-an-ontology skill's kit, its stored standards and its checker. It is edited here, together with the skill in [`skills/build-an-ontology`](../skills/build-an-ontology/SKILL.md), and each ProntoView release ships both. Anyone who uses the skill and the kit takes them from a ProntoView release, pinned by version; nothing here is copied from another repository (change 034).
+This folder is the home of the ontology builder's kit, its stored standards and its checker, used by the page, the wizard and `prontoview validate`. It is edited here (change 034). `KIT-LOCK.json` also locks the six ontology skills in [`skills/`](../skills/), which are copied in whole from their source (change 074), and each ProntoView release ships the kit and the skills. Anyone who uses them takes them from a ProntoView release, pinned by version.
 
 `KIT-LOCK.json` holds each file's SHA-256. After changing a kit file, run `python3 tools/builder_kit.py --lock`; `prontoview kit` and the tests name any file that differs from the lock, and `python3 tools/builder_kit.py --check` checks that every open term the builder offers is in its stored vocabulary.
 

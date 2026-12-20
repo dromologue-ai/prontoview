@@ -18,8 +18,8 @@ GOOD = {'SKILL.md': '---\nname: rota\ndescription: "Keep a rota. Use when asked 
 
 def test_skill_o_is_pinned_by_version_in_the_validate_extra():
     extras = tomllib.loads((ROOT / 'pyproject.toml').read_text())['project']['optional-dependencies']
-    assert 'skill-o==1.2.0' in extras['validate'] and 'skill-o==1.2.0' in extras['dev']
-    assert skillo.version() == '1.2.0'
+    assert 'skill-o==1.4.0' in extras['validate'] and 'skill-o==1.4.0' in extras['dev']
+    assert skillo.version() == '1.4.0'
 
 
 def test_a_skill_that_meets_skill_o_has_no_errors_and_a_planted_fault_is_refused():
@@ -44,8 +44,7 @@ def test_the_skills_prontoview_ships_meet_skill_o():
     assert skillo.check_folders([ROOT / 'skills'])['errors'] == 0
 
 
-# Change 057: a skill packaged as the build-an-ontology skill's step 14 says is checked by Skill-O 1.2 as the kit checks
-# it, with RDFS inference and with the ontology beside the records.
+# Change 057: a packaged skill is checked by Skill-O as the kit checks it, with RDFS inference and with the ontology beside the records.
 PACKAGED_ONTOLOGY = """@prefix owl: <http://www.w3.org/2002/07/owl#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix sh: <http://www.w3.org/ns/shacl#> .
@@ -74,13 +73,12 @@ PACKAGED = dict(GOOD, **{
                                                  '<https://example.org/s2> so:breaks :ShiftShape .\n'})
 
 
-def test_a_skill_packaged_as_the_build_skill_says_meets_skill_o_and_its_planted_fault_is_caught():
+def test_a_skill_packaged_as_create_an_agent_skill_says_meets_skill_o_and_its_planted_fault_is_caught():
     """spec 009 O-17. The packaged skill passes; without sh:entailment the fault on a record typed only by rdfs:domain
-    is missed, so the invalid example is reported as conforming; and the build skill tells an agent both things."""
+    is missed, so the invalid example is reported as conforming; and the create-an-agent-skill template names the Skill-O version it packages for."""
     assert skillo.errors(skillo.check_files({'rota': PACKAGED})) == []
     planted = dict(PACKAGED, **{'ontology/ontology.ttl': PACKAGED_ONTOLOGY.replace(
         ' ;\n  sh:entailment <http://www.w3.org/ns/entailment/RDFS> .', ' .')})
     assert any('invalid example conforms' in e for e in skillo.errors(skillo.check_files({'rota': planted})))
-    step = (ROOT / 'skills/build-an-ontology/SKILL.md').read_text()
-    assert 'version 1.2' in step and '`skill-o` to `"1.2"`' in step
-    assert 'sh:entailment <http://www.w3.org/ns/entailment/RDFS>' in step
+    template = (ROOT / 'skills/create-an-agent-skill/references/SKILL.template.md').read_text()
+    assert 'skill-o: "1.4"' in template

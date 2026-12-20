@@ -1,0 +1,7 @@
+# Which plots are let now, and to whom?
+# expect: 1 row
+PREFIX all: <https://example.org/ns/allotments#>
+SELECT ?plot ?member WHERE {
+  ?tenancy a all:Tenancy ; all:plot ?plot ; all:tenant/all:playedBy ?member .
+  FILTER NOT EXISTS { ?tenancy all:ends ?end }
+}

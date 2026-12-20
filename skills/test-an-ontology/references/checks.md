@@ -1,0 +1,39 @@
+# The checks, for reading by hand
+
+Use this when you cannot run `scripts/check_ontology.py`. Work through the project in this order and note each finding as error, warning or advice, exactly as the checker would.
+
+## 1. Parse
+
+Every `.ttl` file under `ontology/` must be valid Turtle. An error names the file and line.
+
+## 2. SKOS integrity (error)
+
+For each `skos:Concept`: at most one `skos:prefLabel` per language tag; the preferred label is not repeated as an `skos:altLabel` or `skos:hiddenLabel`; it is not `skos:related` to anything above or below it in `skos:broader`; it is not also typed `owl:Class` or `rdfs:Class`.
+
+## 3. Layering (error)
+
+No `rdfs:subClassOf` points at a concept. Classes are placed in concepts with `dcterms:subject`.
+
+## 4. The Dromologue scheme (error)
+
+Each concept in the project's own namespace, except those in a scheme used for `so:classification`, has a `skos:broader` chain that ends in one of the eleven concepts of `references/dromologue.ttl`. The project must declare at least one concept.
+
+## 5. Classes (error, warning)
+
+For each `owl:Class` in the project's namespace: it, or a class above it, has `dcterms:subject` naming a concept that reaches the scheme (error if not); it has `dmo:archetype` naming `dmo:MomentInterval`, `dmo:Role`, `dmo:Description` or `dmo:Thing` (warning if missing, error if another value); it has `rdfs:label` and `rdfs:comment` (warning). Each `owl:Ontology` of the project has `owl:versionInfo` (error).
+
+## 6. Shapes (error)
+
+There is at least one `sh:NodeShape` (warning if none). There is at least one valid and one invalid example (error). Each valid example conforms to the shapes; each invalid example does not.
+
+## 7. Made-up data (warning)
+
+In every example: each IRI is the project's own, a shared vocabulary's, under a reserved host (`example.org`, `example.com`, `example.net`, `localhost`, or a `.example`, `.test`, `.invalid` or `.localhost` name) or `urn:example:`. No mailbox at an unreserved domain. No plain string holding nine or more digits laid out like a telephone number.
+
+## 8. Competency questions (error)
+
+There is at least one `tests/competency/*.rq`. Each has an expect line, runs, and gives the expected answer over the ontology, the scheme and the valid examples together.
+
+## 9. Agent skills (error, warning)
+
+Each `skills/*/SKILL.md` passes `skill-o validate --strict`: read the Skill-O specification at https://skill-ontology.ai/specification if you are checking by hand.

@@ -1,0 +1,108 @@
+@prefix dro:     <https://ontology.dromologue.ai/scheme/> .
+@prefix skos:    <http://www.w3.org/2004/02/skos/core#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix owl:     <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:     <http://www.w3.org/2001/XMLSchema#> .
+
+dro: a skos:ConceptScheme , owl:Ontology ;
+    skos:prefLabel "Dromologue top-level concepts"@en ;
+    dcterms:title "Dromologue top-level concepts"@en ;
+    dcterms:description "The six top concepts under which every Dromologue ontology's taxonomy sits: what an organisation must do, what it aims to do, what happens, who may act, the existing ontologies it brings, and how it works."@en ;
+    dcterms:creator "Dromologue" ;
+    dcterms:license <https://creativecommons.org/licenses/by/4.0/> ;
+    dcterms:issued "2026-12-20"^^xsd:date ;
+    owl:versionInfo "1.0.0" ;
+    owl:versionIRI <https://ontology.dromologue.ai/scheme/1.0.0> ;
+    skos:hasTopConcept dro:Obligations , dro:Objectives , dro:Observations ,
+        dro:Operators , dro:Organisation , dro:OperatingModel .
+
+dro:Obligations a skos:Concept ;
+    skos:inScheme dro: ; skos:topConceptOf dro: ;
+    skos:prefLabel "Obligations"@en ;
+    skos:altLabel "Duties"@en , "Requirements"@en ;
+    skos:notation "OBL" ;
+    skos:definition "Every duty that arises from a framework outside the business's own: law, regulation, contracts it has agreed, government policy and the like."@en ;
+    skos:scopeNote "An obligation is never merged with the objective set in response to it; the two are linked, because internal policy may set the objective higher or lower than the duty. A duty to perform confers authority to perform, which is recorded on the Operator."@en ;
+    skos:example "A regulator's requirement that a named senior manager answers for a function; a service level agreed in a contract."@en ;
+    skos:related dro:Objectives , dro:Operators .
+
+dro:Objectives a skos:Concept ;
+    skos:inScheme dro: ; skos:topConceptOf dro: ;
+    skos:prefLabel "Objectives"@en ;
+    skos:altLabel "Targets"@en , "Goals"@en ;
+    skos:notation "OBJ" ;
+    skos:definition "The objectives and targets set for the organisation, its teams and its people."@en ;
+    skos:scopeNote "An objective may answer an obligation, and is linked to it rather than merged with it."@en ;
+    skos:example "A quarterly target for a team; an organisation's goal for customer retention."@en ;
+    skos:related dro:Obligations , dro:Observations .
+
+dro:Observations a skos:Concept ;
+    skos:inScheme dro: ; skos:topConceptOf dro: ;
+    skos:prefLabel "Observations"@en ;
+    skos:altLabel "Events"@en , "Records"@en ;
+    skos:notation "OBS" ;
+    skos:definition "Anything that occurs or is recorded in the organisation: past events, future planned events, measurements and documents."@en ;
+    skos:example "A meeting held or scheduled; a measurement of throughput; a signed document."@en ;
+    skos:related dro:Objectives .
+
+dro:Operators a skos:Concept ;
+    skos:inScheme dro: ; skos:topConceptOf dro: ;
+    skos:prefLabel "Operators"@en ;
+    skos:altLabel "Actors"@en , "Agents"@en ;
+    skos:notation "OPR" ;
+    skos:definition "Who or what can act, and with what authority: people, teams, systems and AI agents."@en ;
+    skos:scopeNote "Authority sits here. Some authority is derived from an obligation: whoever has a duty to perform has authority to perform, and the authority is linked to the obligation it derives from."@en ;
+    skos:example "A named approver; an AI agent permitted to raise purchase orders up to a limit."@en ;
+    skos:related dro:Obligations , dro:People .
+
+dro:Organisation a skos:Concept ;
+    skos:inScheme dro: ; skos:topConceptOf dro: ;
+    skos:prefLabel "Organisation"@en ;
+    skos:altLabel "Integrated ontologies"@en ;
+    skos:notation "ORG" ;
+    skos:definition "The existing ontologies of teams, functions or industries that an organisation's ontology must integrate with."@en ;
+    skos:scopeNote "An outside ontology is imported whole, and its classes are grouped under this concept."@en ;
+    skos:example "An industry ontology for financial contracts; a standard vocabulary for organisational structure."@en ;
+    skos:related dro:People .
+
+dro:OperatingModel a skos:Concept ;
+    skos:inScheme dro: ; skos:topConceptOf dro: ;
+    skos:prefLabel "Operating Model"@en ;
+    skos:altLabel "Operating model"@en ;
+    skos:notation "OPM" ;
+    skos:definition "The components of how the organisation works: its products, processes, platforms, people and practices."@en ;
+    skos:scopeNote "The operating model defines the bounded contexts, or services, that say which parts of an ontology apply where. A bounded context may span several of its narrower concepts, such as a process with the platforms and people that run it."@en ;
+    skos:narrower dro:Products , dro:Processes , dro:Platforms , dro:People , dro:Practices .
+
+dro:Products a skos:Concept ;
+    skos:inScheme dro: ; skos:broader dro:OperatingModel ;
+    skos:prefLabel "Products"@en ; skos:altLabel "Services"@en ;
+    skos:notation "OPM.PRD" ;
+    skos:definition "What the organisation offers to its customers."@en .
+
+dro:Processes a skos:Concept ;
+    skos:inScheme dro: ; skos:broader dro:OperatingModel ;
+    skos:prefLabel "Processes"@en ; skos:altLabel "Value streams"@en ;
+    skos:notation "OPM.PRC" ;
+    skos:definition "The sequences of work by which the organisation delivers its products and runs itself."@en .
+
+dro:Platforms a skos:Concept ;
+    skos:inScheme dro: ; skos:broader dro:OperatingModel ;
+    skos:prefLabel "Platforms"@en ; skos:altLabel "Technology"@en ;
+    skos:notation "OPM.PLT" ;
+    skos:definition "The technology and other shared foundations the organisation's work runs on."@en .
+
+dro:People a skos:Concept ;
+    skos:inScheme dro: ; skos:broader dro:OperatingModel ;
+    skos:prefLabel "People"@en ; skos:altLabel "Organisation structure"@en ;
+    skos:notation "OPM.PPL" ;
+    skos:definition "How the organisation's people are structured: teams, roles, reporting lines and functions."@en ;
+    skos:scopeNote "Overlaps with Organisation and Operators by design; a concept may sit under more than one broader concept."@en ;
+    skos:related dro:Operators , dro:Organisation .
+
+dro:Practices a skos:Concept ;
+    skos:inScheme dro: ; skos:broader dro:OperatingModel ;
+    skos:prefLabel "Practices"@en ; skos:altLabel "Ways of working"@en , "Rules"@en ;
+    skos:notation "OPM.PRA" ;
+    skos:definition "The organisation's own rules for how it works."@en ;
+    skos:scopeNote "A practice set by the organisation itself; a duty from outside is an Obligation."@en .
