@@ -1,49 +1,49 @@
 {
   "$schema": "https://raw.githubusercontent.com/dromologue-ai/sloop/main/skills/sloop-measures/references/measures.schema.json",
-  "schema_version": "1.4.0",
-  "generated_at": "2026-12-20T09:15:02Z",
+  "schema_version": "1.5.0",
+  "generated_at": "2026-12-20T10:48:37Z",
   "as_of": "2026-12-20",
   "generator": {
     "name": "sloop-measures",
-    "version": "0.6.1"
+    "version": "0.7.0"
   },
   "sources": [
     {
       "id": "deployments",
       "adapter": "tags",
       "status": "ok",
-      "last_sync": "2026-12-20T09:15:02Z"
+      "last_sync": "2026-12-20T10:48:37Z"
     },
     {
       "id": "version_releases",
       "adapter": "tags",
       "status": "ok",
-      "last_sync": "2026-12-20T09:15:02Z"
+      "last_sync": "2026-12-20T10:48:37Z"
     },
     {
       "id": "customer_releases",
       "adapter": "releases",
       "status": "ok",
-      "last_sync": "2026-12-20T09:15:02Z"
+      "last_sync": "2026-12-20T10:48:37Z"
     },
     {
       "id": "work_items",
       "adapter": "github-pulls",
       "status": "ok",
-      "last_sync": "2026-12-20T09:15:02Z",
-      "cursor": "2026-12-20T09:15:02Z"
+      "last_sync": "2026-12-20T10:48:37Z",
+      "cursor": "2026-12-20T10:48:37Z"
     },
     {
       "id": "checks",
       "adapter": "github",
       "status": "ok",
-      "last_sync": "2026-12-20T09:15:02Z"
+      "last_sync": "2026-12-20T10:48:37Z"
     },
     {
       "id": "obligations",
       "adapter": "checks",
       "status": "ok",
-      "last_sync": "2026-12-20T09:15:02Z"
+      "last_sync": "2026-12-20T10:48:37Z"
     }
   ],
   "definitions": [
@@ -161,11 +161,11 @@
     },
     {
       "id": "deployment-frequency",
-      "version": "1.1.0",
+      "version": "2.0.0",
       "label": "Deployment frequency",
-      "description": "Production deployments per week over the part of the period the deployment record covers, read once it covers the whole period or at least seven days of it.",
+      "description": "Production deployments per sprint (fourteen days unless the sprints are set otherwise) over the part of the period the deployment record covers, read once it covers the whole period or at least seven days of it.",
       "measure_kind": "count",
-      "unit": "deployments per week",
+      "unit": "deployments per sprint",
       "frequency": "monthly",
       "numerator": "deployment.succeeded",
       "quality": {
@@ -301,7 +301,7 @@
     {
       "measure": "cycle-time",
       "definition_version": "1.0.0",
-      "period": "2026-W51",
+      "period": "sprint-2026-12-14",
       "value": 0.01,
       "n": 30,
       "status": "ok",
@@ -313,21 +313,9 @@
     {
       "measure": "cycle-time",
       "definition_version": "1.0.0",
-      "period": "2026-W50",
+      "period": "sprint-2026-11-30",
       "value": null,
       "n": 4,
-      "status": "insufficient_evidence",
-      "aggregates": {
-        "median": null,
-        "p85": null
-      }
-    },
-    {
-      "measure": "cycle-time",
-      "definition_version": "1.0.0",
-      "period": "2026-W49",
-      "value": null,
-      "n": 0,
       "status": "insufficient_evidence",
       "aggregates": {
         "median": null,
@@ -368,7 +356,7 @@
     {
       "measure": "change-failure-rate",
       "definition_version": "1.1.0",
-      "period": "2026-W51",
+      "period": "sprint-2026-12-14",
       "value": 0.0,
       "n": 22,
       "status": "ok",
@@ -378,22 +366,12 @@
     {
       "measure": "change-failure-rate",
       "definition_version": "1.1.0",
-      "period": "2026-W50",
-      "value": 8.3,
-      "n": 12,
+      "period": "sprint-2026-11-30",
+      "value": 5.6,
+      "n": 18,
       "status": "ok",
       "numerator": 1,
-      "denominator": 12
-    },
-    {
-      "measure": "change-failure-rate",
-      "definition_version": "1.1.0",
-      "period": "2026-W49",
-      "value": 0.0,
-      "n": 6,
-      "status": "ok",
-      "numerator": 0,
-      "denominator": 6
+      "denominator": 18
     },
     {
       "measure": "change-lead-time",
@@ -435,7 +413,7 @@
     {
       "measure": "change-lead-time",
       "definition_version": "1.1.0",
-      "period": "2026-W51",
+      "period": "sprint-2026-12-14",
       "value": 0.12,
       "n": 41,
       "status": "ok",
@@ -447,25 +425,13 @@
     {
       "measure": "change-lead-time",
       "definition_version": "1.1.0",
-      "period": "2026-W50",
-      "value": 0.56,
-      "n": 29,
+      "period": "sprint-2026-11-30",
+      "value": 0.23,
+      "n": 38,
       "status": "ok",
       "aggregates": {
-        "median": 0.56,
-        "p85": 7.1
-      }
-    },
-    {
-      "measure": "change-lead-time",
-      "definition_version": "1.1.0",
-      "period": "2026-W49",
-      "value": 0.0,
-      "n": 9,
-      "status": "ok",
-      "aggregates": {
-        "median": 0.0,
-        "p85": 0.38
+        "median": 0.23,
+        "p85": 5.23
       }
     },
     {
@@ -508,7 +474,7 @@
     {
       "measure": "time-to-version",
       "definition_version": "1.0.0",
-      "period": "2026-W51",
+      "period": "sprint-2026-12-14",
       "value": 0.0,
       "n": 39,
       "status": "ok",
@@ -520,25 +486,13 @@
     {
       "measure": "time-to-version",
       "definition_version": "1.0.0",
-      "period": "2026-W50",
-      "value": 0.56,
-      "n": 31,
+      "period": "sprint-2026-11-30",
+      "value": 0.23,
+      "n": 40,
       "status": "ok",
       "aggregates": {
-        "median": 0.56,
-        "p85": 7.1
-      }
-    },
-    {
-      "measure": "time-to-version",
-      "definition_version": "1.0.0",
-      "period": "2026-W49",
-      "value": 0.0,
-      "n": 9,
-      "status": "ok",
-      "aggregates": {
-        "median": 0.0,
-        "p85": 0.38
+        "median": 0.23,
+        "p85": 4.21
       }
     },
     {
@@ -581,7 +535,7 @@
     {
       "measure": "time-to-customer",
       "definition_version": "1.0.0",
-      "period": "2026-W51",
+      "period": "sprint-2026-12-14",
       "value": 0.32,
       "n": 39,
       "status": "ok",
@@ -593,75 +547,55 @@
     {
       "measure": "time-to-customer",
       "definition_version": "1.0.0",
-      "period": "2026-W50",
-      "value": 0.75,
-      "n": 31,
+      "period": "sprint-2026-11-30",
+      "value": 0.37,
+      "n": 40,
       "status": "ok",
       "aggregates": {
-        "median": 0.75,
-        "p85": 7.25
-      }
-    },
-    {
-      "measure": "time-to-customer",
-      "definition_version": "1.0.0",
-      "period": "2026-W49",
-      "value": 0.12,
-      "n": 9,
-      "status": "ok",
-      "aggregates": {
-        "median": 0.12,
-        "p85": 0.43
+        "median": 0.37,
+        "p85": 4.36
       }
     },
     {
       "measure": "deployment-frequency",
-      "definition_version": "1.1.0",
+      "definition_version": "2.0.0",
       "period": "rolling-30d",
-      "value": 20.0,
+      "value": 40.0,
       "n": 40,
       "status": "ok"
     },
     {
       "measure": "deployment-frequency",
-      "definition_version": "1.1.0",
+      "definition_version": "2.0.0",
       "period": "rolling-90d",
-      "value": 20.0,
+      "value": 40.0,
       "n": 40,
       "status": "ok"
     },
     {
       "measure": "deployment-frequency",
-      "definition_version": "1.1.0",
+      "definition_version": "2.0.0",
       "period": "2026-12",
-      "value": 20.0,
+      "value": 40.0,
       "n": 40,
       "status": "ok",
       "evidence": "events/2026-12.jsonl"
     },
     {
       "measure": "deployment-frequency",
-      "definition_version": "1.1.0",
-      "period": "2026-W51",
-      "value": 22.0,
+      "definition_version": "2.0.0",
+      "period": "sprint-2026-12-14",
+      "value": 44.0,
       "n": 22,
       "status": "ok"
     },
     {
       "measure": "deployment-frequency",
-      "definition_version": "1.1.0",
-      "period": "2026-W50",
-      "value": 12.0,
-      "n": 12,
+      "definition_version": "2.0.0",
+      "period": "sprint-2026-11-30",
+      "value": 31.5,
+      "n": 18,
       "status": "ok"
-    },
-    {
-      "measure": "deployment-frequency",
-      "definition_version": "1.1.0",
-      "period": "2026-W49",
-      "value": null,
-      "n": 6,
-      "status": "insufficient_evidence"
     },
     {
       "measure": "rework-rate",
@@ -697,7 +631,7 @@
     {
       "measure": "rework-rate",
       "definition_version": "1.0.0",
-      "period": "2026-W51",
+      "period": "sprint-2026-12-14",
       "value": 0.0,
       "n": 22,
       "status": "ok",
@@ -707,22 +641,12 @@
     {
       "measure": "rework-rate",
       "definition_version": "1.0.0",
-      "period": "2026-W50",
+      "period": "sprint-2026-11-30",
       "value": 0.0,
-      "n": 12,
+      "n": 18,
       "status": "ok",
       "numerator": 0,
-      "denominator": 12
-    },
-    {
-      "measure": "rework-rate",
-      "definition_version": "1.0.0",
-      "period": "2026-W49",
-      "value": 0.0,
-      "n": 6,
-      "status": "ok",
-      "numerator": 0,
-      "denominator": 6
+      "denominator": 18
     },
     {
       "measure": "failed-deployment-recovery-time",
@@ -764,7 +688,7 @@
     {
       "measure": "failed-deployment-recovery-time",
       "definition_version": "1.1.0",
-      "period": "2026-W51",
+      "period": "sprint-2026-12-14",
       "value": null,
       "n": 1,
       "status": "insufficient_evidence",
@@ -776,19 +700,7 @@
     {
       "measure": "failed-deployment-recovery-time",
       "definition_version": "1.1.0",
-      "period": "2026-W50",
-      "value": null,
-      "n": 0,
-      "status": "insufficient_evidence",
-      "aggregates": {
-        "median": null,
-        "p85": null
-      }
-    },
-    {
-      "measure": "failed-deployment-recovery-time",
-      "definition_version": "1.1.0",
-      "period": "2026-W49",
+      "period": "sprint-2026-11-30",
       "value": null,
       "n": 0,
       "status": "insufficient_evidence",
@@ -831,7 +743,7 @@
     {
       "measure": "releases-past-failed-check",
       "definition_version": "1.0.0",
-      "period": "2026-W51",
+      "period": "sprint-2026-12-14",
       "value": 0.0,
       "n": 21,
       "status": "ok",
@@ -841,22 +753,12 @@
     {
       "measure": "releases-past-failed-check",
       "definition_version": "1.0.0",
-      "period": "2026-W50",
+      "period": "sprint-2026-11-30",
       "value": null,
       "n": 1,
       "status": "insufficient_evidence",
       "numerator": 1,
       "denominator": 1
-    },
-    {
-      "measure": "releases-past-failed-check",
-      "definition_version": "1.0.0",
-      "period": "2026-W49",
-      "value": null,
-      "n": 0,
-      "status": "insufficient_evidence",
-      "numerator": 0,
-      "denominator": 0
     },
     {
       "measure": "obligations-discharged",
@@ -892,7 +794,7 @@
     {
       "measure": "obligations-discharged",
       "definition_version": "1.0.0",
-      "period": "2026-W51",
+      "period": "sprint-2026-12-14",
       "value": 100.0,
       "n": 42,
       "status": "ok",
@@ -902,22 +804,12 @@
     {
       "measure": "obligations-discharged",
       "definition_version": "1.0.0",
-      "period": "2026-W50",
+      "period": "sprint-2026-11-30",
       "value": null,
       "n": 2,
       "status": "insufficient_evidence",
       "numerator": 0,
       "denominator": 2
-    },
-    {
-      "measure": "obligations-discharged",
-      "definition_version": "1.0.0",
-      "period": "2026-W49",
-      "value": null,
-      "n": 0,
-      "status": "insufficient_evidence",
-      "numerator": 0,
-      "denominator": 0
     }
   ],
   "quality": {
