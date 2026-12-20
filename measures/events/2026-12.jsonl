@@ -590,3 +590,4 @@
 {"at":"2026-12-20T19:15:12Z","id":"failure:incident:GH-52:v0.25.3","kind":"incident","links":["v0.25.3"],"ref":"GH-52:v0.25.3","source":"recorded","type":"failure.attributed"}
 {"at":"2026-12-20T19:32:28Z","id":"github:GH-53:started","links":[],"ref":"GH-53","source":"github","type":"work_item.started"}
 {"at":"2026-12-20T19:38:33Z","id":"withdrawn:failure:incident:GH-52","links":[],"reason":"wrong-deployment-v0.25.1-is-not-a-tag","ref":"failure:incident:GH-52","source":"recorded","type":"event.withdrawn"}
+{"at":"2026-12-20T19:57:26Z","id":"failure:incident:GH-54","kind":"incident","links":["v0.25.3"],"ref":"GH-54","source":"recorded","type":"failure.attributed"}
