@@ -1,7 +1,7 @@
 {
   "$schema": "https://raw.githubusercontent.com/dromologue-ai/sloop/main/skills/sloop-measures/references/measures.schema.json",
   "schema_version": "1.7.0",
-  "generated_at": "2026-12-20T19:37:48Z",
+  "generated_at": "2026-12-20T19:39:01Z",
   "as_of": "2026-12-20",
   "generator": {
     "name": "sloop-measures",
@@ -12,38 +12,38 @@
       "id": "deployments",
       "adapter": "tags",
       "status": "ok",
-      "last_sync": "2026-12-20T19:37:48Z"
+      "last_sync": "2026-12-20T19:39:01Z"
     },
     {
       "id": "version_releases",
       "adapter": "tags",
       "status": "ok",
-      "last_sync": "2026-12-20T19:37:48Z"
+      "last_sync": "2026-12-20T19:39:01Z"
     },
     {
       "id": "customer_releases",
       "adapter": "releases",
       "status": "ok",
-      "last_sync": "2026-12-20T19:37:48Z"
+      "last_sync": "2026-12-20T19:39:01Z"
     },
     {
       "id": "work_items",
       "adapter": "github-pulls",
       "status": "ok",
-      "last_sync": "2026-12-20T19:37:48Z",
-      "cursor": "2026-12-20T19:37:48Z"
+      "last_sync": "2026-12-20T19:39:01Z",
+      "cursor": "2026-12-20T19:39:01Z"
     },
     {
       "id": "checks",
       "adapter": "github",
       "status": "ok",
-      "last_sync": "2026-12-20T19:37:48Z"
+      "last_sync": "2026-12-20T19:39:01Z"
     },
     {
       "id": "obligations",
       "adapter": "checks",
       "status": "ok",
-      "last_sync": "2026-12-20T19:37:48Z"
+      "last_sync": "2026-12-20T19:39:01Z"
     }
   ],
   "tracker": {
@@ -318,30 +318,30 @@
       "measure": "change-failure-rate",
       "definition_version": "1.1.0",
       "period": "rolling-30d",
-      "value": 4.5,
+      "value": 9.1,
       "n": 22,
       "status": "ok",
-      "numerator": 1,
+      "numerator": 2,
       "denominator": 22
     },
     {
       "measure": "change-failure-rate",
       "definition_version": "1.1.0",
       "period": "rolling-90d",
-      "value": 4.5,
+      "value": 9.1,
       "n": 22,
       "status": "ok",
-      "numerator": 1,
+      "numerator": 2,
       "denominator": 22
     },
     {
       "measure": "change-failure-rate",
       "definition_version": "1.1.0",
       "period": "2026-12",
-      "value": 4.5,
+      "value": 9.1,
       "n": 22,
       "status": "ok",
-      "numerator": 1,
+      "numerator": 2,
       "denominator": 22,
       "evidence": "events/2026-12.jsonl"
     },
@@ -349,10 +349,10 @@
       "measure": "change-failure-rate",
       "definition_version": "1.1.0",
       "period": "sprint-2026-12-17",
-      "value": 4.5,
+      "value": 9.1,
       "n": 22,
       "status": "ok",
-      "numerator": 1,
+      "numerator": 2,
       "denominator": 22
     },
     {
@@ -716,7 +716,7 @@
     "customer_releases": 22,
     "deployments_held_by_failed_check": 0,
     "failures_attributed": 2,
-    "failures_unrecovered": 1,
+    "failures_unrecovered": 2,
     "deployments_without_check_result": 0.045
   }
 }
