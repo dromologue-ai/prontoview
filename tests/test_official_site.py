@@ -65,7 +65,7 @@ def test_the_site_is_this_release(site):
     assert ontology and not any(f'{name}.zip' in page for name in ontology)
     assert sorted(p.name for p in (folder / 'skills').iterdir()) == ['prontoview-ontology-wizard.zip']
     # Change 068: every guide is a page of the site, never a link to the Markdown on GitHub.
-    assert re.findall(r'<li><a href="guides/([\w-]+)\.html">', page) == [official_site.page_name(p) for p, _ in official_site.GUIDES]
+    assert re.findall(r'<li class="concept"><a href="guides/([\w-]+)\.html">', page.split('<ul class="concepts guides">')[1]) == [official_site.page_name(p) for p, _ in official_site.GUIDES]
     assert 'blob/' not in page and 'href="guides/introduction.html"' in page
     assert record['guides'] == {official_site.page_name(p): hashlib.sha256((folder / f'guides/{official_site.page_name(p)}.html').read_bytes()).hexdigest()
                                 for p, _ in official_site.GUIDES}
@@ -271,8 +271,8 @@ def test_a_visitor_opens_calderbank_first_and_then_its_records(site):
 def _masthead_problems(page: str, up: str) -> list[str]:
     """What a page's header lacks of the viewer's mark and name, the site's menu and the tab's icon (issue #54)."""
     wanted = [f'<link rel="icon" href="{up}mark.svg" type="image/svg+xml">', '<header class="site-header">',
-              '<span class="mark" aria-hidden="true"></span><span class="brand-word">ProntoView</span>',
-              '<nav class="site-nav" aria-label="Site">', f'href="{up}viewer/"', f'href="{up}guides/"', f'href="{up}downloads/"',
+              '<span class="mark" aria-hidden="true"></span><span class="brand-word">Dromologue</span><span class="brand-product">ProntoView</span>',
+              '<nav class="site-nav" aria-label="Primary">', f'href="{up}viewer/"', f'href="{up}guides/"', f'href="{up}downloads/"',
               f'href="{official_site.REPOSITORY}">GitHub</a>']
     return [w for w in wanted if w not in page]
 
@@ -342,7 +342,10 @@ SHARED_RULES = [
     '.eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--plum); margin: 0; }',
     'h2 { font-size: 1.3rem; margin: 40px 0 12px; padding-top: 16px; border-top: 1px solid var(--line); }',
     '.lede { font-size: 1.1rem; color: var(--muted); max-width: 46rem; }',
-    '.site-footer p { max-width: var(--measure); margin: 0 auto; padding: 20px 32px; font-size: 14px; color: var(--muted); }']
+    '.site-footer p { max-width: var(--measure); margin: 0 auto; padding: 20px 32px; font-size: 14px; color: var(--muted); }',
+    ".brand-product { font-family: var(--mono); font-size: 13px; letter-spacing: 0.2em; text-transform: uppercase; color: #ff9a5c; padding-left: 14px; border-left: 1px solid var(--on-band-rule); }",
+    '.concept { border: 1px solid var(--line); border-left: 3px solid var(--plum); border-radius: 2px; padding: 14px 18px; background: var(--bg); }',
+    '.concept .code { font-family: var(--mono); font-size: 12px; color: var(--faint); margin-left: 8px; }']
 
 
 def _look_problems(css: str) -> list[str]:
@@ -368,6 +371,11 @@ def test_the_site_shares_its_siblings_look(site):
         page = (folder / name).read_text()
         assert all(f'class="{c}"' in page for c in ('skip', 'site-header', 'mast', 'eyebrow', 'site-footer')), name
         assert '<main id="main">' in page, name
+        # The sibling's layout: eyebrow, title and lede open every page, and every page ends with the same footer.
+        assert re.search(r'<main id="main">\n<p class="eyebrow">.*?</p>\n<h1[ >]', page, re.S), name
+        assert 'Published by <a href="https://dromologue.ai/">Dromologue</a>' in page, name
+    front = (folder / 'index.html').read_text()
+    assert '<p class="lede">' in front and front.count('<li class="concept">') >= 4 and 'class="button' not in front
     for side in (0, 1):
         t = {k: v[side] for k, v in SHARED_TOKENS.items()}
         for text, ground in [('ink', 'bg'), ('muted', 'bg'), ('faint', 'bg'), ('gold-ink', 'bg'), ('plum', 'bg'),

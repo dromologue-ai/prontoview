@@ -92,6 +92,7 @@ code { font-family: var(--mono); font-size: 0.9em; overflow-wrap: anywhere; }
 .brand:hover { text-decoration: none; }
 .mark { width: 16px; height: 16px; border: 2px solid var(--gold); transform: rotate(45deg); margin: 0 4px; flex: none; }
 .brand-word { font-family: var(--mono); font-size: 13px; font-weight: 500; letter-spacing: 0.2em; text-transform: uppercase; color: var(--on-band); }
+.brand-product { font-family: var(--mono); font-size: 13px; letter-spacing: 0.2em; text-transform: uppercase; color: #ff9a5c; padding-left: 14px; border-left: 1px solid var(--on-band-rule); }
 .site-nav { display: flex; gap: 4px; margin-left: auto; flex-wrap: wrap; }
 .site-nav a { color: var(--on-band-muted); font-size: 15px; padding: 6px 12px; border-radius: 2px; }
 .site-nav a:hover { color: var(--on-band); text-decoration: none; }
@@ -103,6 +104,11 @@ main { max-width: var(--measure); margin: 0 auto; padding: 40px 32px 64px; }
 h1 { font-size: clamp(1.8rem, 1.2rem + 1.6vw, 2.6rem); line-height: 1.1; margin: 8px 0 16px; }
 h2 { font-size: 1.3rem; margin: 40px 0 12px; padding-top: 16px; border-top: 1px solid var(--line); }
 .lede { font-size: 1.1rem; color: var(--muted); max-width: 46rem; }
+.concepts { list-style: none; padding: 0; margin: 24px 0; display: grid; gap: 12px; }
+.concept { border: 1px solid var(--line); border-left: 3px solid var(--plum); border-radius: 2px; padding: 14px 18px; background: var(--bg); }
+.concept .code { font-family: var(--mono); font-size: 12px; color: var(--faint); margin-left: 8px; }
+.concept p { margin: 4px 0 0; color: var(--muted); }
+main .concepts li { margin-bottom: 0; }
 main ol li, main ul li { margin-bottom: 6px; }
 @media (max-width: 600px) { .mast, main { padding-left: 18px; padding-right: 18px; } }
 .site-footer { border-top: 1px solid var(--line); background: var(--raised); }
@@ -114,12 +120,7 @@ main th { font-family: var(--mono); font-size: 12px; letter-spacing: 0.12em; tex
 .table td:last-child, .table th:last-child { white-space: nowrap; }
 main > table { display: block; overflow-x: auto; }
 
-/* What the sibling has no need of: the front page's buttons, and the guides' code, pictures and quotations. */
-.buttons { display: flex; flex-wrap: wrap; gap: 10px; margin: 24px 0; }
-.button { display: inline-block; padding: 9px 16px; border-radius: 2px; border: 1px solid var(--gold-ink); color: var(--gold-ink); font-weight: 500; }
-.button:hover { text-decoration: none; background: var(--gold-soft); }
-.button.primary { background: var(--gold); border-color: var(--gold); color: #ffffff; }
-.button.primary:hover { background: #a3360a; }
+/* What the sibling has no need of: the guides' code, pictures and quotations. */
 pre { background: var(--raised); border: 1px solid var(--line); border-radius: 2px; padding: 12px 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
 pre code { font-size: 0.85em; }
 :not(pre) > code { background: var(--raised); border-radius: 2px; padding: 0 3px; }
@@ -134,7 +135,8 @@ def _sha(data: bytes) -> str:
 
 
 # The pages of the site, as its menu lists them: the key, the address from the site's top, and the words shown.
-MENU = [('viewer', 'viewer/', 'Viewer'), ('guides', 'guides/', 'Guides'), ('downloads', 'downloads/', 'Downloads')]
+MENU = [('overview', '', 'Overview'), ('viewer', 'viewer/', 'Viewer'), ('guides', 'guides/', 'Guides'),
+        ('downloads', 'downloads/', 'Downloads')]
 # The mark beside the name, a hollow orange diamond on the plum band as the sibling site draws it, as the tab's icon.
 ICON = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#4a2660"/><rect x="10" y="10" width="12" height="12" fill="none" stroke="#c2410c" stroke-width="3" transform="rotate(45 16 16)"/></svg>
 """
@@ -161,12 +163,23 @@ def _head(up: str, title: str, version: str, current: str = '', description: str
 
 
 def _masthead(up: str, current: str = '') -> str:
-    """The viewer's mark and name, leading to the front page, then the menu of the site's pages and its source."""
-    items = [f'<a href="{up}{href}"{' aria-current="page"' if key == current else ''}>{words}</a>' for key, href, words in MENU]
-    items.append(f'<a href="{REPOSITORY}">GitHub</a>')
+    """The masthead as the sibling site draws it: the mark, the maker and the product, leading to the front page, then
+    the menu of the site's pages, the source and the maker's site."""
+    current_page = ' aria-current="page"'
+    items = [f'<a href="{up + href if up + href else "./"}"{current_page if key == current else ""}>{words}</a>'
+             for key, href, words in MENU]
+    items += [f'<a href="{REPOSITORY}">GitHub</a>', '<a href="https://dromologue.ai/">dromologue.ai</a>']
     return ('<header class="site-header"><div class="mast">'
-            f'<a class="brand" href="{up or "./"}"><span class="mark" aria-hidden="true"></span><span class="brand-word">ProntoView</span></a>'
-            f'<nav class="site-nav" aria-label="Site">{"".join(items)}</nav></div></header>')
+            f'<a class="brand" href="{up or "./"}"><span class="mark" aria-hidden="true"></span>'
+            '<span class="brand-word">Dromologue</span><span class="brand-product">ProntoView</span></a>'
+            f'<nav class="site-nav" aria-label="Primary">{"".join(items)}</nav></div></header>')
+
+
+def _footer(up: str) -> str:
+    """The footer every page shares, as the sibling writes its own: who publishes it, its licence, and where every file is."""
+    return ('<footer class="site-footer"><p>Published by <a href="https://dromologue.ai/">Dromologue</a> under the '
+            '<a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License 2.0</a>. The examples are fictional. Every '
+            f'file is on the <a href="{up}downloads/">Downloads</a> page.</p></footer>')
 
 
 def front_page(version: str) -> str:
@@ -176,25 +189,24 @@ def front_page(version: str) -> str:
     skills = '\n'.join(f'<li><a href="skills/{e(name)}.zip" data-skill="{e(name)}">{e(name)}.zip</a>: {e(words)}</li>'
                        for name, words in SKILLS)
     guides = _guide_list()
-    head = _head('', 'ProntoView: an open ontology viewer and editor', version, description=(
+    head = _head('', 'ProntoView: an open ontology viewer and editor', version, 'overview', description=(
         'ProntoView is an open-source ontology viewer, ontology editor and SHACL validator. Build your own ontology in the '
         'browser, with an AI app or on your computer.'))
     return f"""{head}
 <main id="main">
-<p class="eyebrow">Open-source ontology viewer</p>
+<p class="eyebrow">Release {e(tag)}</p>
 <h1>ProntoView</h1>
 <p class="lede">An open-source ontology viewer, ontology editor and SHACL validator. It reads OWL 2, RDF and RDFS, draws an
 ontology in the VOWL 2 notation, browses SKOS taxonomies and checks records against SHACL rules. Every picture has a text
 view usable by keyboard and screen reader.</p>
-<p>Release <strong data-release>{e(tag)}</strong>. This site is published by that release, from the same commit.</p>
-<div class="buttons">
-<a class="button primary" href="viewer/">Open the viewer</a>
-<a class="button" href="viewer/#build">Build your own</a>
-<a class="button" href="guides/introduction.html">An introduction to ontologies</a>
-<a class="button" href="{e(REPOSITORY)}">Source on GitHub</a>
-</div>
-<p>New to ontologies? <a href="guides/introduction.html">An introduction to ontologies</a> says what they are, why an
-agent needs one and which open standards they are written in.</p>
+<ul class="concepts">
+<li class="concept"><a href="viewer/">Open the viewer</a><span class="code">VIEW</span><p>Two fictional examples, Calderbank and a tool library, drawn as a picture, a table, a tree and text.</p></li>
+<li class="concept"><a href="viewer/#build">Build your own</a><span class="code">BUILD</span><p>Make a vocabulary, a taxonomy or an ontology in the browser. It stays there until you download it.</p></li>
+<li class="concept"><a href="guides/introduction.html">An introduction to ontologies</a><span class="code">LEARN</span><p>What they are, why an agent needs one, and which open standards they are written in.</p></li>
+<li class="concept"><a href="downloads/">Downloads</a><span class="code">GET</span><p>The viewer, its own skill and both examples, each with its size and its SHA-256.</p></li>
+</ul>
+<p>Release <strong data-release>{e(tag)}</strong>. This site is published by that release, from the same commit. The
+source is on <a href="{e(REPOSITORY)}">GitHub</a>.</p>
 <h2>Build your own ontology</h2>
 <p>There are three ways. Each gives you Turtle files, the standard text form of an ontology, that open in ProntoView anywhere.</p>
 <ol>
@@ -215,7 +227,7 @@ ontology skills are published, and kept up to date, on <a href="{e(ONTOLOGY_SKIL
 <h2>Guides</h2>
 {guides}
 </main>
-<footer class="site-footer"><p>ProntoView is open source under the Apache License 2.0. The examples in the viewer, Calderbank and a tool library, are fictional.</p></footer>
+{_footer('')}
 </body>
 </html>
 """
@@ -228,9 +240,14 @@ def page_name(path: str) -> str:
 
 
 def _guide_list(prefix: str = 'guides/') -> str:
+    """The guides as the sibling lists its concepts: a card each, its title linked and its summary beneath."""
     e = html.escape
-    items = '\n'.join(f'<li><a href="{e(prefix + page_name(path))}.html">{e(words)}</a></li>' for path, words in GUIDES)
-    return f'<ul class="guides">\n{items}\n</ul>'
+    items = []
+    for path, words in GUIDES:
+        title, _, summary = words.partition(': ')
+        more = f'<p>{e(summary[:1].upper() + summary[1:])}.</p>' if summary else ''
+        items.append(f'<li class="concept"><a href="{e(prefix + page_name(path))}.html">{e(title)}</a>{more}</li>')
+    return '<ul class="concepts guides">\n' + '\n'.join(items) + '\n</ul>'
 
 
 def _slug(words: str, taken: dict[str, int]) -> str:
@@ -290,7 +307,7 @@ def render_guide(path: str, version: str, pictures: set[str]) -> str:
 {body}
 <p class="guide-source">This guide is <a href="{e(source)}">{e(path)}</a> in release {e(tag)}.</p>
 </main>
-<footer class="site-footer"><p>ProntoView is open source under the Apache License 2.0. <a href="./">Every guide</a> · <a href="../viewer/">Open the viewer</a></p></footer>
+{_footer('../')}
 </body>
 </html>
 """
@@ -305,7 +322,7 @@ def guides_index(version: str) -> str:
 <p class="lede">Every guide of release v{e(version)}, from what an ontology is to how an agent uses ProntoView.</p>
 {_guide_list('')}
 </main>
-<footer class="site-footer"><p>ProntoView is open source under the Apache License 2.0.</p></footer>
+{_footer('../')}
 </body>
 </html>
 """
@@ -396,7 +413,7 @@ second copy.</p>
 </tbody></table></div>
 <p>Check a download with <code>sha256sum -c SHA256SUMS</code> from the top of a copy of this site.</p>
 </main>
-<footer class="site-footer"><p>ProntoView is open source under the Apache License 2.0. The examples are fictional.</p></footer>
+{_footer('../')}
 </body>
 </html>
 """
