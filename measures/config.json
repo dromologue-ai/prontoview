@@ -14,15 +14,15 @@
       "handover_glob": ""
     },
     "customer": {
-      "source": "none",
-      "tag_pattern": "",
+      "source": "releases",
+      "tag_pattern": "v[0-9]*",
       "handover_glob": ""
     }
   },
   "work_items": {
-    "source": "none",
+    "source": "pull_requests",
     "project_keys": [],
-    "repository": "",
+    "repository": "dromologue-ai/prontoview",
     "started_labels": [
       "in progress"
     ],
@@ -35,6 +35,7 @@
     "sources": [
       "reverts",
       "hotfixes",
+      "failed_checks",
       "recorded"
     ],
     "hotfix_pattern": "(?i)^hotfix\\b",
@@ -59,5 +60,12 @@
   },
   "store": {
     "branch": "measures"
+  },
+  "obligations": {
+    "source": "checks",
+    "names": [
+      "specs",
+      "test"
+    ]
   }
 }
