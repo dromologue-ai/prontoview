@@ -41,3 +41,23 @@ def test_skills_hold_no_client_material():
             if path.suffix in {".md", ".ttl", ".rq", ".csv"}:
                 found = real.findall(path.read_text(encoding="utf-8"))
                 assert not found, f"{path} names an address outside the allowed list: {found[:3]}"
+
+
+THIRD_PARTY = {"rdflib": "rdflib", "pyshacl": "pyshacl", "morph_kgc": "morph-kgc", "skill_o": "skill-o"}
+
+
+@pytest.mark.parametrize("skill", SKILLS, ids=lambda p: p.name)
+def test_every_package_a_script_imports_is_pinned_beside_it(skill):
+    # A script that imports a package the person may not have carries a requirements.txt pinning it, and the skill says
+    # to install it. extend-an-ontology once shipped compare_versions.py, which imports rdflib, with neither.
+    import re
+    scripts = sorted((skill / "scripts").glob("*.py"))
+    needed = {THIRD_PARTY[m] for s in scripts
+              for m in re.findall(r"^\s*(?:from|import) (\w+)", s.read_text(encoding="utf-8"), re.M) if m in THIRD_PARTY}
+    if not needed:
+        return
+    pins = skill / "scripts" / "requirements.txt"
+    assert pins.is_file(), f"{skill.name} imports {sorted(needed)} but has no scripts/requirements.txt"
+    pinned = {line.split("==")[0] for line in pins.read_text(encoding="utf-8").split() if "==" in line}
+    assert needed <= pinned, f"{skill.name}: {sorted(needed - pinned)} not pinned"
+    assert "pip install -r scripts/requirements.txt" in (skill / "SKILL.md").read_text(encoding="utf-8")

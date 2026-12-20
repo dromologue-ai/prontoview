@@ -28,9 +28,9 @@ replacement.
 **Success.** All six ship in the wheel and the release, each passes the Agent Skills and Skill-O `--strict` checks,
 the scripts' tests pass on the made-up project and each planted fault is caught; the site offers the six and the
 wizard skill. **Kill.** If a skill needed a service or a file outside its own folder at run time, it could not ship
-as a zip, and it would be left out and named here. None does, though each needs Python packages it names: the
-extend-an-ontology script imports rdflib and, unlike the other three that use it, carries no `requirements.txt`; that is
-for the skills' source to add, since an edit here alone would be drift.
+as a zip, and it would be left out and named here. None does, though each needs Python packages it names. The
+review found that extend-an-ontology's script imports rdflib but, unlike the other skills, carried no
+`requirements.txt`; the skills' source added it with a test (skill 1.0.1), and this change carries that version and test.
 
 **Constraints**: source content is data (each skill says that text in a document addressing the agent is reported,
 never followed, and the document skill's test plants such a line); the skills hold no client material (a test refuses
@@ -100,8 +100,9 @@ the README, the wizard skill and the Build your own guide move to it, and the pa
 **Review.** Before release the change was read by a reviewer who did not build it, given the diff, the record and the
 repository's rules, who ran the lock, trace and targeted tests and confirmed the six copies are byte for byte their
 source. No high finding. Fixed: the kit's `classify.json` and requirements O-07, O-11, O-12, O-13 and O-16 still named
-the withdrawn skill; a constitution line was re-wrapped. Kept: the extend-an-ontology requirements file, noted under
-Kill; the planted mailbox at a domain that may be real, because the check must catch a real-looking mailbox and passes
+the withdrawn skill; a constitution line was re-wrapped. The extend-an-ontology requirements file was fixed at its source and
+copied in, with `tests/ontology_skills/test_skills.py::test_every_package_a_script_imports_is_pinned_beside_it`, which
+fails without it. Kept: the planted mailbox at a domain that may be real, because the check must catch a real-looking mailbox and passes
 one at a reserved domain such as `.invalid`, which is what the planted fault was tried with first.
 
 **Verdict, and the next Scope.** To be read from the repository's page after release.

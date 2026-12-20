@@ -4,7 +4,7 @@ description: Add terms, concepts, contexts or rules to an ontology that already 
 license: CC-BY-4.0
 metadata:
   requires: "test-an-ontology"
-  version: "1.0.0"
+  version: "1.0.1"
 ---
 
 # Extend an ontology
@@ -31,6 +31,7 @@ An extension is an ontology of its own, in a file beside `ontology.ttl`, with it
 6. **Version.** Run
 
    ```
+   pip install -r scripts/requirements.txt
    python scripts/compare_versions.py OLD NEW
    ```
 
