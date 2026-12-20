@@ -28,7 +28,7 @@ Issues = "https://github.com/dromologue-ai/prontoview/issues"
 Changelog = "https://github.com/dromologue-ai/prontoview/tree/main/changes"
 
 [project.optional-dependencies]
-dev = ["pytest==9.2.0", "mcp==2.3.0", "rdflib==7.6.0", "pyshacl==0.40.2", "pyyaml==6.0.4", "skill-o==1.4.0", "markdown-it-py==4.4.0", "morph-kgc==2.11.0", "skills-ref==0.1.1"]
+dev = ["pytest==9.2.0", "mcp==2.3.0", "rdflib==7.6.0", "pyshacl==0.40.2", "pyyaml==6.0.4", "skill-o==1.4.0", "markdown-it-py==4.4.0", "skills-ref==0.1.1"]
 # The full check of an ontology against the stored standards: prontoview validate.
 validate = ["rdflib==7.6.0", "pyshacl==0.40.2", "pyyaml==6.0.4", "skill-o==1.4.0"]
 

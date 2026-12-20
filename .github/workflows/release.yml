@@ -95,6 +95,10 @@ jobs:
       - name: Check the tag names this version
         if: env.SKIP != 'true'
         run: test "v$(uv run --frozen python -c 'import prontoview;print(prontoview.__version__)')" = "$TAG"
+      # Change 075: the six ontology skills are copies of a set published elsewhere; release none older than the latest.
+      - name: The ontology skills are the latest published
+        if: env.SKIP != 'true'
+        run: python3 tools/ontology_skills.py check
       - name: Build the client, the wheel and the web build
         if: env.SKIP != 'true'
         run: |

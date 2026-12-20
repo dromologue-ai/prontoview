@@ -1,7 +1,0 @@
-@prefix all: <https://example.org/ns/allotments#> .
-@prefix ex:  <https://example.org/allotments/> .
-@prefix so:  <https://skill-ontology.ai/ns#> .
-
-<> so:breaks all:InspectionShape .
-ex:plot-5 a all:Plot ; all:number "5" .
-ex:inspection-5 a all:Inspection ; all:plot ex:plot-5 ; all:cultivated true .

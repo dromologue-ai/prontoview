@@ -23,6 +23,11 @@ jobs:
           BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
           HEAD: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
         run: python3 tools/spec_gate.py "${BASE:-}" "$HEAD"
+      # Change 075: a change that raises the version is a release, so its ontology skills must be the latest published.
+      - name: A release carries the latest published ontology skills
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: python3 tools/ontology_skills.py check --if-release "${BASE:-}"
   test:
     runs-on: ubuntu-24.04
     steps:

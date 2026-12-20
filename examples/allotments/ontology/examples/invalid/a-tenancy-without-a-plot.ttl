@@ -1,6 +1,0 @@
-@prefix all: <https://example.org/ns/allotments#> .
-@prefix ex:  <https://example.org/allotments/> .
-@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
-
-ex:tenant-9 a all:Tenant .
-ex:tenancy-lost a all:Tenancy ; all:tenant ex:tenant-9 ; all:starts "2026-04-01"^^xsd:date .

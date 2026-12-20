@@ -2,9 +2,10 @@
 name: create-an-ontology
 description: Take a person or team from a blank page to a tested ontology of how their organisation works, using the Dromologue method in seven tasks, with a choice of five designs. Use when someone wants a new ontology, a shared vocabulary, a domain model or a knowledge graph schema and has no ontology to start from.
 license: CC-BY-4.0
+compatibility: "Text only. Uses an RDF parser to check the files it writes if the environment has one, and asks the person what to do if it does not."
 metadata:
   requires: "test-an-ontology"
-  version: "1.0.0"
+  version: "1.1.0"
 ---
 
 # Create an ontology
@@ -23,13 +24,9 @@ Ask which design suits them, recommending the second unless they say otherwise. 
 4. **Start from a compound component**: begin from one of Coad's twelve compound components and adapt it.
 5. **Extend a core ontology**: start from an outside ontology imported under Organisation; this hands over to the extend-an-ontology skill.
 
-Then lay out the project. If you can run commands:
+Then lay out the project by hand from [references/layout.md](references/layout.md), with the folders and starting files the chosen design needs and `specs/001-NAME/spec.md` from [the template](references/spec-template.md). Ask for NAMESPACE, an https address the organisation controls, ending in `#` or `/`.
 
-```
-python scripts/scaffold.py --name NAME --namespace NAMESPACE --design 2 PROJECT
-```
-
-NAMESPACE is an https address the organisation controls, ending in `#` or `/`. Otherwise create the same files by hand from [references/layout.md](references/layout.md).
+This skill carries no programs. To check each Turtle file as you write it, look for an RDF parser in the environment: Python with rdflib (`python3 -c "import rdflib"`), Apache Jena (`riot --validate FILE`) or any other the person uses. If none is there, tell the person which step needs one and ask what they want to do: install one (name it, such as `pip install rdflib`), or carry on by hand, knowing that a mistake in the Turtle may then only show when the test-an-ontology skill runs. Install nothing without their agreement.
 
 ## The seven tasks
 

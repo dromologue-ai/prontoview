@@ -186,7 +186,7 @@ def test_the_skills_ship_with_prontoview_and_match_the_skills_own(tmp_path):
     first = (tmp_path / 'zips' / 'create-an-ontology.zip').read_bytes()
     with zipfile.ZipFile(tmp_path / 'zips' / 'create-an-ontology.zip') as z:
         assert {n.split('/')[0] for n in z.namelist()} == {'create-an-ontology'} and 'create-an-ontology/SKILL.md' in z.namelist()
-        assert 'create-an-ontology/scripts/scaffold.py' in z.namelist()
+        assert not any('/scripts/' in n or n.endswith('.py') for n in z.namelist())  # change 075: text only
     assert main(['skills', '--zip', str(tmp_path / 'zips')]) == 0 and (tmp_path / 'zips' / 'create-an-ontology.zip').read_bytes() == first
     for skill in installed:
         text = (tmp_path / 'harness' / skill / 'SKILL.md').read_text()

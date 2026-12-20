@@ -2,9 +2,10 @@
 name: extend-an-ontology
 description: Add terms, concepts, contexts or rules to an ontology that already exists, whether the organisation's own or an outside ontology imported under Organisation, without changing the shared copy, and set the version the change needs. Use when someone wants to add to, specialise or adapt an existing ontology.
 license: CC-BY-4.0
+compatibility: "Text only. Uses an RDF parser to compare versions if the environment has one, and asks the person what to do if it does not."
 metadata:
   requires: "test-an-ontology"
-  version: "1.0.1"
+  version: "1.1.0"
 ---
 
 # Extend an ontology
@@ -28,13 +29,6 @@ An extension is an ontology of its own, in a file beside `ontology.ttl`, with it
 3. **Reuse first.** If the base ontology or an open vocabulary has the term, use it or specialise it with `rdfs:subClassOf` or `rdfs:subPropertyOf`; align with `skos:closeMatch` when you must keep your own.
 4. **Build.** Concepts in SKOS, under a concept of the base or of the Dromologue scheme; classes and properties in OWL in the extension's own namespace, placed with `dcterms:subject`; new contexts as `so:Context`; shapes in SHACL Core for the new classes only. Never add a constraint to a class of the base ontology in an extension: that changes the base's rules for everyone.
 5. **Test.** Add made-up examples and competency questions for the new terms, then run test-an-ontology.
-6. **Version.** Run
-
-   ```
-   pip install -r scripts/requirements.txt
-   python scripts/compare_versions.py OLD NEW
-   ```
-
-   on the ontology before and after the change. It says whether the change needs a major, minor or patch version, by its effect on records: removing a term or making a rule stricter is major, adding terms is minor, changing only words is patch. Set `owl:versionInfo` to at least that, and write a change record in `changes/`. If you cannot run it, judge by the same rules.
+6. **Version.** Compare the ontology before and after the change and decide the version it needs by its effect on records: removing a term or making a rule stricter is major, adding terms is minor, changing only words is patch. This skill carries no programs. If the environment has an RDF parser, such as Python with rdflib (`python3 -c "import rdflib"`) or Apache Jena, parse both versions and list the classes, properties, concepts and shape constraints added, removed and changed, so nothing is missed. If none is there, tell the person which step needs one and ask what they want to do: install one (name it, such as `pip install rdflib`), or carry on by hand, knowing that a comparison by reading may miss a change. Install nothing without their agreement. Set `owl:versionInfo` to at least that version, and write a change record in `changes/`.
 
 Tell the person what changed, what version it needs, and who depends on the ontology and should hear about it.

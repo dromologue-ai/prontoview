@@ -64,8 +64,8 @@ cases through ProntoView; ProntoView reaches nothing below it, beyond the signal
 Every edit to an implementer's record goes to the authoring interface with an operation its declaration lists, and the
 implementer's answer, refusals included, is shown in its own words. ProntoView takes Skill-O from the skill-o package
 alone, pinned by version. The ontology builder's kit lives here too: `builder/` is
-edited here, and the six ontology skills ProntoView ships are copied in whole from their source (change 074); both are
-locked by digest in `builder/KIT-LOCK.json`, and any drift fails the build.
+edited here, and the six ontology skills ProntoView ships are copied in whole from their source (change 074) and must be the latest it publishes before
+any release (change 075); both are locked by digest in `builder/KIT-LOCK.json`, and any drift fails the build.
 
 ### III. Local first and closed by default
 
@@ -162,4 +162,4 @@ names each principle the change touches and how it is kept; a principle that mus
 Tracking with the simpler way that was refused. `AGENTS.md` and `CLAUDE.md` give the short form of these rules for coding
 agents and must not contradict them.
 
-**Version**: 2.2.1 | **Ratified**: 2026-12-13 | **Last amended**: 2026-12-20
+**Version**: 2.2.2 | **Ratified**: 2026-12-13 | **Last amended**: 2026-12-20

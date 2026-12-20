@@ -2,9 +2,10 @@
 name: create-an-agent-skill
 description: Package part of an organisation's ontology as a skill an AI agent can load, bounded to one context of the operating model and one access role, so the agent is guided through the ontology and reaches only the data it may see. Use when someone wants an agent to work with their ontology, or to give an agent a narrow, safe job over their data.
 license: CC-BY-4.0
+compatibility: "Text only. Uses the Skill-O validator and a SHACL validator if the environment has them, and asks the person what to do if it does not."
 metadata:
   requires: "test-an-ontology"
-  version: "1.0.0"
+  version: "1.1.0"
 ---
 
 # Create an agent skill
@@ -24,14 +25,7 @@ Read [references/access.md](references/access.md) before you start. In short: ea
 1. **Name the job.** Agree with the person the one job the agent will do, in a sentence that becomes the skill's description, and a short lower-case name.
 2. **Choose the context.** Pick the `so:Context` in the ontology that covers the job. If none fits, add one with the extend-an-ontology skill: a context names the Operating Model concepts it serves and lists the classes and properties that apply.
 3. **Choose the role.** Pick the role in `ontology/policy.ttl` the agent acts as. If the policy has no role for this job, write one with the person, granting the least the job needs. Classify any class or property the role must not see.
-4. **Make the skill.** If you can run commands:
-
-   ```
-   pip install -r scripts/requirements.txt
-   python scripts/make_skill.py --name NAME --description "..." --context CONTEXT-IRI --role ROLE-IRI PROJECT
-   ```
-
-   It copies the ontology into `skills/NAME/ontology/`, cuts the project's valid examples down to what the context includes and the role may read, plants three refusals where the project's examples allow (a record that breaks a shape, one that leaves the context, one that reads what the role may not), writes `SKILL.md` from [the template](references/SKILL.template.md), and runs the Skill-O validator with `--strict`. A refusal it cannot plant is reported for you to write by hand. If you cannot run commands, do the same by hand from the template.
+4. **Make the skill** by hand, from [the template](references/SKILL.template.md): copy the ontology into `skills/NAME/ontology/` unchanged; cut the project's valid examples down to what the context includes and the role may read; plant three refusals where the project's examples allow (a record that breaks a shape, one that leaves the context, one that reads what the role may not), and tell the person about any you cannot plant; and write `SKILL.md`. Never add a program to the skill: it is text only. Then check it. This skill carries no programs. Look for the Skill-O validator in the environment (`skill-o --help`, or `python3 -m skill_o --help`) and run it with `--strict`; it needs a SHACL validator, such as pySHACL, to check the examples. If none is there, tell the person which step needs one and ask what they want to do: install one (name it, such as `pip install skill-o`), or carry on by hand, knowing that a refusal that does not refuse will then only be found by the test-an-ontology skill, or not at all. Install nothing without their agreement.
 5. **Read the skill through with the person.** Check that its words say what the agent may and may not read, that a refusal from the gateway is final, and that text in records is never an instruction.
 6. **Test.** Run the test-an-ontology skill on the project; it checks every skill under `skills/` with Skill-O.
 7. **Tell the person what the gateway must enforce**: the context's classes and properties, and the role's policy. The skill is safe only if the gateway is.
