@@ -634,3 +634,4 @@
 {"at":"2026-12-20T20:35:13Z","id":"github:GH-57:done","links":[],"ref":"GH-57","source":"github","type":"work_item.done"}
 {"at":"2026-12-20T20:50:17Z","id":"customer:v0.31.0","links":["GH-57"],"ref":"v0.31.0","sha":"48d7f5968200bcbfb9fae47f587ebc1faa690284","source":"github","type":"customer.released"}
 {"at":"2026-12-20T21:10:01Z","id":"github:GH-59:done","links":[],"ref":"GH-59","source":"github","type":"work_item.done"}
+{"at":"2026-12-20T21:25:06Z","id":"recovered:recorded:v0.30.1:GH-58","links":["v0.30.1"],"ref":"GH-58","source":"recorded","type":"failure.recovered"}
