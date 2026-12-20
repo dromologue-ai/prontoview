@@ -1,49 +1,49 @@
 {
   "$schema": "https://raw.githubusercontent.com/dromologue-ai/sloop/main/skills/sloop-measures/references/measures.schema.json",
   "schema_version": "1.4.0",
-  "generated_at": "2026-12-20T09:09:55Z",
+  "generated_at": "2026-12-20T09:15:02Z",
   "as_of": "2026-12-20",
   "generator": {
     "name": "sloop-measures",
-    "version": "0.6.0"
+    "version": "0.6.1"
   },
   "sources": [
     {
       "id": "deployments",
       "adapter": "tags",
       "status": "ok",
-      "last_sync": "2026-12-20T09:09:55Z"
+      "last_sync": "2026-12-20T09:15:02Z"
     },
     {
       "id": "version_releases",
       "adapter": "tags",
       "status": "ok",
-      "last_sync": "2026-12-20T09:09:55Z"
+      "last_sync": "2026-12-20T09:15:02Z"
     },
     {
       "id": "customer_releases",
       "adapter": "releases",
       "status": "ok",
-      "last_sync": "2026-12-20T09:09:55Z"
+      "last_sync": "2026-12-20T09:15:02Z"
     },
     {
       "id": "work_items",
       "adapter": "github-pulls",
       "status": "ok",
-      "last_sync": "2026-12-20T09:09:55Z",
-      "cursor": "2026-12-20T09:09:55Z"
+      "last_sync": "2026-12-20T09:15:02Z",
+      "cursor": "2026-12-20T09:15:02Z"
     },
     {
       "id": "checks",
       "adapter": "github",
       "status": "ok",
-      "last_sync": "2026-12-20T09:09:55Z"
+      "last_sync": "2026-12-20T09:15:02Z"
     },
     {
       "id": "obligations",
       "adapter": "checks",
       "status": "ok",
-      "last_sync": "2026-12-20T09:09:55Z"
+      "last_sync": "2026-12-20T09:15:02Z"
     }
   ],
   "definitions": [
