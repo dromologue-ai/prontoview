@@ -44,3 +44,61 @@ def test_the_site_workflow_checks_with_the_served_release():
     # Change 054: main's check runs, told which release is served, so a fix to how it drives the page reaches the site.
     assert 'tools/served_release.py' in text and 'echo "SERVED=$ref" >> "$GITHUB_ENV"' in text and 'fetch-depth: 0' in text
     assert 'git checkout' not in text
+
+
+def host(answers):
+    """A stand-in host that gives each request for app.js the next of `answers`, a status, and keeps giving the last."""
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+    import threading
+    asked = []
+
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *args): pass
+
+        def do_GET(self):
+            asked.append(self.path)
+            status = answers[min(len(asked), len(answers)) - 1]
+            body = b'served' if status == 200 else b'unavailable'
+            self.send_response(status)
+            if status != 200:
+                self.send_header('Retry-After', '0')
+            self.send_header('Content-Length', str(len(body))); self.end_headers(); self.wfile.write(body)
+
+    server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server, asked
+
+
+def test_a_host_being_deployed_is_waited_for():
+    # Change 080: on 20 December the release told Pronto, Pronto deployed, and the site check, started by the same
+    # release, met the host mid-deploy: 503, a traceback and a failed run, twice. Before this change fetch raised on the
+    # first 503, which this test catches.
+    server, asked = host([503, 502, 504, 200])
+    try:
+        assert served_release.fetch(f'http://127.0.0.1:{server.server_port}/pronto/viewer/', sleep=lambda s: None) == b'served'
+    finally:
+        server.shutdown(); server.server_close()
+    assert asked == ['/pronto/viewer/static/app.js'] * 4
+
+
+def test_a_host_that_stays_unavailable_or_answers_otherwise_fails_and_says_so():
+    import pytest
+    server, asked = host([503])
+    try:
+        with pytest.raises(SystemExit, match='answered 503, and was still unavailable after 0 seconds'):
+            served_release.fetch(f'http://127.0.0.1:{server.server_port}/', wait=0)
+    finally:
+        server.shutdown(); server.server_close()
+    server, asked = host([404, 200])  # planted: an answer a deploy does not give is never waited through
+    try:
+        with pytest.raises(SystemExit, match='answered 404; only 502, 503 and 504 are waited through'):
+            served_release.fetch(f'http://127.0.0.1:{server.server_port}/', sleep=lambda s: None)
+    finally:
+        server.shutdown(); server.server_close()
+    assert len(asked) == 1
+
+
+def test_the_pause_is_the_hosts_and_bounded():
+    assert served_release.pause(None) == 15.0 and served_release.pause('2') == 2.0
+    assert served_release.pause('3600') == 60.0 and served_release.pause('-1') == 0.0
+    assert served_release.pause('Wed, 21 Oct 2026 07:28:00 GMT') == 15.0  # a date is not read; the default holds

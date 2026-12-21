@@ -40,8 +40,9 @@ RECORDS = ('@prefix ex: <https://example.org/onto#> .\n@prefix rdfs: <http://www
 TYPES = {'.css': 'text/css', '.js': 'application/javascript', '.woff2': 'font/woff2'}
 
 
-def host(viewer, password, csp=CSP, plant_form=False, slow=0.0, plant_skills=False):
+def host(viewer, password, csp=CSP, plant_form=False, slow=0.0, plant_skills=False, unavailable=0):
     files = web_build.build()
+    pages = []  # each request for the page; the first `unavailable` answer 503, as a host being deployed does
     if plant_skills:  # a planted defect (change 078): a page that sends a visitor elsewhere for the ontology skills
         files['app.js'] = files['app.js'].replace(b'https://ontology.dromologue.ai/downloads/', b'https://example.org/skills/')
     if plant_form:  # a planted defect: a page that offers a form on a read-only site
@@ -61,6 +62,10 @@ def host(viewer, password, csp=CSP, plant_form=False, slow=0.0, plant_skills=Fal
             url = urlsplit(self.path)
             path = url.path.removeprefix('/pronto/viewer/')
             if path in ('', 'index.html'):
+                pages.append(path)
+                if len(pages) <= unavailable:
+                    self.send_response(503); self.send_header('Retry-After', '0'); self.send_header('Content-Length', '0')
+                    return self.end_headers()
                 return self.send(200, files['index.html'], 'text/html; charset=utf-8')
             if path.startswith('static/') and path[7:] in files:
                 return self.send(200, files[path[7:]], TYPES[path[path.rfind('.'):]])
@@ -158,6 +163,19 @@ def test_the_site_check_waits_for_a_slow_site(viewer):
         slow.shutdown(); slow.server_close()
     assert code == 0, (seen.get('failures'), seen.get('errors'))
     assert seen['draft'] == {'row': ['Retention', 'How long records are kept.'], 'writes': []}
+
+
+@pytest.mark.skipif(node_playwright() is None, reason='needs Node with Playwright')
+def test_the_site_check_waits_for_a_host_being_deployed(viewer):
+    # Change 080: a release tells Pronto, which deploys at once, and the site check started by the same release met
+    # the host mid-deploy, twice on 20 December. Before this change the check judged the first 503 and failed.
+    deploying = host(viewer, 'secret', unavailable=2)
+    try:
+        code, seen = run_site(f'http://127.0.0.1:{deploying.server_port}/pronto/viewer/', 'secret')
+    finally:
+        deploying.shutdown(); deploying.server_close()
+    assert code == 0, (seen.get('failures'), seen.get('errors'))
+    assert seen['waited'] == 2 and seen['status'] == 200
 
 
 @pytest.mark.skipif(node_playwright() is None, reason='needs Node with Playwright')

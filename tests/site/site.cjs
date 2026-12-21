@@ -54,7 +54,20 @@ const overlaps = page => page.$$eval(drawing.shapes, nodes => {
   page.on('pageerror', e => errors.push(String(e)));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   try {
-    const response = await page.goto(url, { waitUntil: 'domcontentloaded' });
+    // A release also tells Pronto, which deploys at once, so the page can be asked for while its host is replaced.
+    // 502, 503 and 504 are waited through for up to ten minutes, at the pause the host asks for in Retry-After (held
+    // between 0 and 60 seconds) or fifteen seconds; any other answer is judged at once (change 080).
+    let response = await page.goto(url, { waitUntil: 'domcontentloaded' });
+    seen.waited = 0;
+    for (const end = Date.now() + 600000; [502, 503, 504].includes(response.status());) {
+      const asked = Number(response.headers()['retry-after']);
+      const pause = Number.isFinite(asked) ? Math.min(60, Math.max(0, asked)) * 1000 : 15000;
+      if (Date.now() + pause > end) break;
+      seen.waited++;
+      await page.waitForTimeout(pause);
+      errors.length = 0;  // the console's report of the unavailable answer belongs to the page now replaced
+      response = await page.goto(url, { waitUntil: 'domcontentloaded' });
+    }
     seen.status = response.status();
     seen.csp = response.headers()['content-security-policy'] || '';
     check(seen.status === 200, 'the page answers 200');

@@ -99,6 +99,8 @@ def problems(texts: dict[str, str]) -> list[str]:
             found.append("dependabot-merge.yml: the merge runs code")
         if "gh pr merge --auto" not in script:
             found.append("dependabot-merge.yml: the merge does not wait for ci")
+        if "Allow GitHub Actions to create and approve pull requests" not in script:  # change 080
+            found.append("dependabot-merge.yml: a refused approval does not name the setting it needs")
     if "contract_build.py write --out dist" not in texts["release.yml"] or "large.nt.gz" not in texts["release.yml"]:
         found.append("release.yml: the release does not publish the viewer contract and its large fixture")
     return found
@@ -180,8 +182,10 @@ CHECKOUT = "actions/checkout@" + "0" * 40 + " # v0.0.0"
      "dependabot-merge.yml: the merge runs on an event other than a pull request"),
     ("dependabot-merge.yml", lambda t: t.replace("gh pr merge --auto --squash", "gh pr merge --squash"),
      "dependabot-merge.yml: the merge does not wait for ci"),
-    ("dependabot-merge.yml", lambda t: t.replace("          gh pr review", "          uv run pytest\n          gh pr review"),
+    ("dependabot-merge.yml", lambda t: t.replace("          if ! gh pr review", "          uv run pytest\n          if ! gh pr review"),
      "dependabot-merge.yml: the merge runs code"),
+    ("dependabot-merge.yml", lambda t: t.replace('echo "::error::GitHub Actions may not approve pull requests here. The owner turns on \'Allow GitHub Actions to create and approve pull requests\'', 'echo "::error::approval refused'),
+     "dependabot-merge.yml: a refused approval does not name the setting it needs"),
     ("ci.yml", lambda t: t.replace("      - name: Tests\n", "      - uses: " + CHECKOUT + "\n"
                                    "        with:\n          repository: example/implementer\n          persist-credentials: false\n      - name: Tests\n"),
      "ci.yml: a workflow reaches another repository"),

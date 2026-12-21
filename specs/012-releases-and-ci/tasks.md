@@ -32,6 +32,11 @@
 - [x] T018 Every page of the site carries the mark, a menu and the tab's icon; a Downloads page lists every file with its size and digest (R-14) (change 077)
 - [x] T019 The site takes its sibling's look, in light and dark (R-14) (change 079)
 
+
+## Change 080: failures that recurred
+
+- [x] T020 `dependabot-merge` names the setting a refused approval needs; `tests/test_workflows.py` (R-12) (change 080)
+
 ## Open
 
 - [ ] Publish to PyPI (today the install is from Git).
