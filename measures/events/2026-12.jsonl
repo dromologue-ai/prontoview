@@ -652,3 +652,4 @@
 {"at":"2026-12-20T22:11:04Z","id":"github:GH-44:done","links":[],"ref":"GH-44","source":"github","type":"work_item.done"}
 {"at":"2026-12-20T22:11:10Z","id":"github:GH-46:done","links":[],"ref":"GH-46","source":"github","type":"work_item.done"}
 {"at":"2026-12-20T22:11:16Z","id":"github:GH-45:done","links":[],"ref":"GH-45","source":"github","type":"work_item.done"}
+{"at":"2026-12-21T10:32:36Z","branch":"main","id":"step:072:verdict:2026-12-21T10:32:36Z:v0.28.2","kind":"verdict","links":["v0.28.2"],"recorded_at":"2026-12-21T10:32:36Z","ref":"072","sha":"2bd6782","source":"recorded","type":"loop.step"}
