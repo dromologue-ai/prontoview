@@ -115,4 +115,12 @@ planted fault that the check now names:
 - Kept as they are: the right-hand panel runs past the bottom edge of two pictures, as it does on the page; the rules
   picture lists the archetype shapes the wizard adds, such as CourseUsual, which is what a person sees.
 
-**Verdict, and the next Scope.** To be read from the repository's page after release.
+**Verdict, and the next Scope.** Read on 21 December 2026, two days after 0.28.2 was released at 20:57 UTC on 19
+December from merge `91e6267`. The signal the hypothesis named was read from the repository's page and its history. GitHub
+renders each of the three `<picture>` elements on the repository's page with its dark source in place, so the kill
+condition did not arise and the dark pictures stay. The check did what it was made for: five later changes (074, 075,
+076, 077 and the merge of 078) changed the page's script, and each one retook the pictures and committed a new
+`docs/images/pictures.json` in the same commit, as the check requires. On `main` at `2bd6782` the check
+passes and `ci` is green, and no failure has been recorded against 0.28.2. The hypothesis held. It leaves one thing
+open: the verdict was written two days late, because "to be read after release" named no day and nothing that would
+come back to read it. From now on a verdict that waits on later signal names the day it will be read.
