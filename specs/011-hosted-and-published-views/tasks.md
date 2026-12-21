@@ -35,6 +35,11 @@
 
 - [x] T015 `client/src/main.ts`: the brand is a link to the host's own site where it names one; `tests/browser/official.cjs` and `tests/browser/published.cjs` (change 067)
 
+
+## Change 080: failures that recurred
+
+- [x] T016 `tools/served_release.py` and `tests/site/site.cjs` wait through 502, 503 and 504 for up to ten minutes; `tests/test_served_release.py` and `tests/test_site.py` (R-06) (change 080)
+
 ## Open
 
 - [ ] Hosted sources from the Pronto hub's API with the person's own sign-in (design stage 5).

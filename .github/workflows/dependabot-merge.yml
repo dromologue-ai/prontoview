@@ -19,6 +19,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.html_url }}
+        # Change 080: the approval needs the repository setting "Allow GitHub Actions to create and approve pull
+        # requests" (Settings, Actions, General). Without it every run failed with a GraphQL message that did not say
+        # which setting; the run still fails, and now names it.
         run: |
-          gh pr review --approve "$PR"
+          if ! gh pr review --approve "$PR"; then
+            echo "::error::GitHub Actions may not approve pull requests here. The owner turns on 'Allow GitHub Actions to create and approve pull requests' in Settings, Actions, General; until then this update waits for review."
+            exit 1
+          fi
           gh pr merge --auto --squash "$PR"
