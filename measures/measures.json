@@ -1,8 +1,8 @@
 {
   "$schema": "https://raw.githubusercontent.com/dromologue-ai/sloop/main/skills/sloop-measures/references/measures.schema.json",
   "schema_version": "1.8.0",
-  "generated_at": "2026-12-20T21:43:56Z",
-  "as_of": "2026-12-20",
+  "generated_at": "2026-12-21T06:58:24Z",
+  "as_of": "2026-12-21",
   "generator": {
     "name": "sloop-measures",
     "version": "0.12.0"
@@ -12,38 +12,38 @@
       "id": "deployments",
       "adapter": "tags",
       "status": "ok",
-      "last_sync": "2026-12-20T21:43:56Z"
+      "last_sync": "2026-12-21T06:58:24Z"
     },
     {
       "id": "version_releases",
       "adapter": "tags",
       "status": "ok",
-      "last_sync": "2026-12-20T21:43:56Z"
+      "last_sync": "2026-12-21T06:58:24Z"
     },
     {
       "id": "customer_releases",
       "adapter": "releases",
       "status": "ok",
-      "last_sync": "2026-12-20T21:43:56Z"
+      "last_sync": "2026-12-21T06:58:24Z"
     },
     {
       "id": "work_items",
       "adapter": "github-pulls",
       "status": "ok",
-      "last_sync": "2026-12-20T21:43:56Z",
-      "cursor": "2026-12-20T21:43:56Z"
+      "last_sync": "2026-12-21T06:58:24Z",
+      "cursor": "2026-12-21T06:58:24Z"
     },
     {
       "id": "checks",
       "adapter": "github",
       "status": "ok",
-      "last_sync": "2026-12-20T21:43:56Z"
+      "last_sync": "2026-12-21T06:58:24Z"
     },
     {
       "id": "obligations",
       "adapter": "checks",
       "status": "ok",
-      "last_sync": "2026-12-20T21:43:56Z"
+      "last_sync": "2026-12-21T06:58:24Z"
     }
   ],
   "tracker": {
@@ -274,8 +274,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-20",
-        "days": 4
+        "to": "2026-12-21",
+        "days": 5
       },
       "complete": false,
       "aggregates": {
@@ -292,8 +292,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-20",
-        "days": 4
+        "to": "2026-12-21",
+        "days": 5
       },
       "complete": false,
       "aggregates": {
@@ -310,8 +310,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-20",
-        "days": 4
+        "to": "2026-12-21",
+        "days": 5
       },
       "complete": false,
       "aggregates": {
@@ -329,8 +329,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-20",
-        "days": 4
+        "to": "2026-12-21",
+        "days": 5
       },
       "complete": false,
       "aggregates": {
@@ -347,8 +347,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-20",
-        "days": 4
+        "to": "2026-12-21",
+        "days": 5
       },
       "complete": false,
       "numerator": 4,
@@ -363,8 +363,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-20",
-        "days": 4
+        "to": "2026-12-21",
+        "days": 5
       },
       "complete": false,
       "numerator": 4,
@@ -379,8 +379,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-20",
-        "days": 4
+        "to": "2026-12-21",
+        "days": 5
       },
       "complete": false,
       "numerator": 4,
@@ -396,8 +396,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-20",
-        "days": 4
+        "to": "2026-12-21",
+        "days": 5
       },
       "complete": false,
       "numerator": 4,
@@ -412,8 +412,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-20",
-        "days": 4
+        "to": "2026-12-21",
+        "days": 5
       },
       "complete": false,
       "aggregates": {
@@ -430,8 +430,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-20",
-        "days": 4
+        "to": "2026-12-21",
+        "days": 5
       },
       "complete": false,
       "aggregates": {
@@ -448,8 +448,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-20",
-        "days": 4
+        "to": "2026-12-21",
+        "days": 5
       },
       "complete": false,
       "aggregates": {
@@ -467,8 +467,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-20",
-        "days": 4
+        "to": "2026-12-21",
+        "days": 5
       },
       "complete": false,
       "aggregates": {
@@ -485,8 +485,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-20",
-        "days": 4
+        "to": "2026-12-21",
+        "days": 5
       },
       "complete": false,
       "aggregates": {
@@ -503,8 +503,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-20",
-        "days": 4
+        "to": "2026-12-21",
+        "days": 5
       },
       "complete": false,
       "aggregates": {
@@ -521,8 +521,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-20",
-        "days": 4
+        "to": "2026-12-21",
+        "days": 5
       },
       "complete": false,
       "aggregates": {
@@ -540,8 +540,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-20",
-        "days": 4
+        "to": "2026-12-21",
+        "days": 5
       },
       "complete": false,
       "aggregates": {
@@ -558,8 +558,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-20",
-        "days": 4
+        "to": "2026-12-21",
+        "days": 5
       },
       "complete": false,
       "aggregates": {
@@ -576,8 +576,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-20",
-        "days": 4
+        "to": "2026-12-21",
+        "days": 5
       },
       "complete": false,
       "aggregates": {
@@ -594,8 +594,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-20",
-        "days": 4
+        "to": "2026-12-21",
+        "days": 5
       },
       "complete": false,
       "aggregates": {
@@ -613,8 +613,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-20",
-        "days": 4
+        "to": "2026-12-21",
+        "days": 5
       },
       "complete": false,
       "aggregates": {
@@ -631,8 +631,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-20",
-        "days": 4
+        "to": "2026-12-21",
+        "days": 5
       },
       "complete": false
     },
@@ -645,8 +645,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-20",
-        "days": 4
+        "to": "2026-12-21",
+        "days": 5
       },
       "complete": false
     },
@@ -659,8 +659,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-20",
-        "days": 4
+        "to": "2026-12-21",
+        "days": 5
       },
       "complete": false,
       "evidence": "events/2026-12.jsonl"
@@ -674,8 +674,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-20",
-        "days": 4
+        "to": "2026-12-21",
+        "days": 5
       },
       "complete": false
     },
@@ -688,8 +688,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-20",
-        "days": 4
+        "to": "2026-12-21",
+        "days": 5
       },
       "complete": false,
       "numerator": 4,
@@ -704,8 +704,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-20",
-        "days": 4
+        "to": "2026-12-21",
+        "days": 5
       },
       "complete": false,
       "numerator": 4,
@@ -720,8 +720,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-20",
-        "days": 4
+        "to": "2026-12-21",
+        "days": 5
       },
       "complete": false,
       "numerator": 4,
@@ -737,8 +737,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-20",
-        "days": 4
+        "to": "2026-12-21",
+        "days": 5
       },
       "complete": false,
       "numerator": 4,
@@ -753,8 +753,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-20",
-        "days": 4
+        "to": "2026-12-21",
+        "days": 5
       },
       "complete": false,
       "aggregates": {
@@ -771,8 +771,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-20",
-        "days": 4
+        "to": "2026-12-21",
+        "days": 5
       },
       "complete": false,
       "aggregates": {
@@ -789,8 +789,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-20",
-        "days": 4
+        "to": "2026-12-21",
+        "days": 5
       },
       "complete": false,
       "aggregates": {
@@ -808,8 +808,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-20",
-        "days": 4
+        "to": "2026-12-21",
+        "days": 5
       },
       "complete": false,
       "aggregates": {
@@ -826,8 +826,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-20",
-        "days": 4
+        "to": "2026-12-21",
+        "days": 5
       },
       "complete": false,
       "numerator": 0,
@@ -842,8 +842,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-20",
-        "days": 4
+        "to": "2026-12-21",
+        "days": 5
       },
       "complete": false,
       "numerator": 0,
@@ -858,8 +858,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-20",
-        "days": 4
+        "to": "2026-12-21",
+        "days": 5
       },
       "complete": false,
       "numerator": 0,
@@ -875,8 +875,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-20",
-        "days": 4
+        "to": "2026-12-21",
+        "days": 5
       },
       "complete": false,
       "numerator": 0,
@@ -891,8 +891,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-20",
-        "days": 4
+        "to": "2026-12-21",
+        "days": 5
       },
       "complete": false,
       "numerator": 50,
@@ -907,8 +907,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-20",
-        "days": 4
+        "to": "2026-12-21",
+        "days": 5
       },
       "complete": false,
       "numerator": 50,
@@ -923,8 +923,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-20",
-        "days": 4
+        "to": "2026-12-21",
+        "days": 5
       },
       "complete": false,
       "numerator": 50,
@@ -940,8 +940,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-20",
-        "days": 4
+        "to": "2026-12-21",
+        "days": 5
       },
       "complete": false,
       "numerator": 50,
