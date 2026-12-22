@@ -611,6 +611,7 @@
 {"at":"2026-12-20T20:04:25Z","id":"customer:v0.30.1","links":["GH-51","GH-52","GH-53"],"ref":"v0.30.1","sha":"c41965e0a04e48d9a0606376349852c678ae6246","source":"github","type":"customer.released"}
 {"at":"2026-12-20T20:04:25Z","id":"recovered:recorded:v0.25.3:GH-52:v0.25.3","links":["v0.25.3"],"ref":"v0.25.3","source":"recorded","type":"failure.recovered"}
 {"at":"2026-12-20T20:04:25Z","id":"recovered:recorded:v0.26.0:GH-51","links":["v0.26.0"],"ref":"GH-51","source":"recorded","type":"failure.recovered"}
+{"at":"2026-12-20T20:04:25Z","backfilled":true,"branch":"main","id":"step:076:release:2026-12-20T20:04:25Z:PR-53+v0.30.1","kind":"release","links":["PR-53","v0.30.1"],"reason":"never-recorded","recorded_at":"2026-12-22T14:40:45Z","ref":"076","sha":"c41965e","source":"recorded","type":"loop.step"}
 {"at":"2026-12-20T20:07:49Z","id":"commit:b21ebe57fe63","links":["v0.30.2"],"ref":"b21ebe57fe63","source":"derived","type":"change.committed"}
 {"at":"2026-12-20T20:07:49Z","id":"commit:b21ebe57fe63@customer","kind":"customer","links":["v0.30.2"],"ref":"b21ebe57fe63","source":"derived","type":"change.committed"}
 {"at":"2026-12-20T20:07:49Z","id":"commit:b21ebe57fe63@version","kind":"version","links":["v0.30.2"],"ref":"b21ebe57fe63","source":"derived","type":"change.committed"}
