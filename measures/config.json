@@ -72,5 +72,9 @@
   "sprints": {
     "start": "2026-12-17",
     "length_days": 14
+  },
+  "runs": {
+    "records": "changes/{change}-*.md",
+    "from": "2026-12-20"
   }
 }
