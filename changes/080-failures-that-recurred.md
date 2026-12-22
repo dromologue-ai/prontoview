@@ -61,4 +61,10 @@ expect to meet the replacement in progress. A check that reads a host it does no
 "wrong", and waits only for the first. And a setting a workflow depends on is named by the workflow when it is
 missing, not only in the record that added it.
 
-**Verdict.** To be recorded once the pull request's checks pass and the owner turns the setting on.
+**Verdict.** Read on 22 December 2026; merged at 13:07 UTC on 21 December. The hypothesis held as far as its signal
+goes. Both runs of the site check since the merge passed, and the kill condition did not arise. The owner has turned on
+"Allow GitHub Actions to create and approve pull requests", seen on in the repository's settings on 22 December. Two
+things have been shown by the tests and not yet met in use: neither run met a host being deployed (each waited 0
+seconds), and Dependabot has opened no pull request since the setting was turned on. Neither holds the verdict open,
+because each fails in plain words if it is wrong: the site check says what the host answered, and `dependabot-merge`
+names the setting.

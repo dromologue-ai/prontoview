@@ -68,3 +68,8 @@ the README, the wizard skill (1.3.4) and the Build your own guide.
 **Lessons.** Change 077 added a Downloads page with a zip of every skill while this change was being written; the
 merge withdrew that zip, because it is the same duplication. The site check is held by release (`since`), so a change to what the page offers needs its own `since`
 line; without it, the check would fail every host still serving 0.30 or earlier.
+
+**Verdict.** Read on 22 December 2026 from the live site and the releases; released as 0.31.0 at 20:50 UTC on 20
+December. The hypothesis held. The front page and the Downloads page link to the ontology site and offer the wizard
+skill alone, the withdrawn zips answer 404, and neither 0.31.0 nor 0.31.1 carries an ontology skill among its files.
+The kill condition did not arise: nobody has reported an AI app that could take the skills only from a release here.
