@@ -663,3 +663,4 @@
 {"at":"2026-12-21T11:03:33Z","id":"github:GH-60:done","links":[],"ref":"GH-60","source":"github","type":"work_item.done"}
 {"at":"2026-12-21T12:58:09Z","id":"github:GH-61:started","links":[],"ref":"GH-61","source":"github","type":"work_item.started"}
 {"at":"2026-12-21T13:07:59Z","id":"github:GH-61:done","links":[],"ref":"GH-61","source":"github","type":"work_item.done"}
+{"at":"2026-12-21T13:07:59Z","backfilled":true,"branch":"main","id":"step:080:release:2026-12-21T13:07:59Z:PR-61","kind":"release","links":["PR-61"],"reason":"never-recorded","recorded_at":"2026-12-22T14:41:04Z","ref":"080","sha":"35e1394","source":"recorded","type":"loop.step"}
