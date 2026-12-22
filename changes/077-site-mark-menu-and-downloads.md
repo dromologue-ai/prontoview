@@ -62,3 +62,10 @@ the README, the wizard skill (1.3.3) and the Build your own guide. The page's sc
 - The front page's skill links were the only downloads, so nothing showed that the examples could not be taken away.
   The Downloads page is now written from the files themselves, and the test compares what it offers with what the site
   holds.
+
+**Verdict.** Read on 22 December 2026 from the live site; released as 0.30.2 at 20:33 UTC on 20 December. The
+hypothesis held. The front page, the guides' list, a guide and the Downloads page each carry the mark's icon, the name
+and the menu, and every file named in `downloads/SHA256SUMS` matches its digest when downloaded. Two parts were changed
+by later releases: the zip of all the skills was withdrawn (change 078), and the masthead took the sibling site's look
+(change 079). The site had been given a look of its own twice in one evening, so the next Scope of a page starts from
+the look it must share.

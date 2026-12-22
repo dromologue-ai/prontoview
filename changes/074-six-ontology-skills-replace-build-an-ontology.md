@@ -105,4 +105,10 @@ copied in, with `tests/ontology_skills/test_skills.py::test_every_package_a_scri
 fails without it. Kept: the planted mailbox at a domain that may be real, because the check must catch a real-looking mailbox and passes
 one at a reserved domain such as `.invalid`, which is what the planted fault was tried with first.
 
-**Verdict, and the next Scope.** To be read from the repository's page after release.
+**Verdict, and the next Scope.** Read on 22 December 2026; released as 0.29.0 at 14:39 UTC on 20 December. The
+hypothesis held for that release: it carried all six skills and the wizard skill as zips, and its site check passed
+with them. The kill condition did not arise. Two parts of the design did not last the day. The skills no longer carry
+programs (change 075), and they are no longer offered for download here, because their own site offers them (change
+078). What stands is the rest: the six ship in the package, are locked with the kit, and an edit made here alone fails
+the build. The lesson for the next Scope: settle where a thing is published from before adding a second place to take
+it.

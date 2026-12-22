@@ -51,3 +51,9 @@ the README, the wizard skill (1.3.5) and the Build your own guide. The page's sc
 **Lesson.** Two sites drawn in one look will drift unless something holds them together. The sibling's tokens and
 masthead rules are now written into a test here, so a change to this site's look that the sibling does not share fails,
 and a change to the shared look has to be made in both places on purpose.
+
+**Verdict.** Read on 22 December 2026 from the live site; released as 0.31.1 at 21:25 UTC on 20 December. The
+hypothesis held. Opened in a browser set to light and then to dark, the front page, the guides' list, a guide and the
+Downloads page follow the device's theme and keep the masthead, menu and downloads, so the kill condition did not
+arise. Issue #58 is closed. One limit remains: the test holds this site to a copy of the sibling's tokens and rules, so
+it catches a change made here and not one made there.

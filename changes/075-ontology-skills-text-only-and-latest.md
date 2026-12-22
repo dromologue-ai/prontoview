@@ -93,4 +93,9 @@ path and the zip's address are now checked before anything is written. `--if-rel
 record's account of why the skills are text only was reworded as ProntoView's own rule. Kept: a missing blank line in
 test-an-ontology's `SKILL.md`, which is for the source to fix, since an edit here alone would be drift.
 
-**Verdict, and the next Scope.** To be read from the repository's page after release.
+**Verdict, and the next Scope.** Read on 22 December 2026; released as 0.30.0 at 15:33 UTC on 20 December. The
+hypothesis held. GitHub's runners reached the source, so the kill condition did not arise: the release of 0.31.1, the
+latest, reported 0 differences from what the source publishes before anything was built. No skill here carries a
+program, a `scripts/` folder or a list of packages. The check now has something to catch: the source has since
+published 1.2.0 of five of the six skills, and the copies here are 1.1.0, so the next release fails until
+`tools/ontology_skills.py update` takes them. That update is the next Scope.

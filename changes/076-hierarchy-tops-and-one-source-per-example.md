@@ -70,3 +70,9 @@ the outline before comparing it, so the order of the tops went unchecked; it now
 noted that the test compares the page with the server rather than planting a defect itself; it was seen red on the page
 built before the fix, as the Oracle says. The check of the data against the rules was run on both merged sources in
 Chromium: the tool library's two planted faults are found, as before.
+
+**Verdict.** Read on 22 December 2026 from the live site; released as 0.30.1 at 20:04 UTC on 20 December. The
+hypothesis held. The site's viewer lists two sources, and Calderbank's Data switch shows 4,257 items, where success
+asked for more than 3,964. Its whole-source map shows 24 clusters, where there was one and success asked for at least
+20. The published file is byte for byte the one the release wrote and tested for every statement, so the kill condition
+did not arise. Issues #51 and #52 are closed and neither fault has been reported again.
