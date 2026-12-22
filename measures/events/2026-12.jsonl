@@ -631,6 +631,7 @@
 {"at":"2026-12-20T20:33:10Z","id":"customer:v0.30.2","links":["GH-54","GH-55","GH-56"],"ref":"v0.30.2","sha":"817d4a5d21580433adc2389c9e14d83cad223760","source":"github","type":"customer.released"}
 {"at":"2026-12-20T20:33:10Z","id":"recovered:recorded:v0.25.3:GH-54","links":["v0.25.3"],"ref":"GH-54","source":"recorded","type":"failure.recovered"}
 {"at":"2026-12-20T20:33:10Z","id":"recovered:recorded:v0.30.0:GH-55","links":["v0.30.0"],"ref":"GH-55","source":"recorded","type":"failure.recovered"}
+{"at":"2026-12-20T20:33:10Z","backfilled":true,"branch":"main","id":"step:077:release:2026-12-20T20:33:10Z:PR-56+v0.30.2","kind":"release","links":["PR-56","v0.30.2"],"reason":"never-recorded","recorded_at":"2026-12-22T14:40:49Z","ref":"077","sha":"817d4a5","source":"recorded","type":"loop.step"}
 {"at":"2026-12-20T20:35:12Z","id":"checks:v0.31.0","kind":"passed","links":["v0.31.0"],"ref":"v0.31.0","source":"github","type":"deployment.checked"}
 {"at":"2026-12-20T20:35:12Z","id":"deploy:v0.31.0","links":["GH-57"],"ref":"v0.31.0","source":"tags","type":"deployment.succeeded"}
 {"at":"2026-12-20T20:35:12Z","id":"obligation:v0.31.0:specs","links":["v0.31.0"],"ref":"specs","source":"github","type":"obligation.discharged"}
