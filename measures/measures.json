@@ -1,43 +1,43 @@
 {
   "$schema": "https://raw.githubusercontent.com/dromologue-ai/sloop/main/skills/sloop-measures/references/measures.schema.json",
   "schema_version": "1.11.0",
-  "generated_at": "2026-12-22T07:01:35Z",
-  "as_of": "2026-12-22",
+  "generated_at": "2026-12-23T06:59:02Z",
+  "as_of": "2026-12-23",
   "generator": {
     "name": "sloop-measures",
-    "version": "0.13.0"
+    "version": "0.15.0"
   },
   "sources": [
     {
       "id": "deployments",
       "adapter": "tags",
       "status": "ok",
-      "last_sync": "2026-12-22T07:01:35Z"
+      "last_sync": "2026-12-23T06:59:02Z"
     },
     {
       "id": "version_releases",
       "adapter": "tags",
       "status": "ok",
-      "last_sync": "2026-12-22T07:01:35Z"
+      "last_sync": "2026-12-23T06:59:02Z"
     },
     {
       "id": "customer_releases",
       "adapter": "releases",
       "status": "ok",
-      "last_sync": "2026-12-22T07:01:35Z"
+      "last_sync": "2026-12-23T06:59:02Z"
     },
     {
       "id": "work_items",
       "adapter": "github-pulls",
       "status": "ok",
-      "last_sync": "2026-12-22T07:01:35Z",
-      "cursor": "2026-12-22T07:01:35Z"
+      "last_sync": "2026-12-23T06:59:02Z",
+      "cursor": "2026-12-23T06:59:02Z"
     },
     {
       "id": "checks",
       "adapter": "github",
       "status": "ok",
-      "last_sync": "2026-12-22T07:01:35Z",
+      "last_sync": "2026-12-23T06:59:02Z",
       "counting": [
         "specs",
         "test"
@@ -47,7 +47,7 @@
       "id": "obligations",
       "adapter": "checks",
       "status": "ok",
-      "last_sync": "2026-12-22T07:01:35Z"
+      "last_sync": "2026-12-23T06:59:02Z"
     }
   ],
   "tracker": {
@@ -278,8 +278,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-22",
-        "days": 6
+        "to": "2026-12-23",
+        "days": 7
       },
       "complete": false,
       "aggregates": {
@@ -296,8 +296,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-22",
-        "days": 6
+        "to": "2026-12-23",
+        "days": 7
       },
       "complete": false,
       "aggregates": {
@@ -314,8 +314,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-22",
-        "days": 6
+        "to": "2026-12-23",
+        "days": 7
       },
       "complete": false,
       "aggregates": {
@@ -333,8 +333,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-22",
-        "days": 6
+        "to": "2026-12-23",
+        "days": 7
       },
       "complete": false,
       "aggregates": {
@@ -351,8 +351,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-22",
-        "days": 6
+        "to": "2026-12-23",
+        "days": 7
       },
       "complete": false,
       "numerator": 4,
@@ -367,8 +367,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-22",
-        "days": 6
+        "to": "2026-12-23",
+        "days": 7
       },
       "complete": false,
       "numerator": 4,
@@ -383,8 +383,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-22",
-        "days": 6
+        "to": "2026-12-23",
+        "days": 7
       },
       "complete": false,
       "numerator": 4,
@@ -400,8 +400,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-22",
-        "days": 6
+        "to": "2026-12-23",
+        "days": 7
       },
       "complete": false,
       "numerator": 4,
@@ -416,8 +416,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-22",
-        "days": 6
+        "to": "2026-12-23",
+        "days": 7
       },
       "complete": false,
       "aggregates": {
@@ -434,8 +434,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-22",
-        "days": 6
+        "to": "2026-12-23",
+        "days": 7
       },
       "complete": false,
       "aggregates": {
@@ -452,8 +452,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-22",
-        "days": 6
+        "to": "2026-12-23",
+        "days": 7
       },
       "complete": false,
       "aggregates": {
@@ -471,8 +471,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-22",
-        "days": 6
+        "to": "2026-12-23",
+        "days": 7
       },
       "complete": false,
       "aggregates": {
@@ -489,8 +489,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-22",
-        "days": 6
+        "to": "2026-12-23",
+        "days": 7
       },
       "complete": false,
       "aggregates": {
@@ -507,8 +507,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-22",
-        "days": 6
+        "to": "2026-12-23",
+        "days": 7
       },
       "complete": false,
       "aggregates": {
@@ -525,8 +525,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-22",
-        "days": 6
+        "to": "2026-12-23",
+        "days": 7
       },
       "complete": false,
       "aggregates": {
@@ -544,8 +544,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-22",
-        "days": 6
+        "to": "2026-12-23",
+        "days": 7
       },
       "complete": false,
       "aggregates": {
@@ -562,8 +562,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-22",
-        "days": 6
+        "to": "2026-12-23",
+        "days": 7
       },
       "complete": false,
       "aggregates": {
@@ -580,8 +580,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-22",
-        "days": 6
+        "to": "2026-12-23",
+        "days": 7
       },
       "complete": false,
       "aggregates": {
@@ -598,8 +598,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-22",
-        "days": 6
+        "to": "2026-12-23",
+        "days": 7
       },
       "complete": false,
       "aggregates": {
@@ -617,8 +617,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-22",
-        "days": 6
+        "to": "2026-12-23",
+        "days": 7
       },
       "complete": false,
       "aggregates": {
@@ -630,13 +630,13 @@
       "measure": "deployment-frequency",
       "definition_version": "3.0.0",
       "period": "rolling-30d",
-      "value": 72.8,
+      "value": 60.67,
       "n": 26,
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-22",
-        "days": 6
+        "to": "2026-12-23",
+        "days": 7
       },
       "complete": false
     },
@@ -644,13 +644,13 @@
       "measure": "deployment-frequency",
       "definition_version": "3.0.0",
       "period": "rolling-90d",
-      "value": 72.8,
+      "value": 60.67,
       "n": 26,
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-22",
-        "days": 6
+        "to": "2026-12-23",
+        "days": 7
       },
       "complete": false
     },
@@ -658,13 +658,13 @@
       "measure": "deployment-frequency",
       "definition_version": "3.0.0",
       "period": "2026-12",
-      "value": 72.8,
+      "value": 60.67,
       "n": 26,
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-22",
-        "days": 6
+        "to": "2026-12-23",
+        "days": 7
       },
       "complete": false,
       "evidence": "events/2026-12.jsonl"
@@ -673,13 +673,13 @@
       "measure": "deployment-frequency",
       "definition_version": "3.0.0",
       "period": "sprint-2026-12-17",
-      "value": 72.8,
+      "value": 60.67,
       "n": 26,
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-22",
-        "days": 6
+        "to": "2026-12-23",
+        "days": 7
       },
       "complete": false
     },
@@ -692,8 +692,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-22",
-        "days": 6
+        "to": "2026-12-23",
+        "days": 7
       },
       "complete": false,
       "numerator": 4,
@@ -708,8 +708,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-22",
-        "days": 6
+        "to": "2026-12-23",
+        "days": 7
       },
       "complete": false,
       "numerator": 4,
@@ -724,8 +724,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-22",
-        "days": 6
+        "to": "2026-12-23",
+        "days": 7
       },
       "complete": false,
       "numerator": 4,
@@ -741,8 +741,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-22",
-        "days": 6
+        "to": "2026-12-23",
+        "days": 7
       },
       "complete": false,
       "numerator": 4,
@@ -757,8 +757,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-22",
-        "days": 6
+        "to": "2026-12-23",
+        "days": 7
       },
       "complete": false,
       "aggregates": {
@@ -775,8 +775,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-22",
-        "days": 6
+        "to": "2026-12-23",
+        "days": 7
       },
       "complete": false,
       "aggregates": {
@@ -793,8 +793,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-22",
-        "days": 6
+        "to": "2026-12-23",
+        "days": 7
       },
       "complete": false,
       "aggregates": {
@@ -812,8 +812,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-22",
-        "days": 6
+        "to": "2026-12-23",
+        "days": 7
       },
       "complete": false,
       "aggregates": {
@@ -830,8 +830,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-22",
-        "days": 6
+        "to": "2026-12-23",
+        "days": 7
       },
       "complete": false,
       "numerator": 0,
@@ -846,8 +846,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-22",
-        "days": 6
+        "to": "2026-12-23",
+        "days": 7
       },
       "complete": false,
       "numerator": 0,
@@ -862,8 +862,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-22",
-        "days": 6
+        "to": "2026-12-23",
+        "days": 7
       },
       "complete": false,
       "numerator": 0,
@@ -879,8 +879,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-22",
-        "days": 6
+        "to": "2026-12-23",
+        "days": 7
       },
       "complete": false,
       "numerator": 0,
@@ -895,8 +895,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-22",
-        "days": 6
+        "to": "2026-12-23",
+        "days": 7
       },
       "complete": false,
       "numerator": 50,
@@ -911,8 +911,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-22",
-        "days": 6
+        "to": "2026-12-23",
+        "days": 7
       },
       "complete": false,
       "numerator": 50,
@@ -927,8 +927,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-22",
-        "days": 6
+        "to": "2026-12-23",
+        "days": 7
       },
       "complete": false,
       "numerator": 50,
@@ -944,8 +944,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-22",
-        "days": 6
+        "to": "2026-12-23",
+        "days": 7
       },
       "complete": false,
       "numerator": 50,
