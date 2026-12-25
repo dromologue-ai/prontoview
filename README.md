@@ -20,7 +20,7 @@ When you download ProntoView you get three things.
 - **The viewer and editor**, a page in your browser that shows an ontology as a picture, a table, a map, plain text and its rules. It answers the questions a source declares, drawn as a table, heat map or diagram, shows the pictures and documents beside it, compares two sets of data on one ontology, and gives every view an address you can bookmark or send.
 - **The wizard**, which builds an ontology with you one question at a time, from your AI app or a terminal.
 - **Seven skills** in the [`skills/`](skills/) folder, in the open Agent Skills format that AI apps load to learn a task. Six take an organisation through building and using an ontology:
-  - [`create-an-ontology`](skills/create-an-ontology/SKILL.md) takes you from a blank page to a tested ontology of how your organisation works, in seven tasks, with a choice of five designs. Modelling in colour is the default design, not a requirement.
+  - [`create-an-ontology`](skills/create-an-ontology/SKILL.md) takes you, with or without ontologies and data models of your own, to a tested ontology of how your organisation works, in seven tasks, with a choice of five designs. Modelling in colour is the default design, not a requirement.
   - [`create-an-ontology-from-documents`](skills/create-an-ontology-from-documents/SKILL.md) draws candidate terms from your own documents, each with the passage it came from, then hands over to create-an-ontology.
   - [`test-an-ontology`](skills/test-an-ontology/SKILL.md) checks an ontology project and reports every finding with its place and its fix.
   - [`extend-an-ontology`](skills/extend-an-ontology/SKILL.md) adds to an ontology you already have by a declared extension, and sets the version the change needs.
@@ -49,7 +49,7 @@ It also uses Dublin Core terms, FOAF and schema.org where an ontology names them
 You need Python 3.11 or later and [uv](https://docs.astral.sh/uv/getting-started/installation/), a small installer for Python programs.
 
 ```sh
-uv tool install 'prontoview[validate] @ git+https://github.com/dromologue-ai/prontoview@v0.31.1'
+uv tool install 'prontoview[validate] @ git+https://github.com/dromologue-ai/prontoview@v0.32.0'
 prontoview --help
 ```
 

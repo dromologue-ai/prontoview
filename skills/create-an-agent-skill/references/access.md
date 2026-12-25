@@ -26,3 +26,7 @@ These prove the skill's context and role mean what they say. They are not enforc
 ## The gateway
 
 The gateway, which may be offered to agents as an MCP connector, reads the skill's context and role, answers each query with only what the policy permits, refuses everything else, and records each request and its outcome with PROV-O. The skill's instructions tell the agent that a refusal is final and that it must not look for the data another way.
+
+## Identity, mandates, approvals and audit
+
+Access is granted to an operator, not to a skill. The project's Operators core (`ontology/imports/operators.ttl`) records who the agent is (`dop:AIAgent` with one `dop:Identity`), who answers for it (`dop:accountableTo`), the role it takes (`dop:actsAs`, the same role the skill names in `access-role`), and the `dop:Mandate` that grants it that role: by whom, under which ODRL policy, in which bounded context, for which period and, where the authority comes from a duty, from which obligation. An action that needs a person's say is a `dop:Approval`, never decided by the operator who asked. The gateway writes a `dop:AuditRecord` for every request, permitted or denied. These records belong to the organisation and never go in a skill.

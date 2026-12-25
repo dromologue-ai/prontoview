@@ -34,6 +34,14 @@ In every example: each IRI is the project's own, a shared vocabulary's, under a 
 
 There is at least one `tests/competency/*.rq`. Each has an expect line, runs, and gives the expected answer over the ontology, the scheme and the valid examples together.
 
-## 9. Agent skills (error, warning)
+## 9. Sources (error, warning)
+
+Each `dmo:Source` in `ontology/sources.ttl` has `dmo:namespace` (error), a `dmo:sourceKind` of `dmo:OntologySource` or `dmo:DataModelSource` (error) and `dmo:placedUnder` naming a concept that reaches the scheme (error), and has `dmo:sourceVersion` and `dcterms:license` (warning). No two sources share or nest a namespace, and no source shares or nests one with the project (error). In the project's own files, a source's term is the subject only of `dcterms:subject`, `dmo:archetype`, `dmo:closeMatch`, `owl:equivalentClass`, `owl:equivalentProperty`, `rdfs:seeAlso` or a SKOS mapping property (error otherwise). Every class or property the project names in a shape, a context, a class axiom, an alignment or an example comes from the project's namespace, a declared source or a shared standard (error otherwise).
+
+## 10. Operators core (warning, advice)
+
+The project brings in `https://ontology.dromologue.ai/operators`, as `ontology/imports/operators.ttl` or by `owl:imports`. Missing it is a warning when the project has agent skills, advice otherwise.
+
+## 11. Agent skills (error, warning)
 
 Each `skills/*/SKILL.md` passes `skill-o validate --strict`: read the Skill-O specification at https://skill-ontology.ai/specification if you are checking by hand.
