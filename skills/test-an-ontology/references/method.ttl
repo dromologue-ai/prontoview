@@ -3,12 +3,13 @@
 @prefix owl:     <http://www.w3.org/2002/07/owl#> .
 @prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix xsd:     <http://www.w3.org/2001/XMLSchema#> .
 
 <https://ontology.dromologue.ai/method> a owl:Ontology ;
     rdfs:label "Dromologue method vocabulary"@en ;
-    rdfs:comment "Terms the Dromologue ontology method adds: the colour archetype of a class."@en ;
+    rdfs:comment "Terms the Dromologue ontology method adds: the colour archetype of a class, and the sources a project brings in and how each is placed under the Dromologue concepts so that several ontologies and data models can co-exist."@en ;
     dcterms:license <https://creativecommons.org/licenses/by/4.0/> ;
-    owl:versionInfo "1.0.0" .
+    owl:versionInfo "1.1.0" .
 
 dmo:archetype a owl:AnnotationProperty ;
     rdfs:label "archetype"@en ;
@@ -34,3 +35,44 @@ dmo:Description a skos:Concept ; skos:inScheme dmo:Archetypes ; skos:topConceptO
 dmo:Thing a skos:Concept ; skos:inScheme dmo:Archetypes ; skos:topConceptOf dmo:Archetypes ;
     skos:prefLabel "Party, place or thing"@en ; skos:altLabel "Green"@en ; skos:notation "PPT" ;
     skos:definition "A person, organisation, place or object that is uniquely identifiable; the default when nothing else fits."@en .
+
+# Sources: outside ontologies and data models a project brings in, kept whole and placed under the scheme
+
+dmo:Source a owl:Class ;
+    rdfs:label "Source"@en ;
+    rdfs:comment "An ontology or data model that a project brings in from outside, such as an industry ontology or a published data model. It is kept whole in its own namespace, never edited, and placed under one or more Dromologue concepts so that it can co-exist with the project's own terms and with other sources."@en .
+
+dmo:sourceKind a owl:ObjectProperty ;
+    rdfs:domain dmo:Source ; rdfs:range skos:Concept ;
+    rdfs:label "source kind"@en .
+
+dmo:SourceKinds a skos:ConceptScheme ;
+    skos:prefLabel "Kinds of source"@en ;
+    skos:hasTopConcept dmo:OntologySource , dmo:DataModelSource .
+
+dmo:OntologySource a skos:Concept ; skos:inScheme dmo:SourceKinds ; skos:topConceptOf dmo:SourceKinds ;
+    skos:prefLabel "Ontology"@en ;
+    skos:definition "A source already written in RDF, RDFS, OWL or SKOS, imported as it is published."@en .
+
+dmo:DataModelSource a skos:Concept ; skos:inScheme dmo:SourceKinds ; skos:topConceptOf dmo:SourceKinds ;
+    skos:prefLabel "Data model"@en ;
+    skos:definition "A source published as a data model rather than an ontology, such as a logical data model, a message or API model, or a database schema. Its entities and attributes are described as classes and properties in the source's own namespace, with nothing added, so that they can be placed and aligned; its data is reached by mapping."@en .
+
+dmo:namespace a owl:DatatypeProperty ;
+    rdfs:domain dmo:Source ; rdfs:range xsd:anyURI ;
+    rdfs:label "namespace"@en ;
+    rdfs:comment "A namespace the source's terms are named in. A source may have several; no two sources, and no source and the project, share one."@en .
+
+dmo:placedUnder a owl:ObjectProperty ;
+    rdfs:domain dmo:Source ; rdfs:range skos:Concept ;
+    rdfs:label "placed under"@en ;
+    rdfs:comment "A Dromologue concept, or a concept beneath one, that every term of the source sits under unless the term is placed more precisely with dcterms:subject."@en .
+
+dmo:sourceVersion a owl:DatatypeProperty ;
+    rdfs:domain dmo:Source ; rdfs:range xsd:string ;
+    rdfs:label "source version"@en ;
+    rdfs:comment "The version of the source the project uses, as its publisher names it."@en .
+
+dmo:closeMatch a owl:AnnotationProperty ;
+    rdfs:label "close match"@en ;
+    rdfs:comment "Links two terms from different sources, or a source and the project, that mean nearly the same thing but not exactly. Used where owl:equivalentClass or owl:equivalentProperty would claim too much."@en .

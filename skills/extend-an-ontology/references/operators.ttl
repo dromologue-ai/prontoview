@@ -1,0 +1,162 @@
+@prefix dop:     <https://ontology.dromologue.ai/operators#> .
+@prefix dro:     <https://ontology.dromologue.ai/scheme/> .
+@prefix dmo:     <https://ontology.dromologue.ai/method#> .
+@prefix so:      <https://skill-ontology.ai/ns#> .
+@prefix owl:     <http://www.w3.org/2002/07/owl#> .
+@prefix rdf:     <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:     <http://www.w3.org/2001/XMLSchema#> .
+@prefix sh:      <http://www.w3.org/ns/shacl#> .
+@prefix prov:    <http://www.w3.org/ns/prov#> .
+@prefix odrl:    <http://www.w3.org/ns/odrl/2/> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+
+# The Operators core: who or what may act, on what authority, with whose approval,
+# and the record of what they did. Every Dromologue project imports it whole.
+
+<https://ontology.dromologue.ai/operators> a owl:Ontology ;
+    rdfs:label "Dromologue Operators core"@en ;
+    rdfs:comment "Agent identity, permissions, approvals and audit, placed under the Operators concept. People, teams, systems and AI agents are all Operators. Authority is granted by a mandate, which may derive from an obligation; an approval is never given by the operator who asked for it; every action an operator takes is recorded."@en ;
+    dcterms:license <https://creativecommons.org/licenses/by/4.0/> ;
+    owl:versionInfo "1.0.0" .
+
+# Who acts
+
+dop:Operator a owl:Class ;
+    rdfs:subClassOf prov:Agent ;
+    rdfs:label "Operator"@en ;
+    rdfs:comment "Anyone or anything that can act for the organisation: a person, a team, a system or an AI agent."@en ;
+    dcterms:subject dro:Operators ;
+    dmo:archetype dmo:Thing .
+
+dop:Person a owl:Class ; rdfs:subClassOf dop:Operator , prov:Person ;
+    rdfs:label "Person"@en ; rdfs:comment "A human operator."@en ;
+    dcterms:subject dro:Operators , dro:People ; dmo:archetype dmo:Thing .
+
+dop:Team a owl:Class ; rdfs:subClassOf dop:Operator , prov:Organization ;
+    rdfs:label "Team"@en ; rdfs:comment "A group of people who act together and can be held accountable together."@en ;
+    dcterms:subject dro:Operators , dro:People ; dmo:archetype dmo:Thing .
+
+dop:System a owl:Class ; rdfs:subClassOf dop:Operator , prov:SoftwareAgent ;
+    rdfs:label "System"@en ; rdfs:comment "A program or service that acts by fixed rules."@en ;
+    dcterms:subject dro:Operators , dro:Platforms ; dmo:archetype dmo:Thing .
+
+dop:AIAgent a owl:Class ; rdfs:subClassOf dop:Operator , prov:SoftwareAgent ;
+    rdfs:label "AI agent"@en ; rdfs:comment "A software agent driven by a model, which decides its own steps within its mandate. It always has an identity of its own and a person or team accountable for it."@en ;
+    dcterms:subject dro:Operators ; dmo:archetype dmo:Thing .
+
+dop:Identity a owl:Class ;
+    rdfs:label "Identity"@en ;
+    rdfs:comment "The identifier an operator is known by in the systems it uses, and who issued it. Secrets are never recorded here, only the identifier and its issuer."@en ;
+    dcterms:subject dro:Operators ; dmo:archetype dmo:Thing .
+
+dop:Decision a owl:Class ;
+    rdfs:label "Decision"@en ;
+    rdfs:comment "The answer given to a request for approval."@en ;
+    dcterms:subject dro:Operators ; dmo:archetype dmo:Description .
+dop:Approved a dop:Decision , owl:NamedIndividual ; rdfs:label "Approved"@en .
+dop:Refused a dop:Decision , owl:NamedIndividual ; rdfs:label "Refused"@en .
+
+dop:Outcome a owl:Class ;
+    rdfs:label "Outcome"@en ;
+    rdfs:comment "What became of an action an operator tried to take."@en ;
+    dcterms:subject dro:Operators ; dmo:archetype dmo:Description .
+dop:Permitted a dop:Outcome , owl:NamedIndividual ; rdfs:label "Permitted"@en .
+dop:Denied a dop:Outcome , owl:NamedIndividual ; rdfs:label "Denied"@en .
+
+# Authority, approval and audit
+
+dop:Mandate a owl:Class ;
+    rdfs:label "Mandate"@en ;
+    rdfs:comment "A grant of authority to an operator for a period: what it may do, in which bounded context, given by whom, and, where the authority comes from a duty, the obligation it derives from. What the operator may read or do is stated in an ODRL policy."@en ;
+    dcterms:subject dro:Operators ; dmo:archetype dmo:MomentInterval .
+
+dop:Approval a owl:Class ;
+    rdfs:label "Approval"@en ;
+    rdfs:comment "A request by one operator to take an action, and the decision on it by another."@en ;
+    dcterms:subject dro:Operators , dro:Observations ; dmo:archetype dmo:MomentInterval .
+
+dop:AuditRecord a owl:Class ; rdfs:subClassOf prov:Activity ;
+    rdfs:label "Audit record"@en ;
+    rdfs:comment "The record of one action an operator took or tried to take: who, when, what, under which mandate and approval, and the outcome. Audit records are only ever added, never changed."@en ;
+    dcterms:subject dro:Operators , dro:Observations ; dmo:archetype dmo:MomentInterval .
+
+dop:hasIdentity a owl:ObjectProperty ; rdfs:domain dop:Operator ; rdfs:range dop:Identity ;
+    rdfs:label "has identity"@en .
+dop:identifier a owl:DatatypeProperty ; rdfs:domain dop:Identity ; rdfs:range xsd:string ;
+    rdfs:label "identifier"@en .
+dop:issuer a owl:ObjectProperty ; rdfs:domain dop:Identity ;
+    rdfs:label "issuer"@en ; rdfs:comment "The system or organisation that issued the identifier."@en .
+dop:accountableTo a owl:ObjectProperty ; rdfs:subPropertyOf prov:actedOnBehalfOf ;
+    rdfs:domain dop:Operator ; rdfs:label "accountable to"@en ;
+    rdfs:comment "The person or team who answers for what this operator does."@en .
+dop:actsAs a owl:ObjectProperty ; rdfs:domain dop:Operator ;
+    rdfs:label "acts as"@en ;
+    rdfs:comment "A role the operator takes, as named by odrl:assignee in a policy and by access-role in an agent skill."@en .
+
+dop:grantedTo a owl:ObjectProperty ; rdfs:domain dop:Mandate ; rdfs:range dop:Operator ; rdfs:label "granted to"@en .
+dop:grantedBy a owl:ObjectProperty ; rdfs:domain dop:Mandate ; rdfs:range dop:Operator ; rdfs:label "granted by"@en .
+dop:permits a owl:ObjectProperty ; rdfs:domain dop:Mandate ; rdfs:range odrl:Policy ;
+    rdfs:label "permits"@en ; rdfs:comment "The ODRL policy that says what the mandate allows."@en .
+dop:inContext a owl:ObjectProperty ; rdfs:range so:Context ; rdfs:label "in context"@en .
+dop:derivedFrom a owl:ObjectProperty ; rdfs:domain dop:Mandate ;
+    rdfs:label "derived from"@en ;
+    rdfs:comment "The obligation the authority comes from: whoever must perform a duty may perform it."@en .
+dop:validFrom a owl:DatatypeProperty ; rdfs:range xsd:date ; rdfs:label "valid from"@en .
+dop:validUntil a owl:DatatypeProperty ; rdfs:range xsd:date ; rdfs:label "valid until"@en .
+
+dop:requestedBy a owl:ObjectProperty ; rdfs:domain dop:Approval ; rdfs:range dop:Operator ; rdfs:label "requested by"@en .
+dop:approvedBy a owl:ObjectProperty ; rdfs:domain dop:Approval ; rdfs:range dop:Operator ;
+    rdfs:label "decided by"@en ; rdfs:comment "The operator who gave the decision. Never the one who asked."@en .
+dop:forAction a owl:DatatypeProperty ; rdfs:range xsd:string ; rdfs:label "for action"@en .
+dop:decision a owl:ObjectProperty ; rdfs:domain dop:Approval ; rdfs:range dop:Decision ; rdfs:label "decision"@en .
+dop:decidedAt a owl:DatatypeProperty ; rdfs:domain dop:Approval ; rdfs:range xsd:dateTime ; rdfs:label "decided at"@en .
+dop:underMandate a owl:ObjectProperty ; rdfs:range dop:Mandate ; rdfs:label "under mandate"@en .
+
+dop:actor a owl:ObjectProperty ; rdfs:subPropertyOf prov:wasAssociatedWith ;
+    rdfs:domain dop:AuditRecord ; rdfs:range dop:Operator ; rdfs:label "actor"@en .
+dop:atTime a owl:DatatypeProperty ; rdfs:subPropertyOf prov:startedAtTime ;
+    rdfs:domain dop:AuditRecord ; rdfs:range xsd:dateTime ; rdfs:label "at time"@en .
+dop:action a owl:DatatypeProperty ; rdfs:domain dop:AuditRecord ; rdfs:range xsd:string ; rdfs:label "action"@en .
+dop:outcome a owl:ObjectProperty ; rdfs:domain dop:AuditRecord ; rdfs:range dop:Outcome ; rdfs:label "outcome"@en .
+dop:withApproval a owl:ObjectProperty ; rdfs:domain dop:AuditRecord ; rdfs:range dop:Approval ; rdfs:label "with approval"@en .
+
+# The rules
+
+dop:AIAgentShape a sh:NodeShape ;
+    sh:targetClass dop:AIAgent ;
+    sh:property [ sh:path dop:hasIdentity ; sh:class dop:Identity ; sh:minCount 1 ; sh:maxCount 1 ;
+                  sh:message "An AI agent has exactly one identity of its own." ] ;
+    sh:property [ sh:path dop:accountableTo ; sh:minCount 1 ; sh:or ( [ sh:class dop:Person ] [ sh:class dop:Team ] ) ;
+                  sh:message "An AI agent is accountable to at least one person or team." ] .
+
+dop:IdentityShape a sh:NodeShape ;
+    sh:targetClass dop:Identity ;
+    sh:property [ sh:path dop:identifier ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path dop:issuer ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+dop:MandateShape a sh:NodeShape ;
+    sh:targetClass dop:Mandate ;
+    sh:property [ sh:path dop:grantedTo ; sh:class dop:Operator ; sh:minCount 1 ; sh:maxCount 1 ;
+                  sh:disjoint dop:grantedBy ; sh:message "A mandate is granted to one operator, by another." ] ;
+    sh:property [ sh:path dop:grantedBy ; sh:class dop:Operator ; sh:minCount 1 ] ;
+    sh:property [ sh:path dop:permits ; sh:minCount 1 ; sh:message "A mandate names the policy that says what it allows." ] ;
+    sh:property [ sh:path dop:validFrom ; sh:datatype xsd:date ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path dop:validUntil ; sh:datatype xsd:date ; sh:maxCount 1 ] .
+
+dop:ApprovalShape a sh:NodeShape ;
+    sh:targetClass dop:Approval ;
+    sh:property [ sh:path dop:requestedBy ; sh:class dop:Operator ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path dop:approvedBy ; sh:class dop:Operator ; sh:minCount 1 ; sh:maxCount 1 ;
+                  sh:disjoint dop:requestedBy ; sh:message "An approval is never decided by the operator who asked for it." ] ;
+    sh:property [ sh:path dop:forAction ; sh:datatype xsd:string ; sh:minCount 1 ] ;
+    sh:property [ sh:path dop:decision ; sh:in ( dop:Approved dop:Refused ) ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path dop:decidedAt ; sh:datatype xsd:dateTime ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+dop:AuditRecordShape a sh:NodeShape ;
+    sh:targetClass dop:AuditRecord ;
+    sh:property [ sh:path dop:actor ; sh:class dop:Operator ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path dop:atTime ; sh:datatype xsd:dateTime ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path dop:action ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path dop:outcome ; sh:in ( dop:Permitted dop:Denied ) ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path dop:withApproval ; sh:class dop:Approval ; sh:maxCount 1 ] .

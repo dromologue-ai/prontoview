@@ -51,8 +51,8 @@ A **skill** is a folder of instructions, in the open Agent Skills format, that t
 skills take you through the method, and the [ontology site](https://ontology.dromologue.ai/downloads/) publishes them,
 always at their latest:
 
-- `create-an-ontology` is the method: it takes you from a blank page to a tested ontology in seven tasks, with a
-  choice of five designs.
+- `create-an-ontology` is the method: it takes you to a tested ontology in seven tasks, with a choice of five
+  designs, from a blank page or from the industry ontologies and data models you already use.
 - `create-an-ontology-from-documents` draws the terms from a document you already use, such as a form, a procedure
   or a spreadsheet, then builds the ontology from them.
 - `test-an-ontology` checks the ontology and says where each fault is and how to fix it.
@@ -91,7 +91,7 @@ Install [uv](https://docs.astral.sh/uv/getting-started/installation/), a small i
 ProntoView:
 
 ```sh
-uv tool install 'prontoview[validate] @ git+https://github.com/dromologue-ai/prontoview@v0.31.1'
+uv tool install 'prontoview[validate] @ git+https://github.com/dromologue-ai/prontoview@v0.32.0'
 ```
 
 Run the wizard. It asks one question at a time, writes the ontology and sample records as you answer, checks them, and

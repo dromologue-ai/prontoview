@@ -4,7 +4,7 @@ description: Test an ontology built with the Dromologue method, checking its SKO
 license: CC-BY-4.0
 compatibility: "Text only. Uses an RDF parser, a SHACL validator, a SPARQL engine and the Skill-O validator if the environment has them, and asks the person what to do if it does not."
 metadata:
-  version: "1.1.0"
+  version: "1.2.0"
 ---
 
 # Test an ontology
@@ -18,6 +18,9 @@ An ontology project folder, laid out as the method sets out. Each kind of compon
 | Component | Standard | Where it lives |
 |---|---|---|
 | Concepts and taxonomy | SKOS | `ontology/*.ttl` |
+| Sources brought in, and where they sit | Dromologue method vocabulary (`dmo:Source`) | `ontology/sources.ttl`, with the sources in `ontology/imports/` |
+| Where sources meet | OWL, `dmo:closeMatch` | `ontology/alignments.ttl` |
+| Operators: identity, mandates, approvals, audit | Dromologue Operators core | `ontology/imports/operators.ttl` |
 | Classes and properties | OWL 2 DL, RDFS | `ontology/ontology.ttl` |
 | Rules a record must meet | SHACL Core | `ontology/ontology.ttl` |
 | Bounded contexts | Skill-O `so:Context` | `ontology/ontology.ttl` |
@@ -49,7 +52,9 @@ Work through [the checks](references/checks.md) in order, with the tools you fou
 5. **Shapes.** Every valid example conforms; every invalid example is caught.
 6. **Made-up data.** Examples use only names reserved for documentation (`example.org`, `.test`, `urn:example:`), with no real-looking mailboxes or telephone numbers.
 7. **Competency questions.** Each `.rq` file carries a line `# expect: true`, `# expect: false`, `# expect: N rows` or `# expect: at least N rows`, and gives that answer over the ontology and the valid examples.
-8. **Agent skills.** Each skill under `skills/` passes the Skill-O 1.4 validator, including its context, its access role and its planted refusals.
+8. **Sources.** Every outside ontology and data model is declared with its kind, namespaces, version, licence and the Dromologue concepts it sits under; no two share a namespace with each other or the project; the project says nothing about a source's terms beyond where they sit, their colour and how they line up; and every term the project uses comes from its own namespace, a declared source or a shared standard. This is what lets several ontologies co-exist.
+9. **Operators core.** The project brings in the Operators core ([references/operators.ttl](references/operators.ttl)), so agent identity, mandates, approvals and audit are described the same way everywhere. Its rules then apply to every example: an AI agent has one identity and someone accountable for it, and no one approves their own request.
+10. **Agent skills.** Each skill under `skills/` passes the Skill-O 1.4 validator, including its context, its access role and its planted refusals.
 
 ## Report
 

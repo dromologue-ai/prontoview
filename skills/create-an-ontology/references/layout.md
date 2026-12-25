@@ -9,8 +9,10 @@ specs/001-NAME/tasks.md       the seven tasks as a checklist
 specs/001-NAME/glossary.md    the terms gathered in task 2
 specs/001-NAME/colour-map.md  the colour map from task 3
 ontology/ontology.ttl         concepts (SKOS), classes and properties (OWL), contexts (Skill-O), shapes (SHACL)
+ontology/sources.ttl          each outside ontology and data model brought in, and where it sits (references/composition.md)
+ontology/alignments.ttl       where sources and the project's own terms meet
 ontology/policy.ttl           access policy (ODRL 2.2), added when an agent skill is made
-ontology/imports/             outside vocabularies the ontology uses
+ontology/imports/             each source, kept whole, and operators.ttl, the Operators core
 ontology/examples/valid/      made-up records that must conform
 ontology/examples/invalid/    made-up records that must fail, one fault each
 tests/competency/             one SPARQL query per competency question, with an "# expect:" line
@@ -19,4 +21,4 @@ skills/                       agent skills made from the ontology (skill create-
 changes/                      one change record per change
 ```
 
-`ontology/ontology.ttl` starts with an `owl:Ontology` header carrying the namespace as its IRI, a label, a comment and `owl:versionInfo "0.1.0"`, then a `skos:ConceptScheme` for the organisation's own taxonomy.
+`ontology/ontology.ttl` starts with an `owl:Ontology` header carrying the namespace as its IRI, a label, a comment, `owl:versionInfo "0.1.0"` and an `owl:imports` for the Operators core and for each source, then a `skos:ConceptScheme` for the organisation's own taxonomy. `ontology/imports/operators.ttl` is a copy of [operators.ttl](operators.ttl), and is in every project.
