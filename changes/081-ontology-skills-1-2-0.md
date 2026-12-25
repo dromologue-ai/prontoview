@@ -48,4 +48,8 @@ Spec 009: O-18 changed (the sources a person brings; an agent's identity, mandat
 the package version, the skills pack, `RELEASE` in `client/src/guide.ts` and the install lines in the README, the wizard
 skill and the Build your own guide move to it, and the page is rebuilt. The README's pictures did not need retaking.
 
-**Verdict.** To be read once 0.32.0 is published, from the release's own check of the skills.
+**Verdict.** Read on 25 December 2026; released as 0.32.0 at 21:05 UTC that day. The hypothesis held. The release
+reported 0 differences from what the source publishes before it built anything, its 430 tests passed, and the site's
+check found the release served at both addresses. The kill condition did not arise: each new skill conforms under
+`--strict`, is text only and names no address outside the allowed list. No code of ProntoView's own changed beyond the
+release number. No next Scope follows from this change; a newer version of the skills is taken the same way.
