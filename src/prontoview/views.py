@@ -627,12 +627,17 @@ def about(index: Index) -> dict:
             'header': header[3] if header else None}
 
 
+def _words_query(text: str) -> str:
+    """What a person types as a full-text query: every word, each matched from its start."""
+    return ' '.join(f'"{w}"*' for w in re.findall(r'\w+', text or '', re.UNICODE))
+
+
 def table(index: Index, text: str = '', offset: int = 0, limit: int = 50, layer: str | None = None, of_class: str | None = None) -> dict:
     """Every named term a page at a time, in label order, with its definition and synonyms: the vocabulary table. With
     words, only the terms they match, still in label order. Terms that only appear as values are left out. In one layer
     when asked, and only the items of one class (directly) when one is named: the data table."""
     limit, offset = max(1, min(int(limit), PAGE)), max(0, int(offset))
-    words = re.findall(r'\w+', text or '', re.UNICODE)
+    query = _words_query(text)
     where, args = 'WHERE t.out_degree > 0 AND t.kind IS NOT ? AND t.kind IS NOT ?', [ONTOLOGY, SCHEME]
     if _layer(layer):
         where += ' AND t.layer = ?'; args.append(layer)
@@ -646,10 +651,10 @@ def table(index: Index, text: str = '', offset: int = 0, limit: int = 50, layer:
         where += f' AND t.id IN (SELECT s FROM edges WHERE p = ? AND o IN ({_marks(class_ids) or "NULL"}))'
         args += [type_id if type_id is not None else -1, *class_ids]
     source = 'terms t'
-    if words:
+    if query:
         source = 'search JOIN terms t ON t.id = search.rowid'
         where += ' AND search MATCH ?'
-        args.append(' '.join(f'"{w}"*' for w in words))
+        args.append(query)
     total = index.db.execute(f'SELECT count(*) FROM {source} {where}', args).fetchone()[0]
     rows = index.db.execute(f'SELECT t.iri, t.label, t.kind, t.definition, t.synonyms, t.deprecated, t.layer, k.label FROM {source} '
                             f'LEFT JOIN terms k ON k.iri = t.kind {where} '

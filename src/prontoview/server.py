@@ -21,7 +21,7 @@ from urllib.request import Request, build_opener, HTTPRedirectHandler
 
 import pyoxigraph as ox
 
-from . import builder, conform, contract as contract_module, diagram, editing, index as index_module, items, personal, readings, rules, views
+from . import builder, conform, contract as contract_module, data, diagram, editing, index as index_module, items, personal, readings, rules, views
 
 STATIC = Path(__file__).resolve().parent / 'static'
 MAX_BODY = 256 * 1024
@@ -103,7 +103,7 @@ class Session:
         self.paths = dict(sources)
         # What the host or the command line says about a source: title, description and kind (ontology, taxonomy,
         # vocabulary or data), and for data, the source that is its ontology: the data is mapped onto that ontology.
-        self.about = {name: {k: v for k, v in dict(given).items() if k in ('title', 'description', 'kind', 'ontology', 'note') and v}
+        self.about = {name: {k: v for k, v in dict(given).items() if k in ('title', 'description', 'kind', 'ontology', 'note', 'open') and v}
                       for name, given in (about or {}).items()}
         # The data authoring service a host or the person names for a data source (spec 002 I-04). Never read from a
         # source, and ignored when read-only: a hosted or published view offers no edit and calls no service (I-08).
@@ -118,6 +118,9 @@ class Session:
                 raise ValueError(f'{name} is mapped onto {given["ontology"]}, which is not one of the sources')
             if 'ontology' in given:
                 given['kind'] = 'data'
+            # A source opened as data leads with its items rather than its ontology (spec 015 D-01).
+            if 'open' in given and (given['open'] != 'data' or (name not in self.paths and name not in self.records)):
+                raise ValueError(f'{name} can only be opened as data, and must be one of the sources')
         # A link back to the site that hosts the page, such as {'href': '../', 'label': 'Back to the library'}.
         self.home = {'href': str(home['href']), 'label': str(home.get('label') or 'Back to the site')} if home and home.get('href') else None
         # How the host draws its own site round the page: its brand, product, sections and the section's pages.
@@ -229,7 +232,8 @@ class Session:
                             'kind': given.get('kind') if given.get('kind') in ('ontology', 'vocabulary', 'taxonomy', 'data') else read['kind'],
                             'ontology': given.get('ontology'), 'layers': ix.info.get('layers'),
                             'items_editable': self.item_owner(name)[0] is not None, 'owner': self.item_owner(name)[0],
-                            'note': given.get('note'), 'comparable': self.comparable(name)})
+                            'note': given.get('note'), 'comparable': self.comparable(name),
+                            **({'open': given['open']} if given.get('open') else {})})
         return {'contract': {'version': self.contract.version},
                 'vocabulary': self.vocabulary.describe() if self.vocabulary else None,
                 'sources': sources, 'read_only': self.read_only, 'home': self.home, 'workspace': self.workspace is not None,
@@ -259,6 +263,9 @@ class Session:
         layer = q.get('layer') or None
         if name == 'search' and q.get('check'):
             return conform.summary(ix, self.shape_store())
+        if name == 'search' and q.get('columns'):
+            return data.table(ix, self.shape_store(), q.get('class', ''), q.get('q', ''), number('offset', 0), number('limit', 100),
+                              q.get('sort', ''), q.get('where', ''))
         if name == 'search' and q.get('table'):
             return views.table(ix, q.get('q', ''), number('offset', 0), number('limit', 50), layer, q.get('class') or None)
         if name == 'search':
@@ -274,11 +281,15 @@ class Session:
         if name == 'groups':
             return views.groups(ix, q['iri'], q['predicate'], q['direction'], number('start', 0),
                                 int(q['end']) if 'end' in q else None, number('depth', 1), q.get('class') or None)
+        if name == 'term' and q.get('key'):
+            return data.page(ix, self.shape_store(), q['iri'], q['key'], number('offset', 0))
         if name == 'term':
             told = views.detail(ix, q['iri'], self.vocabulary, self.shape_store())
             source = self.source_name(q.get('source'))
             told['linked'] = readings.linked(ix, q['iri'], self.files_of(source))
             told['questions'] = readings.questions_about(ix, q['iri'])
+            if q.get('page'):
+                told['page'] = data.page(ix, self.shape_store(), q['iri'])
             if told.get('layer') == 'data' and self.about.get(source, {}).get('note'):
                 told['note'] = self.about[source]['note']
             return told

@@ -41,6 +41,7 @@
 - [x] T020 [US8] The links apart from the hierarchy, every class shown, and the picture in the VOWL 2 notation: `notation.py`, `views.py`, `local.ts`, `ring.ts`, `main.ts`, `app.css` (change 056)
 - [x] T027 [US5] A dark theme: tests first, `tests/test_look.py` and `tests/test_theme.py` with `tests/browser/theme.cjs`, each with a planted defect; then every colour of `app.css` a light and dark token, `client/src/theme.ts` and the Theme buttons in `main.ts` (change 069)
 - [x] T028 [US8] The page's reading starts the hierarchy from the server's tops, parents the source only names included: `client/src/local.ts`; `tests/browser/tops.cjs` (V-52, change 076)
+- [x] T029 The view ends at the foot of the window, and the start points open over the page: `client/src/main.ts`, `app.css` (V-53, V-54, change 082)
 
 ## Open
 

@@ -16,7 +16,7 @@ No `rdfs:subClassOf` points at a concept. Classes are placed in concepts with `d
 
 ## 4. The Dromologue scheme (error)
 
-Each concept in the project's own namespace, except those in a scheme used for `so:classification`, has a `skos:broader` chain that ends in one of the eleven concepts of `references/dromologue.ttl`. The project must declare at least one concept.
+Each concept in the project's own namespace, except those in a scheme used for `so:classification`, has a `skos:broader` chain that ends in one of the twelve concepts of `references/dromologue.ttl`. The project must declare at least one concept.
 
 ## 5. Classes (error, warning)
 

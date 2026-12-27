@@ -28,15 +28,19 @@ const { chromium } = require('playwright');
     table: [...document.querySelectorAll('.answer-table tbody tr')].map(r => r.innerText.replace(/\s+/g, ' ').trim()),
     pressed: document.querySelector('.views button[aria-pressed="true"]').textContent }));
   // Choosing another question writes it into the address; the diagram lists its arrows as text.
+  await page.click('.answer-back');
   await page.getByRole('button', { name: 'How does a request flow?' }).click();
   await page.waitForFunction(() => document.querySelector('.diagram'));
   seen.diagram = await page.evaluate(() => ({ nodes: [...document.querySelectorAll('.diagram-node')].map(n => n.getAttribute('aria-label')),
     arrows: [...document.querySelectorAll('.arrows li')].map(l => l.textContent), address: decodeURIComponent(location.hash) }));
-  // Going back returns to the heat map.
+  // Going back returns to the list, and then to the heat map.
+  await page.goBack();
+  await page.waitForFunction(() => document.querySelector('.question-list') && !document.querySelector('.answer'));
   await page.goBack();
   await page.waitForFunction(() => document.querySelector('.heat-map'));
   seen.back = decodeURIComponent(await page.evaluate(() => location.hash));
   // A refused question says why and draws nothing.
+  await page.click('.answer-back');
   await page.getByRole('button', { name: 'A question that reaches out' }).click();
   await page.waitForFunction(() => document.querySelector('.answer .warning'));
   seen.refused = await page.textContent('.answer .warning');

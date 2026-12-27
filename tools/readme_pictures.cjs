@@ -1,6 +1,6 @@
 // Take the README's pictures of the wizard's pantry rota (spec 012 R-17, change 072), in the theme given: the Links
 // perspective on Shift, the rules said in plain words, and the sample records checked against the rules. Each picture is
-// 1400 by 1260 CSS pixels at twice the density, from the top of the page, so a reader sees the title, the views and the
+// 1400 by 1260 CSS pixels at twice the density, the size of the window it is taken in (change 082), so a reader sees the title, the views and the
 // panel together. Run by tools/readme_pictures.py, which serves the rota; prints one JSON line naming what it wrote.
 const { chromium } = require('playwright');
 
@@ -10,7 +10,7 @@ const SHIFT = encodeURIComponent('https://example.org/pantry#Shift');
   const [url, scheme, folder] = process.argv.slice(2);
   const suffix = scheme === 'dark' ? '-dark' : '';
   const browser = await chromium.launch();
-  const context = await browser.newContext({ viewport: { width: 1400, height: 1000 }, deviceScaleFactor: 2, colorScheme: scheme });
+  const context = await browser.newContext({ viewport: { width: 1400, height: 1260 }, deviceScaleFactor: 2, colorScheme: scheme });
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));
@@ -22,7 +22,7 @@ const SHIFT = encodeURIComponent('https://example.org/pantry#Shift');
   };
   // Nothing hovered or focused, and the page at its top, so no picture shows a state the reader did not ask for.
   const settle = async () => {
-    await page.mouse.move(2, 998);
+    await page.mouse.move(2, 1258);
     await page.evaluate(() => { document.activeElement?.blur(); window.scrollTo(0, 0); });
     await page.waitForTimeout(400);
   };

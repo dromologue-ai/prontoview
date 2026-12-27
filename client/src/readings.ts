@@ -138,9 +138,10 @@ export function diagram(answer: QuestionAnswer, open: Open): HTMLElement {
   return el('figure', { class: 'drawing' }, picture, el('figcaption', {}, 'The arrows, as text:'), list);
 }
 
-export function drawn(answer: QuestionAnswer, open: Open): HTMLElement {
+export function drawn(answer: QuestionAnswer, open: Open, level: 'h2' | 'h3' = 'h3'): HTMLElement {
   const box = el('section', { class: 'answer', 'aria-label': answer.words });
-  box.append(el('h3', {}, answer.words));
+  // The heading takes the focus when the answer is shown (change 082).
+  box.append(el(level, { tabindex: -1 }, answer.words));
   if (answer.comment) box.append(el('p', { class: 'note' }, answer.comment));
   if (answer.refusal) { box.append(el('p', { class: 'warning' }, answer.refusal)); return box; }
   if (!answer.rows.length) { box.append(el('p', { class: 'note' }, 'The question has no answer in this source yet.')); return box; }
@@ -156,7 +157,7 @@ export function questionList(items: QuestionBrief[], chosen: string, choose: (ir
   if (!items.length) return el('p', { class: 'note' }, 'This source declares no questions. A question is a SHACL SPARQL select (sh:select) with a label.');
   const list = el('ul', { class: 'question-list' });
   for (const q of items) {
-    const button = el('button', { type: 'button', class: 'link', 'aria-current': q.iri === chosen ? 'true' : 'false' }, q.words);
+    const button = el('button', { type: 'button', class: 'link', 'aria-current': q.iri === chosen ? 'true' : 'false', 'data-question': q.iri }, q.words);
     button.addEventListener('click', () => choose(q.iri));
     const about = q.about.length ? el('span', { class: 'note' }, ` about ${q.about.map(a => a.label).join(', ')}`) : null;
     list.append(el('li', {}, button, about, q.drawing !== 'table' ? el('span', { class: 'note' }, ` (${q.drawing})`) : null));

@@ -33,6 +33,8 @@ def main(argv=None) -> int:
     serve.add_argument('--note', action='append', default=[], metavar='NAME=TEXT',
                        help='A note shown on every item of the data source NAME, such as run=simulated')
     serve.add_argument('--title', action='append', default=[], metavar='NAME=TITLE', help='The title the page shows for a source')
+    serve.add_argument('--open', action='append', default=[], metavar='NAME=data',
+                       help='Open the source NAME as data: its facets, tables and items first, with the ontology one link away')
     serve.add_argument('--port', type=int, default=8765)
     serve.add_argument('--cache', type=Path, help='Where indexes are kept (default ~/.cache/prontoview)')
     serve.add_argument('--no-browser', action='store_true')
@@ -101,6 +103,7 @@ def main(argv=None) -> int:
     pub.add_argument('--title', action='append', default=[], metavar='NAME=TITLE', help='The title the page shows for a source')
     pub.add_argument('--description', action='append', default=[], metavar='NAME=TEXT', help='A sentence about a source')
     pub.add_argument('--map', action='append', default=[], metavar='DATA=ONTOLOGY', help='Read the data source against an ontology source')
+    pub.add_argument('--open', action='append', default=[], metavar='NAME=data', help='Open a source as data, its ontology one link away')
     pub.add_argument('--home', help='The address of the site the page belongs to, shown as a link back')
     pub.add_argument('--home-label', default='Back to the site')
     pub.add_argument('--page-title', default='ProntoView', help='The title of the page itself')
@@ -158,7 +161,8 @@ def main(argv=None) -> int:
     if args.command == 'publish':
         from .publish import PublishError, publish
         try:
-            told = publish(args.out, args.source, args.about, args.title, args.description, args.map, args.home, args.home_label, args.page_title)
+            told = publish(args.out, args.source, args.about, args.title, args.description, args.map, args.home, args.home_label, args.page_title,
+                           opens=args.open)
         except PublishError as exc:
             parser.error(str(exc))
         print(f"Published {len(told['sources'])} source(s) to {args.out}. Serve the folder from any static host.")
@@ -249,6 +253,11 @@ def main(argv=None) -> int:
             if not equals or name not in sources or not text.strip():
                 parser.error(f'give {option} as NAME={key.upper()}, NAME the name of a source given: {", ".join(sources) or "none given"}')
             about.setdefault(name, {})[key] = text.strip()[:200]
+    for given in getattr(args, 'open', []):
+        name, _, kind = given.partition('=')
+        if name not in sources or kind != 'data':
+            parser.error(f'give --open as NAME=data, NAME the name of a source given: {", ".join(sources) or "none given"}')
+        about.setdefault(name, {})['open'] = 'data'
     service = None
     for given in args.authoring:
         name, equals, address = given.partition('=')

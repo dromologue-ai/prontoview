@@ -40,7 +40,8 @@ def _pairs(values: list[str], what: str) -> dict[str, str]:
 
 
 def publish(out: Path, sources: list[str], about: list[str] = (), titles: list[str] = (), descriptions: list[str] = (),
-            maps: list[str] = (), home: str | None = None, home_label: str = 'Back to the site', title: str = 'ProntoView') -> dict:
+            maps: list[str] = (), home: str | None = None, home_label: str = 'Back to the site', title: str = 'ProntoView',
+            opens: list[str] = ()) -> dict:
     """Write the static site into `out` and return what `sources.json` says. Each source is NAME=FILE; a name given
     more than once merges its files into one source, in the order given."""
     files: dict[str, list[Path]] = {}
@@ -55,13 +56,17 @@ def publish(out: Path, sources: list[str], about: list[str] = (), titles: list[s
         raise PublishError('Give at least one source to publish')
     kinds, named, described, mapped = _pairs(list(about), '--about'), _pairs(list(titles), '--title'), \
         _pairs(list(descriptions), '--description'), _pairs(list(maps), '--map')
-    for option, given in (('--about', kinds), ('--title', named), ('--description', described), ('--map', mapped)):
+    opened = _pairs(list(opens), '--open')
+    for option, given in (('--open', opened), ('--about', kinds), ('--title', named), ('--description', described), ('--map', mapped)):
         for name in given:
             if name not in files:
                 raise PublishError(f'{option} names {name}, which is not a source given with --source')
     for name, kind in kinds.items():
         if kind not in KINDS:
             raise PublishError(f'{name} must be one of {", ".join(KINDS)}, not {kind}')
+    for name, how in opened.items():
+        if how != 'data':
+            raise PublishError(f'{name} can only be opened as data, not {how}')
     for data, ontology in mapped.items():
         if ontology not in files or ontology in mapped:
             raise PublishError(f'{data} is mapped onto {ontology}, which must be a source given with --source and not itself mapped')
@@ -94,10 +99,12 @@ def publish(out: Path, sources: list[str], about: list[str] = (), titles: list[s
             entry['description'] = described[name]
         if name in mapped:
             entry['ontology'] = mapped[name]
+        if name in opened:
+            entry['open'] = opened[name]
         listed.append(entry)
     if total > LIMIT:
         raise PublishError(f'The sources hold {total} statements; publish no more than {LIMIT}, or host ProntoView\'s reading code')
-    _readings(out, files, mapped, listed)
+    _readings(out, files, mapped, listed, opened)
 
     from . import builder
     from .contract import load
@@ -121,7 +128,7 @@ def publish(out: Path, sources: list[str], about: list[str] = (), titles: list[s
 LINKED_LIMIT = 64 * 1024 * 1024  # the most bytes of pictures and documents a site copies beside it
 
 
-def _readings(out: Path, files: dict[str, list[Path]], mapped: dict[str, str], listed: list[dict]):
+def _readings(out: Path, files: dict[str, list[Path]], mapped: dict[str, str], listed: list[dict], opened=()):
     """Work out, with ProntoView's reading code, what the page cannot work out itself, and write it beside each source:
     its questions and their answers, its facets and start points, and its terms' pictures and documents, each file that
     lies beside the source copied into the site (changes 040 to 043)."""
@@ -153,7 +160,7 @@ def _readings(out: Path, files: dict[str, list[Path]], mapped: dict[str, str], l
                     told['linked'][subject] = shown
             finally:
                 ix.close()
-            if not (asked['total'] or told['facets']['facets'] or told['facets']['start'] or told['linked']):
+            if not (asked['total'] or told['facets']['facets'] or told['facets']['start'] or (told['facets']['others'] and name in opened) or told['linked']):
                 continue  # nothing to read: the page asks for no more than the source
             (out / 'readings').mkdir(exist_ok=True)
             (out / 'readings' / f'{name}.json').write_text(json.dumps(told, ensure_ascii=False) + '\n', encoding='utf-8')
