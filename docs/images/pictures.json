@@ -1,15 +1,15 @@
 {
   "look": {
-    "src/prontoview/static/app.css": "80abbb7f72e8f44a06becfc997b9f856220d590820242642a80ede14f2eb4f07",
+    "src/prontoview/static/app.css": "f073ca33a251dd672b05d89bb2384fd04e28f06771ba02726bc778216d9d8e36",
     "src/prontoview/static/index.html": "5b83f6d35162103472cc7e345229dd5b843fd3690e1ecc4867dc48c357a245e4",
-    "src/prontoview/static/app.js": "b08d97368444f4c68811add7826725a79bb4703807e6976367253f207a2448dd"
+    "src/prontoview/static/app.js": "3f0ba9369e2f05b4697b30898d9faa645a71e47d756b242c452d4ac32af58f86"
   },
   "pictures": {
     "docs/images/pantry-data-dark.png": "ed7893905167d22e47d09478ceedd8e919610a9871472d83e84bcdf4fd3ec700",
     "docs/images/pantry-data.png": "b75af6feb77b1b4596e7bc5cb872185ec0fcb662a30a50276d575047377b6011",
-    "docs/images/pantry-focus-dark.png": "10aab4eab5c6258490ed61c88a2ef045852b39946e1b169a371174dff2ee404f",
-    "docs/images/pantry-focus.png": "fa67d7d69878118fa3f65d7f23902547d13f5e828de971553e7c5041962e5c54",
-    "docs/images/pantry-rules-dark.png": "534bcbeabea3336d3c7c2f4ad900900a06493049b706eaa9b5f375324d73b6a7",
-    "docs/images/pantry-rules.png": "351f60812da494e4758270a0759448b538bd83b975f214a97631685d1b794758"
+    "docs/images/pantry-focus-dark.png": "1ca81a1604937a5c87150008d1234f0624acc56c7cb7a3610e3f7dd902e33d7f",
+    "docs/images/pantry-focus.png": "d674326e74f8ef8fae26b7caca526eedeb569915a838b0781b4ced9ec8e9e47d",
+    "docs/images/pantry-rules-dark.png": "9e82b98d84f3ec2bf6d367175eebd00f521ab440027d0f03a7ea36659352c224",
+    "docs/images/pantry-rules.png": "0a8fdac84371d7968ef27d6e86c4e6bdb8490dc0c62d37b2523f36e2f66bf570"
   }
 }

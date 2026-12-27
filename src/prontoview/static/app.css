@@ -561,6 +561,19 @@ body:not(.data-layer).taxonomy-view .outline-pane, body:not(.data-layer).rules-v
 .diagram-zoom button + button { border-top: 1px solid #1d1b19; }
 .diagram-zoom button:hover { background: #f1eee8; }
 .diagram-zoom button:focus-visible { outline: 3px solid var(--gold); outline-offset: -3px; }
+/* Change 083: an ontology opened from GitHub, its line above the views, and the change shown before it is submitted. */
+.github-strip { max-width: var(--measure); margin: 0 auto; padding: 4px 40px 14px; overflow-wrap: anywhere; }
+.github-strip p { margin: 0 0 6px; }
+.github-buttons { display: flex; flex-wrap: wrap; gap: 10px; }
+.github-code { display: block; font-family: var(--mono); font-size: 1.6rem; letter-spacing: 0.12em; color: var(--ink); user-select: all; }
+.github-steps .action { padding: 8px 16px; color: var(--on-gold); }
+.github-files ul, .github-copies { list-style: none; padding: 0; margin: 8px 0; }
+.github-files li, .github-copies li { padding: 3px 0; overflow-wrap: anywhere; }
+.github-diff { max-height: 360px; overflow: auto; margin: 10px 0; padding: 10px; border: 1px solid var(--line); border-radius: 6px;
+  background: var(--raised); font: 12px/1.6 var(--mono); }
+.github-diff span { display: block; width: max-content; min-width: 100%; white-space: pre; }
+.github-diff .added { color: var(--green); } .github-diff .removed { color: var(--red); }
+@media (max-width: 640px) { .github-strip { padding-left: 18px; padding-right: 18px; } }
 /* The data reading (change 082): the facets first, then tables, items and answers, each in the one column. */
 body.data-reading .switches, body.data-reading .layout, body.data-reading .data-panel, body.data-reading .status,
 body.data-reading .layers, body.data-reading .workbench .eyebrow { display: none; }

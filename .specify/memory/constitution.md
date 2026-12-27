@@ -1,5 +1,8 @@
 <!--
 Sync impact report
+Version: 2.3.0. 27 December 2026, change 083, on the owner's request of that day for signing in with GitHub. Principle III
+gains one sentence (a minor change): a person may sign in to a remote source from the page, and the token is held in the
+local server's memory alone.
 Version: 2.2.0. 18 December 2026, change 065, on the owner's choice of that day that a host takes each release at once. The
 principle that ProntoView reaches nothing below it gains one exception (a minor change): a published release sends one
 signal to each subscriber the owner lists, naming none in the repository.
@@ -73,7 +76,9 @@ The user's files go nowhere unless the user publishes them. The local server lis
 Every API request needs the per-session token, held after the first request in an HttpOnly, same-site cookie. A request
 whose `Host` is not the server's own is refused (S-01), and a change must also carry the server's own `Origin` and the
 token in a header (S-02). An authoring service off the user's machine must be reached over HTTPS. Credentials for remote
-sources are read from the environment or a secret store and never stored by ProntoView. The MCP server speaks only on
+sources are read from the environment or a secret store and never stored by ProntoView. A person may also sign in
+to one from the page (change 083): the token is then held in the local server's memory alone, never written to disk, never
+given to the page, and nothing is sent to that source until the person submits it. The MCP server speaks only on
 standard input and output and opens no network port, except the loopback page that `view_in_browser` serves for the
 harness's own session.
 
@@ -162,4 +167,4 @@ names each principle the change touches and how it is kept; a principle that mus
 Tracking with the simpler way that was refused. `AGENTS.md` and `CLAUDE.md` give the short form of these rules for coding
 agents and must not contradict them.
 
-**Version**: 2.2.2 | **Ratified**: 2026-12-13 | **Last amended**: 2026-12-20
+**Version**: 2.3.0 | **Ratified**: 2026-12-13 | **Last amended**: 2026-12-27

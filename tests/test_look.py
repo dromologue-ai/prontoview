@@ -12,6 +12,7 @@ PAIRS = [('ink', 'bg'), ('muted', 'bg'), ('faint', 'bg'), ('muted', 'rail'), ('f
          ('faint', 'raised'), ('gold-ink', 'bg'), ('gold-ink', 'gold-soft'), ('on-gold', 'gold'), ('plum', 'bg'),
          ('plum', 'plum-soft'), ('on-band', 'band'), ('on-band-muted', 'band'), ('red', 'bg'), ('green', 'bg'), ('term', 'bg'),
          ('ink', 'plum-soft'),  # change 030: the list of changes waiting for approval
+         ('green', 'raised'), ('red', 'raised'),  # change 083: the lines added and removed, before a change is submitted
          ('on-gold', 'gold-deep'), ('on-gold', 'green-fill')]  # change 069: the one action hovered, the data layer's focus
 
 

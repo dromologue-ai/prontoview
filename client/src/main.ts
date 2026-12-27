@@ -12,6 +12,7 @@ import { itemPanel, addItemPanel, ItemContext } from './items';
 import { DataReading } from './data';
 import * as address from './address';
 import { guidePanel } from './guide';
+import { GitHubContext, githubStrip, openFromGitHub } from './github';
 import { themeChoice } from './theme';
 import { comparison, drawn, facetPanel, linkedBlock, questionList } from './readings';
 import type { Comparison, Element as VowlElement, End, Link, LinkedFile, Perspective, Place, QuestionBrief, TermRow, TreeItem } from './api';
@@ -77,6 +78,9 @@ const themeGroup = themeChoice();
 const resetButton = el('button', { type: 'button', class: 'toggle reset' }, 'Reset layout');
 const newButton = el('button', { type: 'button', 'data-action': 'create', class: 'action' }, 'Create');
 const openButton = el('button', { type: 'button', 'data-action': 'open', class: 'secondary' }, 'Open a file');
+// An ontology kept in a GitHub repository, edited as a copy and proposed to its owner (change 083).
+const githubButton = el('button', { type: 'button', 'data-action': 'github', class: 'secondary', hidden: true }, 'Open from GitHub');
+const githubPanel = el('section', { class: 'github-strip', 'aria-label': 'This copy from GitHub', hidden: true });
 const downloadButton = el('button', { type: 'button', 'data-action': 'download', class: 'secondary', hidden: true }, 'Download as Turtle');
 const deleteButton = el('button', { type: 'button', 'data-action': 'delete', class: 'secondary', hidden: true }, 'Delete this draft');
 const filePicker = el('input', { type: 'file', accept: '.ttl,.nt,.n3,text/turtle,application/n-triples', hidden: true, 'aria-label': 'Choose a Turtle file' });
@@ -98,7 +102,7 @@ const marksButton = el('button', { type: 'button', 'data-action': 'marks', class
 const menuButton = el('button', { type: 'button', class: 'secondary actions-toggle', 'aria-expanded': 'false', 'aria-controls': 'actions-menu' },
   'Menu', el('span', { 'aria-hidden': 'true' }, ' \u25BE'));
 const menuPanel = el('div', { id: 'actions-menu', class: 'actions-menu', role: 'group', 'aria-label': 'Actions', hidden: true },
-  newButton, openButton, mapButton, downloadButton, deleteButton, el('hr', {}), marksButton, contrastToggle, themeGroup);
+  newButton, openButton, githubButton, mapButton, downloadButton, deleteButton, el('hr', {}), marksButton, contrastToggle, themeGroup);
 // Build your own (change 059): always in sight beside the menu, so a visitor finds how to make an ontology of their own.
 const guideButton = el('button', { type: 'button', class: 'secondary build-own', 'data-action': 'guide' }, 'Build your own');
 const actions = el('div', { class: 'actions' }, guideButton, menuButton, menuPanel, filePicker, dataPicker);
@@ -187,6 +191,7 @@ function setReading(asData: boolean, source: SourceInfo) {
   readingButton.hidden = source.open !== 'data' || !source.layers?.data;
   readingButton.textContent = asData ? 'See the ontology' : 'Back to the data';
   guideButton.hidden = newButton.hidden = openButton.hidden = asData;
+  githubButton.hidden = asData || !state.session?.github;
   if (asData) { mapButton.hidden = reviewPanel.hidden = true; status.textContent = ''; }
   // Drafts are made here, not published, so they are not listed among the data.
   fillPicker(); sourcePicker.value = source.name;
@@ -196,6 +201,7 @@ function setReading(asData: boolean, source: SourceInfo) {
 main.append(
   siteHeader,
   banner,
+  githubPanel,
   dataPanel,
   reviewPanel,
   el('div', { class: 'bar' },
@@ -1302,6 +1308,7 @@ function fileForms(term: { iri: string; types: string[] }): HTMLElement[] {
   const plain = isClass && currentSource()?.kind === 'ontology' ? linkForms(term) : [];
   return [el('h3', {}, currentSource()?.draft ? 'Change this draft' : 'Change this file'), el('p', { class: 'note' }, currentSource()?.draft
     ? 'Changes are kept in this browser at once, with a history you can undo.'
+    : currentSource()?.github ? 'Changes are kept in your copy, with a history you can undo, until you submit them to the owner. Only the statements you change are sent.'
     : 'Changes are written to the file at once and kept in a history; the file is saved in a normal form, so comments are not kept.'),
     ...(narrower ? [narrower] : []), ...plain,
     predicates, el('details', {}, el('summary', {}, 'Add a statement'), add), el('details', {}, el('summary', {}, 'Add a new term'), create), undo];
@@ -1808,6 +1815,13 @@ newButton.addEventListener('click', () => {
   detail.focus();
 });
 openButton.addEventListener('click', () => filePicker.click());
+const githubContext: GitHubContext = {
+  token: '',
+  show: (...nodes) => { focusAsked++; detail.removeAttribute('aria-busy'); clear(detail); detail.append(...nodes); },
+  opened: (source, note) => opened(source, note),
+  refresh: async () => { state.session = await api.session(); const now = currentSource(); if (now) showStatus(now); },
+};
+githubButton.addEventListener('click', () => void openFromGitHub(githubContext));
 // The guide takes the detail's place as Create does, and its address is #build, so a site can link straight to it.
 function showGuide() {
   focusAsked++;
@@ -1900,7 +1914,7 @@ function showBanner(source?: SourceInfo) {
   const onto = source?.ontology ? state.session?.sources.find(s => s.name === source.ontology) : undefined;
   bannerTitle.textContent = source ? source.title || source.name : 'Nothing is open yet';
   banner.append(el('p', { class: 'eyebrow' }, kind, onto ? ` · mapped onto ${onto.title || onto.name}` : source?.ontology ? ' · its ontology is not open' : '',
-                   source?.file_editable && !source.draft ? ' · editable file' : '', source?.editable ? ' · edited through its authoring service' : '',
+                   source?.github ? ' · a copy from GitHub' : source?.file_editable && !source.draft ? ' · editable file' : '', source?.editable ? ' · edited through its authoring service' : '',
                    source?.draft ? ' · draft in this browser' : ''),
                 el('div', { class: 'title-row' }, bannerTitle, actions));
   if (source?.description) banner.append(el('p', { class: 'lead' }, source.description));
@@ -1944,13 +1958,14 @@ function renderFrame(back: string | null) {
 // Start: the session, the source picker, the tree and the first view.
 async function start() {
   state.token = document.querySelector<HTMLMetaElement>('meta[name="prontoview-token"]')?.content || '';
-  itemContext.token = state.token;
+  itemContext.token = githubContext.token = state.token;
   // The builder kit: the archetypes, the open terms offered for each and their usual rules, which drafts are checked with.
   kit = await api.kit().catch(() => null);
   if (kit) drafts.useKit(kit.statements);
   state.session = await api.session();
   // The host names its own site; only a relative address or an http(s) one becomes a link.
   const back = state.session.home, href = safe(back?.href);
+  githubButton.hidden = !state.session.github;
   renderFrame(back ? href : null);
   if (back && href) { home.href = href; home.textContent = back.label; home.hidden = false; }
   showBanner();
@@ -2061,6 +2076,7 @@ async function openSourceNow(name: string, wanted?: address.Address) {
   void showReview();
 }
 function showStatus(source: SourceInfo) {
+  githubStrip(githubPanel, source.name, source.github, githubContext);
   status.textContent = `${plural(source.triples, 'statement')} · ${source.draft ? 'draft' : `contract ${state.session!.contract.version}`}`;
 }
 function emptySource() {

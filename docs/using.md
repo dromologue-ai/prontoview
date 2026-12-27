@@ -83,6 +83,21 @@ The file is written back in one normal form: Turtle with the file's own prefixes
 
 In a file you can edit, a class, or a shape, offers **Add a rule** in the detail panel. Give the property the rule is about, and say whether it is required, whether it may have more than one value, and what each value is: text, a number, a whole number, a date, yes or no, a web address, a link to a thing of a class, or one of a list of values you type. A pattern and a message to show when the rule is broken are optional. The rule is written to the file as a SHACL property shape on the class's shape (made the first time, named after the class, such as `VesselShape`), with every part named, so it can be read, removed with **Remove this rule** and undone like any other change.
 
+## Proposing a change to an ontology on GitHub
+
+You can change an ontology that belongs to somebody else and send the change to them to review. You need a GitHub account, and ProntoView running on your own computer; the page on a website stays read-only.
+
+1. Open **Menu** and choose **Open from GitHub**. Press **Sign in with GitHub**, type the code it shows into GitHub's own page, and come back.
+2. Choose one of your repositories, or give the name or address of any public one, and press **Find its ontologies**. Choose a Turtle or N-Triples file.
+3. Edit it as you would a file of your own. You are changing a copy on your computer, which is still there if you stop and come back.
+4. Press **Review and submit**. You see the lines the owner will see. Say what the change does and press **Submit to the owner**.
+
+The change arrives as a **pull request**, GitHub's way of asking an owner to take a change. If you may not write to the repository, ProntoView first makes a copy of it in your GitHub account, called a fork, and sends the change from there. The owner decides; ProntoView never merges anything. If they ask for something more, edit again and submit again, and it joins the same pull request.
+
+Only the statements you changed are different in what the owner sees: comments and layout stay as they were. If ProntoView cannot follow how a file is laid out, it says so before you submit.
+
+GitHub's smallest permission for this lets an app write to all your public repositories, and ProntoView asks for private ones only if you tick the box. The sign-in is kept in memory, is never given to the page, and ends when ProntoView stops. You can take the permission back at any time in GitHub under Settings, Applications. In place of signing in, you can start ProntoView with a GitHub token in `PRONTOVIEW_GITHUB_TOKEN`, or name an OAuth app of your own with `--github-client`. Some organisations do not let an app open pull requests; ProntoView then links to the page on GitHub where you can open it yourself.
+
 ## Editing the items of your data
 
 An item of mapped data can be changed as an item, in the ontology's terms, rather than a statement at a time. Its detail panel offers **Edit this item**, and a class offers **Add an item of** the class, in its detail panel and in the table of its items once you choose the class. The form has one field for each SHACL property shape that applies to the item's classes, with the shape's name, what each value is, whether it is required and whether it takes one value. An allowed list is a choice, and a reference to another item is chosen by search among the items of the right class. Properties no rule describes are listed apart, and can be removed or added as plain statements. Nothing about a field is ProntoView's own: it all comes from the shapes.
@@ -164,7 +179,7 @@ Read-only tools are marked as such, so a harness can ask before running the othe
 
 | Command | What it does |
 |---|---|
-| `prontoview serve SOURCE... [--workspace DIR] [--records FOLDER] [--authoring URL] [--vocabulary FILE] [--edit] [--read-only] [--about NAME=KIND] [--note NAME=NOTE] [--title NAME=TITLE] [--open NAME=data]` | Open sources and serve the page on the loopback address |
+| `prontoview serve SOURCE... [--workspace DIR] [--records FOLDER] [--authoring URL] [--vocabulary FILE] [--edit] [--read-only] [--about NAME=KIND] [--note NAME=NOTE] [--title NAME=TITLE] [--open NAME=data] [--github-client ID]` | Open sources and serve the page on the loopback address |
 | `prontoview mcp SOURCE... [--workspace DIR] [--records FOLDER] [--authoring URL] [--vocabulary FILE] [--edit] [--read-only] [--about NAME=KIND] [--note NAME=NOTE] [--title NAME=TITLE]` | Serve the same readings and edits to a model harness over MCP, on standard input and output |
 | `prontoview new FILE --title T --namespace IRI [--kind ontology\|vocabulary]` | Make a new, empty ontology or vocabulary file |
 | `prontoview index SOURCE` | Build or check a source's index and print its size and timings |
@@ -179,4 +194,4 @@ Read-only tools are marked as such, so a harness can ask before running the othe
 
 ## Security
 
-The server listens only on 127.0.0.1. It needs the session token from the address it printed, which the page then keeps in a same-site cookie. A change must come from ProntoView's own page. The page loads scripts only from the server, and it shows source text as text, never as markup. Credentials for an authoring service are read from your environment and never stored. A file is changed only when you start ProntoView with `--edit` or `--workspace`, and new files are made only inside the workspace. The MCP server has no network port.
+The server listens only on 127.0.0.1. It needs the session token from the address it printed, which the page then keeps in a same-site cookie. A change must come from ProntoView's own page. The page loads scripts only from the server, and it shows source text as text, never as markup. Credentials for an authoring service are read from your environment and never stored. A file is changed only when you start ProntoView with `--edit` or `--workspace`, and new files are made only inside the workspace. Signing in with GitHub happens only when you ask, and its token stays in the server's memory. The MCP server has no network port.

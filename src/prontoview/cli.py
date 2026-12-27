@@ -33,6 +33,8 @@ def main(argv=None) -> int:
     serve.add_argument('--note', action='append', default=[], metavar='NAME=TEXT',
                        help='A note shown on every item of the data source NAME, such as run=simulated')
     serve.add_argument('--title', action='append', default=[], metavar='NAME=TITLE', help='The title the page shows for a source')
+    serve.add_argument('--github-client', metavar='ID', help='The client ID of a GitHub OAuth app of your own to sign in with, in place of '
+                       'ProntoView\'s (or PRONTOVIEW_GITHUB_CLIENT); a token in PRONTOVIEW_GITHUB_TOKEN needs no sign-in')
     serve.add_argument('--open', action='append', default=[], metavar='NAME=data',
                        help='Open the source NAME as data: its facets, tables and items first, with the ontology one link away')
     serve.add_argument('--port', type=int, default=8765)
@@ -271,9 +273,11 @@ def main(argv=None) -> int:
             parser.error('give the implementer\'s authoring service once; name each data authoring service as NAME=URL')
     try:
         from .contract import read_declaration
+        from .github import GitHub
         vocabulary = read_declaration(args.vocabulary) if args.vocabulary else None
         session = Session(sources, args.cache, Authoring(service) if service else None, records, args.read_only,
-                          edit=args.edit or bool(args.workspace), about=about, workspace=args.workspace, vocabulary=vocabulary)
+                          edit=args.edit or bool(args.workspace), about=about, workspace=args.workspace, vocabulary=vocabulary,
+                          github=GitHub(getattr(args, 'github_client', None)))
     except ValueError as exc:
         parser.error(str(exc))
     if args.command == 'mcp':

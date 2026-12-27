@@ -21,7 +21,7 @@ from urllib.request import Request, build_opener, HTTPRedirectHandler
 
 import pyoxigraph as ox
 
-from . import builder, conform, contract as contract_module, data, diagram, editing, index as index_module, items, personal, readings, rules, views
+from . import builder, conform, contract as contract_module, data, diagram, editing, github as github_module, index as index_module, items, personal, readings, rules, views
 
 STATIC = Path(__file__).resolve().parent / 'static'
 MAX_BODY = 256 * 1024
@@ -40,6 +40,7 @@ class _NoRedirect(HTTPRedirectHandler):
 
 
 TOKEN_ENV = 'PRONTOVIEW_AUTHORING_TOKEN'
+GITHUB_ACTIONS = ('sign-in', 'check', 'sign-out', 'open', 'discard', 'submit')
 
 
 class Authoring:
@@ -89,7 +90,8 @@ class Session:
     def __init__(self, sources: dict[str, Path], cache: Path | None = None, authoring: Authoring | None = None,
                  records: dict[str, Path] | None = None, read_only: bool = False, contract=None, edit: bool = False,
                  about: dict[str, dict] | None = None, workspace: Path | None = None, home: dict | None = None,
-                 frame: dict | None = None, vocabulary: contract_module.Vocabulary | None = None):
+                 frame: dict | None = None, vocabulary: contract_module.Vocabulary | None = None,
+                 github: 'github_module.GitHub | None' = None):
         self.contract = contract or contract_module.load()
         self.cache, self.authoring, self.read_only = cache, authoring, read_only
         # An implementer's records folders, read as its vocabulary declaration names them (change 036). The declaration
@@ -137,6 +139,10 @@ class Session:
                       if edit and not read_only and editing.editable_file(path)}
         self.indexes: dict[str, index_module.Index] = {}
         self.pending_folder = Path(cache or index_module.default_cache()) / 'pending'
+        # Files opened from a GitHub repository (change 083): copies of ProntoView's own, never the person's files, so they
+        # are edited without --edit. A read-only session has none, and nothing here calls GitHub until the person asks.
+        self.github = None if read_only else github or github_module.GitHub()
+        self.copies = github_module.WorkingCopies(self.github, Path(cache or index_module.default_cache()) / 'github', self.history) if self.github else None
         self.lock = threading.Lock()
         self.refreshing = threading.Lock()
         self.seen: dict[str, tuple] = {}
@@ -232,12 +238,12 @@ class Session:
                             'kind': given.get('kind') if given.get('kind') in ('ontology', 'vocabulary', 'taxonomy', 'data') else read['kind'],
                             'ontology': given.get('ontology'), 'layers': ix.info.get('layers'),
                             'items_editable': self.item_owner(name)[0] is not None, 'owner': self.item_owner(name)[0],
-                            'note': given.get('note'), 'comparable': self.comparable(name),
+                            'note': given.get('note'), 'comparable': self.comparable(name), 'github': self.copy_of(name),
                             **({'open': given['open']} if given.get('open') else {})})
         return {'contract': {'version': self.contract.version},
                 'vocabulary': self.vocabulary.describe() if self.vocabulary else None,
                 'sources': sources, 'read_only': self.read_only, 'home': self.home, 'workspace': self.workspace is not None,
-                'frame': self.frame}
+                'frame': self.frame, 'github': self.github is not None}
 
     def create(self, name: str, kind: str, title: str, namespace: str, description: str = '') -> dict:
         """A new, empty ontology or vocabulary file in the workspace, opened for editing at once."""
@@ -374,6 +380,56 @@ class Session:
         result = self.file(name).undo(base_revision)
         self.reload(self.source_name(name))
         return result
+
+    # A file in a GitHub repository, edited as a copy and proposed to its owner (spec 014, change 083).
+    def _copies(self) -> 'github_module.WorkingCopies':
+        if self.copies is None:
+            raise PermissionError('This view is read-only, so nothing is opened from GitHub to edit')
+        return self.copies
+
+    def copy_of(self, name: str) -> dict | None:
+        path = self.paths.get(name)
+        return self.copies.describe(path) if self.copies and path is not None and self.copies.folder in Path(path).parents else None
+
+    def _copy(self, name: str | None) -> Path:
+        name = self.source_name(name)
+        if self.copy_of(name) is None:
+            raise editing.EditError('This source was not opened from GitHub')
+        return Path(self.paths[name])
+
+    def github_read(self, what: str, q: dict) -> dict:
+        copies = self._copies()
+        if what == 'status':
+            return dict(copies.github.status(), copies=copies.list())
+        if what == 'repositories':
+            return {'repositories': copies.github.repositories()}
+        if what == 'files':
+            return copies.github.files(q.get('repository', ''), q.get('branch', ''))
+        if what == 'preview':
+            return copies.preview(self._copy(q.get('source')))
+        raise KeyError(what)
+
+    def github_do(self, what: str, told: dict) -> dict:
+        copies = self._copies()
+        if what == 'sign-in':
+            return copies.github.start(told.get('private') is True)
+        if what == 'check':
+            return copies.github.check()
+        if what == 'sign-out':
+            return copies.github.sign_out()
+        if what == 'open':
+            name, path, how = copies.open(str(told.get('repository', '')), str(told.get('path', '')), str(told.get('branch', '')))
+            self.paths[name] = path
+            self.files[name] = editing.EditableFile(path, self.history)
+            self.reload(name)
+            return dict(how, source=name)
+        if what == 'discard':
+            copies.discard(self._copy(told.get('source')))
+            self.reload(self.source_name(told.get('source')))
+            return {'source': self.source_name(told.get('source'))}
+        if what == 'submit':
+            return copies.submit(self._copy(told.get('source')), str(told.get('title', '')), str(told.get('words', '')))
+        raise KeyError(what)
 
     # Items of data edited as items, through their owner (spec 002 I-01 to I-09). The page and MCP both call these.
     def item_owner(self, name: str) -> tuple[str | None, str | None]:
@@ -695,6 +751,8 @@ def make_server(session: Session, host: str = '127.0.0.1', port: int = 0) -> Thr
                 return session.personal(q.get('source'))
             if name == 'item':
                 return session.item_form(q.get('source'), q.get('iri', ''), q.get('class', ''))
+            if name.startswith('github/'):
+                return session.github_read(name.removeprefix('github/'), q)
             return session.answer(name, q)
 
         def record(self, q: dict):
@@ -715,7 +773,8 @@ def make_server(session: Session, host: str = '127.0.0.1', port: int = 0) -> Thr
                 return self.json(403, {'error': 'Changes must come from ProntoView\'s own page'})
             if not secrets.compare_digest(self.headers.get('X-ProntoView-Token', '').encode(), session.token.encode()):
                 return self.json(403, {'error': 'The session token is missing or wrong'})
-            if url.path not in ('/api/edit', '/api/change', '/api/undo', '/api/new', '/api/item', '/api/forget', '/api/personal'):
+            if url.path not in ('/api/edit', '/api/change', '/api/undo', '/api/new', '/api/item', '/api/forget', '/api/personal',
+                                *(f'/api/github/{what}' for what in GITHUB_ACTIONS)):
                 return self.json(404, {'error': 'Not found'})
             length = int(self.headers.get('Content-Length', '0') or 0)
             if length <= 0 or length > MAX_BODY or self.headers.get('Content-Type', '').split(';')[0] != 'application/json':
@@ -724,6 +783,8 @@ def make_server(session: Session, host: str = '127.0.0.1', port: int = 0) -> Thr
                 edit = json.loads(self.rfile.read(length))
                 if not isinstance(edit, dict):
                     raise ValueError('Send one JSON object')
+                if url.path.startswith('/api/github/'):
+                    return self.json(200, dict(session.github_do(url.path.removeprefix('/api/github/'), edit), accepted=True))
                 if url.path == '/api/change':
                     return self.json(200, dict(session.change(edit.get('source'), str(edit.get('base_revision', '')),
                                                               edit.get('add', []), edit.get('remove', []), str(edit.get('note', ''))), accepted=True))
@@ -748,6 +809,8 @@ def make_server(session: Session, host: str = '127.0.0.1', port: int = 0) -> Thr
                 return self.json(422, {'accepted': False, 'outcome': 'blocked', 'refusal': str(exc), 'problems': exc.problems})
             except editing.StaleError as exc:
                 return self.json(409, {'accepted': False, 'refusal': str(exc)})
+            except github_module.GitHubError as exc:
+                return self.json(400, {'accepted': False, 'refusal': str(exc), 'link': exc.link})
             except editing.EditError as exc:
                 return self.json(400, {'accepted': False, 'refusal': str(exc)})
             except PermissionError as exc:

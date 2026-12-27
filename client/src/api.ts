@@ -1,5 +1,6 @@
 import type { Rules, RuleStatement } from './rules';
 import type { Conformance } from './conform';
+import type { GitHubCopy } from './github';
 import * as drafts from './local';
 
 // The server's answers, as the client reads them. Every string here is source text: it is only ever put on the page
@@ -116,6 +117,7 @@ export interface SourceInfo { name: string; authored: boolean; editable: boolean
   items_editable?: boolean; owner?: 'service' | 'file' | 'refused' | null;
   title?: string; description?: string | null; kind?: 'ontology' | 'vocabulary' | 'taxonomy' | 'data'; draft?: boolean;
   ontology?: string | null; layers?: Record<Layer, number> | null; note?: string | null; comparable?: string[];
+  github?: GitHubCopy | null;
   /** 'data' when the publisher opens the source as data (change 082). */ open?: string }
 // How a source's data lies on its ontology, and the data checked against the rules.
 export interface Mapping { items: number; untyped: number; classes: (Member & { count: number; defined: boolean })[];
@@ -128,7 +130,7 @@ export interface FrameGroup { label: string; links: FrameLink[] }
 export interface Frame { brand: string; product?: string; href?: string; logo?: string; nav?: FrameLink[]; groups?: FrameGroup[];
   section?: FrameLink[]; section_label?: string }
 export interface SessionInfo { contract: { version: string; vocabulary: { version: string } }; sources: SourceInfo[]; read_only: boolean;
-  home?: { href: string; label: string } | null; workspace?: boolean; frame?: Frame | null }
+  home?: { href: string; label: string } | null; workspace?: boolean; frame?: Frame | null; github?: boolean }
 export interface Row { iri: string; label: string; kind?: string | null; definition?: string | null; synonyms: string[]; deprecated: boolean;
   layer?: Layer; kind_label?: string | null }
 
