@@ -22,9 +22,10 @@ STATIC = ROOT / 'src/prontoview/static'
 FILES = ('index.html', 'app.js', 'app.css', 'fonts.css', *sorted(p.name for p in STATIC.glob('*.woff2')))
 # What the page asks of its host: every one a GET answered as JSON, as ProntoView's own server answers it.
 READ_ONLY_API = {
-    'api/session': [], 'api/overview': ['source'], 'api/search': ['source', 'q', 'limit', 'kind', 'namespace'],
+    'api/session': [], 'api/overview': ['source'], 'api/search': ['source', 'q', 'limit', 'kind', 'namespace', 'layer', 'table', 'offset', 'class',
+                                                                       'columns', 'sort', 'where'],
     'api/roots': ['source', 'offset'], 'api/children': ['source', 'iri', 'offset'], 'api/focus': ['source', 'iri'],
-    'api/groups': ['source', 'iri', 'predicate', 'direction', 'start', 'end', 'depth', 'class'], 'api/term': ['source', 'iri'],
+    'api/groups': ['source', 'iri', 'predicate', 'direction', 'start', 'end', 'depth', 'class'], 'api/term': ['source', 'iri', 'page', 'key', 'offset'],
     'api/map': ['source', 'iri', 'limit'], 'api/operations': ['source'],
     'api/questions': ['source'], 'api/question': ['source', 'iri'], 'api/facets': ['source'],
     'api/file': ['source', 'iri', 'address'], 'api/compare': ['source', 'other', 'offset'],

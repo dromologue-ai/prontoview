@@ -17,11 +17,14 @@ from pathlib import Path
 
 import pyoxigraph as ox
 
-from . import conform, contract, index as index_module, items, views
+from . import conform, contract, data, index as index_module, items, views
 
 BUDGETS = {'open_seconds': 2.0, 'navigation_p95_ms': 100.0, 'search_p95_ms': 200.0, 'build_seconds': 600.0, 'memory_mb': 2048.0,
            # An item's form and its check before a change is sent (spec 002 I-09): held to the navigation and search budgets.
-           'form_p95_ms': 100.0, 'item_check_p95_ms': 200.0}
+           'form_p95_ms': 100.0, 'item_check_p95_ms': 200.0,
+           # The data reading (spec 015 D-09): the slowest first opening or first sort of the three largest classes, which
+           # reads the whole class once; the table of a class opened, turned over or sorted again; and an item's page.
+           'table_first_seconds': 15.0, 'table_p95_ms': 1000.0, 'item_page_p95_ms': 250.0}
 
 
 def _p95(samples: list[float]) -> float:
@@ -84,14 +87,41 @@ def measure(source: Path, cache: Path | None = None, samples: int = 200, seed: i
         started = time.perf_counter()
         items.check(ix, shape_store, iri, [], [])
         checks.append((time.perf_counter() - started) * 1000)
+    first, again, pages = _data_reading(ix, shape_store, chosen + hubs)
     result = {'source': [str(p) for p in files], 'triples': ix.info['triples'], 'terms': ix.info['terms'],
               'form_p95_ms': _p95(forms) if forms else None, 'item_check_p95_ms': _p95(checks) if checks else None,
+              'table_first_seconds': first, 'table_p95_ms': _p95(again) if again else None, 'item_page_p95_ms': _p95(pages) if pages else None,
               'items_measured': len(chosen), 'items_with_rules': len(with_rules[:samples]), 'form_fields': fields,
               'build_seconds': built if built is not None else json.loads((folder / 'ready.json').read_text()).get('build_seconds'),
               'open_seconds': opened, 'navigation_p95_ms': _p95(navigation), 'navigation_median_ms': round(statistics.median(navigation), 2),
               'search_p95_ms': _p95(searches), 'search_median_ms': round(statistics.median(searches), 2),
               'steps': len(navigation), 'searches': len(searches)}
     return result
+
+
+def _data_reading(ix, shape_store, iris: list[str]) -> tuple[float | None, list[float], list[float]]:
+    """The tables of the three largest classes, first and again, and the pages of the items given and the busiest things."""
+    largest = [r[0] for r in ix.db.execute(
+        "SELECT k.iri FROM edges e JOIN terms t ON t.id = e.s JOIN terms k ON k.id = e.o WHERE e.p = ? AND t.layer = 'data' "
+        'GROUP BY e.o ORDER BY count(*) DESC, k.iri LIMIT 3', (ix.term_id(data.TYPE),))]
+    first, again, pages = [], [], []
+
+    def timed(into: list[float], ask):
+        started = time.perf_counter()
+        told = ask()
+        into.append((time.perf_counter() - started) * 1000)
+        return told
+    for of_class in largest:
+        columns = timed(first, lambda: data.table(ix, shape_store, of_class))['columns']
+        steps = [{'offset': 100}, {'sort': '-label'}]
+        if columns:
+            timed(first, lambda: data.table(ix, shape_store, of_class, sort=columns[0]['key']))
+            steps += [{'sort': columns[0]['key']}, {'sort': '-' + columns[0]['key']}]
+        for step in steps:
+            timed(again, lambda: data.table(ix, shape_store, of_class, **step))
+    for iri in iris:
+        timed(pages, lambda: data.page(ix, shape_store, iri))
+    return (round(max(first) / 1000, 2) if first else None), again, pages
 
 
 def serving_memory(source: Path, cache: Path | None = None) -> float:

@@ -47,13 +47,21 @@ The picture uses VOWL's colours too, and the text view says each kind in words.
 
 **The detail panel** shows every statement about the focus, its rules (from every shape that targets it, the declared vocabulary's shapes included), and its provenance, meaning where it came from. For an implementer's record in an editable source, the panel also offers a form for each operation its declaration allows on that kind of record.
 
-**Questions** lists the questions the source declares and answers the one you choose over its data. A question is a SHACL SPARQL select (a node with `sh:select`) with a label; `dcterms:subject` or `sh:targetClass` say what it is about, and a class or property can point to it with `rdfs:seeAlso`, so its detail panel offers it. A question's `dcterms:type` of "heat map" (rows, columns and a number) or "diagram" (from, to and an optional label) draws its answer so; every drawing keeps its table, a heat map writes its numbers in its cells and a diagram lists its arrows as text. ProntoView runs a question read-only and refuses one that asks another service (SERVICE), would change data or is not a SELECT. An answer stops at 1,000 rows and says so.
+**Questions** lists the questions the source declares and answers the one you choose over its data. A question is a SHACL SPARQL select (a node with `sh:select`) with a label; `dcterms:subject` or `sh:targetClass` say what it is about, and a class or property can point to it with `rdfs:seeAlso`, so its detail panel offers it. A question's `dcterms:type` of "heat map" (rows, columns and a number) or "diagram" (from, to and an optional label) draws its answer so; the answer takes the place of the list, and **All questions** goes back to it. Every drawing keeps its table, a heat map writes its numbers in its cells and a diagram lists its arrows as text. ProntoView runs a question read-only and refuses one that asks another service (SERVICE), would change data or is not a SELECT. An answer stops at 1,000 rows and says so.
 
 **Facets and start points.** A source can say how it is best read. A class placed under a concept with `dcterms:subject` is listed under that concept, its facet, in the order `sh:order` gives, with the number of its items; choose a class to see its items in the table. An `owl:Ontology`, `skos:ConceptScheme` or `void:Dataset` names where to start with `void:exampleResource`, and the first start point is the first focus.
 
 **Pictures and documents.** A term's `foaf:depiction`, `foaf:img` or `schema:image` is a picture and its `foaf:page`, `schema:subjectOf` or `dcat:downloadURL` a document. A picture beside the source, in its folder or one below it, is shown in the detail panel, and a document beside it is offered to open. An address on the web is shown as a link you open yourself; ProntoView never fetches it. ProntoView reads a file only when a term names it, and no file larger than 8 MB.
 
 **Compare** puts two data sources on one ontology side by side, item by item: how many are the same, which are only in each, and the statements that changed. Give a data source a note with `--note NAME=NOTE`, such as `--note run.ttl=simulated`, and its title with `--title NAME=TITLE`; the note is shown above each of its items and beside its name in a comparison.
+
+### Reading data
+
+`--open NAME=data`, such as `prontoview serve garden.ttl plants.ttl --open plants.ttl=data`, opens a source for people who want the data and will not look at the ontology. The page opens on the facets, each with its definition, its classes with how many items each has, and the questions about them. **See the ontology** opens the ordinary page, and **Back to the data** returns. Nothing changes for a source without the option.
+
+A class is a table of its items. Its columns are the properties its shapes give an `sh:order`, named by `sh:name`; with no order they are the properties most items have, those that are the same in every item left out. Choose a heading to sort by it, and choose it again for the other way round. A column of links can be filtered by what it links to. The address keeps the sort and the filters.
+
+An item has a page: its own facts, then what is linked to it, gathered by property. A link stated only from the other end is shown under the inverse property's label (`owl:inverseOf`), so give each link that people will follow a label and an inverse. Put gatherings that belong together under one `sh:group`. The item's identifier and statements are folded at the end.
 
 A source on the server is also read again when its files change, at most once a second, so a file rebuilt by another program is shown without restarting ProntoView.
 
@@ -171,7 +179,7 @@ Read-only tools are marked as such, so a harness can ask before running the othe
 
 | Command | What it does |
 |---|---|
-| `prontoview serve SOURCE... [--workspace DIR] [--records FOLDER] [--authoring URL] [--vocabulary FILE] [--edit] [--read-only] [--about NAME=KIND] [--note NAME=NOTE] [--title NAME=TITLE] [--github-client ID]` | Open sources and serve the page on the loopback address |
+| `prontoview serve SOURCE... [--workspace DIR] [--records FOLDER] [--authoring URL] [--vocabulary FILE] [--edit] [--read-only] [--about NAME=KIND] [--note NAME=NOTE] [--title NAME=TITLE] [--open NAME=data] [--github-client ID]` | Open sources and serve the page on the loopback address |
 | `prontoview mcp SOURCE... [--workspace DIR] [--records FOLDER] [--authoring URL] [--vocabulary FILE] [--edit] [--read-only] [--about NAME=KIND] [--note NAME=NOTE] [--title NAME=TITLE]` | Serve the same readings and edits to a model harness over MCP, on standard input and output |
 | `prontoview new FILE --title T --namespace IRI [--kind ontology\|vocabulary]` | Make a new, empty ontology or vocabulary file |
 | `prontoview index SOURCE` | Build or check a source's index and print its size and timings |

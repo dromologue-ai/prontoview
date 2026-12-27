@@ -449,3 +449,21 @@ def test_the_page_edits_an_item_through_its_owner(team, service, tmp_path):
     assert seen['added'].startswith('Applied') and 'd:zeus' in (team / 'people.ttl').read_text()
     # The hosted build and a published view offer no edit.
     assert seen['hosted'] == {'edit': 0, 'add': 0, 'forms': 0} and seen['published'] == {'edit': 0, 'add': 0, 'forms': 0}
+
+
+@pytest.mark.skipif(node_playwright() is None, reason='needs Node with Playwright')
+def test_an_item_is_edited_from_its_page_in_the_data_reading(team):
+    s = Session({'team': team / 'team.ttl', 'people': team / 'people.ttl'}, team / 'cache', edit=True,
+                about={'people': {'ontology': 'team', 'open': 'data'}})
+    server = make_server(s)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        run = subprocess.run(['node', str(HERE / 'browser/dataedit.cjs'), f'http://127.0.0.1:{server.server_port}/?token={s.token}', ADA],
+                             capture_output=True, text=True, timeout=120, env=dict(os.environ, NODE_PATH=node_playwright()))
+        assert run.returncode == 0, run.stderr
+        seen = json.loads(run.stdout.strip().splitlines()[-1])
+    finally:
+        server.shutdown(); server.server_close()
+    assert seen['errors'] == []
+    assert ['Role', 'lead'] in seen['before']['facts'] and ['Role', 'member'] in seen['after']['facts'], seen
+    assert seen['after']['reading'] and seen['after']['notice'] and seen['after']['heading'] == seen['before']['heading']

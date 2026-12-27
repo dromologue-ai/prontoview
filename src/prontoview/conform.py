@@ -154,7 +154,15 @@ class Rules:
                 # How a form names and orders the field this shape describes (spec 002 I-01); not rules.
                 'name': name.value if isinstance(name, ox.Literal) else None,
                 'description': description.value if isinstance(description, ox.Literal) else None,
-                'order': _number(order)}
+                'order': _number(order), 'group': self._group(prop)}
+
+    def _group(self, prop) -> dict | None:
+        """The group a property shape names (sh:group), with its label and order; not a rule (spec 015 D-07)."""
+        group = self._one(prop, SH + 'group')
+        if group is None:
+            return None
+        label, order = self._one(group, RDFS + 'label'), self._one(group, SH + 'order')
+        return {'key': _key(group), 'label': label.value if isinstance(label, ox.Literal) else local_name(_key(group)), 'order': _number(order)}
 
     def _any(self, node) -> dict:
         """Any shape, named or nested, read once: a property shape when it has a path, else a node shape."""

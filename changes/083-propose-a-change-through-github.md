@@ -48,3 +48,7 @@ New spec 014, G-01 to G-09, in the register. Constitution, principle III.
 guide to using ProntoView. ProntoView is registered with GitHub as an OAuth app, and its public client ID
 is in `github.py`; it is no secret. Released as 0.34.0: the package version, the skills pack, `RELEASE` in
 `client/src/guide.ts` and the install lines move to it.
+
+**Tried with GitHub itself** on 27 December 2026, before the release: a person signed in, added a class to an ontology in
+a repository they may write to, and submitted it. The pull request held five added statements, in six added lines, and
+changed no other line. The route through a fork has been tried only against the stand-in.

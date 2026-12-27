@@ -1,6 +1,6 @@
 # Feature specification: questions, how their answers are drawn, and facets
 
-**Folder**: `specs/013-questions-and-facets/` | **Status**: Active | **Changes**: 040, 041
+**Folder**: `specs/013-questions-and-facets/` | **Status**: Active | **Changes**: 040, 041, 082
 
 A source can say what it is for. A **question** is a SPARQL query the source carries, with words a person reads: a
 SHACL Advanced Features SPARQL executable, which is any node with `sh:select`. ProntoView lists a source's questions,
@@ -76,6 +76,9 @@ start point as the first focus.
 - Q-08 (added by change 040): A header (`owl:Ontology`, `skos:ConceptScheme` or `void:Dataset`) names where to start with
   `void:exampleResource`. Start points are listed above the facets, and the first one the source says something about is
   the first focus when no address names one (spec 005 V-18).
+- Q-09 (added by change 082): An answer takes the place of the list of questions, with **All questions** above it to go
+  back. Its heading is in the window and takes the focus; going back puts the focus on the question it answered. The
+  browser's back button returns to the list too.
 
 Hosts answer questions, a question and facets through the read-only paths `api/questions`, `api/question` and
 `api/facets`; a published site carries them worked out at publishing time (spec 011 H-01).
@@ -102,3 +105,4 @@ Hosts answer questions, a question and facets through the read-only paths `api/q
 | Q-06 | `tests/test_readings.py::test_a_term_offers_the_questions_about_it_and_an_unknown_question_is_not_found` (an item of a class with no question is offered none); `tests/test_extensions.py::test_the_page_offers_every_new_reading` |
 | Q-07 | `tests/test_readings.py::test_facets_list_their_classes_in_order_with_their_items` and `::test_a_concept_no_class_is_placed_under_is_not_a_facet_and_a_start_point_that_is_not_there_is_dropped`; `tests/test_extensions.py::test_the_page_offers_every_new_reading` (a class under a facet opens its table) |
 | Q-08 | `tests/test_readings.py::test_a_concept_no_class_is_placed_under_is_not_a_facet_and_a_start_point_that_is_not_there_is_dropped` (a planted start point with no statements); `tests/test_extensions.py::test_the_page_offers_every_new_reading` (the first start point is the first focus) |
+| Q-09 | `tests/test_data_reading.py::test_an_answer_takes_the_lists_place_with_its_heading_in_the_window_and_the_focus` (the last of thirteen questions, at both sizes, in both readings); `tests/test_extensions.py::test_the_page_offers_every_new_reading` (back to the list, then to the answer before) |

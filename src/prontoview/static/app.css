@@ -104,7 +104,7 @@ input::placeholder, textarea::placeholder { color: var(--faint); }
 .view[aria-pressed="true"] { background: var(--gold); border-color: var(--gold); color: var(--on-gold); position: relative; z-index: 1; }
 .status { margin: 0 0 0 auto; color: var(--faint); font-size: 12px; font-family: var(--mono); letter-spacing: 0.06em; }
 
-.layout { display: grid; grid-template-columns: minmax(220px, 1fr) minmax(420px, 2.4fr) minmax(300px, 1.3fr); height: calc(100vh - 250px); min-height: 540px; }
+.layout { display: grid; grid-template-columns: minmax(220px, 1fr) minmax(420px, 2.4fr) minmax(300px, 1.3fr); height: calc(100vh - var(--layout-top, 250px)); min-height: 480px; }
 .tree-pane, .detail { overflow: auto; padding: 16px 20px; }
 .tree-pane { border-right: 1px solid var(--line); } .detail { border-left: 1px solid var(--line); }
 .tree-pane h2, .detail h2 { font-size: 1.35rem; margin: 2px 0 10px; }
@@ -477,16 +477,19 @@ body.focus-data .ring-focus { color: var(--on-gold); }
 .perspective[aria-pressed="true"] { background: var(--band); border-color: var(--band); color: var(--on-band); position: relative; z-index: 1; }
 .perspectives[hidden] { display: none; }
 .views.tools .view { font-size: 13px; }
-.side-extras { position: relative; font-size: 13px; }
+.side-extras { font-size: 13px; }
 .side-extras > summary { cursor: pointer; color: var(--muted); }
-.side-extras[open] > :not(summary) { max-width: 420px; }
+/* What it holds opens over the page (change 082), so opening it moves neither the buttons beside it nor the view below. */
+.switches { position: relative; } .side-extras { position: static; }
+.side-panel { position: absolute; z-index: 14; top: calc(100% - 6px); right: max(40px, calc((100% - var(--measure)) / 2 + 40px)); width: min(420px, calc(100% - 40px));
+  max-height: 60vh; overflow: auto; padding: 14px 18px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 6px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18); }
 .layout { grid-template-columns: minmax(480px, 2.6fr) minmax(300px, 1.1fr); }
 .table-view .layout, .rules-view .layout, .questions-view .layout, .compare-view .layout { grid-template-columns: minmax(480px, 2.6fr) minmax(300px, 1.1fr); }
 body:not(.data-layer) .picture, body:not(.data-layer) #twin { display: none; }
 .text-view #diagram-twin { display: none; }
 .perspective-diagram, .diagram-bar, #diagram-twin, .outline-pane { display: none; }
 .diagram-view .diagram-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 8px 16px; border-bottom: 1px solid var(--line); }
-.diagram-view .perspective-diagram { display: block; position: relative; flex: 1; min-height: max(520px, calc(100vh - 150px)); overflow: hidden; background: var(--sheet); color: var(--sheet-ink); cursor: grab; touch-action: none; }
+.diagram-view .perspective-diagram { display: block; position: relative; flex: 1; min-height: 360px; overflow: hidden; background: var(--sheet); color: var(--sheet-ink); cursor: grab; touch-action: none; }
 .diagram-view.diagram-text .perspective-diagram { display: none; } .diagram-view.diagram-text #diagram-twin { display: block; flex: 1; }
 .diagram-note { margin: 0 auto 0 0; }
 .diagram-key { position: relative; } .diagram-key > summary { cursor: pointer; color: var(--muted); }
@@ -528,7 +531,11 @@ body:not(.data-layer) .picture, body:not(.data-layer) #twin { display: none; }
 body:not(.data-layer).perspective-links .outline-hierarchy, body:not(.data-layer).perspective-links #tree { display: none; }
 .perspective-hierarchy #links-heading, .perspective-hierarchy #links, .data-layer #links-heading, .data-layer #links { display: none; }
 body:not(.data-layer).taxonomy-view .outline-pane, body:not(.data-layer).rules-view .outline-pane { display: none; }
-@media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+/* The layout ends at the foot of the window (change 082): its height is what is left below everything above it, and the
+   page measures that. The data layer says more above its picture, so there the picture may be a little shorter. */
+.data-layer .layout { min-height: 400px; }
+@media (max-width: 900px) { .layout, .data-layer .layout { grid-template-columns: 1fr; min-height: 0; } .diagram-view .perspective-diagram { min-height: max(420px, 60vh); }
+  .side-panel { right: 20px; } }
 /* Build your own (change 059): the guide's three ways, its skills and its guides. */
 .actions .build-own { margin-right: 6px; font-weight: 500; }
 .guide-way { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 12px; }
@@ -567,3 +574,45 @@ body:not(.data-layer).taxonomy-view .outline-pane, body:not(.data-layer).rules-v
 .github-diff span { display: block; width: max-content; min-width: 100%; white-space: pre; }
 .github-diff .added { color: var(--green); } .github-diff .removed { color: var(--red); }
 @media (max-width: 640px) { .github-strip { padding-left: 18px; padding-right: 18px; } }
+/* The data reading (change 082): the facets first, then tables, items and answers, each in the one column. */
+body.data-reading .switches, body.data-reading .layout, body.data-reading .data-panel, body.data-reading .status,
+body.data-reading .layers, body.data-reading .workbench .eyebrow { display: none; }
+.data-pane { max-width: var(--measure); margin: 0 auto; padding: 14px 40px 56px; }
+.data-pane[hidden] { display: none; }
+.data-pane h2 { font-size: 1.7rem; line-height: 1.2; margin: 4px 0 8px; scroll-margin-top: 80px; } .data-pane h2:focus, .part-index:focus { outline: none; }
+.data-pane h2:focus-visible { outline: 2px solid var(--focus-ring); }
+.data-pane h3 { font-size: 1.1rem; margin: 20px 0 6px; } .data-pane h4 { font-size: 1rem; margin: 12px 0 4px; }
+.data-pane .link { text-align: left; } .data-pane details > summary { cursor: pointer; color: var(--gold-ink); font-size: 14px; margin: 6px 0; }
+.data-crumbs ol { list-style: none; display: flex; flex-wrap: wrap; margin: 0 0 14px; padding: 0; font-size: 14px; color: var(--muted); }
+.data-crumbs li + li::before { content: "/"; margin: 0 8px; color: var(--faint); }
+.data-crumbs li { overflow-wrap: anywhere; }
+.crumb { background: none; border: 0; padding: 0; color: var(--gold-ink); cursor: pointer; font: inherit; } .crumb:hover { text-decoration: underline; }
+.part-index ul { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; padding: 0; }
+.part-name { background: var(--plum-soft); color: var(--plum); border: 1px solid transparent; border-radius: 999px; padding: 5px 14px; font: inherit; font-size: 14px; cursor: pointer; text-align: left; }
+.part-name:hover { border-color: var(--plum); }
+.data-start { margin: 0 0 10px; }
+.parts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 16px; }
+.part { border: 1px solid var(--line); border-radius: 6px; background: var(--surface); padding: 14px 18px; min-width: 0; }
+.part h2 { font-size: 1.25rem; margin: 0 0 4px; } .part h3 { font-size: 13px; color: var(--muted); margin: 12px 0 4px; }
+.part-classes, .part-questions { list-style: none; margin: 6px 0 0; padding: 0; } .part-classes li, .part-questions li { margin: 4px 0; }
+.part-classes li { color: var(--faint); font-variant-numeric: tabular-nums; } .part-classes .link { font-weight: 500; }
+.data-tools { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin: 12px 0 0; }
+.data-tools > input { flex: 0 1 260px; } .data-choices { display: flex; flex-wrap: wrap; gap: 10px 16px; font-size: 14px; color: var(--muted); }
+.data-choices select { max-width: 220px; padding: 6px 8px; }
+.data-scroll { overflow-x: auto; margin: 0 0 12px; border-top: 1px solid var(--line); }
+.data-table th[scope="col"] { font-family: var(--sans); letter-spacing: 0; text-transform: none; font-size: 13px; padding: 0 16px 0 0; vertical-align: bottom; }
+.data-table td, .data-table tbody th { min-width: 130px; max-width: 360px; padding-right: 16px; } .data-table tbody th { min-width: 180px; }
+.data-table[aria-busy] { opacity: 0.6; }
+.sort { background: none; border: 0; padding: 10px 0; color: var(--muted); font: inherit; font-weight: 500; text-align: left; cursor: pointer; }
+.sort:hover, [aria-sort] .sort { color: var(--gold-ink); }
+.facts { display: grid; grid-template-columns: minmax(140px, 240px) 1fr; gap: 0 20px; margin: 12px 0; border-top: 1px solid var(--line); }
+.facts dt, .facts dd { margin: 0; padding: 8px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; min-width: 0; } .facts dt { color: var(--muted); }
+.linked-group { margin-top: 18px; } .tally { color: var(--faint); font-weight: 400; font-size: 0.85em; font-variant-numeric: tabular-nums; }
+.linked-items { list-style: none; margin: 4px 0; padding: 0; columns: 3 240px; column-gap: 28px; }
+.linked-items li { break-inside: avoid; padding: 3px 0; overflow-wrap: anywhere; }
+.data-pane .raw { margin-top: 28px; border-top: 1px solid var(--line); padding-top: 8px; } .raw caption { text-align: left; color: var(--muted); padding: 6px 0; } .raw th { width: 34%; }
+.answer-back { margin: 0 0 4px; } .answer h3:focus { outline: none; } .answer h3:focus-visible { outline: 2px solid var(--focus-ring); }
+@media (max-width: 900px) { .data-pane { padding-left: 20px; padding-right: 20px; } }
+@media (max-width: 560px) { .facts { grid-template-columns: 1fr; } .facts dt { border-bottom: 0; padding-bottom: 0; font-size: 13px; } .facts dd { padding-top: 2px; }
+  .part-name { padding: 4px 11px; font-size: 13px; } }
+@media (min-width: 700px) { .data-table tbody th, .data-table th:first-child { position: sticky; left: 0; background: var(--bg); } }

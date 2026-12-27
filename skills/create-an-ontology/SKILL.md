@@ -5,7 +5,7 @@ license: CC-BY-4.0
 compatibility: "Text only. Uses an RDF parser to check the files it writes if the environment has one, and asks the person what to do if it does not."
 metadata:
   requires: "test-an-ontology"
-  version: "1.2.0"
+  version: "1.2.1"
 ---
 
 # Create an ontology
@@ -52,4 +52,4 @@ Each task writes named files, and each kind of component has one home and one st
 
 ## Where to place concepts
 
-The Dromologue top-level concepts are Obligations (duties from outside: law, regulation, contracts, government policy), Objectives (targets the organisation sets), Observations (events past and planned, measurements, documents), Operators (who or what can act, AI agents included, and with what authority: described with the Operators core), Organisation (outside ontologies and data models the organisation must integrate, each also placed under any other concept its subject matter belongs to) and Operating Model, with Products, Processes, Platforms, People and Practices beneath it. A concept may have more than one broader concept. Keep an obligation and the objective set in response to it as two concepts, linked.
+The Dromologue top-level concepts are Obligations (duties from outside: law, regulation, contracts, government policy), Objectives (targets the organisation sets), Observations (events past and planned, measurements, documents), Operators (who or what can act, AI agents included, and with what authority: described with the Operators core), Organisation (outside ontologies and data models the organisation must integrate, each also placed under any other concept its subject matter belongs to) and Operating Model, with Products, Processes, Platforms, People, Practices and Projects (the running projects of the organisation) beneath it. A concept may have more than one broader concept. Keep an obligation and the objective set in response to it as two concepts, linked.

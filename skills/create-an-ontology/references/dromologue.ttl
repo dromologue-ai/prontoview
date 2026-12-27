@@ -11,8 +11,10 @@ dro: a skos:ConceptScheme , owl:Ontology ;
     dcterms:creator "Dromologue" ;
     dcterms:license <https://creativecommons.org/licenses/by/4.0/> ;
     dcterms:issued "2026-12-20"^^xsd:date ;
-    owl:versionInfo "1.0.0" ;
-    owl:versionIRI <https://ontology.dromologue.ai/scheme/1.0.0> ;
+    dcterms:modified "2026-12-27"^^xsd:date ;
+    owl:versionInfo "1.1.0" ;
+    owl:versionIRI <https://ontology.dromologue.ai/scheme/1.1.0> ;
+    owl:priorVersion <https://ontology.dromologue.ai/scheme/1.0.0> ;
     skos:hasTopConcept dro:Obligations , dro:Objectives , dro:Observations ,
         dro:Operators , dro:Organisation , dro:OperatingModel .
 
@@ -34,7 +36,7 @@ dro:Objectives a skos:Concept ;
     skos:definition "The objectives and targets set for the organisation, its teams and its people."@en ;
     skos:scopeNote "An objective may answer an obligation, and is linked to it rather than merged with it."@en ;
     skos:example "A quarterly target for a team; an organisation's goal for customer retention."@en ;
-    skos:related dro:Obligations , dro:Observations .
+    skos:related dro:Obligations , dro:Observations , dro:Projects .
 
 dro:Observations a skos:Concept ;
     skos:inScheme dro: ; skos:topConceptOf dro: ;
@@ -70,9 +72,9 @@ dro:OperatingModel a skos:Concept ;
     skos:prefLabel "Operating Model"@en ;
     skos:altLabel "Operating model"@en ;
     skos:notation "OPM" ;
-    skos:definition "The components of how the organisation works: its products, processes, platforms, people and practices."@en ;
+    skos:definition "The components of how the organisation works: its products, processes, platforms, people, practices and projects."@en ;
     skos:scopeNote "The operating model defines the bounded contexts, or services, that say which parts of an ontology apply where. A bounded context may span several of its narrower concepts, such as a process with the platforms and people that run it."@en ;
-    skos:narrower dro:Products , dro:Processes , dro:Platforms , dro:People , dro:Practices .
+    skos:narrower dro:Products , dro:Processes , dro:Platforms , dro:People , dro:Practices , dro:Projects .
 
 dro:Products a skos:Concept ;
     skos:inScheme dro: ; skos:broader dro:OperatingModel ;
@@ -106,3 +108,11 @@ dro:Practices a skos:Concept ;
     skos:notation "OPM.PRA" ;
     skos:definition "The organisation's own rules for how it works."@en ;
     skos:scopeNote "A practice set by the organisation itself; a duty from outside is an Obligation."@en .
+
+dro:Projects a skos:Concept ;
+    skos:inScheme dro: ; skos:broader dro:OperatingModel ;
+    skos:prefLabel "Projects"@en ; skos:altLabel "Programmes"@en , "Initiatives"@en , "Change portfolio"@en ;
+    skos:notation "OPM.PRJ" ;
+    skos:definition "All the projects the organisation is running: pieces of work with a purpose, an owner, a start and an end, that change what it offers or how it works."@en ;
+    skos:scopeNote "A project is temporary. What it delivers becomes part of the Products, Processes, Platforms, People or Practices, and the targets it works towards are Objectives. A project record is usually a moment-interval in the colour model."@en ;
+    skos:related dro:Objectives .

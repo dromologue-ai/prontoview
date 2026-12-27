@@ -14,6 +14,7 @@
 - [x] T005 [US3] `readings.py`: facets and start points; the facet panel and first focus (change 040)
 - [x] T006 [US2] `client/src/readings.ts`: table, heat map and diagram with their text forms (change 041)
 - [x] T007 Readings worked out at publishing time and read by the published page (changes 040 and 041)
+- [x] T008 An answer in the place of the list, with a way back: `client/src/main.ts` (change 082)
 
 ## Open
 

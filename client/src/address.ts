@@ -12,9 +12,12 @@ export interface Address {
   q?: string;        // the words the table is filtered by
   question?: string; // the question open in the questions view
   other?: string;    // the source compared with
+  reading?: string;  // ontology, when a source its publisher opens as data is read with every view (change 082)
+  sort?: string;     // the column the data reading's table is sorted by, with - before it for the other way round
+  where?: string;    // the things its columns must link to, as pairs of a column and an address
 }
 
-const KEYS: (keyof Address)[] = ['source', 'layer', 'view', 'perspective', 'focus', 'class', 'q', 'question', 'other'];
+const KEYS: (keyof Address)[] = ['source', 'layer', 'view', 'perspective', 'focus', 'class', 'q', 'question', 'other', 'reading', 'sort', 'where'];
 
 export function read(hash = location.hash): Address {
   const out: Address = {};

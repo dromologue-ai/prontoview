@@ -20,7 +20,9 @@ from test_page import HERE, node_playwright
 
 # Budgets in milliseconds, set with room for a shared continuous-integration runner; measured at about a fifth of each
 # on a laptop (first view 1.7 s, search 0.3 s, focus 0.1 s, table 0.6 s, check 0.6 s at 200,000 statements).
-BUDGETS = {'first': 10_000, 'search': 2_000, 'focus': 1_500, 'table': 4_000, 'check': 4_000}
+BUDGETS = {'first': 10_000, 'search': 2_000, 'focus': 1_500, 'table': 4_000, 'check': 4_000,
+           # The data reading of the same site (spec 015, change 082).
+           'dataTable': 4_000, 'dataSort': 2_000, 'itemPage': 2_000}
 
 
 def write_fixture(folder: Path, statements: int) -> tuple[Path, Path]:
@@ -61,7 +63,7 @@ def over_budget(seen: dict, budgets: dict) -> list[str]:
 
 
 def test_a_budget_that_is_not_met_is_reported():
-    seen = {'first': 12_000, 'search': 100, 'focus': 100, 'table': 100, 'check': 100}
+    seen = {'first': 12_000, 'search': 100, 'focus': 100, 'table': 100, 'check': 100, 'dataTable': 100, 'dataSort': 100, 'itemPage': 100}
     assert over_budget(seen, BUDGETS) == ['first took 12000 ms, over its budget of 10000 ms']
 
 
@@ -69,13 +71,13 @@ def test_a_budget_that_is_not_met_is_reported():
 def test_a_site_of_the_largest_size_opens_within_its_budgets(tmp_path):
     ontology, data = write_fixture(tmp_path, LIMIT - 400)
     out = tmp_path / 'site'
-    publish(out, [f'big={ontology}', f'data={data}'], maps=['data=big'])
+    publish(out, [f'big={ontology}', f'data={data}'], maps=['data=big'], opens=['data=data'])
     handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(out))
     handler.log_message = lambda *a: None
     server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     try:
-        run = subprocess.run(['node', str(HERE / 'browser/size.cjs'), f'http://127.0.0.1:{server.server_port}/#source=data'],
+        run = subprocess.run(['node', str(HERE / 'browser/size.cjs'), f'http://127.0.0.1:{server.server_port}/#source=data&reading=ontology'],
                              capture_output=True, text=True, timeout=600, env=dict(os.environ, NODE_PATH=node_playwright()))
         assert run.returncode == 0, run.stderr
         seen = json.loads(run.stdout.strip().splitlines()[-1])

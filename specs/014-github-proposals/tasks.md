@@ -17,7 +17,8 @@
 
 - [x] T006 The specification, the register, the constitution's principle III and the guide (change 083)
 - [x] T007 ProntoView's registration with GitHub and its client ID in `github.py` (change 083)
-- [ ] T008 One sign-in and one pull request with GitHub itself, by a person
+- [x] T008 One sign-in and one pull request with GitHub itself, by a person who may write to the repository (change 083)
+- [ ] T009 One pull request with GitHub itself from a fork, by a person who may not
 
 ## Open
 

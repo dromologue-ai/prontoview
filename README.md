@@ -49,7 +49,7 @@ It also uses Dublin Core terms, FOAF and schema.org where an ontology names them
 You need Python 3.11 or later and [uv](https://docs.astral.sh/uv/getting-started/installation/), a small installer for Python programs.
 
 ```sh
-uv tool install 'prontoview[validate] @ git+https://github.com/dromologue-ai/prontoview@v0.32.0'
+uv tool install 'prontoview[validate] @ git+https://github.com/dromologue-ai/prontoview@v0.34.0'
 prontoview --help
 ```
 
@@ -187,7 +187,7 @@ An ontology is the structure and the rules; data is the records that fill it in.
 
 ## Publish a view on a website
 
-`prontoview publish FOLDER --source NAME=FILE ...` writes a read-only view of a few small files that any static host can serve, such as GitHub Pages, with no ProntoView running behind it. Add `--map DATA=ONTOLOGY` to show records checked against an ontology's rules. [Hosting](docs/hosting.md#publishing-a-static-view) has the details.
+`prontoview publish FOLDER --source NAME=FILE ...` writes a read-only view of a few small files that any static host can serve, such as GitHub Pages, with no ProntoView running behind it. Add `--map DATA=ONTOLOGY` to show records checked against an ontology's rules, and `--open DATA=data` to open them for people who want the data and not the ontology: facets first, tables with columns, and a page for each item. [Hosting](docs/hosting.md#publishing-a-static-view) has the details.
 
 ## For AI agents
 
