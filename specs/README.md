@@ -28,6 +28,7 @@ folder and its tests.
 | [011-hosted-and-published-views](011-hosted-and-published-views/spec.md) | The read-only web build for hosts, the daily site check, `prontoview publish`, ProntoView's own masthead |
 | [012-releases-and-ci](012-releases-and-ci/spec.md) | CI, releases, building the contract, and the specification checks |
 | [013-questions-and-facets](013-questions-and-facets/spec.md) | Questions a source declares, their answers drawn as a table, heat map or diagram, facets and start points |
+| [014-github-proposals](014-github-proposals/spec.md) | Signing in with GitHub, editing an ontology kept in a repository, and proposing the change to its owner |
 
 ## Register
 
@@ -177,6 +178,15 @@ first written down by change 031. `SC-NN` numbers a success criterion inside one
 | Q-06 | [013-questions-and-facets](013-questions-and-facets/spec.md) |
 | Q-07 | [013-questions-and-facets](013-questions-and-facets/spec.md) |
 | Q-08 | [013-questions-and-facets](013-questions-and-facets/spec.md) |
+| G-01 | [014-github-proposals](014-github-proposals/spec.md) |
+| G-02 | [014-github-proposals](014-github-proposals/spec.md) |
+| G-03 | [014-github-proposals](014-github-proposals/spec.md) |
+| G-04 | [014-github-proposals](014-github-proposals/spec.md) |
+| G-05 | [014-github-proposals](014-github-proposals/spec.md) |
+| G-06 | [014-github-proposals](014-github-proposals/spec.md) |
+| G-07 | [014-github-proposals](014-github-proposals/spec.md) |
+| G-08 | [014-github-proposals](014-github-proposals/spec.md) |
+| G-09 | [014-github-proposals](014-github-proposals/spec.md) |
 | MCP-01 | [010-mcp-server](010-mcp-server/spec.md) |
 | MCP-02 | [010-mcp-server](010-mcp-server/spec.md) |
 | MCP-03 | [010-mcp-server](010-mcp-server/spec.md) |

@@ -129,7 +129,11 @@ def as_json(triple: ox.Triple) -> dict:
 
 
 def _read(path: Path) -> tuple[list[ox.Triple], dict[str, str]]:
-    raw = path.read_bytes()
+    return read_bytes(path.read_bytes(), path)
+
+
+def read_bytes(raw: bytes, path: Path) -> tuple[list[ox.Triple], dict[str, str]]:
+    """The statements and prefixes of a file's bytes, read as the file at `path` would be."""
     try:
         quads = ox.parse(raw, format=FORMATS[path.suffix.lower()], base_iri=path.resolve().as_uri())
         triples = [ox.Triple(q.subject, q.predicate, q.object) for q in quads]

@@ -2,7 +2,8 @@
 
 **Folder**: `specs/008-editing/` | **Status**: Active | **Changes**: 002, 003, 007, 008, 012, 016, 030, 036, 059
 
-ProntoView edits four kinds of thing, each through its proper owner. An **implementer's record** is changed only
+ProntoView edits four kinds of thing, each through its proper owner; a file in somebody else's GitHub repository is edited
+as a copy with the same forms and proposed to its owner (spec 014). An **implementer's record** is changed only
 through the implementer's authoring interface, with an operation its vocabulary declaration lists (spec 003), so the
 implementer's checks decide. A **file of your own** (Turtle or N-Triples) is changed by
 ProntoView itself, in place, when the person starts it with `--edit` or `--workspace`. A **draft** lives only in the

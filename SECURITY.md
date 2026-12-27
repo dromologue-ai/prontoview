@@ -23,6 +23,7 @@ ProntoView reads ontology files that may come from anyone, so it treats their co
 - The local server listens on the loopback address only, checks the `Host` and `Origin` of every request, and needs a fresh session token for every API call.
 - The page has a strict Content Security Policy and never turns text from a source into markup.
 - A compressed source may unpack only so far (`PRONTOVIEW_MAX_UNPACKED`), and no file can make ProntoView fetch anything from another machine.
+- Signing in with GitHub happens only when a person asks. The token is held in the local server's memory, is never written to disk or given to the page, and is sent only to GitHub's API.
 - The MCP server talks over standard input and output and opens no network port.
 - Each release is built and tested with a read-only token, and carries a provenance attestation. Check a download with `gh attestation verify FILE --repo dromologue-ai/prontoview`.
 

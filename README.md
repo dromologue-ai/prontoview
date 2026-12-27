@@ -166,6 +166,7 @@ The wizard writes two files in the workspace: `pantry-rota.ttl`, the ontology an
 
 - `prontoview serve FILES` opens Turtle, N-Triples, RDF/XML and JSON-LD files, or folders of them.
 - Add `--edit` to change your own Turtle or N-Triples files from the page, with a history and undo.
+- Choose **Open from GitHub** in the page's menu to edit an ontology in a GitHub repository and send your change to its owner as a pull request ([how](docs/using.md#proposing-a-change-to-an-ontology-on-github)).
 - Change the items of your data with forms built from the ontology's rules. Each change is checked against the rules first, then written to your own file, or sent to whatever owns the data with `--authoring NAME=URL` ([docs/data-authoring.md](docs/data-authoring.md)).
 - Add `--workspace FOLDER` to make new files there. **Create**, in the page's **Menu**, starts a vocabulary, a taxonomy or an ontology.
 - Give any term your own colour, tags and a note, and move terms in the picture where you want them. These are kept in a JSON file beside the source, such as `clinic.prontoview.json` beside `clinic.ttl`, and never in the source itself. On a read-only view they are kept in your browser, and **Download my annotations** in the menu saves them as the same file.
