@@ -1,6 +1,6 @@
 # Feature specification: hosted and published views
 
-**Folder**: `specs/011-hosted-and-published-views/` | **Status**: Active | **Changes**: 005, 010, 012, 014, 017, 019, 025, 027, 028, 059
+**Folder**: `specs/011-hosted-and-published-views/` | **Status**: Active | **Changes**: 005, 010, 012, 014, 017, 019, 025, 027, 028, 059, 082
 
 ProntoView also runs where nobody can edit. A **host** is a site, such as Dromopronto, that serves ProntoView's
 **web build** and answers its read-only API paths with `prontoview.hosted.ReadOnlyViewer`. A **published view** is a
@@ -64,7 +64,8 @@ browser. Both are read-only; a visitor's own drafts (spec 008 V-12) stay in the 
   tag; it reads the files and answers every view in the browser with the code that answers a draft. Changed by changes
   040 to 043: where a source declares questions, facets, start points, pictures or documents, publishing works them out
   with ProntoView's reading code and writes them beside it as `readings/NAME.json`, with each picture and document it
-  copies under `files/NAME/` (spec 005 V-24); a source that declares none has no readings file.
+  copies under `files/NAME/` (spec 005 V-24); a source that declares none has no readings file. Since change 082 `--open NAME=data` marks a source to open
+  as data (spec 015 D-01), and `sources.json` says so.
 - H-02 (written by change 031, from change 027): A published source is read-only: never kept in the browser's storage,
   never changed and never deleted, and a change to one is refused. A visitor can still create or open drafts beside it.
 - H-03 (written by change 031, from change 027): The page the local server and hosts serve carries no published tag, so

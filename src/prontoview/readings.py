@@ -197,11 +197,11 @@ def facets(index) -> dict:
     """The facets of a source: each concept a class is placed under with dcterms:subject, with its classes and, where
     the data is mapped onto it, how many items each has. And the start points its headers name."""
     store = index.store
-    counts = {}
-    for cid, n in index.info.get('data_classes', []):
-        row = index.db.execute('SELECT iri FROM terms WHERE id = ?', (cid,)).fetchone()
-        if row:
-            counts[row[0]] = n
+    # Counted here rather than read from the index's summary, which keeps only the 200 largest classes.
+    type_id = index.term_id(TYPE)
+    counts = {iri: n for iri, n in index.db.execute(
+        "SELECT k.iri, count(DISTINCT e.s) FROM edges e JOIN terms t ON t.id = e.s JOIN terms k ON k.id = e.o "
+        "WHERE e.p = ? AND t.layer = 'data' GROUP BY e.o", (type_id,))}
     classes = {OWL + 'Class', RDFS + 'Class'}
     grouped: dict[str, list[str]] = {}
     for q in store.quads_for_pattern(None, ox.NamedNode(DCT + 'subject'), None, None):
@@ -219,13 +219,17 @@ def facets(index) -> dict:
         out.append({'iri': facet, 'label': _label(index, facet),
                     'definition': _text(store, ox.NamedNode(facet), (SKOS + 'definition', RDFS + 'comment')),
                     'classes': [{'iri': c, 'label': _label(index, c), 'items': counts.get(c, 0)} for c in members]})
+    placed = {c for members in grouped.values() for c in members}
+    others = sorted((c for c in counts if c not in placed and not c.startswith((OWL, RDFS, SKOS))), key=lambda c: (_label(index, c).lower(), c))
     starts = []
     for header in (OWL + 'Ontology', SKOS + 'ConceptScheme', VOID + 'Dataset'):
         for q in store.quads_for_pattern(None, ox.NamedNode(TYPE), ox.NamedNode(header), None):
             for s in _named(store, q.subject, VOID + 'exampleResource'):
                 if s not in starts and next(iter(store.quads_for_pattern(ox.NamedNode(s), None, None, None)), None) is not None:
                     starts.append(s)
-    return {'facets': out, 'start': [{'iri': s, 'label': _label(index, s)} for s in starts]}
+    return {'facets': out, 'start': [{'iri': s, 'label': _label(index, s)} for s in starts],
+            # The classes that hold data and lie under no facet, so the data reading can still lead to them (spec 015 D-03).
+            'others': [{'iri': c, 'label': _label(index, c), 'items': counts[c]} for c in others]}
 
 
 def _number(text):

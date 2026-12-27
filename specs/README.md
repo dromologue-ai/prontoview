@@ -28,6 +28,7 @@ folder and its tests.
 | [011-hosted-and-published-views](011-hosted-and-published-views/spec.md) | The read-only web build for hosts, the daily site check, `prontoview publish`, ProntoView's own masthead |
 | [012-releases-and-ci](012-releases-and-ci/spec.md) | CI, releases, building the contract, and the specification checks |
 | [013-questions-and-facets](013-questions-and-facets/spec.md) | Questions a source declares, their answers drawn as a table, heat map or diagram, facets and start points |
+| [015-data-reading](015-data-reading/spec.md) | A source opened as data, for a person not looking at its ontology: its facets first, tables with columns, a page for each item |
 
 ## Register
 
@@ -116,6 +117,8 @@ first written down by change 031. `SC-NN` numbers a success criterion inside one
 | V-50 | [005-views-and-layout](005-views-and-layout/spec.md) |
 | V-51 | [005-views-and-layout](005-views-and-layout/spec.md) |
 | V-52 | [005-views-and-layout](005-views-and-layout/spec.md) |
+| V-53 | [005-views-and-layout](005-views-and-layout/spec.md) |
+| V-54 | [005-views-and-layout](005-views-and-layout/spec.md) |
 | P-01 | [005-views-and-layout](005-views-and-layout/spec.md) |
 | P-02 | [005-views-and-layout](005-views-and-layout/spec.md) |
 | P-03 | [005-views-and-layout](005-views-and-layout/spec.md) |
@@ -177,6 +180,7 @@ first written down by change 031. `SC-NN` numbers a success criterion inside one
 | Q-06 | [013-questions-and-facets](013-questions-and-facets/spec.md) |
 | Q-07 | [013-questions-and-facets](013-questions-and-facets/spec.md) |
 | Q-08 | [013-questions-and-facets](013-questions-and-facets/spec.md) |
+| Q-09 | [013-questions-and-facets](013-questions-and-facets/spec.md) |
 | MCP-01 | [010-mcp-server](010-mcp-server/spec.md) |
 | MCP-02 | [010-mcp-server](010-mcp-server/spec.md) |
 | MCP-03 | [010-mcp-server](010-mcp-server/spec.md) |
@@ -204,3 +208,12 @@ first written down by change 031. `SC-NN` numbers a success criterion inside one
 | R-15 | [012-releases-and-ci](012-releases-and-ci/spec.md) |
 | R-16 | [012-releases-and-ci](012-releases-and-ci/spec.md) |
 | R-17 | [012-releases-and-ci](012-releases-and-ci/spec.md) |
+| D-01 | [015-data-reading](015-data-reading/spec.md) |
+| D-02 | [015-data-reading](015-data-reading/spec.md) |
+| D-03 | [015-data-reading](015-data-reading/spec.md) |
+| D-04 | [015-data-reading](015-data-reading/spec.md) |
+| D-05 | [015-data-reading](015-data-reading/spec.md) |
+| D-06 | [015-data-reading](015-data-reading/spec.md) |
+| D-07 | [015-data-reading](015-data-reading/spec.md) |
+| D-08 | [015-data-reading](015-data-reading/spec.md) |
+| D-09 | [015-data-reading](015-data-reading/spec.md) |

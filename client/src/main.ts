@@ -9,6 +9,7 @@ import { MapView, Tile } from './map';
 import * as drafts from './local';
 import { RuleReader, RuleStatement, RuleView, ShapeView, Words, SH } from './rules';
 import { itemPanel, addItemPanel, ItemContext } from './items';
+import { DataReading } from './data';
 import * as address from './address';
 import { guidePanel } from './guide';
 import { themeChoice } from './theme';
@@ -155,6 +156,43 @@ const taxonomyPane = el('div', { id: 'taxonomy', class: 'taxonomy-pane', role: '
 const facetsPane = el('div', { class: 'facets-pane' });
 let questions: QuestionBrief[] = [], chosenQuestion = '', compareWith = '', compared: Comparison | null = null;
 
+// The start points and tags open over the page, so opening them never moves the view (change 082).
+const sidePanel = el('div', { class: 'side-panel' }, yourTags, facetsPane);
+const sideExtras = () => document.querySelector<HTMLDetailsElement>('.side-extras')!;
+sidePanel.addEventListener('keydown', event => { if (event.key === 'Escape') { sideExtras().open = false; sideExtras().querySelector('summary')!.focus(); } });
+document.addEventListener('click', event => { const box = sideExtras(); if (box.open && event.target instanceof Node && event.target.isConnected && !box.contains(event.target)) box.open = false; });
+
+// A source its publisher opens as data is read as data (change 082) until the person asks for its ontology.
+let reading = false;
+const dataView = new DataReading({
+  keep: push => keepAddress(push),
+  files: term => linkedBlock(term.linked || [], term.label, file => readFile(term.iri, file)),
+  edit: term => itemsEditable() && term.layer === 'data' && !term.iri.startsWith('_:') ? itemPanel(term.iri, itemContext) : null,
+  add: of => itemsEditable() ? addItemPanel(of.iri, of.label, itemContext) : null,
+  annotations: (term, again) => term.iri.startsWith('_:') ? [] : [marksLine(personalStore.marks(term.iri)), marksForm(personalStore, term.iri, term.label, again)]
+    .filter((n): n is HTMLElement => !!n),
+  conformance: term => term.conformance?.rules ? conformanceBlock(term) : null,
+});
+const readingButton = el('button', { type: 'button', class: 'link reading-switch', hidden: true });
+readingButton.addEventListener('click', () => {
+  const name = pickedSource(), wanted: address.Address = reading ? { source: name, reading: 'ontology', layer: 'ontology' } : { source: name };
+  // A place of its own in the browser's history, so Back returns to where the person was.
+  history.pushState(null, '', location.href);
+  void openSource(name, wanted).then(() => { window.scrollTo(0, 0); readingButton.focus(); });
+});
+function setReading(asData: boolean, source: SourceInfo) {
+  reading = asData;
+  document.body.classList.toggle('data-reading', asData);
+  dataView.pane.hidden = !asData;
+  readingButton.hidden = source.open !== 'data' || !source.layers?.data;
+  readingButton.textContent = asData ? 'See the ontology' : 'Back to the data';
+  guideButton.hidden = newButton.hidden = openButton.hidden = asData;
+  if (asData) { mapButton.hidden = reviewPanel.hidden = true; status.textContent = ''; }
+  // Drafts are made here, not published, so they are not listed among the data.
+  fillPicker(); sourcePicker.value = source.name;
+  sourcePicker.hidden = asData && sourcePicker.options.length < 2;
+}
+
 main.append(
   siteHeader,
   banner,
@@ -164,12 +202,23 @@ main.append(
     el('label', { for: 'source', class: 'visually-hidden' }, 'Source'), sourcePicker,
     el('div', { class: 'search' }, el('label', { for: 'search', class: 'visually-hidden' }, 'Search'), searchBox, results), status),
   el('div', { class: 'bar switches' }, perspectiveSwitch, viewSwitch, toolSwitch, resetButton,
-    el('details', { class: 'side-extras' }, el('summary', {}, 'Start points and tags'), yourTags, facetsPane)),
+    el('details', { class: 'side-extras' }, el('summary', {}, 'Start points and tags'), sidePanel)),
   el('div', { class: 'layout' },
     el('main', { class: 'focus-pane' }, crumbs, picture, twin, diagramBar, diagramPane, diagramTwin, outlinePane, mapCrumbs, mapPane, mapTwin,
        tablePane, taxonomyPane, rulesPane, questionsPane, comparePane),
     detail),
+  dataView.pane,
   el('div', { id: 'announce', class: 'visually-hidden', 'aria-live': 'polite' }));
+
+// The layout is as tall as what is left of the window below everything above it (change 082), so a drawing ends at the
+// foot of the window and its first focus is in sight, however much the source says about itself.
+const layout = document.querySelector<HTMLElement>('.layout')!;
+function fitLayout() {
+  if (reading) return;
+  layout.style.setProperty('--layout-top', `${Math.round(layout.getBoundingClientRect().top + window.scrollY)}px`);
+}
+const above = new ResizeObserver(fitLayout);
+for (let part = layout.previousElementSibling; part; part = part.previousElementSibling) above.observe(part);
 
 const ring = new RingView(picture);
 const diagramView = new DiagramView(diagramPane, diagramTwin);
@@ -214,7 +263,9 @@ function setPerspective(next: Perspective, redraw = true) {
   mapPath.length = 0;
   if (redraw) setView(view === 'table' || view === 'questions' || view === 'compare' ? 'picture' : view);
 }
-for (const [name, button] of viewButtons) button.addEventListener('click', () => { setView(name); personalStore.preferView(name); });
+for (const [name, button] of viewButtons) button.addEventListener('click', () => {
+  if (name === 'questions' && view === 'questions') chosenQuestion = '';
+  setView(name); personalStore.preferView(name); });
 for (const [name, button] of perspectiveButtons) button.addEventListener('click', () => { setPerspective(name); personalStore.preferPerspective(name); });
 
 // The diagram of the perspective round the focus, in VOWL or UML. Answers that come after a later one was asked are dropped.
@@ -338,13 +389,14 @@ searchBox.addEventListener('input', () => {
   searchTimer = window.setTimeout(async () => {
     const query = searchBox.value.trim();
     if (!query) { hideResults(); return; }
-    const found = await api.search(query);
+    const found = await api.search(query, reading ? 'data' : undefined);
     if (searchBox.value.trim() !== query) return;
     clear(results); active = -1;
     found.results.forEach((item, index) => {
       const option = el('li', { role: 'option', id: `result-${index}`, 'aria-selected': 'false' },
         el('span', { class: 'result-label' }, item.label),
-        el('span', { class: 'result-kind' }, `${item.layer === 'data' ? 'data · ' : ''}${item.kind ? short(item.kind) : ''}`));
+        el('span', { class: 'result-kind' }, reading ? (item.kind && state.mapping?.classes.find(c => c.iri === item.kind)?.label) || ''
+          : `${item.layer === 'data' ? 'data · ' : ''}${item.kind ? short(item.kind) : ''}`));
       option.addEventListener('mousedown', event => { event.preventDefault(); choose(item); });
       results.append(option);
     });
@@ -450,6 +502,7 @@ async function loadTree() {
 // marked busy from the moment a focus is asked until the last one asked is drawn (change 048).
 let focusAsked = 0;
 async function focusOn(iri: string, remember = true) {
+  if (reading) { await dataView.item(iri, remember); return; }
   const mine = ++focusAsked;
   detail.setAttribute('aria-busy', 'true');
   try {
@@ -787,7 +840,7 @@ for (const [layer, button] of layerButtons) button.addEventListener('click', () 
 function showDataPanel() {
   clear(dataPanel);
   const m = state.mapping, source = currentSource();
-  dataPanel.hidden = state.layer !== 'data' || !m;
+  dataPanel.hidden = state.layer !== 'data' || !m || reading;
   if (!m || dataPanel.hidden) return;
   const onto = source?.ontology ? state.session?.sources.find(s => s.name === source.ontology) : undefined;
   dataPanel.append(el('h2', {}, onto ? `Data on ${onto.title || onto.name}` : 'The data in this source'),
@@ -881,15 +934,25 @@ async function showQuestions() {
   clear(questionsPane);
   questionsPane.append(el('h2', {}, 'Questions'), el('p', { class: 'note' },
     'The questions this source declares, each answered over its data. Some are drawn as a heat map or a diagram; every drawing has its table.'));
-  const list = el('div', {}), answer = el('div', { class: 'answer-holder' });
-  questionsPane.append(list, answer);
-  list.append(questionList(questions, chosenQuestion, iri => { chosenQuestion = iri; keepAddress(true); void showQuestions(); }));
-  if (!chosenQuestion) return;
+  if (!chosenQuestion) {
+    questionsPane.append(questionList(questions, '', iri => { chosenQuestion = iri; keepAddress(true); void showQuestions(); }));
+    return;
+  }
+  // The answer takes the place of the list, with a way back, and its heading takes the focus (change 082).
+  const asked = chosenQuestion, answer = el('div', { class: 'answer-holder' });
+  const back = el('button', { type: 'button', class: 'secondary answer-back' }, 'All questions');
+  back.addEventListener('click', () => {
+    chosenQuestion = ''; keepAddress(true);
+    void showQuestions().then(() => questionsPane.querySelector<HTMLElement>(`[data-question="${CSS.escape(asked)}"]`)?.focus());
+  });
+  questionsPane.append(back, answer);
   answer.append(el('p', { class: 'note', role: 'status' }, 'Answering…'));
   try {
-    const told = await api.question(chosenQuestion);
+    const told = await api.question(asked);
+    if (!answer.isConnected || view !== 'questions') return;
     clear(answer);
     answer.append(drawn(told, iri => { setView('picture'); void focusOn(iri); }));
+    answer.querySelector('h3')!.focus();
     announce(`${told.words}: ${plural(told.rows.length, 'row')}`);
   } catch (error) {
     clear(answer);
@@ -932,7 +995,8 @@ async function showCompare(fresh: boolean) {
 async function showFacets() {
   clear(facetsPane);
   const told = await api.facets().catch(() => ({ facets: [], start: [] }));
-  facetsPane.append(...facetPanel(told, iri => { setView('picture'); void focusOn(iri); }, (iri, label) => {
+  facetsPane.append(...facetPanel(told, iri => { sideExtras().open = false; setView('picture'); void focusOn(iri); }, (iri, label) => {
+    sideExtras().open = false;
     if (state.layers.data) {
       if (state.layer !== 'data') setLayer('data', false);
       state.dataClass = iri; setView('table');
@@ -964,7 +1028,8 @@ function keepAddress(push: boolean) {
   if (restoring || !state.session) return;
   const source = currentSource();
   if (!source) return;
-  address.write({ source: source.name.replace(/^draft:/, ''), layer: state.layers.data ? state.layer : undefined, view: view === 'picture' ? undefined : view,
+  if (reading) { address.write({ source: source.name.replace(/^draft:/, ''), ...dataView.address() }, push); return; }
+  address.write({ source: source.name.replace(/^draft:/, ''), reading: source.open === 'data' ? 'ontology' : undefined, layer: state.layers.data ? state.layer : undefined, view: view === 'picture' ? undefined : view,
                   perspective: ontologyShown() && perspective !== 'hierarchy' ? perspective : undefined,
                   focus: state.focus?.focus.iri, class: view === 'table' ? (state.layer === 'data' ? state.dataClass : state.ontologyClass) || undefined : undefined,
                   q: view === 'table' ? tableFilter.value.trim() || undefined : undefined,
@@ -975,11 +1040,12 @@ async function applyAddress(wanted: address.Address) {
   restoring = true;
   try {
     const source = byAddress(wanted.source);
-    if (source && source.name !== currentSource()?.name) {
+    if (source && (source.name !== currentSource()?.name || reading !== readAsData(source, wanted))) {
       sourcePicker.value = source.name;
       await openSource(source.name, wanted);
       return;
     }
+    if (reading) { await dataView.open(wanted, false); return; }
     if (wanted.layer === 'data' || wanted.layer === 'ontology') if (wanted.layer !== state.layer && state.layers.data) setLayer(wanted.layer as Layer, false);
     await settle(wanted);
   } finally { restoring = false; keepAddress(false); }
@@ -988,7 +1054,7 @@ async function applyAddress(wanted: address.Address) {
 async function settle(wanted: address.Address) {
   if (wanted.class) { if (state.layer === 'data') state.dataClass = wanted.class; else state.ontologyClass = wanted.class; }
   if (wanted.q !== undefined) tableFilter.value = wanted.q;
-  if (wanted.question) chosenQuestion = wanted.question;
+  if (wanted.question || wanted.view === 'questions') chosenQuestion = wanted.question || '';
   if (wanted.other) compareWith = wanted.other;
   // Addresses from before perspectives (change 060) still open where they did: the taxonomy is the vocabulary's outline,
   // the rules view the rules' outline, and the text view the diagram as text.
@@ -1003,7 +1069,7 @@ async function settle(wanted: address.Address) {
   if (next !== view || next === 'table' || next === 'outline' || next === 'questions' || next === 'compare'
       || viewButtons.get(next)!.getAttribute('aria-pressed') !== 'true') setView(next);
 }
-window.addEventListener('popstate', () => { if (location.hash === '#build') showGuide(); else void applyAddress(address.read()); });
+window.addEventListener('popstate', () => { if (location.hash === '#build' && !reading) showGuide(); else void applyAddress(address.read()); });
 
 function showRules() {
   clear(rulesList);
@@ -1140,12 +1206,20 @@ const itemContext: ItemContext = {
     state.notice = notice;
     state.session = await api.session();
     const now = currentSource();
+    if (reading) {
+      const [facets, overview] = await Promise.all([api.facets(), api.overview()]);
+      state.mapping = overview.data || null;
+      dataView.load(facets, questions, state.mapping);
+      dataView.say(state.notice); state.notice = '';
+      await focusOn(iri, false);
+      return;
+    }
     if (now) showStatus(now);
     await loadTree();
     await focusOn(iri, false);
     if (view === 'table') void showTable(true);
   },
-  refresh: async (iri, notice) => { state.notice = notice; await focusOn(iri, false); },
+  refresh: async (iri, notice) => { if (reading) dataView.say(notice); else state.notice = notice; await focusOn(iri, false); },
 };
 
 function fileEditable(): boolean {
@@ -1812,7 +1886,7 @@ function fillPicker() {
   const own = state.session!.sources.filter(s => !s.draft);
   sourcePicker.append(...family(own).map(s => el('option', { value: s.name }, s.title || s.name)));
   const mine = state.session!.sources.filter(s => s.draft);
-  if (mine.length) sourcePicker.append(el('optgroup', { label: 'Your drafts in this browser' },
+  if (mine.length && !reading) sourcePicker.append(el('optgroup', { label: 'Your drafts in this browser' },
     ...family(mine).map(s => el('option', { value: s.name }, `${s.title || s.name} (${s.kind})`))));
 }
 function pickedSource(): string {
@@ -1830,6 +1904,7 @@ function showBanner(source?: SourceInfo) {
                    source?.draft ? ' · draft in this browser' : ''),
                 el('div', { class: 'title-row' }, bannerTitle, actions));
   if (source?.description) banner.append(el('p', { class: 'lead' }, source.description));
+  banner.append(readingButton);
   if (source?.draft) banner.append(el('p', { class: 'note draft-note' }, 'Kept only in this browser. Download it as Turtle to keep it safe.'));
   downloadButton.hidden = deleteButton.hidden = !source?.draft;
   mapButton.hidden = !source || source.kind === 'data';
@@ -1890,14 +1965,18 @@ async function start() {
   // The address may name a source, a view and a term to open at (change 039); otherwise the first source opens.
   const wanted = address.read();
   const named = byAddress(wanted.source);
-  if (named) sourcePicker.value = named.name;
+  const first = named || state.session.sources.find(s => s.open === 'data' && s.layers?.data) || state.session.sources[0];
+  sourcePicker.value = first.name;
   restoring = true;
-  try { await openSource(named ? named.name : state.session.sources[0].name, named ? wanted : undefined); }
-  finally { restoring = false; if (!guideAsked) keepAddress(false); }
-  if (guideAsked) showGuide();
+  try { await openSource(first.name, named ? wanted : undefined); }
+  finally { restoring = false; if (!guideAsked || reading) keepAddress(false); }
+  if (guideAsked && !reading) showGuide();
 }
 // Opening a source while another is still opening abandons the first, so no request names a term of the old source.
 let opening = 0;
+function readAsData(source: SourceInfo, wanted?: address.Address): boolean {
+  return source.open === 'data' && !!source.layers?.data && wanted?.reading !== 'ontology';
+}
 // The detail panel says it is busy from the moment a source starts opening, since the term it still shows belongs to the
 // source before, until the new source's first focus is shown or it turns out to have none (change 061).
 async function openSource(name: string, wanted?: address.Address) {
@@ -1911,8 +1990,10 @@ async function openSourceNow(name: string, wanted?: address.Address) {
   questions = []; chosenQuestion = ''; compared = null; compareWith = ''; taxonomyChosen = false; taxonomyLetter = '';
   useSource(name);
   const source = state.session!.sources.find(s => s.name === name)!;
+  dataView.reset();
   showStatus(source);
   showBanner(source);
+  setReading(readAsData(source, wanted), source);
   const [overview] = await Promise.all([api.overview(),
     personalStore.open(name, state.token, !state.session!.read_only && !source.draft).then(showYourTags)]);
   if (stale()) return;
@@ -1921,6 +2002,14 @@ async function openSourceNow(name: string, wanted?: address.Address) {
   const layer = wanted?.layer === 'data' || wanted?.layer === 'ontology' ? wanted.layer as Layer : null;
   setLayer(layer && state.layers.data ? layer : source.kind === 'data' && state.layers.data ? 'data' : 'ontology', false);
   if (!state.layers.data && source.kind !== 'data') { useLayer(''); dataPanel.hidden = true; }
+  if (reading) {
+    const [asked, facets] = await Promise.all([api.questions().catch(() => ({ total: 0, items: [] as QuestionBrief[] })), api.facets().catch(() => ({ facets: [], start: [] }))]);
+    if (stale()) return;
+    questions = asked.items;
+    dataView.load(facets, questions, state.mapping);
+    await dataView.open(wanted || {}, false);
+    return;
+  }
   const [operations, tops, asked, facets] = await Promise.all([api.operations(), api.roots(),
     api.questions().catch(() => ({ total: 0, items: [] as QuestionBrief[] })), showFacets(), loadTree()]);
   if (stale()) return;

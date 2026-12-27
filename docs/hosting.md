@@ -49,7 +49,7 @@ The page's masthead is always ProntoView's own. Its brand opens a menu of three 
 
 The page ships its own typefaces as `.woff2` files beside `app.css`. Serve them as `font/woff2` and allow `font-src 'self'` in the page's content security policy.
 
-The table is answered on the same read-only `api/search` path, with `table=1`, so every path the page asks for is in the web build's manifest. From 0.18.0 the manifest also lists `api/questions`, `api/question`, `api/facets`, `api/file` and `api/compare`, which `ReadOnlyViewer` answers: a source's questions and their answers, its facets and start points, a picture or document that lies beside the source and that one of its terms names (`api/file` refuses any other, and every address on the web), and two data sources on one ontology compared. Since change 049 it also lists `api/taxonomy`, a source's taxonomy of concepts and classes, or the one inferred from its distinct terms (change 049), which since change 052 takes a `letter` and words (`q`) to browse a large taxonomy. `about` takes a `note` for a data source, such as `simulated`, shown above each of its items.
+The table is answered on the same read-only `api/search` path, with `table=1`, so every path the page asks for is in the web build's manifest. From 0.18.0 the manifest also lists `api/questions`, `api/question`, `api/facets`, `api/file` and `api/compare`, which `ReadOnlyViewer` answers: a source's questions and their answers, its facets and start points, a picture or document that lies beside the source and that one of its terms names (`api/file` refuses any other, and every address on the web), and two data sources on one ontology compared. Since change 049 it also lists `api/taxonomy`, a source's taxonomy of concepts and classes, or the one inferred from its distinct terms (change 049), which since change 052 takes a `letter` and words (`q`) to browse a large taxonomy. `about` takes `open`, with the one value `data`, to open a data source on its facets, tables and items with the ontology one link away; those are answered on `api/search` with `columns=1` (and `sort` and `where`) and on `api/term` with `page=1` (or a `key` and `offset`), so a host serves no new path (change 082). `about` also takes a `note` for a data source, such as `simulated`, shown above each of its items.
 
 ## Taking each release automatically
 
@@ -72,7 +72,9 @@ prontoview publish site/viewer \
 ```
 
 The page reads `sources.json` and the files beside it and answers every view in the browser, including the check of data
-against its ontology's rules. Published sources are read-only. Give a name twice to merge files into one source. A
+against its ontology's rules. Add `--open records=data` when the site's readers want the data and not the
+ontology: the page then opens on the facets, each class is a table, each item has a page, and the ontology is one link away
+([Reading data](using.md#reading-data)). Published sources are read-only. Give a name twice to merge files into one source. A
 source's questions and their answers, its facets and start points, and its terms' pictures and documents are worked out
 when the site is published and written beside it in `readings/`; each picture and document that lies beside the source is
 copied into `files/`, up to 64 MB in all, and no folder of your computer is named in the site. Comparing two sources needs

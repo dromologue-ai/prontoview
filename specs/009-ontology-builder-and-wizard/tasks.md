@@ -24,6 +24,7 @@
 - [x] T017 The six ontology skills replace build-an-ontology, locked with the kit and tested on a made-up project; skill-o pinned at 1.4.0 (O-09, O-17, O-18, change 074)
 - [x] T018 The six skills text only, and checked against the latest published before every release (O-18, O-19, change 075)
 - [x] T019 The six skills taken at their latest: 1.2.0 of five of them (O-18, O-19, change 081)
+- [x] T020 Two of the six skills taken at 1.2.1, as a release must (O-18, change 082)
 
 ## Phase 3: specification and release
 

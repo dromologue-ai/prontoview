@@ -72,7 +72,19 @@ export type Drawing = 'table' | 'heat map' | 'diagram';
 export interface QuestionBrief { iri: string; words: string; comment: string | null; drawing: Drawing; about: Member[] }
 export interface QuestionAnswer { iri: string; words: string; comment: string | null; drawing: Drawing; columns: string[];
   rows: (Cell | null)[][]; complete: boolean; refusal?: string }
-export interface Facets { facets: { iri: string; label: string; definition: string | null; classes: (Member & { items: number })[] }[]; start: Member[] }
+export interface Facets { facets: { iri: string; label: string; definition: string | null; classes: (Member & { items: number })[] }[]; start: Member[];
+  others?: (Member & { items: number })[] }
+// The data reading (change 082): the items of one class with columns, and one item's page.
+export type DataValue = { iri: string; label: string; bare?: boolean } | { value: string; language?: string; datatype?: string } | { unnamed: true };
+export interface DataCell { values: DataValue[]; more: number }
+export interface DataColumn { key: string; label: string; description: string | null }
+export interface DataFilter { key: string; label: string; chosen: string | null; more: number; choices: (Member & { count: number })[] }
+export interface DataTable { class: Member & { definition: string | null }; total: number; of: number; offset: number; columns: DataColumn[];
+  ordered: boolean; sort: string; rows: (Member & { deprecated: boolean; cells: DataCell[] })[]; filters: DataFilter[] }
+export type LinkedItem = Member & { kind: string | null; bare?: boolean };
+export interface Gathering extends DataColumn { total: number; items: LinkedItem[] }
+export interface ItemPage extends Member { definition: string | null; classes: Member[]; facts: (DataColumn & DataCell)[];
+  linked: { label: string | null; gatherings: Gathering[] }[] }
 export interface LinkedFile { predicate: string; predicate_label: string; address: string; kind: 'picture' | 'document'; type: string | null;
   name: string; where: 'local' | 'web' | 'unavailable'; url?: string }
 export interface ShownStatement { predicate: string; predicate_label: string; iri?: string; label?: string; value?: string; language?: string | null }
@@ -103,7 +115,8 @@ export interface ItemAnswer { accepted: boolean; outcome?: 'checked' | 'applied'
 export interface SourceInfo { name: string; authored: boolean; editable: boolean; file_editable?: boolean; triples: number; terms: number;
   items_editable?: boolean; owner?: 'service' | 'file' | 'refused' | null;
   title?: string; description?: string | null; kind?: 'ontology' | 'vocabulary' | 'taxonomy' | 'data'; draft?: boolean;
-  ontology?: string | null; layers?: Record<Layer, number> | null; note?: string | null; comparable?: string[] }
+  ontology?: string | null; layers?: Record<Layer, number> | null; note?: string | null; comparable?: string[];
+  /** 'data' when the publisher opens the source as data (change 082). */ open?: string }
 // How a source's data lies on its ontology, and the data checked against the rules.
 export interface Mapping { items: number; untyped: number; classes: (Member & { count: number; defined: boolean })[];
   undefined_classes: (Member & { count: number })[]; undefined_properties: Member[] }
@@ -177,7 +190,9 @@ export const api = {
   overview: () => get<{ triples: number; terms: number; kinds: { iri: string; label: string; count: number }[];
     roots: { total: number; items: Brief[] }; header?: string | null; namespace?: string; namespaces?: [string, number][];
     shapes?: { total: number; items: ShapeBrief[] }; layers?: Record<Layer, number>; data?: Mapping | null }>('overview'),
-  search: (q: string) => get<{ results: Brief[] }>('search', { q, limit: 12 }),
+  search: (q: string, inLayer?: Layer) => get<{ results: Brief[] }>('search', { q, limit: 12, ...(inLayer ? { layer: inLayer } : {}) }),
+  items: (ofClass: string, q = '', offset = 0, sort = '', where = '') => get<DataTable>('search',
+    { columns: 1, class: ofClass, q, offset, limit: 100, ...(sort ? { sort } : {}), ...(where ? { where } : {}) }),
   table: (q: string, offset = 0, ofClass = '', inLayer?: Layer) => get<{ total: number; offset: number; rows: Row[] }>('search',
     inLayer ? { q, table: 1, offset, limit: 100, layer: inLayer } : layered({ q, table: 1, offset, limit: 100, ...(ofClass ? { class: ofClass } : {}) })),
   check: () => get<CheckSummary>('search', { check: 1 }),
@@ -197,6 +212,8 @@ export const api = {
   map: (iri?: string, limit = 2000, perspective?: Perspective) => get<{ centre: Brief | null; total: number; shown: number; outside: { namespace: string; count: number }[];
     items: { iri: string; label: string; size: number; children: number }[] }>('map', { ...(iri ? { iri, limit } : layered({ limit })), ...(perspective ? { perspective } : {}) }),
   term: (iri: string) => get<Detail>('term', { iri }),
+  itemPage: (iri: string) => get<Detail & { page: ItemPage }>('term', { iri, page: 1 }),
+  linkedMore: (iri: string, key: string, offset: number) => get<{ total: number; offset: number; items: LinkedItem[] }>('term', { iri, key, offset }),
   taxonomy: (offset = 0, letter = '', q = '') => get<Taxonomy>('taxonomy', { offset, ...(letter ? { letter } : {}), ...(q ? { q } : {}) }),
   operations: () => get<{ operations: Operation[]; editable: boolean }>('operations'),
   record: (iri: string) => get<AuthoredRecord>('record', { iri }),

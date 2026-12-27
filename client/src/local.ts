@@ -10,12 +10,13 @@ import F from 'n3/src/N3DataFactory';
 import type { Node, RuleStatement } from './rules';
 import type { Brief, ClassGroup, Diagram, DiagramEdge, DiagramNode, Element, End, FocusLink, TreeItem, ConceptRow, Detail, Facets, Focus, Group, Link, LinkedFile, Member, Place, QuestionBrief, Range, Row, SourceInfo, Statement, Taxonomy, TermRow, Triple, Part, ShapeBrief } from './api';
 import { Checker, Conformance, FAILED } from './conform';
+import * as tabular from './tabular';
 
 export type Kind = 'ontology' | 'vocabulary' | 'taxonomy' | 'data';
 interface Change { number: number; at: string; note: string; before: RuleStatement[] }
 // A draft of data names the source it is mapped onto: another draft, or a source on the server.
 interface Draft { id: string; title: string; kind: Kind; namespace: string; description: string; statements: RuleStatement[];
-                  revision: number; history: Change[]; ontology?: string }
+                  revision: number; history: Change[]; ontology?: string; open?: string }
 
 const RDF = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#', RDFS = 'http://www.w3.org/2000/01/rdf-schema#';
 const OWL = 'http://www.w3.org/2002/07/owl#', SKOS = 'http://www.w3.org/2004/02/skos/core#', SH = 'http://www.w3.org/ns/shacl#';
@@ -302,7 +303,7 @@ export function sources(): SourceInfo[] {
     const graph = graphOf(d), mine = !isPublished(d.id);
     return { name: DRAFT + d.id, authored: false, editable: false, file_editable: mine, draft: mine, triples: d.statements.length,
              terms: [...graph.terms.values()].filter(t => t.out > 0).length, title: d.title, description: d.description || null, kind: d.kind,
-             ontology: d.ontology || null, layers: graph.layers() };
+             ontology: d.ontology || null, layers: graph.layers(), ...(d.open && !mine ? { open: d.open } : {}) };
   });
 }
 
@@ -364,7 +365,7 @@ export function remove(source: string) { save(load().filter(d => DRAFT + d.id !=
 // What a static site publishes beside the page: `sources.json`, written by `prontoview publish`, names each source's
 // file, title, description and kind, and for data the source it is mapped onto. Absent, the page reads its server.
 export interface Published { contract: { version: string; vocabulary: { version: string } }; home?: { href: string; label: string } | null;
-  kit?: unknown; sources: { name: string; file: string; title: string; description?: string; kind: Kind; ontology?: string; readings?: string }[] }
+  kit?: unknown; sources: { name: string; file: string; title: string; description?: string; kind: Kind; ontology?: string; readings?: string; open?: string }[] }
 // What `prontoview publish` worked out with ProntoView's reading code for each source and wrote beside it, since the
 // page cannot run a question itself: the questions and their answers, the facets and start points, and each term's
 // pictures and documents, copied beside the site (changes 040 to 043).
@@ -382,7 +383,7 @@ export async function publish(told: Published): Promise<void> {
     const top = header(new Graph(statements));
     const namespace = top ? (/[#/]$/.test(top) ? top : `${top}#`) : 'https://example.org/terms#';
     made.push({ id: s.name, title: s.title || s.name, kind: s.kind, namespace, description: s.description || '', statements, revision: 1,
-                history: [], ...(s.ontology ? { ontology: DRAFT + s.ontology } : {}) });
+                history: [], ...(s.ontology ? { ontology: DRAFT + s.ontology } : {}), ...(s.open === 'data' ? { open: 'data' } : {}) });
     if (s.readings && /^readings\/[a-z0-9][a-z0-9-]*\.json$/.test(s.readings)) {
       const read = await fetch(s.readings, { credentials: 'same-origin' });
       if (read.ok) readings.set(s.name, await read.json() as Readings);
@@ -1084,6 +1085,8 @@ export function answer(source: string, path: string, q: Record<string, string | 
     case 'search': {
       const words = wordsOf(String(q.q || ''));
       if (q.check) return summary(graph);
+      if (q.columns) return tabular.table(graph, String(q.class || ''), words.length ? t => matches(t as Term, words) : null, num('offset', 0),
+                                          num('limit', 100), String(q.sort || ''), String(q.where || ''));
       if (q.table) {
         const offset = num('offset', 0), limit = Math.min(num('limit', 50), PAGE);
         const cls = q.class ? String(q.class) : '';
@@ -1151,6 +1154,7 @@ export function answer(source: string, path: string, q: Record<string, string | 
     }
     case 'term': {
       const iri = String(q.iri), t = graph.get(iri);
+      if (q.key) return tabular.more(graph, iri, String(q.key), num('offset', 0));
       const statements: Statement[] = (graph.bySubject.get(iri) || []).map(st => {
         const entry: Statement = { predicate: st.p, predicate_label: local(st.p) };
         if (st.o.iri) { entry.iri = st.o.iri; entry.label = graph.terms.get(st.o.iri)?.label || local(st.o.iri); }
@@ -1171,7 +1175,7 @@ export function answer(source: string, path: string, q: Record<string, string | 
         detail.conformance = graph.check(iri);
         detail.classes = types.map(c => ({ iri: c, label: graph.terms.get(c)?.label || local(c) }));
       }
-      return detail;
+      return q.page ? { ...detail, page: tabular.page(graph, iri) } : detail;
     }
     case 'map': {
       const iri = q.iri ? String(q.iri) : '';

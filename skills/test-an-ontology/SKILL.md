@@ -4,7 +4,7 @@ description: Test an ontology built with the Dromologue method, checking its SKO
 license: CC-BY-4.0
 compatibility: "Text only. Uses an RDF parser, a SHACL validator, a SPARQL engine and the Skill-O validator if the environment has them, and asks the person what to do if it does not."
 metadata:
-  version: "1.2.0"
+  version: "1.2.1"
 ---
 
 # Test an ontology
