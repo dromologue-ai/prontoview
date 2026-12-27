@@ -1,6 +1,6 @@
 # 083 Propose a change through GitHub
 
-Tier: large. 27 December 2026. Spec 014-github-proposals (new, G-01 to G-09). Constitution 2.3.0.
+Tier: large. 27 December 2026. Spec 014-github-proposals (new, G-01 to G-09). Constitution 2.3.0. Released as 0.34.0.
 
 ## Scope
 
@@ -45,5 +45,6 @@ New spec 014, G-01 to G-09, in the register. Constitution, principle III.
 ## Ship
 
 `patch.py`, `github.py`, the paths under `/api/github/`, `--github-client`, `client/src/github.ts`, and a section of the
-guide to using ProntoView. Signing in needs ProntoView's registration with GitHub, whose public client ID goes into
-`github.py`; until it is there the page says so, and a token in the environment works.
+guide to using ProntoView. ProntoView is registered with GitHub as an OAuth app, and its public client ID
+is in `github.py`; it is no secret. Released as 0.34.0: the package version, the skills pack, `RELEASE` in
+`client/src/guide.ts` and the install lines move to it.

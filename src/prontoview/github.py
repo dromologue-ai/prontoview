@@ -31,7 +31,7 @@ from . import editing, patch
 
 # ProntoView's public client ID, from its registration as an OAuth app with GitHub. It is not a secret: it names the
 # application on GitHub's sign-in page and gives no access by itself.
-CLIENT_ID = ''
+CLIENT_ID = 'Ov23lixpqGc8Rp9I3j1P'
 CLIENT_ENV, TOKEN_ENV = 'PRONTOVIEW_GITHUB_CLIENT', 'PRONTOVIEW_GITHUB_TOKEN'
 API, WEB = 'https://api.github.com', 'https://github.com'
 MAX_FILE = 20 * 1024 * 1024

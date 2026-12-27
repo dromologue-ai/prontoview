@@ -16,7 +16,8 @@
 ## Phase 3: specification and release
 
 - [x] T006 The specification, the register, the constitution's principle III and the guide (change 083)
-- [ ] T007 ProntoView's registration with GitHub, its client ID in `github.py`, and one sign-in with GitHub itself
+- [x] T007 ProntoView's registration with GitHub and its client ID in `github.py` (change 083)
+- [ ] T008 One sign-in and one pull request with GitHub itself, by a person
 
 ## Open
 
