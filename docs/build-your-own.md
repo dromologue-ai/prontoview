@@ -40,7 +40,8 @@ What you make here stays in your browser. It is never sent to the site you are o
 4. Look at it from every side: the picture, the table, the taxonomy, the text view and the rules. Every change can be
    undone with **Undo the last change**.
 5. Open **Menu** and choose **Download as Turtle**. Keep the file somewhere safe.
-6. Next time, open **Menu**, choose **Open a file**, and pick the file to carry on.
+6. Next time, open **Menu**, choose **Open a file**, and pick the file to carry on. It also opens OWL files
+   saved as RDF/XML (`.owl`, `.rdf`), JSON-LD and N-Triples.
 
 Your drafts stay in this browser between visits, but clearing the browser's data removes them, so always download what
 you want to keep.
@@ -91,7 +92,7 @@ Install [uv](https://docs.astral.sh/uv/getting-started/installation/), a small i
 ProntoView:
 
 ```sh
-uv tool install 'prontoview[validate] @ git+https://github.com/dromologue-ai/prontoview@v0.37.0'
+uv tool install 'prontoview[validate] @ git+https://github.com/dromologue-ai/prontoview@v0.38.0'
 ```
 
 Run the wizard. It asks one question at a time, writes the ontology and sample records as you answer, checks them, and

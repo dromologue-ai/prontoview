@@ -321,13 +321,38 @@ function node(term: N3Term): Node {
   if (term.termType === 'BlankNode') return { blank: `_:${term.value}` };
   return { value: term.value, language: term.language || null, datatype: term.datatype?.value || null };
 }
-// Turtle unless the file's name says N-Triples, N-Quads or TriG; the graphs of a quad file are set aside.
-function formatOf(name: string): string {
-  return /\.nq$/i.test(name) ? 'N-Quads' : /\.nt$/i.test(name) ? 'N-Triples' : /\.trig$/i.test(name) ? 'TriG' : 'Turtle';
+// What a file is written in, read from its name, and from how it starts where the name does not settle it: an .owl file
+// may hold RDF/XML or Turtle. The graphs of a quad file are set aside.
+function formatOf(name: string, text: string): string {
+  if (/\.nq$/i.test(name)) return 'N-Quads';
+  if (/\.nt$/i.test(name)) return 'N-Triples';
+  if (/\.trig$/i.test(name)) return 'TriG';
+  if (/^\s*<(\?xml|!DOCTYPE|!--|[^\s<>:/]*:?(RDF|Ontology)[\s>])/.test(text) || /\.(rdf|xml)$/i.test(name)) return 'RDF/XML';
+  if (/\.json(ld)?$/i.test(name) || /^\s*(\[\s*)?\{\s*"/.test(text)) return 'JSON-LD';
+  return 'Turtle';
 }
-export function parse(text: string, base = 'https://example.org/', name = ''): RuleStatement[] {
-  const quads = new N3Parser({ baseIRI: base, format: formatOf(name) }).parse(text);
+// The readers of RDF/XML and JSON-LD (formats.ts) are a script of their own, loaded from beside this one when first needed.
+async function readers(): Promise<typeof import('./formats')> {
+  const beside = './formats.js';
+  try { return await import(beside); }
+  catch { throw new Error('the part of ProntoView that reads it could not be loaded. Check your connection, reload the page and try again'); }
+}
+async function parse(text: string, base: string, name: string): Promise<RuleStatement[]> {
+  const format = formatOf(name, text);
+  const quads = format === 'RDF/XML' ? await (await readers()).xml(text, base)
+    : format === 'JSON-LD' ? await (await readers()).json(text, base)
+      : new N3Parser({ baseIRI: base, format }).parse(text);
+  if (quads.some(q => q.subject.termType === 'Quad' || q.object.termType === 'Quad')) throw new Error('it makes statements about statements, which is not read yet');
   return quads.map(q => ({ s: node(q.subject), p: q.predicate.value, o: node(q.object) }));
+}
+// A file's text in the encoding it states: by its first bytes, or for XML in its first line; UTF-8 otherwise.
+export async function textOf(file: Blob): Promise<string> {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const wide = bytes[0] === 0xFF && bytes[1] === 0xFE ? 'utf-16le' : bytes[0] === 0xFE && bytes[1] === 0xFF ? 'utf-16be' : null;
+  const stated = /^(?:\xEF\xBB\xBF)?<\?xml[^>]*?encoding\s*=\s*["']([\w.:-]+)["']/.exec(String.fromCharCode(...bytes.subarray(0, 200)))?.[1];
+  const encoding = wide || stated || 'utf-8';
+  try { return new TextDecoder(encoding).decode(bytes); }
+  catch { throw new Error(`Its encoding, ${encoding}, is not one this browser reads`); }
 }
 function term(n: Node) {
   if (n.iri) return F.namedNode(n.iri);
@@ -382,8 +407,8 @@ export async function create(body: Record<string, unknown>): Promise<Answer> {
 // With `ontology`, the file is data mapped onto that source: a draft, or a source on the server.
 export async function open(name: string, text: string, ontology = ''): Promise<Answer> {
   let statements: RuleStatement[];
-  try { statements = parse(text, `file:///${encodeURIComponent(name)}`, name); }
-  catch (error) { return { accepted: false, refusal: `It could not be read as ${formatOf(name)}: ${(error as Error).message}` }; }
+  try { statements = await parse(text, `file:///${encodeURIComponent(name)}`, name); }
+  catch (error) { return { accepted: false, refusal: `It could not be read as ${formatOf(name, text)}: ${(error as Error).message}` }; }
   if (!statements.length) return { accepted: false, refusal: 'The file holds no statements' };
   const graph = new Graph(statements);
   const top = header(graph);
@@ -431,7 +456,7 @@ export async function publish(told: Published): Promise<void> {
     if (!/^[a-z0-9][a-z0-9-]*$/.test(s.name)) throw new Error(`A published source has an unusable name: ${s.name}`);
     const response = await fetch(s.file, { credentials: 'same-origin' });
     if (!response.ok) throw new Error(`The published file ${s.file} could not be read`);
-    const statements = parse(await response.text(), new URL(s.file, location.href).href, s.file);
+    const statements = await parse(await response.text(), new URL(s.file, location.href).href, s.file);
     const top = header(new Graph(statements));
     const namespace = top ? (/[#/]$/.test(top) ? top : `${top}#`) : 'https://example.org/terms#';
     made.push({ id: s.name, title: s.title || s.name, kind: s.kind, namespace, description: s.description || '', statements, revision: 1,

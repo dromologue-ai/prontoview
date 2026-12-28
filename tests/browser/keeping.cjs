@@ -15,7 +15,7 @@ const STORE = 'prontoview.drafts.v1';
     return page;
   };
   const words = page => page.$$eval('.statusline, .status, .notice, .warning[role="alert"]', n => n.map(x => x.textContent).join(' | '));
-  const load = async (page, file) => { await page.setInputFiles('input[aria-label="Choose a Turtle file"]', file); };
+  const load = async (page, file) => { await page.setInputFiles('input[aria-label="Choose a file to open"]', file); };
   const named = (page, title) => page.waitForFunction(t => document.querySelector('.banner h1')?.textContent === t, title, { timeout: 20000 });
   const settled = page => page.waitForSelector('.detail:not([aria-busy]) h2');
   const add = async (page, name) => {

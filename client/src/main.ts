@@ -83,9 +83,11 @@ const githubButton = el('button', { type: 'button', 'data-action': 'github', cla
 const githubPanel = el('section', { class: 'github-strip', 'aria-label': 'This copy from GitHub', hidden: true });
 const downloadButton = el('button', { type: 'button', 'data-action': 'download', class: 'secondary', hidden: true }, 'Download as Turtle');
 const deleteButton = el('button', { type: 'button', 'data-action': 'delete', class: 'secondary', hidden: true }, 'Delete this draft');
-const filePicker = el('input', { type: 'file', accept: '.ttl,.nt,.n3,text/turtle,application/n-triples', hidden: true, 'aria-label': 'Choose a Turtle file' });
+// The files the page opens; what one is written in is read from the file itself (local.ts).
+const FILES = '.ttl,.nt,.owl,.rdf,.xml,.jsonld,.json,text/turtle,application/n-triples,application/rdf+xml,application/ld+json';
+const filePicker = el('input', { type: 'file', accept: `.n3,${FILES}`, hidden: true, 'aria-label': 'Choose a file to open' });
 const mapButton = el('button', { type: 'button', 'data-action': 'map', class: 'secondary', hidden: true }, 'Map a data file');
-const dataPicker = el('input', { type: 'file', accept: '.ttl,.nt,.nq,.trig,text/turtle,application/n-triples,application/n-quads', hidden: true,
+const dataPicker = el('input', { type: 'file', accept: `.nq,.trig,application/n-quads,${FILES}`, hidden: true,
                                  'aria-label': 'Choose a data file to map onto this ontology' });
 // The two layers of a source: the ontology (its structure and rules) and the data (the items that instantiate it).
 const layerButtons = new Map<Layer, HTMLButtonElement>((['ontology', 'data'] as Layer[]).map(layer =>
@@ -1835,7 +1837,7 @@ guideButton.addEventListener('click', showGuide);
 // ontology's classes, properties and rules. Nothing is sent anywhere.
 async function read(file: File, onto = '') {
   status.textContent = `Opening ${file.name}`;
-  try { return await drafts.open(file.name, await file.text(), onto); }
+  try { return await drafts.open(file.name, await drafts.textOf(file), onto); }
   catch (error) { return { accepted: false, refusal: (error as Error).message, source: undefined }; }
 }
 mapButton.addEventListener('click', () => dataPicker.click());

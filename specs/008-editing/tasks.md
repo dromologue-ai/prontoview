@@ -72,6 +72,10 @@ Every task here was done in change 030; the IDs T101 to T120 are its own.
 
 - [x] T126 `client/src/keep.ts`: drafts in the browser's database, each write told only once kept, a failure said (V-55), tested in `tests/test_drafts.py`
 
+## Change 088: OWL files and JSON-LD in the browser
+
+- [x] T127 `client/src/formats.ts`: RDF/XML and JSON-LD read in the browser by a script loaded when needed (V-56), tested in `tests/test_drafts.py`
+
 ## Open
 
 - [ ] Create new Pronto records from the page (forms edit existing ones today).

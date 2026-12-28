@@ -486,7 +486,7 @@ def write(out: Path, skills: Path) -> dict:
     record = {'release': __version__, 'app.js': _sha((viewer / 'static/app.js').read_bytes()),
               'skills': {name: _sha((out / 'skills' / f'{name}.zip').read_bytes()) for name, _ in SKILLS},
               'guides': guides,
-              'site': {name: _sha((out / name).read_bytes()) for name in ('analytics.js', 'share.png', 'sitemap.xml')},
+              'site': {name: _sha((out / name).read_bytes()) for name in ('analytics.js', 'share.png', 'sitemap.xml', 'viewer/static/formats.js')},
               'downloads': {name: _sha((downloads / name).read_bytes()) for name in sorted(p.name for p in downloads.iterdir())}}
     (out / 'release.json').write_text(json.dumps(record, indent=2, sort_keys=True) + '\n')
     return record

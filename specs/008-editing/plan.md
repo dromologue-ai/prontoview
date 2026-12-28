@@ -35,7 +35,7 @@ browser for drafts. Each refuses whole changes rather than half-applying them.
 
 ## Project structure
 
-- Owns: `src/prontoview/editing.py`, `client/src/local.ts`, `tests/test_editing.py`, `tests/test_drafts.py`,
+- Owns: `src/prontoview/editing.py`, `client/src/local.ts`, `client/src/keep.ts`, `client/src/formats.ts`, `tests/test_editing.py`, `tests/test_drafts.py`,
   `tests/browser/edit.cjs`, `fileedit.cjs`, `drafts.cjs`.
 - Extends: `src/prontoview/server.py` (change paths), `src/prontoview/cli.py` (`--edit`, `--workspace`, `new`).
 

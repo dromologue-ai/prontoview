@@ -1,6 +1,6 @@
 # 087 Every edit kept
 
-Tier: medium. 28 December 2026. Spec 008-editing (V-55 added). Released with change 088.
+Tier: medium. 28 December 2026. Spec 008-editing (V-55 added). Released with change 088 (0.38.0).
 
 ## Scope
 

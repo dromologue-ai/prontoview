@@ -9,7 +9,7 @@ The only hosted ProntoView is the read-only view on the Pronto site. Viewing and
 ## What each release publishes
 
 Every release publishes these files:
-- `prontoview-web-VERSION.tar.gz`: `index.html`, `static/app.js`, `static/app.css` and a `manifest.json` that names the version, the contract it was built against, each file's SHA-256 digest, and the read-only API the page calls;
+- `prontoview-web-VERSION.tar.gz`: `index.html`, `static/app.js`, `static/formats.js` (the reader of RDF/XML and JSON-LD files, loaded only when a visitor opens one), `static/app.css` and a `manifest.json` that names the version, the contract it was built against, each file's SHA-256 digest, and the read-only API the page calls;
 - the Python wheel;
 - `conformance.json`, the kit's report for that release;
 - `SHA256SUMS`.
