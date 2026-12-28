@@ -3,13 +3,21 @@
     "operation": {
       "additionalProperties": false,
       "properties": {
+        "adds": {
+          "description": "Whether the operation, sent with new true, adds a record of its classes. Without it a viewer takes an operation that names a class to add one unless its name begins with remove.",
+          "type": "boolean"
+        },
         "classes": {
-          "description": "The classes of record the operation edits.",
+          "description": "The classes of record the operation edits. An operation on the vocabulary or the taxonomy names the class of its terms, such as owl:Class or skos:Concept. Empty when the operation belongs to no one record, such as the name and version of the whole: a viewer offers it on the source itself.",
           "items": {
             "pattern": "^https?://[^\\s<>\"{}|\\\\^`]+$",
             "type": "string"
           },
           "type": "array"
+        },
+        "description": {
+          "description": "One or two sentences shown above the operation's form.",
+          "type": "string"
         },
         "input": {
           "properties": {
@@ -20,6 +28,7 @@
               "additionalProperties": {
                 "properties": {
                   "description": {
+                    "description": "A hint shown beside the input.",
                     "type": "string"
                   },
                   "items": {
@@ -29,6 +38,10 @@
                       }
                     },
                     "type": "object"
+                  },
+                  "title": {
+                    "description": "What the input is called on a form. Without it a viewer shows its name.",
+                    "type": "string"
                   },
                   "type": {
                     "enum": [
@@ -61,12 +74,20 @@
           "type": "object"
         },
         "kind": {
-          "description": "A word the implementer chooses to group its operations. A viewer offers a form only for an operation whose classes include one of a record's types.",
+          "description": "A word the implementer chooses to group its operations. A viewer reads no meaning into it.",
           "type": "string"
         },
         "name": {
           "pattern": "^[a-z][a-z0-9-]*$",
           "type": "string"
+        },
+        "part": {
+          "description": "What the operation changes: the records, which is meant when it is left out, the implementer's vocabulary (its classes and properties) or its taxonomy (its concepts). A viewer groups the forms by it.",
+          "enum": [
+            "records",
+            "vocabulary",
+            "taxonomy"
+          ]
         },
         "permission": {
           "type": "string"
@@ -77,6 +98,10 @@
             "type": "string"
           },
           "type": "array"
+        },
+        "title": {
+          "description": "What the operation does, as a person would say it, such as Save a book. Without it a viewer shows the name.",
+          "type": "string"
         }
       },
       "required": [

@@ -82,5 +82,4 @@ Every task here was done in change 030; the IDs T101 to T120 are its own.
 
 ## Open
 
-- [ ] Create new Pronto records from the page (forms edit existing ones today).
 - [ ] Validated RDF Patch for general ontologies, with compare and changesets (design stage 4).

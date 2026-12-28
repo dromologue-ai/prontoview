@@ -1,6 +1,6 @@
 # Feature specification: the MCP server for a model harness
 
-**Folder**: `specs/010-mcp-server/` | **Status**: Active | **Changes**: 009, 012, 015, 018, 020, 022
+**Folder**: `specs/010-mcp-server/` | **Status**: Active | **Changes**: 009, 012, 015, 018, 020, 022, 097
 
 The **Model Context Protocol** (MCP) lets a model harness, such as Claude Code or Claude Desktop, call tools on the
 person's machine. `prontoview mcp` is a dependency-free MCP server over standard input and output that gives a harness
@@ -47,8 +47,8 @@ into the specification. They are written here for the first time, under the pref
   the newest otherwise, and answers JSON-RPC errors with their standard codes.
 - MCP-02 (written by change 031): The server offers exactly these reading tools, each marked read-only and not
   destructive: `list_sources`, `search`, `describe_term`, `data_on_ontology`, `check_data`, `neighbours`, `children`,
-  `vocabulary_table`, `list_rules`, `rules`, `file_history`, `list_operations`, `record_inputs`, `archetypes`,
-  `review_list`, `validate`, `wizard_status`, `view_in_browser` and `item_form` (added by change 030, I-07). Each gives the answer the page's matching view gives.
+  `vocabulary_table`, `list_rules`, `rules`, `file_history`, `list_operations`, `record_inputs`, `operation_inputs`, `archetypes`,
+  `review_list`, `validate`, `wizard_status`, `view_in_browser` and `item_form` (added by change 030, I-07); `operation_inputs` was added by change 097. Each gives the answer the page's matching view gives.
 - MCP-03 (written by change 031, from change 009): Without `--edit` (or `--workspace` for a new file) no tool changes a
   file, and a change tool says why.
 - MCP-04 (written by change 031): The server offers exactly these change tools, each marked destructive: `map_data`,

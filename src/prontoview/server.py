@@ -76,6 +76,10 @@ class Authoring:
         """The record an IRI names, with the inputs that keep it as it is (`GET /v1/records`)."""
         return self.call('/v1/records?iri=' + quote(iri, safe=''))
 
+    def start(self, operation: str):
+        """What an operation starts from when no record is chosen (`GET /v1/operations/{operation}`)."""
+        return self.call('/v1/operations/' + quote(operation, safe=''))
+
     def vocabulary(self):
         """The implementer's vocabulary declaration (`GET /v1/vocabulary`), checked against the contract's format."""
         status, body = self.call('/v1/vocabulary')
@@ -704,12 +708,50 @@ class Session:
         if set(values) - allowed or set(repeated) - allowed:
             raise ValueError('The edit names a field the operation does not take: ' + ', '.join(sorted((set(values) | set(repeated)) - allowed)))
         body = {'base_revision': str(base_revision or ''), 'values': values, 'repeated': repeated, 'new': bool(new)}
+        classes = operations[operation].get('classes') or []
+        before = self.instances(source, classes) if new else set()
         status, answer = self.authoring.call('/v1/operations/' + operation, body, 'POST')
         if status == 200:
             self.reload(source)
-            return 200, {'accepted': True, 'revision': answer.get('revision'), 'operation': answer.get('operation')}
+            told = {'accepted': True, 'revision': answer.get('revision'), 'operation': answer.get('operation')}
+            made = self.instances(source, classes) - before if new else set()
+            return 200, dict(told, made=made.pop()) if len(made) == 1 else told
         refusal = answer.get('refusal') or answer.get('error') or 'The authoring service refused the edit'
         return (status if status in (400, 403, 404, 409) else 502), {'accepted': False, 'refusal': refusal, 'status': status}
+
+    def instances(self, source: str, classes, limit: int = -1) -> set[str]:
+        """The things of a source typed with one of these classes."""
+        ix = self.index(source)
+        kind, ids = ix.term_id(index_module.TYPE), [i for i in map(ix.term_id, classes) if i is not None]
+        if kind is None or not ids:
+            return set()
+        return {row[0] for row in ix.db.execute(f'SELECT DISTINCT t.iri FROM edges e JOIN terms t ON t.id = e.s WHERE e.p = ? '
+                                                f'AND e.o IN ({",".join("?" * len(ids))}) LIMIT ?', (kind, *ids, limit))}
+
+    def begin(self, name: str | None, operation: str) -> dict:
+        """What an operation starts from when no record is chosen: a new record, or the source as a whole. An implementer
+        that gives no starting inputs leaves the form empty (`given` is false), at the revision its records are read at."""
+        source = self.source_name(name)
+        operations = {op['name']: op for op in (self.vocabulary.operations if self.vocabulary else ())}
+        if operation not in operations:
+            raise ValueError('Choose an operation from the declared operation table')
+        if not self.editable(source):
+            raise ValueError('This source is read-only here')
+        op = operations[operation]
+        if op.get('classes') and not op['adds']:
+            raise ValueError('This operation changes a record that is there: choose the record')
+        status, body = self.authoring.start(operation)
+        if status == 200:
+            return dict(started(body, op), given=True)
+        if status not in (404, 405):
+            raise ValueError(body.get('error', 'The authoring service refused the read'))
+        for each in operations.values():
+            for classes in each.get('classes') or []:
+                for iri in self.instances(source, [classes], 1):
+                    status, body = self.authoring.record(iri)
+                    if status == 200 and isinstance(body.get('revision'), str):
+                        return {'revision': body['revision'], 'values': {}, 'repeated': {}, 'new': op['adds'], 'given': False}
+        raise ValueError('The authoring service does not say which revision a change starts from, so nothing can be added here')
 
     def record(self, name: str | None, iri: str) -> dict:
         """The record behind an IRI in a records source, with the inputs the implementer says keep it as it is."""
@@ -724,6 +766,25 @@ class Session:
         if status != 200:
             raise ValueError(body.get('error', 'The authoring service refused the read'))
         return dict(body, found=True)
+
+
+def started(body, op: dict) -> dict:
+    """The starting inputs an authoring service gives, checked against the operation's inputs before a form shows them."""
+    inputs = op['input']['properties']
+    single, many = ({k for k, v in inputs.items() if v['type'] == kind} for kind in ('string', 'array'))
+    texts = lambda items: isinstance(items, list) and all(isinstance(i, str) for i in items)  # noqa: E731
+    try:
+        values, repeated, choices = body['values'], body['repeated'], body.get('choices', {})
+        sound = (isinstance(body['revision'], str) and isinstance(body['new'], bool) and isinstance(body.get('refusal', ''), str)
+                 and set(values) <= single and texts(list(values.values())) and set(repeated) <= many and all(map(texts, repeated.values()))
+                 and set(choices) <= single | many
+                 and all(texts([c['value'], c.get('label', '')]) for offered in choices.values() for c in offered))
+    except (KeyError, TypeError, AttributeError):
+        sound = False
+    if not sound:
+        raise ValueError(f'The authoring service gave starting inputs for {op["name"]} that cannot be read')
+    return {'revision': body['revision'], 'values': values, 'repeated': repeated, 'new': body['new'], 'choices': choices,
+            **({'refusal': body['refusal']} if body.get('refusal') else {})}
 
 
 def make_server(session: Session, host: str = '127.0.0.1', port: int = 0) -> ThreadingHTTPServer:
@@ -805,6 +866,8 @@ def make_server(session: Session, host: str = '127.0.0.1', port: int = 0) -> Thr
         def api(self, name: str, q: dict):
             if name == 'record':
                 return self.record(q)
+            if name == 'operation':
+                return session.begin(q.get('source'), q.get('operation') or '')
             if name == 'changes':
                 return session.changes(q.get('source'))
             if name == 'personal':

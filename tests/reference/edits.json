@@ -18,6 +18,20 @@
     {"name": "remove a book", "operation": "remove-book", "new": false, "values": {"id": "history-02"}, "repeated": {},
      "outcome": {"accepted": true, "counts": {"sections": 4, "books": 5}}},
     {"name": "remove a book that does not exist", "operation": "remove-book", "new": false, "values": {"id": "no-such-book"}, "repeated": {},
-     "outcome": {"accepted": false, "refusal": "Unknown book: no-such-book"}}
+     "outcome": {"accepted": false, "refusal": "Unknown book: no-such-book"}},
+    {"name": "change the library's name and version", "operation": "save-library", "new": false, "values": {"name": "Riverside", "version": "1.1.0"},
+     "repeated": {}, "outcome": {"accepted": true, "counts": {"books": 5}}},
+    {"name": "give a version that is not one", "operation": "save-library", "new": false, "values": {"name": "Riverside", "version": "two"},
+     "repeated": {}, "outcome": {"accepted": false, "refusal": "A version is three numbers, such as 1.0.0"}},
+    {"name": "add the books of a pack", "operation": "add-pack", "new": false, "values": {"pack": "seaside"}, "repeated": {},
+     "outcome": {"accepted": true, "counts": {"books": 7}}},
+    {"name": "add the same pack again", "operation": "add-pack", "new": false, "values": {"pack": "seaside"}, "repeated": {},
+     "outcome": {"accepted": false, "refusal": "Every book of seaside is already in the library"}},
+    {"name": "add a class to the vocabulary", "operation": "save-class", "new": true, "values": {"id": "Atlas", "label": "Atlas", "parent": "Book"},
+     "repeated": {"synonym": ["Book of maps"]}, "outcome": {"accepted": true, "counts": {"classes": 3}}},
+    {"name": "add a class that is there", "operation": "save-class", "new": true, "values": {"id": "Book", "label": "Book"}, "repeated": {},
+     "outcome": {"accepted": false, "refusal": "The class Book already exists"}},
+    {"name": "give a subject a synonym", "operation": "save-subject", "new": false, "values": {"id": "nature", "label": "Nature"},
+     "repeated": {"synonym": ["The natural world"]}, "outcome": {"accepted": true, "counts": {"subjects": 1}}}
   ]
 }

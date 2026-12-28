@@ -27,6 +27,7 @@ _NAME = re.compile(r'^[a-z][a-z0-9-]*$')
 _VERSION = re.compile(r'^\d+\.\d+\.\d+$')
 _FIELDS = ('declaration', 'name', 'prefix', 'namespace', 'version', 'version_iri', 'roles', 'operations', 'records', 'shapes')
 _REQUIRED = _FIELDS[:8]
+_PARTS = ('records', 'vocabulary', 'taxonomy')
 _ROLES = ('definition', 'hierarchy', 'provenance', 'record')
 
 
@@ -145,6 +146,13 @@ def declaration(data) -> Vocabulary:
         seen.add(op['name'])
         for c in op.get('classes', []):
             _iri(c, f'Operation {op["name"]}')
+        if op.get('part', 'records') not in _PARTS:
+            raise DeclarationError(f'Operation {op["name"]} changes the records, the vocabulary or the taxonomy, not {op["part"]!r}')
+        for key, kind, words in (('adds', bool, 'true or false'), ('title', str, 'text'), ('description', str, 'text')):
+            if key in op and not isinstance(op[key], kind):
+                raise DeclarationError(f'Operation {op["name"]} gives {key} as {words}')
+        if op.get('adds') and not op.get('classes'):
+            raise DeclarationError(f'Operation {op["name"]} adds a record and names no class of record')
         fields = (op.get('input') or {}).get('properties')
         if not isinstance(fields, dict):
             raise DeclarationError(f'Operation {op["name"]} has no input properties')
@@ -152,7 +160,9 @@ def declaration(data) -> Vocabulary:
             if not isinstance(schema, dict) or schema.get('type') not in ('string', 'array') or \
                     (schema['type'] == 'array' and (schema.get('items') or {}).get('type', 'string') != 'string'):
                 raise DeclarationError(f'Operation {op["name"]} has an input a form cannot hold: {key}')
-        operations.append(op)
+        # What an operation leaves out is filled in here, once, so the page and the MCP server read it alike (change 097).
+        operations.append(dict(op, classes=op.get('classes') or [], title=op.get('title') or op['name'].replace('-', ' '), part=op.get('part', 'records'),
+                               adds=op.get('adds', bool(op.get('classes')) and not op['name'].startswith('remove'))))
     records = data.get('records')
     if records is not None:
         if not isinstance(records, dict) or not isinstance(records.get('files'), list) or not records['files'] \

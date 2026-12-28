@@ -1,5 +1,5 @@
 {
-  "digest": "c15cb71dc8c7d45d7b2dc42370e787f7673244e2f03ca4ea7a0375147701ae0c",
+  "digest": "629ba153878ecfc5326934cd23bfea4a3de7355a524809a9ebd92c2208f1bb52",
   "summary": {
     "paths": [
       "/health",
@@ -10,9 +10,11 @@
     ],
     "resources": [
       "kit/declaration.json",
+      "kit/declarations/adds-without-a-class.json",
       "kit/declarations/duplicate-operation.json",
       "kit/declarations/field-of-another-type.json",
       "kit/declarations/no-namespace.json",
+      "kit/declarations/part-not-one-of-the-three.json",
       "kit/declarations/records-outside-the-folder.json",
       "kit/declarations/relative-role.json",
       "kit/declarations/version-iri-without-version.json",
@@ -45,13 +47,17 @@
       "edit.outcome",
       "edit.repeated",
       "edit.values",
+      "operation.adds",
       "operation.classes",
+      "operation.description",
       "operation.input",
       "operation.kind",
       "operation.name",
+      "operation.part",
       "operation.permission",
-      "operation.refusals"
+      "operation.refusals",
+      "operation.title"
     ]
   },
-  "version": "2.0.0"
+  "version": "2.1.0"
 }

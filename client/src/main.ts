@@ -1,6 +1,6 @@
-// ProntoView's page: search, the tree, the focus view with its text twin, and the detail panel with Pronto's edit forms.
+// ProntoView's page: search, the tree, the focus view with its text twin, and the detail panel.
 
-import { api, change, edit, useSource, useLayer, Archetype, Kit, Proposal, FrameLink, Brief, Layer, Mapping, Part, Row, Statement, Triple, Detail, Focus, Group, Member, Inputs, Operation, Range, SessionInfo, ShapeBrief, SourceInfo } from './api';
+import { api, change, useSource, useLayer, Archetype, Kit, Proposal, FrameLink, Brief, Layer, Mapping, Part, Row, Statement, Triple, Detail, Focus, Group, Member, Operation, Range, SessionInfo, ShapeBrief, SourceInfo } from './api';
 import { el, clear, short, plural, announce } from './dom';
 import { ELEMENT_WORDS, RingNode, RingView, viaKey } from './ring';
 import { DiagramView, Notation } from './diagram';
@@ -13,6 +13,7 @@ import { handedOver } from './keep';
 import { startPage } from './start';
 import * as saving from './saving';
 import { RuleReader, RuleStatement, RuleView, ShapeView, Words, SH } from './rules';
+import { addForms, operationForm, sourceForms, OperationContext } from './operations';
 import { itemPanel, addItemPanel, ItemContext } from './items';
 import { DataReading } from './data';
 import * as address from './address';
@@ -133,6 +134,7 @@ function offerFormats(source: string) {
 const copyButton = el('button', { type: 'button', 'data-action': 'copy', class: 'secondary', hidden: true }, 'Edit a copy');
 const startButton = el('button', { type: 'button', 'data-action': 'start', class: 'secondary', hidden: true }, 'Start page');
 const startPane = el('main', { class: 'start-pane', id: 'start', hidden: true });
+const changeButton = el('button', { type: 'button', 'data-action': 'change-source', class: 'secondary', hidden: true }, 'Change this source');
 const deleteButton = el('button', { type: 'button', 'data-action': 'delete', class: 'secondary', hidden: true }, 'Delete this draft');
 // The files the page opens; what one is written in is read from the file itself (local.ts).
 const FILES = '.ttl,.trig,.nt,.nq,.owl,.rdf,.xml,.jsonld,.json,text/turtle,application/trig,application/n-triples,application/n-quads,application/rdf+xml,application/ld+json';
@@ -158,7 +160,7 @@ fullButton.addEventListener('click', () => void (document.fullscreenElement ? do
 document.addEventListener('fullscreenchange', () => { fullButton.textContent = document.fullscreenElement ? 'Leave full screen' : 'Full screen'; });
 const guideButton = el('button', { type: 'button', class: 'secondary build-own', 'data-action': 'guide' }, 'Build your own');
 const menuPanel = el('div', { id: 'actions-menu', class: 'panel actions-menu', role: 'group', 'aria-label': 'Actions' },
-  startButton, copyButton, newButton, openButton, githubButton, mapButton, downloadChoice, downloadButton, deleteButton, guideButton, el('hr', {}),
+  startButton, copyButton, changeButton, newButton, openButton, githubButton, mapButton, downloadChoice, downloadButton, deleteButton, guideButton, el('hr', {}),
   marksButton, fullButton, contrastToggle, themeGroup);
 const actionsMenu = menu('actions', menuButton, menuPanel, true);
 actionsMenu.holder.append(filePicker, dataPicker);
@@ -249,8 +251,10 @@ function setReading(asData: boolean, source: SourceInfo) {
 // The bar (change 093): one row that holds what is always needed, the source, the search and four buttons, each opening what
 // used to stand above the view: what the source is, how it is viewed, the details of the term in focus, and the actions.
 const aboutButton = el('button', { type: 'button', class: 'about-toggle' }, 'About');
+// What an implementer lets a person do with no record chosen: add one, or change the source as a whole (change 097).
+const sourceEdits = el('section', { class: 'source-edits', 'aria-label': 'Change this source', hidden: true });
 const aboutPanel = el('div', { id: 'about-panel', class: 'panel about-panel', role: 'group', 'aria-label': 'About this source' },
-  about, githubPanel, reviewPanel, dataPanel);
+  about, sourceEdits, githubPanel, reviewPanel, dataPanel);
 const aboutMenu = menu('about', aboutButton, aboutPanel);
 const viewButton = el('button', { type: 'button', class: 'view-toggle' }, 'View');
 const part = (words: string, ...controls: HTMLElement[]) => el('div', { class: 'view-part' }, el('p', { class: 'view-part-name', 'aria-hidden': 'true' }, words), ...controls);
@@ -868,23 +872,26 @@ function showDetail(term: Detail) {
   if (term.provenance.length) detail.append(el('h3', {}, 'Provenance'),
     el('ul', {}, ...term.provenance.map(p => el('li', {}, `${p.predicate_label}: ${p.value ?? p.label ?? p.iri ?? ''}`))));
   // Which operations edit this record comes from the vocabulary declaration: each operation names the classes it edits.
+  if (state.editable) detail.append(...addForms(state.operations, operationContext, term));
   const types = new Set(term.types);
   const forms = state.operations.filter(op => (op.classes || []).some(c => types.has(c)));
   if (forms.length) {
-    detail.append(el('h3', {}, 'Change this record'));
+    detail.append(el('h3', {}, forms.every(op => op.part === 'records') ? 'Change this record' : 'Change this term'));
+    const holder = el('div', {});     // the answer may come once another term is shown, and belongs with this one
+    detail.append(holder);
     if (!state.editable) detail.append(el('p', { class: 'note' }, 'This source is read-only here. Start ProntoView with --records and --authoring to edit it through its authoring service.'));
     else void api.record(term.iri).then(record => {
       if (!record.found || !record.operations || !record.revision) {
-        detail.append(el('p', { class: 'note' }, 'The authoring service has no record an operation edits at this address.'));
+        holder.append(el('p', { class: 'note' }, 'The authoring service has no record an operation edits at this address.'));
         return;
       }
       const revision = record.revision;
       const offered = forms.filter(op => record.operations![op.name]);
-      for (const op of offered.filter(o => !o.name.startsWith('remove')))
-        detail.append(operationForm(op, record.operations![op.name], revision));
-      for (const op of offered.filter(o => o.name.startsWith('remove')))
-        detail.append(el('details', {}, el('summary', {}, op.name.replace(/-/g, ' ')), operationForm(op, record.operations![op.name], revision)));
-    }).catch(error => detail.append(el('p', { class: 'warning' }, String(error.message || error))));
+      for (const op of offered.filter(o => o.adds))
+        holder.append(operationForm(op, record.operations![op.name], revision, operationContext));
+      for (const op of offered.filter(o => !o.adds))
+        holder.append(el('details', {}, el('summary', {}, op.title), operationForm(op, record.operations![op.name], revision, operationContext)));
+    }).catch(error => holder.append(el('p', { class: 'warning' }, String(error.message || error))));
   }
   if (graphed) detail.append(...graphed.forms(term));
   else if (fileEditable() && !term.iri.startsWith('_:')) detail.append(...fileForms(term));
@@ -1399,16 +1406,20 @@ async function afterChange(answer: Changed, note: string, focusAfter?: string) {
   // What was done, and Undo, are in the details; with those closed the page says it over the view.
   if (detailPane.hidden && detailsUnwanted) say(text);
   if (!answer.accepted) { detail.prepend(el('p', { class: 'warning', role: 'alert' }, text)); return; }
-  state.notice = text; state.checks = answer.checks;
+  state.checks = answer.checks;
+  await showAgain(text, focusAfter ?? state.focus?.focus.iri, answer.renamed);
+}
+// The source as it is after a change, on the term wanted where it is still there.
+async function showAgain(text: string, target?: string, renamed?: Record<string, string>) {
+  state.notice = text;
   state.session = await api.session();
   const now = currentSource();
   if (now) { showStatus(now); nameAbout(); }
   if (state.layer === 'data') { state.mapping = (await api.overview()).data || null; showDataPanel(); }
   await loadTree();
   // The term in view may be gone, as after undoing its making: then the first term left, or the empty source.
-  let target = focusAfter ?? state.focus?.focus.iri;
   // A thing with no name may be called by another number once the file is read again.
-  if (target) target = answer.renamed?.[target] ?? target;
+  if (target) target = renamed?.[target] ?? target;
   if (target && !(await api.term(target).then(() => true, () => false))) target = undefined;
   target = target || (await api.roots()).items[0]?.iri || (await api.table('', 0)).rows[0]?.iri;
   if (target) await focusOn(target, false);
@@ -1417,6 +1428,27 @@ async function afterChange(answer: Changed, note: string, focusAfter?: string) {
   if (view === 'outline' && ontologyShown() && perspective === 'concepts') void showConcepts(true);
   if (view === 'outline' && ontologyShown() && perspective === 'vocabulary') void showTaxonomy(true);
 }
+
+// An edit the implementer accepted: its forms start again from the new revision.
+const operationContext: OperationContext = {
+  token: () => state.token,
+  accepted: async (answer, text) => {
+    aboutMenu.open(false);
+    if (detailPane.hidden && detailsUnwanted) say(text);
+    showSourceEdits();
+    await showAgain(text, answer.made ?? state.focus?.focus.iri);
+  },
+};
+function showSourceEdits() {
+  const forms = state.editable ? sourceForms(state.operations, operationContext) : [];
+  sourceEdits.replaceChildren(...(forms.length ? [el('h3', {}, 'Change this source'), ...forms] : []));
+  sourceEdits.hidden = changeButton.hidden = !forms.length;
+}
+changeButton.addEventListener('click', event => {
+  event.stopPropagation();      // the press that opens About is not a press outside it
+  aboutMenu.open(true);
+  sourceEdits.querySelector('summary')?.focus();
+});
 
 const graphContext = {
   send: sendChange, namespace, source: currentSource,
@@ -1526,51 +1558,6 @@ function linkForms(term: { iri: string; types: string[] }): HTMLElement[] {
   });
   return [known, el('details', { class: 'add-link' }, el('summary', {}, 'Link it to another class'), link),
           el('details', { class: 'add-detail' }, el('summary', {}, 'Give it a detail'), detailForm)];
-}
-
-// One operation's form, filled from the inputs the authoring service gives for the record, so saving changes only what
-// the person changes. ProntoView keeps no copy of the implementer's field rules; where the service says the form cannot
-// keep the record as it stands, it says why.
-function operationForm(op: Operation, inputs: Inputs, revision: string): HTMLElement {
-  const form = el('form', { class: 'operation', 'aria-label': op.name });
-  const fields = Object.entries(op.input.properties);
-  // Inputs the service gives no value for are kept apart, so the record's own come first.
-  const others = el('details', { class: 'other-inputs' }, el('summary', {}, 'Other inputs, empty for this record'));
-  for (const [name, schema] of fields) {
-    const given = name in inputs.values || name in inputs.repeated;
-    const holder = given ? form : others;
-    let input: HTMLInputElement | HTMLTextAreaElement;
-    if (schema.type === 'array') {
-      input = el('textarea', { name, rows: 2, 'aria-describedby': `${op.name}-${name}-hint` });
-      input.value = (inputs.repeated[name] || []).join('\n');
-    } else {
-      input = el('input', { name, type: 'text' });
-      input.value = inputs.values[name] ?? '';
-    }
-    holder.append(el('label', {}, name.replace(/_/g, ' '), input));
-    if (schema.type === 'array') holder.append(el('span', { class: 'hint', id: `${op.name}-${name}-hint` }, 'One per line'));
-  }
-  if (others.children.length > 1) form.append(others);
-  if (inputs.refusal) form.prepend(el('p', { class: 'note' }, `The authoring service cannot save this record as it stands: ${inputs.refusal}`));
-  const message = el('p', { class: 'message', role: 'status' });
-  form.append(el('button', { type: 'submit' }, op.name.replace(/-/g, ' ')), message);
-  form.addEventListener('submit', async event => {
-    event.preventDefault();
-    const data = new FormData(form);
-    const values: Record<string, string> = {}, repeated: Record<string, string[]> = {};
-    for (const [name, schema] of fields) {
-      const raw = String(data.get(name) ?? '');
-      if (schema.type === 'array') { const list = raw.split('\n').map(s => s.trim()).filter(Boolean); if (list.length) repeated[name] = list; }
-      else if (raw.trim()) values[name] = raw.trim();
-    }
-    message.textContent = 'Sending to the authoring service…';
-    const answer = await edit(state.token, { operation: op.name, values, repeated, new: inputs.new, base_revision: revision });
-    message.textContent = answer.accepted ? `Accepted ${op.name.replace(/-/g, ' ')} as revision ${answer.revision?.slice(0, 12)}.`
-                                          : `Refused: ${answer.refusal}`;
-    announce(message.textContent);
-    if (answer.accepted && state.focus) { state.notice = message.textContent; void focusOn(state.focus.focus.iri, false); }
-  });
-  return form;
 }
 
 // Where a term sits in the taxonomy (change 049): the concepts a class falls into, and the classes in a concept.
@@ -1897,7 +1884,8 @@ async function showTable(fresh: boolean) {
     const chosen = state.mapping?.classes.find(c => c.iri === state.dataClass);
     tableAdd.append(chosen ? addItemPanel(chosen.iri, chosen.label, itemContext)
                            : el('p', { class: 'note' }, 'Choose a class above to add an item of it, with the fields its rules give.'));
-  } else if (fileEditable()) tableAdd.append(data ? itemForm() : termForm());
+  } else if (state.editable) tableAdd.append(...addForms(state.operations, operationContext));
+  else if (fileEditable()) tableAdd.append(data ? itemForm() : termForm());
 }
 function tableRow(row: Row, data = false): HTMLTableRowElement {
   const open = el('button', { type: 'button', class: 'link', title: row.iri }, row.label);
@@ -2220,6 +2208,7 @@ function pickedSource(): string {
 function showBanner(source?: SourceInfo) {
   clear(about);
   toReview = 0; unsaved = false; nameAbout();
+  state.operations = []; state.editable = false; showSourceEdits();
   const kind = !source ? 'ProntoView' : source.kind === 'vocabulary' ? 'Vocabulary' : source.kind === 'taxonomy' ? 'Taxonomy'
     : source.kind === 'data' ? 'Data' : 'Ontology';
   const onto = source?.ontology ? state.session?.sources.find(s => s.name === source.ontology) : undefined;
@@ -2360,6 +2349,7 @@ async function openSourceNow(name: string, wanted?: address.Address) {
   viewButtons.get('questions')!.hidden = !questions.length;
   viewButtons.get('compare')!.hidden = !(source.comparable || []).length;
   state.operations = operations.operations; state.editable = operations.editable;
+  showSourceEdits();
   state.history = []; mapPath.length = 0;
   header = overview.header || '';
   shapes = overview.shapes || { total: 0, items: [] };
@@ -2412,6 +2402,7 @@ function emptySource() {
   ring.show([]); clear(twin); clear(crumbs); clear(detail);
   detail.append(el('h2', {}, 'No terms yet'), el('p', { class: 'note' },
     fileEditable() ? 'Add the first term here; it is kept at once and can be undone.' : 'This source holds no terms.'));
+  if (state.editable) detail.append(...addForms(state.operations, operationContext));
   if (!detailsUnwanted) showDetails(true);
   if (fileEditable()) { const first = termForm() as HTMLDetailsElement; first.open = true; detail.append(first); }
 }

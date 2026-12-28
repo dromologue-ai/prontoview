@@ -108,8 +108,13 @@ export interface Comparison { items: { first: number; second: number }; same: nu
   only_second: Member[]; only_second_total: number; changed: { iri: string; label: string; first: ShownStatement[]; second: ShownStatement[] }[];
   changed_total: number; offset: number; first: { name: string; title: string; note: string | null }; second: { name: string; title: string; note: string | null } }
 export interface Operation { name: string; kind: string; classes: string[]; permission: string; refusals: string[];
-  input: { properties: Record<string, { type: string }> } }
-export interface Inputs { values: Record<string, string>; repeated: Record<string, string[]>; new: boolean; refusal?: string }
+  title: string; description?: string; adds: boolean; part: 'records' | 'vocabulary' | 'taxonomy';
+  input: { properties: Record<string, { type: string; title?: string; description?: string }>; required?: string[] } }
+export interface Choice { value: string; label?: string }
+export interface Inputs { values: Record<string, string>; repeated: Record<string, string[]>; new: boolean; refusal?: string;
+  choices?: Record<string, Choice[]> }
+/** What an operation starts from with no record chosen (change 097); `given` is false when the service does not say. */
+export interface Start extends Inputs { revision: string; given: boolean }
 export interface AuthoredRecord { found: boolean; revision?: string; kind?: string; id?: string; classes?: string[];
   operations?: Record<string, Inputs> }
 // An item's form, built by the server from the SHACL property shapes that apply to its classes (spec 002 I-01).
@@ -244,6 +249,7 @@ export const api = {
   offered: () => get<Offered>('search', { offered: 1 }),
   concepts: (offset = 0, q = '') => get<ConceptListing>('taxonomy', { by: 'scheme', offset, ...(q ? { q } : {}) }),
   taxonomy: (offset = 0, letter = '', q = '') => get<Taxonomy>('taxonomy', { offset, ...(letter ? { letter } : {}), ...(q ? { q } : {}) }),
+  operation: (operation: string) => get<Start>('operation', { operation }),
   operations: () => get<{ operations: Operation[]; editable: boolean }>('operations'),
   record: (iri: string) => get<AuthoredRecord>('record', { iri }),
   // The builder kit is the same for every source, so it is read from the server, never from a draft.
@@ -271,7 +277,8 @@ export interface Offered { properties: OfferedProperty[]; classes: Member[] }
 /** What a change came to: the items it touched that do not comply, what the file now calls the things with no name, and
  * whether the whole file had to be written again. */
 export interface Changed { accepted: boolean; refusal?: string; revision?: string; number?: number; source?: string;
-  checks?: (Member & { problems: { severity: string; message: string }[] })[]; renamed?: Record<string, string>; whole?: boolean }
+  checks?: (Member & { problems: { severity: string; message: string }[] })[]; renamed?: Record<string, string>; whole?: boolean;
+  /** The record an operation of the implementer's added. */ made?: string }
 
 export async function change(token: string, path: 'change' | 'undo' | 'new', body: Record<string, unknown>):
     Promise<Changed> {

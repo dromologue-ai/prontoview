@@ -87,12 +87,27 @@ def test_the_contract_names_no_implementers_vocabulary(pinned):
 def test_a_valid_declaration_is_read_with_its_roles(pinned):
     vocabulary = pinned.example
     assert vocabulary.roles['hierarchy'] == [['https://example.org/ns/shelf#holds', False], ['https://example.org/ns/shelf#hasChapter', False]]
-    assert {op['name'] for op in vocabulary.operations} == {'save-section', 'save-book', 'remove-book'}
-    assert vocabulary.shapes_turtle() and vocabulary.records['files'] == ['records.ttl']
+    assert {op['name'] for op in vocabulary.operations} == {'save-section', 'save-book', 'remove-book', 'save-library', 'add-pack', 'save-class', 'save-subject'}
+    assert vocabulary.shapes_turtle() and vocabulary.records['files'] == ['records.ttl', 'vocabulary.ttl']
+
+
+def test_what_an_operation_leaves_out_is_filled_in(pinned):
+    """A declaration written for contract 2.0 says neither what an operation is called, nor what it changes, nor whether it
+    adds a record (change 097): its name says it, and one that names no class adds nothing."""
+    data = json.loads(pinned.files['kit/declaration.json'])
+    for op in data['operations']:
+        for key in ('title', 'description', 'part', 'adds'):
+            op.pop(key, None)
+    told = {op['name']: (op['title'], op['part'], op['adds']) for op in contract.declaration(data).operations}
+    assert told['save-book'] == ('save book', 'records', True) and told['remove-book'] == ('remove book', 'records', False)
+    assert told['save-library'] == ('save library', 'records', False)
+    data['operations'][0]['adds'] = 'yes'
+    with pytest.raises(contract.DeclarationError, match='adds as true or false'):
+        contract.declaration(data)
 
 
 @pytest.mark.parametrize('name', ['no-namespace', 'version-iri-without-version', 'duplicate-operation', 'relative-role',
-                                  'records-outside-the-folder', 'field-of-another-type'])
+                                  'records-outside-the-folder', 'field-of-another-type', 'part-not-one-of-the-three', 'adds-without-a-class'])
 def test_a_planted_bad_declaration_is_refused(pinned, name):
     data = json.loads(pinned.files[f'kit/declarations/{name}.json'])
     with pytest.raises(contract.DeclarationError) as refused:
@@ -105,7 +120,7 @@ def test_the_kits_declarations_agree_with_the_published_schema(pinned):
     jsonschema = pytest.importorskip('jsonschema')
     schema = json.loads(pinned.files['declaration.schema.json'])
     jsonschema.validate(json.loads(pinned.files['kit/declaration.json']), schema)
-    for name in ('no-namespace', 'relative-role', 'records-outside-the-folder', 'field-of-another-type'):
+    for name in ('no-namespace', 'relative-role', 'records-outside-the-folder', 'field-of-another-type', 'part-not-one-of-the-three'):
         with pytest.raises(jsonschema.ValidationError):
             jsonschema.validate(json.loads(pinned.files[f'kit/declarations/{name}.json']), schema)
 

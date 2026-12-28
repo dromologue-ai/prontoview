@@ -170,7 +170,7 @@ Where it is kept depends on how ProntoView was started. With a workspace, a fold
 
 `prontoview new my-terms.ttl --kind taxonomy --title "My terms" --namespace https://example.org/my-terms#` makes a file from the command line. A file is never made over another.
 
-Statements about anonymous (blank) nodes are shown but not edited. Other RDF formats open read-only. An implementer's records are never edited this way: they go through its own authoring service, as described above.
+Statements about anonymous (blank) nodes are shown but not edited. Other RDF formats open read-only. An implementer's records are never edited this way: they go through its own authoring service. [The worked example](worked-example.md) shows how to change a record, add one, change the source as a whole and edit its vocabulary.
 
 ## From a model harness, over MCP
 
@@ -203,8 +203,9 @@ The tools are as follows.
 | `file_history` | A file's revision and its changes |
 | `change_file` | Add and remove statements as one change against a revision |
 | `undo_file_change` | Undo the last change |
-| `list_operations` | The operations the implementer's vocabulary declaration offers on its records |
+| `list_operations` | The operations the implementer's vocabulary declaration offers on its records, its vocabulary and the source as a whole |
 | `record_inputs` | An implementer's record's inputs for each operation |
+| `operation_inputs` | What an operation starts from for a new record, or for the source as a whole |
 | `apply_operation` | Apply one operation through the implementer's authoring service |
 | `map_data`, `data_on_ontology`, `check_data` | Map a data source onto an ontology, see how it lies on it, and check it against the rules |
 | `list_rules`, `rules`, `add_rule` | The rules a source declares, the rules on one term, and a new rule on a class |
