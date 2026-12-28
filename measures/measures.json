@@ -1,8 +1,8 @@
 {
   "$schema": "https://raw.githubusercontent.com/dromologue-ai/sloop/main/skills/sloop-measures/references/measures.schema.json",
   "schema_version": "1.11.0",
-  "generated_at": "2026-12-27T06:58:36Z",
-  "as_of": "2026-12-27",
+  "generated_at": "2026-12-28T06:59:34Z",
+  "as_of": "2026-12-28",
   "generator": {
     "name": "sloop-measures",
     "version": "0.15.0"
@@ -12,32 +12,32 @@
       "id": "deployments",
       "adapter": "tags",
       "status": "ok",
-      "last_sync": "2026-12-27T06:58:36Z"
+      "last_sync": "2026-12-28T06:59:34Z"
     },
     {
       "id": "version_releases",
       "adapter": "tags",
       "status": "ok",
-      "last_sync": "2026-12-27T06:58:36Z"
+      "last_sync": "2026-12-28T06:59:34Z"
     },
     {
       "id": "customer_releases",
       "adapter": "releases",
       "status": "ok",
-      "last_sync": "2026-12-27T06:58:36Z"
+      "last_sync": "2026-12-28T06:59:34Z"
     },
     {
       "id": "work_items",
       "adapter": "github-pulls",
       "status": "ok",
-      "last_sync": "2026-12-27T06:58:36Z",
-      "cursor": "2026-12-27T06:58:36Z"
+      "last_sync": "2026-12-28T06:59:34Z",
+      "cursor": "2026-12-28T06:59:34Z"
     },
     {
       "id": "checks",
       "adapter": "github",
       "status": "ok",
-      "last_sync": "2026-12-27T06:58:36Z",
+      "last_sync": "2026-12-28T06:59:34Z",
       "counting": [
         "specs",
         "test"
@@ -47,7 +47,7 @@
       "id": "obligations",
       "adapter": "checks",
       "status": "ok",
-      "last_sync": "2026-12-27T06:58:36Z"
+      "last_sync": "2026-12-28T06:59:34Z"
     }
   ],
   "tracker": {
@@ -273,54 +273,54 @@
       "measure": "cycle-time",
       "definition_version": "1.0.0",
       "period": "rolling-30d",
-      "value": 0.01,
-      "n": 40,
+      "value": 0.02,
+      "n": 46,
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-27",
-        "days": 11
+        "to": "2026-12-28",
+        "days": 12
       },
       "complete": false,
       "aggregates": {
-        "median": 0.01,
-        "p85": 0.94
+        "median": 0.02,
+        "p85": 0.88
       }
     },
     {
       "measure": "cycle-time",
       "definition_version": "1.0.0",
       "period": "rolling-90d",
-      "value": 0.01,
-      "n": 40,
+      "value": 0.02,
+      "n": 46,
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-27",
-        "days": 11
+        "to": "2026-12-28",
+        "days": 12
       },
       "complete": false,
       "aggregates": {
-        "median": 0.01,
-        "p85": 0.94
+        "median": 0.02,
+        "p85": 0.88
       }
     },
     {
       "measure": "cycle-time",
       "definition_version": "1.0.0",
       "period": "2026-12",
-      "value": 0.01,
-      "n": 40,
+      "value": 0.02,
+      "n": 46,
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-27",
-        "days": 11
+        "to": "2026-12-28",
+        "days": 12
       },
       "complete": false,
       "aggregates": {
-        "median": 0.01,
-        "p85": 0.94
+        "median": 0.02,
+        "p85": 0.88
       },
       "evidence": "events/2026-12.jsonl"
     },
@@ -328,101 +328,101 @@
       "measure": "cycle-time",
       "definition_version": "1.0.0",
       "period": "sprint-2026-12-17",
-      "value": 0.01,
-      "n": 40,
+      "value": 0.02,
+      "n": 46,
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-27",
-        "days": 11
+        "to": "2026-12-28",
+        "days": 12
       },
       "complete": false,
       "aggregates": {
-        "median": 0.01,
-        "p85": 0.94
+        "median": 0.02,
+        "p85": 0.88
       }
     },
     {
       "measure": "change-failure-rate",
       "definition_version": "1.1.0",
       "period": "rolling-30d",
-      "value": 14.8,
-      "n": 27,
+      "value": 13.8,
+      "n": 29,
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-27",
-        "days": 11
+        "to": "2026-12-28",
+        "days": 12
       },
       "complete": false,
       "numerator": 4,
-      "denominator": 27
+      "denominator": 29
     },
     {
       "measure": "change-failure-rate",
       "definition_version": "1.1.0",
       "period": "rolling-90d",
-      "value": 14.8,
-      "n": 27,
+      "value": 13.8,
+      "n": 29,
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-27",
-        "days": 11
+        "to": "2026-12-28",
+        "days": 12
       },
       "complete": false,
       "numerator": 4,
-      "denominator": 27
+      "denominator": 29
     },
     {
       "measure": "change-failure-rate",
       "definition_version": "1.1.0",
       "period": "2026-12",
-      "value": 14.8,
-      "n": 27,
+      "value": 13.8,
+      "n": 29,
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-27",
-        "days": 11
+        "to": "2026-12-28",
+        "days": 12
       },
       "complete": false,
       "numerator": 4,
-      "denominator": 27,
+      "denominator": 29,
       "evidence": "events/2026-12.jsonl"
     },
     {
       "measure": "change-failure-rate",
       "definition_version": "1.1.0",
       "period": "sprint-2026-12-17",
-      "value": 14.8,
-      "n": 27,
+      "value": 13.8,
+      "n": 29,
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-27",
-        "days": 11
+        "to": "2026-12-28",
+        "days": 12
       },
       "complete": false,
       "numerator": 4,
-      "denominator": 27
+      "denominator": 29
     },
     {
       "measure": "change-lead-time",
       "definition_version": "1.1.0",
       "period": "rolling-30d",
       "value": 0.17,
-      "n": 54,
+      "n": 61,
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-27",
-        "days": 11
+        "to": "2026-12-28",
+        "days": 12
       },
       "complete": false,
       "aggregates": {
         "median": 0.17,
-        "p85": 0.81
+        "p85": 4.04
       }
     },
     {
@@ -430,17 +430,17 @@
       "definition_version": "1.1.0",
       "period": "rolling-90d",
       "value": 0.17,
-      "n": 54,
+      "n": 61,
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-27",
-        "days": 11
+        "to": "2026-12-28",
+        "days": 12
       },
       "complete": false,
       "aggregates": {
         "median": 0.17,
-        "p85": 0.81
+        "p85": 4.04
       }
     },
     {
@@ -448,17 +448,17 @@
       "definition_version": "1.1.0",
       "period": "2026-12",
       "value": 0.17,
-      "n": 54,
+      "n": 61,
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-27",
-        "days": 11
+        "to": "2026-12-28",
+        "days": 12
       },
       "complete": false,
       "aggregates": {
         "median": 0.17,
-        "p85": 0.81
+        "p85": 4.04
       },
       "evidence": "events/2026-12.jsonl"
     },
@@ -467,17 +467,17 @@
       "definition_version": "1.1.0",
       "period": "sprint-2026-12-17",
       "value": 0.17,
-      "n": 54,
+      "n": 61,
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-27",
-        "days": 11
+        "to": "2026-12-28",
+        "days": 12
       },
       "complete": false,
       "aggregates": {
         "median": 0.17,
-        "p85": 0.81
+        "p85": 4.04
       }
     },
     {
@@ -485,17 +485,17 @@
       "definition_version": "1.0.0",
       "period": "rolling-30d",
       "value": 0.17,
-      "n": 54,
+      "n": 61,
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-27",
-        "days": 11
+        "to": "2026-12-28",
+        "days": 12
       },
       "complete": false,
       "aggregates": {
         "median": 0.17,
-        "p85": 0.81
+        "p85": 4.04
       }
     },
     {
@@ -503,17 +503,17 @@
       "definition_version": "1.0.0",
       "period": "rolling-90d",
       "value": 0.17,
-      "n": 54,
+      "n": 61,
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-27",
-        "days": 11
+        "to": "2026-12-28",
+        "days": 12
       },
       "complete": false,
       "aggregates": {
         "median": 0.17,
-        "p85": 0.81
+        "p85": 4.04
       }
     },
     {
@@ -521,17 +521,17 @@
       "definition_version": "1.0.0",
       "period": "2026-12",
       "value": 0.17,
-      "n": 54,
+      "n": 61,
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-27",
-        "days": 11
+        "to": "2026-12-28",
+        "days": 12
       },
       "complete": false,
       "aggregates": {
         "median": 0.17,
-        "p85": 0.81
+        "p85": 4.04
       },
       "evidence": "events/2026-12.jsonl"
     },
@@ -540,71 +540,71 @@
       "definition_version": "1.0.0",
       "period": "sprint-2026-12-17",
       "value": 0.17,
-      "n": 54,
+      "n": 61,
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-27",
-        "days": 11
+        "to": "2026-12-28",
+        "days": 12
       },
       "complete": false,
       "aggregates": {
         "median": 0.17,
-        "p85": 0.81
+        "p85": 4.04
       }
     },
     {
       "measure": "time-to-customer",
       "definition_version": "1.0.0",
       "period": "rolling-30d",
-      "value": 0.41,
-      "n": 54,
+      "value": 0.42,
+      "n": 61,
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-27",
-        "days": 11
+        "to": "2026-12-28",
+        "days": 12
       },
       "complete": false,
       "aggregates": {
-        "median": 0.41,
-        "p85": 1.07
+        "median": 0.42,
+        "p85": 4.32
       }
     },
     {
       "measure": "time-to-customer",
       "definition_version": "1.0.0",
       "period": "rolling-90d",
-      "value": 0.41,
-      "n": 54,
+      "value": 0.42,
+      "n": 61,
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-27",
-        "days": 11
+        "to": "2026-12-28",
+        "days": 12
       },
       "complete": false,
       "aggregates": {
-        "median": 0.41,
-        "p85": 1.07
+        "median": 0.42,
+        "p85": 4.32
       }
     },
     {
       "measure": "time-to-customer",
       "definition_version": "1.0.0",
       "period": "2026-12",
-      "value": 0.41,
-      "n": 54,
+      "value": 0.42,
+      "n": 61,
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-27",
-        "days": 11
+        "to": "2026-12-28",
+        "days": 12
       },
       "complete": false,
       "aggregates": {
-        "median": 0.41,
-        "p85": 1.07
+        "median": 0.42,
+        "p85": 4.32
       },
       "evidence": "events/2026-12.jsonl"
     },
@@ -612,31 +612,31 @@
       "measure": "time-to-customer",
       "definition_version": "1.0.0",
       "period": "sprint-2026-12-17",
-      "value": 0.41,
-      "n": 54,
+      "value": 0.42,
+      "n": 61,
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-27",
-        "days": 11
+        "to": "2026-12-28",
+        "days": 12
       },
       "complete": false,
       "aggregates": {
-        "median": 0.41,
-        "p85": 1.07
+        "median": 0.42,
+        "p85": 4.32
       }
     },
     {
       "measure": "deployment-frequency",
       "definition_version": "3.0.0",
       "period": "rolling-30d",
-      "value": 37.8,
-      "n": 27,
+      "value": 36.91,
+      "n": 29,
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-27",
-        "days": 11
+        "to": "2026-12-28",
+        "days": 12
       },
       "complete": false
     },
@@ -644,13 +644,13 @@
       "measure": "deployment-frequency",
       "definition_version": "3.0.0",
       "period": "rolling-90d",
-      "value": 37.8,
-      "n": 27,
+      "value": 36.91,
+      "n": 29,
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-27",
-        "days": 11
+        "to": "2026-12-28",
+        "days": 12
       },
       "complete": false
     },
@@ -658,13 +658,13 @@
       "measure": "deployment-frequency",
       "definition_version": "3.0.0",
       "period": "2026-12",
-      "value": 37.8,
-      "n": 27,
+      "value": 36.91,
+      "n": 29,
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-27",
-        "days": 11
+        "to": "2026-12-28",
+        "days": 12
       },
       "complete": false,
       "evidence": "events/2026-12.jsonl"
@@ -673,13 +673,13 @@
       "measure": "deployment-frequency",
       "definition_version": "3.0.0",
       "period": "sprint-2026-12-17",
-      "value": 37.8,
-      "n": 27,
+      "value": 36.91,
+      "n": 29,
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-27",
-        "days": 11
+        "to": "2026-12-28",
+        "days": 12
       },
       "complete": false
     },
@@ -687,66 +687,66 @@
       "measure": "rework-rate",
       "definition_version": "2.0.0",
       "period": "rolling-30d",
-      "value": 14.8,
-      "n": 27,
+      "value": 13.8,
+      "n": 29,
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-27",
-        "days": 11
+        "to": "2026-12-28",
+        "days": 12
       },
       "complete": false,
       "numerator": 4,
-      "denominator": 27
+      "denominator": 29
     },
     {
       "measure": "rework-rate",
       "definition_version": "2.0.0",
       "period": "rolling-90d",
-      "value": 14.8,
-      "n": 27,
+      "value": 13.8,
+      "n": 29,
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-27",
-        "days": 11
+        "to": "2026-12-28",
+        "days": 12
       },
       "complete": false,
       "numerator": 4,
-      "denominator": 27
+      "denominator": 29
     },
     {
       "measure": "rework-rate",
       "definition_version": "2.0.0",
       "period": "2026-12",
-      "value": 14.8,
-      "n": 27,
+      "value": 13.8,
+      "n": 29,
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-27",
-        "days": 11
+        "to": "2026-12-28",
+        "days": 12
       },
       "complete": false,
       "numerator": 4,
-      "denominator": 27,
+      "denominator": 29,
       "evidence": "events/2026-12.jsonl"
     },
     {
       "measure": "rework-rate",
       "definition_version": "2.0.0",
       "period": "sprint-2026-12-17",
-      "value": 14.8,
-      "n": 27,
+      "value": 13.8,
+      "n": 29,
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-27",
-        "days": 11
+        "to": "2026-12-28",
+        "days": 12
       },
       "complete": false,
       "numerator": 4,
-      "denominator": 27
+      "denominator": 29
     },
     {
       "measure": "failed-deployment-recovery-time",
@@ -757,8 +757,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-27",
-        "days": 11
+        "to": "2026-12-28",
+        "days": 12
       },
       "complete": false,
       "aggregates": {
@@ -775,8 +775,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-27",
-        "days": 11
+        "to": "2026-12-28",
+        "days": 12
       },
       "complete": false,
       "aggregates": {
@@ -793,8 +793,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-27",
-        "days": 11
+        "to": "2026-12-28",
+        "days": 12
       },
       "complete": false,
       "aggregates": {
@@ -812,8 +812,8 @@
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-27",
-        "days": 11
+        "to": "2026-12-28",
+        "days": 12
       },
       "complete": false,
       "aggregates": {
@@ -826,48 +826,48 @@
       "definition_version": "1.0.0",
       "period": "rolling-30d",
       "value": 0.0,
-      "n": 26,
+      "n": 28,
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-27",
-        "days": 11
+        "to": "2026-12-28",
+        "days": 12
       },
       "complete": false,
       "numerator": 0,
-      "denominator": 26
+      "denominator": 28
     },
     {
       "measure": "releases-past-failed-check",
       "definition_version": "1.0.0",
       "period": "rolling-90d",
       "value": 0.0,
-      "n": 26,
+      "n": 28,
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-27",
-        "days": 11
+        "to": "2026-12-28",
+        "days": 12
       },
       "complete": false,
       "numerator": 0,
-      "denominator": 26
+      "denominator": 28
     },
     {
       "measure": "releases-past-failed-check",
       "definition_version": "1.0.0",
       "period": "2026-12",
       "value": 0.0,
-      "n": 26,
+      "n": 28,
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-27",
-        "days": 11
+        "to": "2026-12-28",
+        "days": 12
       },
       "complete": false,
       "numerator": 0,
-      "denominator": 26,
+      "denominator": 28,
       "evidence": "events/2026-12.jsonl"
     },
     {
@@ -875,64 +875,64 @@
       "definition_version": "1.0.0",
       "period": "sprint-2026-12-17",
       "value": 0.0,
-      "n": 26,
+      "n": 28,
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-27",
-        "days": 11
+        "to": "2026-12-28",
+        "days": 12
       },
       "complete": false,
       "numerator": 0,
-      "denominator": 26
+      "denominator": 28
     },
     {
       "measure": "obligations-discharged",
       "definition_version": "1.0.0",
       "period": "rolling-30d",
       "value": 100.0,
-      "n": 52,
+      "n": 56,
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-27",
-        "days": 11
+        "to": "2026-12-28",
+        "days": 12
       },
       "complete": false,
-      "numerator": 52,
-      "denominator": 52
+      "numerator": 56,
+      "denominator": 56
     },
     {
       "measure": "obligations-discharged",
       "definition_version": "1.0.0",
       "period": "rolling-90d",
       "value": 100.0,
-      "n": 52,
+      "n": 56,
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-27",
-        "days": 11
+        "to": "2026-12-28",
+        "days": 12
       },
       "complete": false,
-      "numerator": 52,
-      "denominator": 52
+      "numerator": 56,
+      "denominator": 56
     },
     {
       "measure": "obligations-discharged",
       "definition_version": "1.0.0",
       "period": "2026-12",
       "value": 100.0,
-      "n": 52,
+      "n": 56,
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-27",
-        "days": 11
+        "to": "2026-12-28",
+        "days": 12
       },
       "complete": false,
-      "numerator": 52,
-      "denominator": 52,
+      "numerator": 56,
+      "denominator": 56,
       "evidence": "events/2026-12.jsonl"
     },
     {
@@ -940,27 +940,27 @@
       "definition_version": "1.0.0",
       "period": "sprint-2026-12-17",
       "value": 100.0,
-      "n": 52,
+      "n": 56,
       "status": "ok",
       "covered": {
         "from": "2026-12-17",
-        "to": "2026-12-27",
-        "days": 11
+        "to": "2026-12-28",
+        "days": 12
       },
       "complete": false,
-      "numerator": 52,
-      "denominator": 52
+      "numerator": 56,
+      "denominator": 56
     }
   ],
   "quality": {
-    "deployments": 27,
-    "deployments_without_work_items": 0.037,
+    "deployments": 29,
+    "deployments_without_work_items": 0.034,
     "work_items_without_start": 5,
-    "versions": 27,
-    "customer_releases": 27,
+    "versions": 29,
+    "customer_releases": 29,
     "deployments_held_by_failed_check": 0,
     "failures_attributed": 5,
     "failures_unrecovered": 0,
-    "deployments_without_check_result": 0.037
+    "deployments_without_check_result": 0.034
   }
 }
