@@ -1085,7 +1085,7 @@ async function settle(wanted: address.Address) {
   if (next !== view || next === 'table' || next === 'outline' || next === 'questions' || next === 'compare'
       || viewButtons.get(next)!.getAttribute('aria-pressed') !== 'true') setView(next);
 }
-window.addEventListener('popstate', () => { if (startsHere() && ['', '#start', '#new'].includes(location.hash)) showStart(location.hash === '#new'); else if (location.hash === '#build' && !reading) showGuide(); else void applyAddress(address.read()); });
+window.addEventListener('popstate', () => { if (startsHere() && ['', '#start', '#new', '#account'].includes(location.hash)) { showStart(location.hash === '#new'); toAccount(); } else if (location.hash === '#build' && !reading) showGuide(); else void applyAddress(address.read()); });
 
 function showRules() {
   clear(rulesList);
@@ -1825,6 +1825,13 @@ function showStart(creating = false, push = false) {
   else if (push) startPane.querySelector<HTMLElement>('h1')!.focus();
   window.scrollTo(0, 0);
 }
+// #account opens the start page at what the person saved in their account.
+function toAccount() {
+  if (location.hash !== '#account') return;
+  const mine = startPane.querySelector<HTMLElement>('#account');
+  mine?.scrollIntoView();
+  mine?.focus();
+}
 // A source opened from the start page has a place of its own in the browser's history, so Back returns to the start page.
 async function openFromStart(source: string) {
   history.replaceState(null, '', '#start');
@@ -2056,7 +2063,7 @@ async function start() {
     const file = location.hash === '#open' ? await handedOver() : null;
     if (location.hash === '#open') history.replaceState(null, '', '#start');
     showStart(location.hash === '#new');
-    if (location.hash === '#account') { const mine = startPane.querySelector<HTMLElement>('#account'); mine?.scrollIntoView(); mine?.focus(); }
+    toAccount();
     if (signed) say(signed.words);
     if (file) await openFile(file);
     return;

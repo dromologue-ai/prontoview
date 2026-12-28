@@ -75,6 +75,9 @@ const ask = async (what, more = {}) => { console.log(JSON.stringify({ ask: what,
   await create(page, 'Only here');
   await page.goto(url); await page.reload(); await account(page);
   seen.lists = { saved: (await saved(page)).sort(), work: await work(page) };
+  // The address of the account opens it from a page already open on something else.
+  await page.click('[aria-label="Carry on: Only here"]'); await titled(page, 'Only here');
+  await page.goto(`${url}#account`); await account(page); seen.address2 = await page.evaluate(() => document.activeElement.id);
   // The service is down: said, kept here, and saved when tried again.
   await page.click('[aria-label="Carry on: Only here"]'); await titled(page, 'Only here');
   await ask('down', { on: true });
@@ -101,6 +104,7 @@ const ask = async (what, more = {}) => { console.log(JSON.stringify({ ask: what,
   await page.click('.start-saved [data-saving="sign-in"]'); await page.waitForFunction(() => document.querySelector('.start-said')?.textContent.startsWith('Not signed in'));
   seen.declined = await page.textContent('.start-said');
   await ask('decline', { on: false }); await ask('issuer', { on: 'https://elsewhere.example' });
+  await page.evaluate(() => { document.querySelector('.start-said').textContent = ''; });  // so the words waited for are the next answer's
   await page.click('.start-saved [data-saving="sign-in"]'); await page.waitForFunction(() => document.querySelector('.start-said')?.textContent.startsWith('Not signed in'));
   seen.mixed = [await page.textContent('.start-said'), await page.evaluate(() => localStorage.getItem('prontoview.account'))];
   await page.goto(`${url}?code=planted&state=planted`); await page.waitForFunction(() => document.querySelector('.start-said')?.textContent.startsWith('Not signed in'));

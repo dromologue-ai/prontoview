@@ -37,4 +37,5 @@ service can follow. The site names Dromopronto.
 Lessons. A page left while its key was being renewed lost the new one, and the next page was signed out: the stand-in ended
 the old refresh token at once. The page cannot prevent this, so the document asks services to accept the old one for some
 seconds. A new draft can take the name of one deleted, so a name alone must not decide which saved ontology a draft is:
-the tie is now cut whenever a draft is made or deleted.
+the tie is now cut whenever a draft is made or deleted. The address of the account opened it only on a page not yet open;
+a run against a real service found it, and the browser test now goes there from an open draft.

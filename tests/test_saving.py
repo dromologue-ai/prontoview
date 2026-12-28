@@ -100,6 +100,7 @@ def test_what_is_saved_is_kept_up_to_date_and_opens_elsewhere(seen):
     assert [(o['title'], o['kind'], o['revision']) for o in found['first']] == [('Garden', 'ontology', 1)]
     assert found['second'][0]['revision'] == 2 and 'Bed' in found['second'][0]['text']
     assert found['there'] == ['Garden'] and found['opened']
+    assert found['address2'] == 'account'
     assert found['lists'] == {'saved': ['Garden', 'Garden'], 'work': ['Only here']}
 
 
