@@ -105,6 +105,8 @@ def test_a_site_serving_the_release_passes_the_check(site):
     (lambda f: (f / 'editor/index.html').write_text('<p>An old editor</p>'), "the site's editor/index.html"),
     (lambda f: (f / 'editor-dark.png').unlink(), "the site's editor-dark.png is missing"),
     (lambda f: (f / 'analytics.js').write_text('an old script'), "the site's analytics.js"),
+    (lambda f: (f / 'moved.js').write_text('an old script'), "the site's moved.js"),
+    (lambda f: (f / 'handover/handover.js').unlink(), "the site's handover/handover.js is missing"),
     (lambda f: (f / 'sitemap.xml').unlink(), "the site's sitemap.xml is missing"),
     (lambda f: (f / 'downloads/practices.ttl').write_text('an old example'), 'the download practices.ttl'),
     (lambda f: (f / 'downloads/practices.ttl').unlink(), 'the download practices.ttl is missing'),
@@ -165,7 +167,7 @@ def test_the_introduction_is_a_guide_and_the_viewer_links_the_site_pages():
     panel = (ROOT / 'client/src/guide.ts').read_text()
     listed = re.findall(r"\['([^']+\.md)', '", panel[panel.index('export const GUIDES'):])
     assert listed and set(listed) <= {p for p, _ in official_site.GUIDES}
-    assert "export const SITE = 'https://dromologue.ai/prontoview/'" in panel and '/blob/' not in panel
+    assert "export const SITE = 'https://prontoview.dromologue.ai/'" in panel and '/blob/' not in panel
 
 
 def test_the_release_publishes_and_checks_the_site():
@@ -178,7 +180,8 @@ def test_the_release_publishes_and_checks_the_site():
     assert [str(step['uses']).split('@')[0] for step in jobs['site']['steps']] == ['actions/deploy-pages']
     assert jobs['site-check']['permissions'] == {'contents': 'read'} and 'site' in jobs['site-check']['needs']
     check = next(step['run'] for step in jobs['site-check']['steps'] if 'official_site.py check' in step.get('run', ''))
-    assert 'set -o pipefail' in check and '"$PAGES"' in check and 'https://dromologue.ai/prontoview/' in check
+    assert 'set -o pipefail' in check
+    assert re.findall(r'official_site\.py check (\S+) ', check) == ['"$PAGES"', official_site.SITE]
     assert 'schedule' not in flow[True]  # the site is published by releases alone, never by a timer
 
 
@@ -411,9 +414,9 @@ def test_the_site_shares_its_siblings_look(site):
 
 
 def _pages(folder: Path) -> dict[str, str]:
-    """Each page of the site by its address below the site's own, the viewer and the editor aside."""
+    """Each page of the site by its address below the site's own, the viewer, the editor and the handover page (R-21) aside."""
     return {str(p.relative_to(folder)).removesuffix('index.html'): p.read_text()
-            for p in folder.rglob('*.html') if not {'viewer', 'editor'} & set(p.relative_to(folder).parts)}
+            for p in folder.rglob('*.html') if not {'viewer', 'editor', 'handover'} & set(p.relative_to(folder).parts)}
 
 
 def _search_problems(pages: dict[str, str]) -> list[str]:
@@ -444,6 +447,7 @@ def test_search_engines_find_every_page_at_one_address(site):
     assert len(pages) == len(official_site.GUIDES) + 3 and _search_problems(pages) == []
     assert '<title>Online ontology editor and viewer | ProntoView</title>' in pages['']
     listed = re.findall(r'<loc>([^<]+)</loc>', (folder / 'sitemap.xml').read_text())
+    assert f'Sitemap: {official_site.SITE}sitemap.xml' in (folder / 'robots.txt').read_text().splitlines()
     # The editor and the examples, the viewer's own page twice, are told apart too (change 089).
     for place in ('editor/', 'viewer/'):
         page = (folder / place / 'index.html').read_text()
@@ -460,7 +464,7 @@ def test_search_engines_find_every_page_at_one_address(site):
 
 
 def test_the_site_counts_visits_with_consent_and_the_viewer_never_does(site):
-    """Change 086, in a real browser: at dromologue.ai a page asks, keeps the answer the rest of dromologue.ai reads, and
+    """Change 086, in a real browser: at the site's own address a page asks, keeps the answer, and
     tells Google what was answered; at any other address nothing is asked of Google; the viewer loads no analytics at all,
     here or in the copy a person installs."""
     import os
@@ -556,3 +560,42 @@ def test_the_site_says_what_it_stores(site):
     # Planted: the two sentences that this change corrected.
     assert NEVER_LEAVES.search('Your file stays in your browser and is not sent to this site.')
     assert NEVER_LEAVES.search('It is never sent to the site you are on, so download it to keep it.')
+
+
+def test_what_a_visitor_made_at_the_old_address_is_brought_across(site):
+    """R-21, change 092, in a real browser: drafts and settings kept at the site's former address are found in the editor
+    at the new one, once; nothing there is written over, no key to an account is carried, and no other site is given them."""
+    import os
+    import subprocess
+    from test_page import HERE, node_playwright
+    if node_playwright() is None:
+        pytest.skip('needs Node with Playwright')
+    folder, _ = site
+    run = subprocess.run(['node', str(HERE / 'browser/moved.cjs'), str(folder)], capture_output=True, text=True, timeout=180,
+                         env=dict(os.environ, NODE_PATH=node_playwright()))
+    assert run.returncode == 0, run.stderr
+    seen = json.loads(run.stdout.strip().splitlines()[-1])
+    assert seen['signing'] is None
+    assert seen['brought'] == ['Garden', 'Orchard'] and seen['opened'] in seen['brought']
+    assert seen['kept'] == {'theme': 'dark', 'account': None, 'another': None}
+    assert seen['once'] == []
+    assert seen['stranger'] == 'nothing' and seen['ours'] == 2
+    assert seen['first'] == ['here first', 'light']
+    assert seen['errors'] == [] and seen['elsewhere'] == []
+
+
+def test_only_the_handover_page_may_be_framed(site):
+    """R-21: the editor's own policy lets it open the former address's handover page and nothing else; the pages name the
+    two addresses that the site's settings name."""
+    folder, record = site
+    policy = re.search(r'Content-Security-Policy" content="([^"]+)"', (folder / 'editor/index.html').read_text()).group(1)
+    assert [rule for rule in policy.split('; ') if rule.startswith('frame-src')] == [f'frame-src {official_site.FORMER}handover/']
+    assert policy.startswith("default-src 'none'")
+    for place in ('editor', 'viewer'):
+        assert (folder / place / 'index.html').read_text().count('<script src="../moved.js"></script>') == 1
+    origin = official_site.SITE.rstrip('/')
+    assert f"const NEW = '{origin}'" in (folder / 'handover/handover.js').read_text()
+    moved = (folder / 'moved.js').read_text()
+    assert f"location.origin !== '{origin}'" in moved and '${OLD}/prontoview/handover/' in moved
+    assert {'moved.js', *official_site.HANDOVER} <= set(record['site'])
+    assert 'handover' not in (folder / 'sitemap.xml').read_text()

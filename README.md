@@ -11,7 +11,7 @@ ProntoView is an open-source ontology viewer, ontology editor and SHACL validato
   <img src="docs/images/pantry-focus.png" alt="A shift in the Riverside Community Pantry rota, built with the wizard: its archetype, its links and its definition">
 </picture>
 
-ProntoView's own site, published by each release and so always this repository's latest release, is at [dromologue.ai/prontoview](https://dromologue.ai/prontoview/): create, open and edit ontologies in the [online editor](https://dromologue.ai/prontoview/editor/), and download the viewer to run it on your own computer. The six ontology skills are downloaded from the [ontology site](https://ontology.dromologue.ai/downloads/), which publishes them; ProntoView links there rather than offering a second copy.
+ProntoView's own site, published by each release and so always this repository's latest release, is at [prontoview.dromologue.ai](https://prontoview.dromologue.ai/): create, open and edit ontologies in the [online editor](https://prontoview.dromologue.ai/editor/), and download the viewer to run it on your own computer. The six ontology skills are downloaded from the [ontology site](https://ontology.dromologue.ai/downloads/), which publishes them; ProntoView links there rather than offering a second copy.
 
 ## What you get
 
@@ -49,7 +49,7 @@ It also uses Dublin Core terms, FOAF and schema.org where an ontology names them
 You need Python 3.11 or later and [uv](https://docs.astral.sh/uv/getting-started/installation/), a small installer for Python programs.
 
 ```sh
-uv tool install 'prontoview[validate] @ git+https://github.com/dromologue-ai/prontoview@v0.39.0'
+uv tool install 'prontoview[validate] @ git+https://github.com/dromologue-ai/prontoview@v0.40.0'
 prontoview --help
 ```
 
@@ -199,7 +199,7 @@ ProntoView owns and publishes the viewer contract: the authoring interface a ser
 
 ## More
 
-Each guide below is also a page of [ProntoView's own site](https://dromologue.ai/prontoview/guides/).
+Each guide below is also a page of [ProntoView's own site](https://prontoview.dromologue.ai/guides/).
 
 - [docs/introduction.md](docs/introduction.md): an introduction to ontologies: what they are, why agents need them, and the standards.
 - [docs/build-your-own.md](docs/build-your-own.md): build your own ontology, in the browser, with an AI app or on your computer.

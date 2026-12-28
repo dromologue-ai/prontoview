@@ -25,7 +25,7 @@ the viewer's address.
 What you make here is kept in your browser. If you sign in and save it, a copy is also stored in your Dromopronto account,
 so that you can come back to it on any computer. If you do not, it is stored nowhere else, so download it to keep it.
 
-1. Open the [editor](https://dromologue.ai/prontoview/editor/) and choose **Create new**, or on any other ProntoView
+1. Open the [editor](https://prontoview.dromologue.ai/editor/) and choose **Create new**, or on any other ProntoView
    page choose **Build your own**, then **Create one now**. Pick **Ontology** (or a vocabulary or a taxonomy), give it a
    title, and choose **Create it**. The namespace is the web address every term's identifier starts with. Keep
    `https://example.org/...` while you try things out, and change it to an address your organisation controls before
@@ -97,7 +97,7 @@ Install [uv](https://docs.astral.sh/uv/getting-started/installation/), a small i
 ProntoView:
 
 ```sh
-uv tool install 'prontoview[validate] @ git+https://github.com/dromologue-ai/prontoview@v0.39.0'
+uv tool install 'prontoview[validate] @ git+https://github.com/dromologue-ai/prontoview@v0.40.0'
 ```
 
 Run the wizard. It asks one question at a time, writes the ontology and sample records as you answer, checks them, and

@@ -108,7 +108,8 @@ to tests that exist, and no change to behaviour lands without a specification or
   each (changed by change 077, a fix, and change 078); every page in the look the site shares with its sibling, https://ontology.dromologue.ai/: the same colour tokens in light and dark, following the device's theme, the same masthead, measure, eyebrows, headings, tables and footer (changed by change 079, a fix); and `release.json`, naming
   the release and the SHA-256 of the viewer's script, of each skill, of each guide's page and of each file under `downloads/`. Once the release is published, a job that can
   write only the site and runs no project code deploys it to GitHub Pages, and a read-only job then fails the release
-  unless both the site's own address and `https://dromologue.ai/prontoview/` serve exactly those files. Nothing else
+  unless both the copy at GitHub Pages and `https://prontoview.dromologue.ai/` (changed by change 092; it was under
+  `https://dromologue.ai/`) serve exactly those files. Nothing else
   publishes the site, and nothing runs on a timer.
 - R-15 (added by change 070): OpenSSF Scorecard reads the repository as an adopter's security scanner would, on every
   pull request, every push to `main` and weekly, through the `scorecard` workflow, which publishes nothing. Its JSON
@@ -140,12 +141,11 @@ to tests that exist, and no change to behaviour lands without a specification or
   read, or when the stylesheet, markup or script has changed since the pictures were taken. That the pictures come from
   the wizard's rota is held by the tool's own test, which takes them in a browser.
 - R-18 (added by change 086): The site can be found and its visits counted. Every page has its own title and
-  description and names its one preferred address, under `https://dromologue.ai/prontoview/`, with the title, words and
-  picture a shared link shows; `sitemap.xml` lists every page and the viewer. Visits to the site's own pages, and which
+  description and names its one preferred address, under `https://prontoview.dromologue.ai/` (changed by change 092), with the title, words and
+  picture a shared link shows; `sitemap.xml` lists every page and the viewer, and `robots.txt` names it (added by change 092). Visits to the site's own pages, and which
   link into the viewer was chosen, are counted in dromologue.ai's Google Analytics property under dromologue.ai's own
   rules: in the EU, the EEA, the United Kingdom and Switzerland nothing is stored until the visitor accepts, advertising
-  storage is refused everywhere, accepting and declining take one click each, the answer is the one the rest of
-  dromologue.ai keeps, and **Cookie preferences** in the footer asks again. The script does nothing at any other
+  storage is refused everywhere, accepting and declining take one click each, the answer is kept at the site's own address, and **Cookie preferences** in the footer asks again. The script does nothing at any other
   address. The viewer, on the site or installed, loads no analytics.
 - R-19 (added by change 089): The site's front page offers an online editor first: create new, open a file (chosen, or
   dropped on the page) and try an example, beside a picture of the editor that is held to its look (R-17). A file given
@@ -156,6 +156,13 @@ to tests that exist, and no change to behaviour lands without a specification or
   serves the client document that tells it who is asking, and the front page leads to what a person saved (change 090).
 - R-20 (added by change 091): The workflows name one version of uv and one of Node, so a move is made in every workflow
   or in none.
+- R-21 (added by change 092): The site's address is `https://prontoview.dromologue.ai/`. What a visitor made and set at its
+  former address, `https://dromologue.ai/prontoview/`, is found at the new one: on the first visit the editor and the
+  examples page open the former address's `handover/` page out of sight, are given the drafts and settings the browser
+  keeps there, and keep a copy here. It happens inside the browser and is sent nowhere; it is done once, and tried again
+  when it could not be finished; nothing already here is written over, and nothing at the former address is changed. A key
+  to a person's account is not carried: they sign in again. The handover page gives to the site's own address alone, and
+  the editor may frame no other page. The former address must forward everything but `handover/`.
 
 ### Key entities
 
@@ -186,4 +193,5 @@ to tests that exist, and no change to behaviour lands without a specification or
 | R-18 | `tests/test_official_site.py::test_search_engines_find_every_page_at_one_address` (planted: a page with no preferred address, one naming the copy at GitHub Pages, two pages with one title), `::test_the_site_counts_visits_with_consent_and_the_viewer_never_does` (at another address nothing is asked of Google; the viewer asks nothing), `::test_each_planted_difference_is_found` (an old analytics script, a missing sitemap) |
 | R-19 | `tests/test_official_site.py::test_a_visitor_creates_opens_copies_and_comes_back` (a file chosen and one dropped open in the editor, no request leaves for anywhere but the site and none but GETs, and with no script the ways in are links), `::test_the_site_is_this_release`, `::test_each_planted_difference_is_found` (an old editor page, a missing picture), `::test_the_site_tells_the_service_who_is_asking` |
 | R-20 | `tests/test_workflows.py::test_the_workflows_name_one_version_of_uv_and_of_node` (planted: a workflow left at an older version of each) |
+| R-21 | `tests/test_official_site.py::test_what_a_visitor_made_at_the_old_address_is_brought_across` (planted: a stranger's page that opens the handover page, a key to an account, a draft already here, a return from signing in, a second visit) and `::test_only_the_handover_page_may_be_framed`; `::test_each_planted_difference_is_found` (an old script, a missing handover script) |
 | R-10, R-11 | `tests/test_workflows.py::test_the_workflows_are_hardened`, `::test_a_planted_fault_in_a_workflow_is_found` (an Action pinned by tag, a checkout that keeps its token, a value written into a script, a workflow that starts with write access, a build job that can write, a workflow that reaches another repository, a publish job that runs project code or makes no attestation, a release that does not publish the contract, a kit that does not run on every change), `::test_dependabot_and_the_owners_are_set`, `::test_a_planted_fault_in_the_settings_is_found`, `::test_the_install_line_names_this_release_not_main` and `::test_an_install_line_that_follows_main_is_found`; `tests/test_release_workflow.py::test_a_planted_fault_is_found` for a skipped run that still publishes |
