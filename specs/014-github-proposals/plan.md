@@ -1,6 +1,6 @@
 # Implementation plan: proposing changes through GitHub
 
-**Spec**: [spec.md](spec.md) | **Changes**: 083
+**Spec**: [spec.md](spec.md) | **Changes**: 083, 084
 
 ## Summary
 
@@ -17,7 +17,7 @@ opens the pull request.
 **Target platform**: the user's machine
 **Performance goals**: the budgets do not move; nothing here runs until the person asks
 **Constraints**: no secret in the repository or the package; no write to an existing branch
-**Scale**: one file of up to 20 MB
+**Scale**: files of up to 20 MB each
 
 ## Constitution check
 
@@ -54,7 +54,11 @@ opens the pull request.
   small reader of Turtle's punctuation, leaves all meaning to the parser, and proves the result by reading it back.
 - **The branch starts at the commit that was read**, rather than at the newest one, so the difference is exactly the
   person's change and a clash is GitHub's to find. Replaying the change on a newer file could join two edits silently.
-- **One file to a pull request.** A change across several files is left for a later change.
+- **Several files, one commit.** GitHub's contents call writes one file to a commit, so three files would be three commits
+  and a failure between them would leave half a change with the owner. The files are written as one tree and one commit,
+  and the branch moves to it at the last step, never by force.
+- **Every changed file goes by default.** A forgotten file breaks an ontology whose rules name its terms, so files are
+  ticked and the person unticks. A person sees each file's lines before any of it is sent.
 - **Not over MCP.** A model harness can already edit files; sending something to another person under the user's name is
   left to the user's own hand.
 

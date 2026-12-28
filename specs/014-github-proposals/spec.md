@@ -1,10 +1,10 @@
 # Feature specification: proposing changes through GitHub
 
-**Folder**: `specs/014-github-proposals/` | **Status**: Active | **Changes**: 083
+**Folder**: `specs/014-github-proposals/` | **Status**: Active | **Changes**: 083, 084
 
 Many ontologies are kept in a GitHub repository that belongs to somebody else. This feature lets a person sign in with
-GitHub, open one Turtle or N-Triples file of such a repository, edit it with the forms ProntoView already has (spec 008),
-and send the change to the ontology's owner to review. The change is a **pull request**: GitHub's way of asking an owner
+GitHub, open the Turtle or N-Triples files of such a repository, edit them with the forms ProntoView already has (spec
+008), and send the change to the ontology's owner to review. The change is a **pull request**: GitHub's way of asking an owner
 to take a change, which the owner reads, discusses, accepts or declines. A **fork** is a person's own copy of a
 repository on GitHub, from which they can propose a change to a repository they may not write to. A **working copy** is
 the file as ProntoView holds it on the person's computer while they edit it.
@@ -52,7 +52,24 @@ A person presses Open from GitHub, reads a short code, types it into GitHub's ow
 4. **Given** GitHub refuses any step, **then** its words are shown, no empty branch is left, and the person's change is
    still in their working copy.
 
+### User story 4: change several files at once (priority P2)
+
+An ontology's terms, its rules and its example records are often in separate files, and a change to one needs a change to
+the others.
+
+**Acceptance scenarios**:
+
+1. **Given** changes to several files of one branch, **when** the person submits from any of them, **then** all of them go
+   to the owner in one pull request, as one commit.
+2. **Given** the same, **when** the person unticks a file, **then** it is not sent and its change is kept.
+3. **Given** an open pull request with one file, **when** the person changes a second and submits, **then** it joins that
+   pull request, unless they ask for a new one.
+
 ### Edge cases
+
+- The files were opened at different times: the pull request starts from a version at which each is as the person read it.
+  Where the owner's changes leave no such version, it is refused, and the files can be sent one at a time.
+- Somebody else has changed a file on the pull request's branch: a further submission that would undo that is refused.
 
 - The owner's file has moved on since it was opened: the page says so, and the pull request starts from the commit that
   was read, so GitHub itself tells the owner of a clash.
@@ -85,8 +102,9 @@ A person presses Open from GitHub, reads a short code, types it into GitHub's ow
   is read back first and must say exactly what the working copy says. A text that cannot be followed is sent in
   ProntoView's normal form instead, and the page and the pull request both say so. Nothing sent names a folder of the
   person's computer.
-- G-06: Before anything is sent, the page shows the lines that will change, as text; how many statements are added and
-  removed; where the change will go and who can read it; and whether the owner's file has changed since it was opened.
+- G-06: Before anything is sent, the page shows, for each file, the lines that will change, as text; how many statements
+  are added and removed; and whether the owner's file has changed since it was opened. It says where the change will go and
+  who can read it. What is sent is what was shown: a file changed since then is refused until it is looked at again.
   Looking sends nothing to the repository.
 - G-07: Submit takes a title and an optional explanation and opens a pull request to the branch the file was opened from.
   It comes from a new branch, `prontoview/...`, in the repository when the person may write to it and otherwise in their
@@ -98,6 +116,13 @@ A person presses Open from GitHub, reads a short code, types it into GitHub's ow
   file as it now is.
 - G-09: None of this exists on a read-only session, a hosted build or a published view. Locally, each step that changes
   anything is taken only from ProntoView's own page, with its session token (S-02).
+- G-10: The changed files of one branch of one repository go together in one pull request, in one commit, whichever of
+  them the person submits from; that includes a changed copy kept from before and not open now. The person can untick any
+  of them. A file not yet submitted joins the pull request already open for that branch, or goes in a new one when the
+  person chooses. A file in another open pull request stays with that one; a change the owner has taken is not sent
+  again, and one the owner declined goes again only if ticked. The branch starts at a commit where every file is as the
+  person read it, and somebody else's change to a file is never undone: where either cannot be kept, nothing is sent and
+  the page says why. A file that cannot be written holds up no other.
 
 ### Key entities
 
@@ -124,3 +149,4 @@ A person presses Open from GitHub, reads a short code, types it into GitHub's ow
 | G-07 | `tests/test_github.py::test_a_change_goes_to_the_owner_from_a_fork_and_shows_only_what_changed`, `::test_a_person_who_may_write_gets_a_branch_and_never_the_owners_branch` and `::test_a_refusal_is_shown_in_githubs_words_and_leaves_no_empty_branch` (a planted refusal at each step) |
 | G-08 | `tests/test_github.py::test_more_edits_join_the_open_pull_request_and_a_merged_one_is_finished` |
 | G-09 | `tests/test_github.py::test_a_read_only_view_has_no_github_and_a_change_needs_the_pages_token` |
+| G-10 | `tests/test_github.py::test_every_changed_file_goes_in_one_pull_request_as_one_commit`, `::test_a_file_left_out_stays_and_joins_the_open_pull_request_or_starts_another`, `::test_files_of_other_places_and_finished_changes_are_not_sent_along` (planted files that must stay behind), `::test_files_read_at_different_times_start_from_a_version_that_fits_them_all`, `::test_somebody_elses_commit_on_the_pull_request_is_never_undone` (a planted commit), `::test_a_file_that_cannot_be_sent_holds_up_no_other_and_a_mode_is_kept` and `::test_a_person_signs_in_edits_and_submits_in_the_page` |

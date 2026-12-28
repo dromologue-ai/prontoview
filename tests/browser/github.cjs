@@ -1,5 +1,5 @@
 // Proposing a change through GitHub in the page (spec 014, change 083), against a stand-in: signing in with a code, picking
-// a repository and a file, adding a statement, looking at the change and submitting it. Prints one JSON line.
+// a repository and two files, adding a statement to each, looking at the change and submitting both together. Prints one JSON line.
 const { chromium } = require('playwright');
 (async () => {
   const [base, token, shot] = process.argv.slice(2);
@@ -10,6 +10,19 @@ const { chromium } = require('playwright');
   page.on('request', r => requests.push(r.url()));
   const seen = { errors, requests };
   const shoot = async name => { if (shot) await page.screenshot({ path: `${shot}-${name}.png` }); };
+  const addName = async () => {
+    await page.waitForSelector('#diagram .dg-node');
+    await page.focus('#search'); await page.fill('#search', 'Vessel');
+    await page.waitForSelector('#results li:has-text("Vessel")');
+    await page.click('#results li:has-text("Vessel")');
+    await page.waitForFunction(() => document.querySelector('.detail h2')?.textContent === 'Vessel');
+    await page.waitForSelector('.detail:not([aria-busy])');
+    await page.click('.detail summary:text-is("Add a statement")');
+    await page.fill('form[aria-label="Add a statement"] input[name="value"]', 'Craft');
+    await page.click('form[aria-label="Add a statement"] button[type="submit"]');
+    await page.waitForSelector('[data-github="review"]:not([hidden])');
+    await page.waitForSelector('.detail .notice');
+  };
   await page.goto(`${base}/?token=${token}`);
   await page.click('.actions-toggle');
   await page.click('[data-action="github"]');
@@ -27,23 +40,24 @@ const { chromium } = require('playwright');
   await page.click('.github-files li button');
   await page.waitForSelector('.github-strip:not([hidden])');
   seen.before = await page.textContent('.github-state');
-  await page.waitForSelector('#diagram .dg-node');
-  await page.focus('#search'); await page.fill('#search', 'Vessel');
-  await page.waitForSelector('#results li:has-text("Vessel")');
-  await page.click('#results li:has-text("Vessel")');
-  await page.waitForFunction(() => document.querySelector('.detail h2')?.textContent === 'Vessel');
-  await page.waitForSelector('.detail:not([aria-busy])');
-  await page.click('.detail summary:text-is("Add a statement")');
-  await page.fill('form[aria-label="Add a statement"] input[name="value"]', 'Craft');
-  await page.click('form[aria-label="Add a statement"] button[type="submit"]');
-  await page.waitForSelector('[data-github="review"]:not([hidden])');
-  await page.waitForSelector('.detail .notice');
+  await addName();
+  // The second file, from the same repository, without naming it again.
+  await page.focus('[data-github="another"]');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('.github-files li');
+  seen.filesAgain = await page.$$eval('.github-files li', items => items.map(i => i.textContent));
+  await page.click('.github-files li:nth-child(2) button');
+  await page.waitForFunction(() => document.querySelector('.github-strip')?.textContent.includes('shapes.ttl'));
+  await page.waitForFunction(() => document.querySelector('.github-state')?.textContent === 'No change yet.');
+  await addName();
   await shoot('changed');
   await page.focus('[data-github="review"]');
   await page.keyboard.press('Enter');
   await page.waitForSelector('.github-diff');
   seen.focusAfterReview = await page.evaluate(() => document.activeElement.textContent);
-  seen.diff = await page.textContent('.github-diff');
+  seen.diffs = await page.$$eval('.github-diff', all => all.map(d => d.textContent));
+  seen.parts = await page.$$eval('.github-file h3', all => all.map(h => h.textContent));
+  seen.ticked = await page.$$eval('.github-file input[name="file"]', all => all.map(i => i.checked));
   await page.fill('form[aria-label="Submit your change"] input[name="title"]', 'A second name');
   await page.setViewportSize({ width: 390, height: 844 });
   seen.overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);

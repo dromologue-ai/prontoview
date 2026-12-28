@@ -20,6 +20,8 @@
 - [x] T008 One sign-in and one pull request with GitHub itself, by a person who may write to the repository (change 083)
 - [ ] T009 One pull request with GitHub itself from a fork, by a person who may not
 
-## Open
+## Phase 4: several files
 
-- [ ] A change across several files of a repository in one pull request
+- [x] T010 [US4] The tests, with planted files that must stay behind and a planted commit by the owner (change 084)
+- [x] T011 [US4] One commit of every chosen file in `github.py`, the review file by file in `client/src/github.ts` (change 084)
+- [ ] T012 [US4] One pull request of several files with GitHub itself

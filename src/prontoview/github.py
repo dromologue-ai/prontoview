@@ -1,7 +1,7 @@
 """Changing an ontology kept in a GitHub repository, and proposing the change to its owner as a pull request.
 
-A person signs in, picks a repository and one Turtle or N-Triples file in it, edits a copy of that file with every form
-ProntoView has, and submits the change. The change goes to the owner as a pull request, from a branch of the
+A person signs in, picks a repository and the Turtle or N-Triples files in it to change, edits a copy of each with every
+form ProntoView has, and submits the change. All the files changed go to the owner in one pull request, from a branch of the
 repository when the person may write to it and otherwise from their own copy of it (a fork). Nothing is ever written
 to a branch the owner already has, and only the owner decides whether the change is taken.
 
@@ -216,6 +216,27 @@ class GitHub:
     def head(self, name: str, branch: str) -> str:
         return str(self.call('GET', f'/repos/{name}/git/ref/heads/{quote(branch)}')['object']['sha'])
 
+    def entries(self, name: str, commit: str, paths) -> dict[str, dict]:
+        """What Git holds at each of these paths in a commit: its blob and mode. A path that is no file there is left out.
+        Folders are read one at a time, because GitHub cuts short the list of a large repository."""
+        folders: dict[str, dict] = {}
+
+        def folder(at: str) -> dict:
+            if at not in folders:
+                above, _, last = at.rpartition('/')
+                entry = {'sha': commit, 'type': 'tree'} if not at else folder(above).get(last, {})
+                told = self.call('GET', f'/repos/{name}/git/trees/{entry["sha"]}') if entry.get('type') == 'tree' else {}
+                folders[at] = {e['path']: e for e in told.get('tree', [])}
+            return folders[at]
+
+        found = {}
+        for path in paths:
+            above, _, last = path.rpartition('/')
+            entry = folder(above).get(last, {})
+            if entry.get('type') == 'blob':
+                found[path] = {'sha': entry['sha'], 'mode': entry.get('mode', '100644')}
+        return found
+
     def files(self, name: str, branch: str = '') -> dict:
         """The Turtle and N-Triples files of a branch, the repository's default branch when none is named."""
         repo = self.repository(name)
@@ -332,59 +353,150 @@ class WorkingCopies:
             shutil.copyfile(file.parent / 'original', file)
             self._forget_history(file)
 
-    def _difference(self, file: Path) -> tuple[dict, dict]:
-        about = self._about(file.parent)
+    @staticmethod
+    def _difference(file: Path, about: dict) -> dict:
         original = (file.parent / 'original').read_bytes()
-        return about, dict(patch.between(original, file), original=original)
+        told = patch.between(original, file)
+        return dict(told, original=original, blob=blob_sha(told['text']))
 
-    def preview(self, file: Path) -> dict:
-        """What submitting would send, line by line as the owner would see it, and how it would travel."""
-        about, told = self._difference(file)
-        name = about['path']
-        lines = [] if told['text'] == told['original'] else list(difflib.unified_diff(
-            told['original'].decode('utf-8', 'replace').splitlines(), told['text'].decode('utf-8', 'replace').splitlines(),
-            'a/' + name, 'b/' + name, lineterm=''))
-        out = {**self.describe(file), 'added': len(told['add']), 'removed': len(told['remove']), 'whole': told['whole'],
-               'diff': '\n'.join(lines[:MAX_DIFF_LINES]), 'more_lines': max(0, len(lines) - MAX_DIFF_LINES), 'login': self.github.status()['login']}
-        if out['login']:
-            repo = self.github.repository(about['repository'])
-            now = self.github.read(repo['full_name'], about['path'], about['branch'])
-            out.update(direct=bool((repo.get('permissions') or {}).get('push')), moved=blob_sha(now) != blob_sha(told['original']))
+    def _group(self, file: Path, apart: bool, signed_in: bool) -> dict:
+        """The files that go together with this one: every changed copy from the same branch of the same repository, and
+        the open pull request they join, if there is one. A file that is in another open pull request stays with that
+        one, and a change the owner has taken is finished. `apart` asks for a new pull request where that is possible."""
+        here = self._about(file.parent)
+        copies = []
+        for folder in sorted(self.folder.glob('*')):
+            about = self._about(folder)
+            if about and (folder == file.parent or self.changed(folder, about)) and \
+                    (about['repository'].lower(), about['branch']) == (here['repository'].lower(), here['branch']):
+                copies.append((folder / about['file'], about))
+        copies.sort(key=lambda c: (c[0].parent != file.parent, c[1]['path']))
+        states: dict[int, str] = {}
+        for _, about in copies:
+            if about.get('proposal') and about['proposal']['number'] not in states:
+                states[about['proposal']['number']] = self._pull(about) if signed_in else 'open'
+        sent_in = [about['proposal'] for _, about in copies if about.get('proposal') and states[about['proposal']['number']] == 'open']
+        mine = here.get('proposal') if here.get('proposal') in sent_in else None
+        join = mine or max(sent_in, key=lambda p: p['number'], default=None)
+        target = None if apart and not mine else join
+        files, elsewhere, stuck = [], [], []
+        for place, about in copies:
+            proposal = about.get('proposal')
+            state = states[proposal['number']] if proposal else None
+            same = bool(proposal) and proposal.get('revision') == editing.revision(place)
+            if state == 'merged' and same:
+                continue
+            if state == 'open' and (not target or proposal['number'] != target['number']):
+                elsewhere.append({'path': about['path'], 'number': proposal['number'], 'address': proposal['address']})
+                continue
+            try:
+                told = self._difference(place, about)
+            except editing.EditError as exc:
+                if place == file:
+                    raise
+                stuck.append({'path': about['path'], 'why': str(exc)})       # another file's trouble does not hold this one up
+                continue
+            sent = state == 'open' and told['blob'] == proposal['blob']
+            # A change the owner declined, or already sent as it is, goes again only when the person says so.
+            files.append({'file': place, 'about': about, 'told': told, 'sent': sent, 'in_pull': state == 'open',
+                          'chosen': not sent and (place == file or not (state == 'closed' and same))})
+        return {'target': target, 'can_be_apart': bool(join) and not mine, 'files': files, 'elsewhere': elsewhere, 'stuck': stuck}
+
+    def preview(self, file: Path, apart: bool = False) -> dict:
+        """What submitting would send, file by file and line by line as the owner would see it, and how it would travel."""
+        login = self.github.status()['login']
+        group = self._group(file, apart, bool(login))
+        here = self._about(file.parent)
+        now, out = {}, {'repository': here['repository'], 'branch': here['branch'], 'login': login, 'can_be_apart': group['can_be_apart'],
+                        'elsewhere': group['elsewhere'], 'stuck': group['stuck'],
+                        'proposal': {k: group['target'][k] for k in ('number', 'address')} if group['target'] else None}
+        if login:
+            repo = self.github.repository(here['repository'])
+            out['direct'] = bool((repo.get('permissions') or {}).get('push'))
+            now = self.github.entries(repo['full_name'], self.github.head(repo['full_name'], here['branch']), [f['about']['path'] for f in group['files']])
+        out['files'] = []
+        for item in group['files']:
+            told, path = item['told'], item['about']['path']
+            lines = [] if told['text'] == told['original'] else list(difflib.unified_diff(
+                told['original'].decode('utf-8', 'replace').splitlines(), told['text'].decode('utf-8', 'replace').splitlines(),
+                'a/' + path, 'b/' + path, lineterm=''))
+            out['files'].append({'path': path, 'blob': told['blob'], 'chosen': item['chosen'], 'sent': item['sent'],
+                                 'added': len(told['add']), 'removed': len(told['remove']), 'whole': told['whole'],
+                                 'diff': '\n'.join(lines[:MAX_DIFF_LINES]), 'more_lines': max(0, len(lines) - MAX_DIFF_LINES),
+                                 'moved': bool(login) and now.get(path, {}).get('sha') != blob_sha(told['original'])})
         return out
 
-    def submit(self, file: Path, title: str, words: str) -> dict:
-        """Send the change to the owner: a new pull request, or one more commit on the one still open."""
+    def submit(self, file: Path, title: str, words: str, chosen: dict | None = None, apart: bool = False) -> dict:
+        """Send the changed files to the owner together: a new pull request, or one more commit on the one still open.
+        `chosen` names the files to send, each with the blob the person was shown; without it, all that are changed go."""
         title = ' '.join(str(title or '').split())
         if not title or len(title) > 200:
             raise GitHubError('Give the change a title of at most 200 characters')
         words = str(words or '').strip()[:20_000]
         with self.lock:
-            about, told = self._difference(file)
-            if told['text'] == told['original']:
-                raise GitHubError('There is no change to submit')
-            repo = self.github.repository(about['repository'])
+            group = self._group(file, apart, True)
+            by_path = {f['about']['path']: f for f in group['files']}
+            for path, blob in (chosen or {}).items():
+                if path not in by_path or by_path[path]['told']['blob'] != blob:
+                    raise GitHubError(f'{path} has changed since you looked at it; review the change again')
+            named = [f for p, f in by_path.items() if (p in chosen if chosen is not None else f['chosen'])]
+            files = [f for f in named if not f['sent'] and f['told']['text'] != f['told']['original']]
+            if not files:
+                raise GitHubError('Choose at least one file to submit' if chosen == {} else 'Nothing has changed since the pull request was last submitted'
+                                  if any(f['sent'] for f in by_path.values()) else 'There is no change to submit')
+            repo = self.github.repository(files[0]['about']['repository'])
             name = repo['full_name']
             if repo.get('archived'):
                 raise GitHubError(f'{name} is archived, so its owner takes no changes')
-            proposal = about.get('proposal')
-            if proposal and self._pull(about) == 'open':
-                if blob_sha(told['text']) == proposal['blob']:
-                    raise GitHubError('Nothing has changed since the pull request was last submitted')
-                self._commit(proposal['from'], proposal['branch'], about['path'], told['text'], proposal['blob'], title, words)
-                new = False
+            message = title + ('\n\n' + words if words else '')
+            proposal, new = group['target'], not group['target']
+            if new:
+                proposal = self._propose(repo, files, title, words, message)
             else:
-                proposal, new = self._propose(repo, about, told, title, words), True
-            about['proposal'] = {**proposal, 'blob': blob_sha(told['text']), 'revision': editing.revision(file)}
-            self._keep(file.parent, about)
-        return {'number': proposal['number'], 'address': proposal['address'], 'new': new}
+                source, branch = proposal['from'], proposal['branch']
+                head = self.github.head(source, branch)
+                held = self.github.entries(source, head, [f['about']['path'] for f in files])
+                for f in files:
+                    before = f['about']['proposal']['blob'] if f['in_pull'] else blob_sha(f['told']['original'])
+                    if held.get(f['about']['path'], {}).get('sha') != before:
+                        raise GitHubError(f'{f["about"]["path"]} in pull request {proposal["number"]} is not the version your change was made to, so '
+                                          'submitting would undo somebody else\'s change. ' +
+                                          ('Ask the owner how to go on' if f['in_pull'] else 'Leave it out, or send it in a new pull request'))
+                self._commit(source, branch, head, files, held, message)
+            for f in files:
+                f['about']['proposal'] = {**{k: proposal[k] for k in ('number', 'address', 'from', 'branch')},
+                                          'blob': f['told']['blob'], 'revision': editing.revision(f['file'])}
+                self._keep(f['file'].parent, f['about'])
+        return {'number': proposal['number'], 'address': proposal['address'], 'new': new, 'files': [f['about']['path'] for f in files]}
 
-    def _commit(self, repository: str, branch: str, path: str, text: bytes, before: str, title: str, words: str):
-        self.github.call('PUT', f'/repos/{repository}/contents/{quote(path)}', {
-            'message': title + ('\n\n' + words if words else ''), 'content': base64.b64encode(text).decode(), 'sha': before, 'branch': branch})
+    def _commit(self, repository: str, branch: str, parent: str, files: list[dict], held: dict, message: str):
+        """One commit holding every file, so the owner never sees half a change. The branch moves only at the last step,
+        and only forwards, so a commit somebody made meanwhile is never lost."""
+        call, at = self.github.call, f'/repos/{repository}/git'
+        tree = [{'path': f['about']['path'], 'mode': held[f['about']['path']]['mode'], 'type': 'blob', 'sha': call(
+            'POST', at + '/blobs', {'content': base64.b64encode(f['told']['text']).decode(), 'encoding': 'base64'})['sha']} for f in files]
+        base = call('GET', f'{at}/commits/{parent}')['tree']['sha']
+        made = call('POST', at + '/trees', {'base_tree': base, 'tree': tree})['sha']
+        commit = call('POST', at + '/commits', {'message': message, 'tree': made, 'parents': [parent]})['sha']
+        call('PATCH', f'{at}/refs/heads/{quote(branch)}', {'sha': commit, 'force': False})
 
-    def _propose(self, repo: dict, about: dict, told: dict, title: str, words: str) -> dict:
+    def _start(self, name: str, files: list[dict]) -> tuple[str, dict]:
+        """The commit to start the branch from: one the person read, at which every file is as they read it. Then the owner
+        sees the person's change and nothing else, and GitHub itself says when a file has moved on in a way that clashes."""
+        wanted = {f['about']['path']: blob_sha(f['told']['original']) for f in files}
+        for commit in dict.fromkeys(f['about']['commit'] for f in files):
+            held = self.github.entries(name, commit, wanted)
+            if {path: entry['sha'] for path, entry in held.items()} == wanted:
+                return commit, held
+        if len(files) == 1:
+            raise GitHubError(f'{next(iter(wanted))} is not a plain file of the repository, so a change to it cannot be proposed')
+        raise GitHubError('The owner changed these files between the times you opened them, so they cannot start from one version: '
+                          + ', '.join(wanted) + '. Submit them one at a time')
+
+    def _propose(self, repo: dict, files: list[dict], title: str, words: str, message: str) -> dict:
         name, github = repo['full_name'], self.github
-        login = github.status()['login']
+        login, base = github.status()['login'], files[0]['about']['branch']
+        start, held = self._start(name, files)
         if (repo.get('permissions') or {}).get('push'):
             source = name
         else:
@@ -394,35 +506,34 @@ class WorkingCopies:
                 raise GitHubError('GitHub did not make a copy of the repository in your account')
         slug = re.sub(r'[^a-z0-9]+', '-', title.lower()).strip('-')[:40].strip('-') or 'change'
         branch = f'prontoview/{slug}-{secrets.token_hex(3)}'
-        # The branch starts at the commit the person read, so the owner sees their change and nothing else, and GitHub
-        # itself says when the owner's file has moved on in a way that clashes. A new fork takes a moment to be ready.
+        # A new fork takes a moment to be ready.
         for attempt in range(FORK_TRIES):
             try:
-                github.call('POST', f'/repos/{source}/git/refs', {'ref': f'refs/heads/{branch}', 'sha': about['commit']})
+                github.call('POST', f'/repos/{source}/git/refs', {'ref': f'refs/heads/{branch}', 'sha': start})
                 break
             except GitHubError as exc:
                 if source == name or exc.status not in (404, 409, 422) or attempt == FORK_TRIES - 1:
                     raise
                 github.sleep(FORK_WAIT)
         try:
-            self._commit(source, branch, about['path'], told['text'], blob_sha(told['original']), title, words)
+            self._commit(source, branch, start, files, held, message)
         except GitHubError:
             try:        # the branch was made a moment ago and holds nothing, so it is not left behind
                 github.call('DELETE', f'/repos/{source}/git/refs/heads/{quote(branch)}')
             except GitHubError:
                 pass
             raise
-        code = about['path'].replace('`', "'")
         count = lambda n, what: f'{n} statement{"" if n == 1 else "s"} {what}'  # noqa: E731
-        body = (words + '\n\n' if words else '') + (f'Changes `{code}`: {count(len(told["add"]), "added")}, {count(len(told["remove"]), "removed")}.'
-                + (' The file is written in a normal form, so more lines differ than statements.' if told['whole'] else '')
+        said = ['`{}`: {}, {}.{}'.format(f['about']['path'].replace('`', "'"), count(len(f['told']['add']), 'added'), count(len(f['told']['remove']), 'removed'),
+                ' The file is written in a normal form, so more lines differ than statements.' if f['told']['whole'] else '') for f in files]
+        body = ((words + '\n\n' if words else '') + ('Changes ' + said[0] if len(said) == 1 else f'Changes {len(said)} files:\n\n' + '\n'.join('- ' + x for x in said))
                 + '\n\nProposed with [ProntoView](https://dromologue.ai/prontoview/).')
         head = f'{source.split("/")[0]}:{branch}'
         try:
-            made = github.call('POST', f'/repos/{name}/pulls', {'title': title, 'body': body, 'head': head, 'base': about['branch'],
+            made = github.call('POST', f'/repos/{name}/pulls', {'title': title, 'body': body, 'head': head, 'base': base,
                                                                'maintainer_can_modify': source != name})
         except GitHubError as exc:
-            link = f'{github.web}/{name}/compare/{quote(about["branch"])}...{quote(head, safe=":/")}?expand=1'
+            link = f'{github.web}/{name}/compare/{quote(base)}...{quote(head, safe=":/")}?expand=1'
             raise GitHubError(f'{exc}. Your change is on the branch {branch} of {source}; you can open the pull request on GitHub yourself',
                               exc.status, link) from None
         address = str(made.get('html_url', ''))

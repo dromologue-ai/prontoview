@@ -572,6 +572,9 @@ body:not(.data-layer).taxonomy-view .outline-pane, body:not(.data-layer).rules-v
 .github-diff { max-height: 360px; overflow: auto; margin: 10px 0; padding: 10px; border: 1px solid var(--line); border-radius: 6px;
   background: var(--raised); font: 12px/1.6 var(--mono); }
 .github-diff span { display: block; width: max-content; min-width: 100%; white-space: pre; }
+.github-file { margin: 14px 0; padding-top: 10px; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.github-file .check { display: flex; gap: 8px; align-items: center; margin: 0 0 6px; } .github-file .check input { width: auto; }
+.github-file h3 { margin: 0 0 6px; }
 .github-diff .added { color: var(--green); } .github-diff .removed { color: var(--red); }
 @media (max-width: 640px) { .github-strip { padding-left: 18px; padding-right: 18px; } }
 /* The data reading (change 082): the facets first, then tables, items and answers, each in the one column. */
