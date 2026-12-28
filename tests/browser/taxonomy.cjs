@@ -37,7 +37,7 @@ const { chromium } = require('playwright');
   await page.waitForFunction(() => document.querySelector('.banner h1')?.textContent === 'Example clinic');
   await press(page, 'view', '[data-perspective="vocabulary"]'); await press(page, 'view', '.view[data-view="outline"]');
   await page.waitForSelector('.taxonomy-concepts tbody tr');
-  seen.draftConcepts = await page.$$eval('.taxonomy-concepts tbody tr:not(.letter-row)', rows => rows.map(r => [...r.children].map((c, i) => i < 3 ? c.textContent
+  seen.draftConcepts = await page.$$eval('.taxonomy-concepts tbody tr:not(.letter-row)', rows => rows.map(r => [...r.children].map((c, i) => i < 5 ? c.textContent
     : [...c.querySelectorAll('.taxonomy-classes > li > button')].map(b => b.textContent).join(', ') + (c.lastChild?.nodeType === 3 ? c.lastChild.textContent : ''))));
   seen.draftLone = await page.$$eval('.taxonomy-lone > li > button:first-child', l => l.map(x => x.textContent));
   seen.draftLinks = await page.$$eval('.term-links li', l => l.map(x => { const c = x.cloneNode(true); c.querySelector('.name-link')?.remove(); return c.textContent; }));

@@ -253,7 +253,7 @@ def test_an_answer_takes_the_lists_place_with_its_heading_in_the_window_and_the_
 
 @SIZES
 def test_the_ontology_is_one_link_away_and_with_no_option_the_source_opens_as_before(driven, size):
-    assert driven[size]['ontology'] == {'data': False, 'pane': True, 'perspectives': 4, 'build': True}
+    assert driven[size]['ontology'] == {'data': False, 'pane': True, 'perspectives': 5, 'build': True}
     plain = driven[size]['plain']
     assert (plain['data'], plain['pane'], plain['switch'], plain['build']) == (False, True, False, True) and 'reading' not in plain['hash']
 

@@ -91,6 +91,14 @@ const overlaps = page => page.$$eval(drawing.shapes, nodes => {
     // Which drawing the page has is read from the page itself, so the check holds whichever release is served.
     const perspectives = !!(await page.$('[data-perspective]'));
     if (perspectives) drawing = ITEMS.vowl;
+    // From v0.42.0 an ontology whose things are placed in concepts opens on its concepts, and any other on its hierarchy
+    // (change 094). Which it should be is read from the host's own answer about the source shown.
+    if (since('v0.42.0')) {
+      await page.waitForSelector('#diagram:not([aria-busy]) .dg-node');
+      seen.start = await page.evaluate(async () => ({ now: document.querySelector('.perspective[aria-pressed="true"]').dataset.perspective,
+        areas: (await (await fetch(`api/overview?source=${encodeURIComponent(document.querySelector('#source').value)}`, { credentials: 'same-origin' })).json()).areas }));
+      check(seen.start.now === (seen.start.areas ? 'concepts' : 'hierarchy'), 'an ontology with areas opens on its concepts');
+    }
     const session = await page.evaluate(async () => (await fetch('api/session', { credentials: 'same-origin' })).json());
     seen.contract = session.contract.version;
     seen.sources = session.sources.map(s => s.name);

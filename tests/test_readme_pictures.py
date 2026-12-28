@@ -50,10 +50,9 @@ def test_each_planted_fault_is_found(tmp_path):
 
     focus, focus_dark = 'docs/images/pantry-focus.png', 'docs/images/pantry-focus-dark.png'
     # A picture with no dark one, as the README had before this change.
-    bare = readme.replace(
-        f'<picture>\n  <source media="(prefers-color-scheme: dark)" srcset="{focus_dark}">\n  <img src="{focus}" alt="A shift',
-        '![A shift', 1)
-    bare = bare.replace('its definition">\n</picture>', f'its definition]({focus})', 1)
+    start = readme.index(f'<picture>\n  <source media="(prefers-color-scheme: dark)" srcset="{focus_dark}">')
+    end = readme.index('</picture>', start) + len('</picture>')
+    bare = readme[:start] + f'![A shift]({focus})' + readme[end:]
     assert bare != readme
     assert f'{focus} has no dark picture for a reader whose GitHub is dark' in planted(bare)
     # The light and dark pictures swapped, so each reader sees the other's.

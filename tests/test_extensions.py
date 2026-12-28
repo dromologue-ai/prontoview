@@ -62,8 +62,8 @@ def test_the_page_offers_every_new_reading(tmp_path):
     # Opening another source by its address says the panel is busy until its term is shown (change 061).
     assert seen['busyWhileOpening'] == 'true'
     assert seen['errors'] == []
-    # The first view's address names its source and its focus, the first start point, and never the session token.
-    assert seen['first'] == {'search': '', 'hash': '#source=org&focus=' + O + 'Team'}
+    # The first view's address names its source, its perspective and its focus, the first start point, and never the session token.
+    assert seen['first'] == {'search': '', 'hash': '#source=org&perspective=concepts&focus=' + O + 'Team'}
     # Questions: a heat map with its numbers as text and its table, a diagram with its arrows, and an address for each.
     assert seen['heat']['cells'] >= 4 and sorted(seen['heat']['values']) == ['120', '30', '75']
     assert 'heat map' in seen['heat']['label'].lower() and len(seen['heat']['table']) == 3

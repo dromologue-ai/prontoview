@@ -47,7 +47,7 @@ MAX_PINNED = 100                # moved terms kept for one focus
 MAX_KEY = 2_100
 # The views a person can open a source in; taxonomy and rules are kept for files written before perspectives (change 060).
 VIEWS = {'picture', 'uml', 'outline', 'table', 'taxonomy', 'map', 'text', 'rules', 'questions', 'compare'}
-PERSPECTIVES = {'vocabulary', 'hierarchy', 'links', 'rules'}
+PERSPECTIVES = {'concepts', 'vocabulary', 'hierarchy', 'links', 'rules'}
 COLOUR = re.compile(r'^#[0-9a-f]{6}$')
 
 

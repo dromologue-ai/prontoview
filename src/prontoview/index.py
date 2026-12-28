@@ -53,12 +53,15 @@ TAXONOMY = ((SKOS + 'topConceptOf', True), (SKOS + 'hasTopConcept', False), (SKO
 SUBJECT = DCT + 'subject'
 GROUPING = (IN_GROUP, SUBJECT)
 CLASS_TYPES = (OWL + 'Class', RDFS + 'Class')
+# A bounded context (Skill-O): which terms apply where. It is part of the ontology, never a record (change 094).
+SO = 'https://skill-ontology.ai/ns#'
+CONTEXT, INCLUDES = SO + 'Context', SO + 'includes'
 # What the provenance view shows: the PROV vocabulary and the Dublin Core source terms, with any a declaration adds.
 PROVENANCE = (PROV, DCT + 'source', DCT + 'created', DCT + 'creator', DCT + 'modified', OWL + 'versionInfo')
 FORMATS = {'.ttl': ox.RdfFormat.TURTLE, '.nt': ox.RdfFormat.N_TRIPLES, '.nq': ox.RdfFormat.N_QUADS, '.trig': ox.RdfFormat.TRIG,
            '.rdf': ox.RdfFormat.RDF_XML, '.owl': ox.RdfFormat.RDF_XML, '.xml': ox.RdfFormat.RDF_XML,
            '.jsonld': ox.RdfFormat.JSON_LD, '.json': ox.RdfFormat.JSON_LD, '.n3': ox.RdfFormat.N3}
-INDEX_VERSION = 7
+INDEX_VERSION = 8
 
 # The two layers of a source (design: layers). The ontology is the structure and the rules: classes, properties, shapes,
 # headers, concept schemes and their concepts, and every term the data uses as a type or a property. The data is
@@ -68,7 +71,7 @@ SCHEMA_TYPES = frozenset({OWL + 'Class', RDFS + 'Class', RDF + 'Property', OWL +
                           OWL + 'AnnotationProperty', OWL + 'FunctionalProperty', OWL + 'InverseFunctionalProperty',
                           OWL + 'TransitiveProperty', OWL + 'SymmetricProperty', OWL + 'AsymmetricProperty', OWL + 'ReflexiveProperty',
                           OWL + 'IrreflexiveProperty', OWL + 'Ontology', OWL + 'Restriction', RDFS + 'Datatype', OWL + 'DataRange',
-                          SH + 'NodeShape', SH + 'PropertyShape', SKOS + 'ConceptScheme', SKOS + 'Concept', SKOS + 'Collection'})
+                          SH + 'NodeShape', SH + 'PropertyShape', SKOS + 'ConceptScheme', SKOS + 'Concept', SKOS + 'Collection', CONTEXT})
 SCHEMA_PREDICATES = frozenset({RDFS + 'subClassOf', RDFS + 'subPropertyOf', RDFS + 'domain', RDFS + 'range',
                                OWL + 'equivalentClass', OWL + 'equivalentProperty', OWL + 'inverseOf', OWL + 'disjointWith',
                                OWL + 'imports', OWL + 'versionIRI', OWL + 'propertyChainAxiom', OWL + 'unionOf', OWL + 'oneOf',

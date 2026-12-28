@@ -364,6 +364,14 @@ body.focus-data .ring-focus { color: var(--on-gold); }
 .facets-pane h2 { margin-top: 0; } .facets-pane ul { margin: 0 0 8px; padding-left: 18px; } .facet summary { cursor: pointer; color: var(--plum); }
 .linked img { max-width: 100%; max-height: 320px; display: block; border: 1px solid var(--line); }
 .linked figure { margin: 8px 0; } .linked figcaption { font-size: 13px; color: var(--faint); }
+/* The concepts on their own (change 094): the areas and the things in them, then the lists of values. */
+.concepts-pane { display: none; }
+.concepts-view .concepts-pane { display: block; flex: 1; overflow: auto; padding: 16px 20px; }
+.concepts-view .picture, .concepts-view .crumbs:not(.map-crumbs) { display: none; }
+.concept-group h4 { margin: 18px 0 4px; font-size: 1rem; } .concept-group p { margin: 0 0 6px; max-width: 80ch; }
+.concept-table { table-layout: fixed; width: 100%; } .concept-table th:nth-child(1) { width: 24%; } .concept-table th:nth-child(2) { width: 36%; } .concept-table th:nth-child(3) { width: 16%; }
+.concepts-find { min-width: 220px; }
+.perspective-says { flex-basis: 100%; margin: 0; }
 /* The taxonomy view (change 049): concepts and the classes in them, or the terms inferred from a source with none. */
 .taxonomy-pane { display: none; }
 .taxonomy-view .taxonomy-pane { display: block; flex: 1; overflow: auto; padding: 16px 20px; }
@@ -488,7 +496,7 @@ body:not(.data-layer) .picture, body:not(.data-layer) #twin { display: none; }
 .outline-pane h2 { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--faint); }
 body:not(.data-layer).perspective-links .outline-hierarchy, body:not(.data-layer).perspective-links #tree { display: none; }
 .perspective-hierarchy #links-heading, .perspective-hierarchy #links, .data-layer #links-heading, .data-layer #links { display: none; }
-body:not(.data-layer).taxonomy-view .outline-pane, body:not(.data-layer).rules-view .outline-pane { display: none; }
+body:not(.data-layer).concepts-view .outline-pane, body:not(.data-layer).taxonomy-view .outline-pane, body:not(.data-layer).rules-view .outline-pane { display: none; }
 /* Build your own (change 059): the guide's three ways, its skills and its guides. */
 .guide-way { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 12px; }
 .guide-way h3 { margin: 0 0 6px; }
