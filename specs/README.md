@@ -30,6 +30,7 @@ folder and its tests.
 | [013-questions-and-facets](013-questions-and-facets/spec.md) | Questions a source declares, their answers drawn as a table, heat map or diagram, facets and start points |
 | [014-github-proposals](014-github-proposals/spec.md) | Signing in with GitHub, editing an ontology kept in a repository, and proposing the change to its owner |
 | [015-data-reading](015-data-reading/spec.md) | A source opened as data, for a person not looking at its ontology: its facets first, tables with columns, a page for each item |
+| [016-saving](016-saving/spec.md) | Signing in to a service a host names, saving drafts there, and opening them on another computer |
 
 ## Register
 
@@ -41,6 +42,13 @@ first written down by change 031. `SC-NN` numbers a success criterion inside one
 
 | ID | Defined in |
 |---|---|
+| A-01 | [016-saving](016-saving/spec.md) |
+| A-02 | [016-saving](016-saving/spec.md) |
+| A-03 | [016-saving](016-saving/spec.md) |
+| A-04 | [016-saving](016-saving/spec.md) |
+| A-05 | [016-saving](016-saving/spec.md) |
+| A-06 | [016-saving](016-saving/spec.md) |
+| A-07 | [016-saving](016-saving/spec.md) |
 | C-01 | [003-contract-and-conformance](003-contract-and-conformance/spec.md) |
 | C-02 | [003-contract-and-conformance](003-contract-and-conformance/spec.md) |
 | C-03 | [003-contract-and-conformance](003-contract-and-conformance/spec.md) |

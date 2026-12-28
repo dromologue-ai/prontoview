@@ -109,6 +109,10 @@ def main(argv=None) -> int:
     pub.add_argument('--home', help='The address of the site the page belongs to, shown as a link back')
     pub.add_argument('--home-label', default='Back to the site')
     pub.add_argument('--start', action='store_true', help='Open at a start page: create, open a file, carry on, or copy a source')
+    pub.add_argument('--save-to', metavar='ADDRESS', help='A service that keeps what people save, by the address of its ontologies (docs/saving.md)')
+    pub.add_argument('--save-label', metavar='NAME', help='What the page calls that service')
+    pub.add_argument('--save-client', metavar='ADDRESS', help="The address of this site's client metadata document, which that service reads")
+    pub.add_argument('--save-ways', metavar='WORDS', help='How people sign in there, as the page says it, such as "Google or GitHub"')
     pub.add_argument('--page-title', default='ProntoView', help='The title of the page itself')
     wiz = sub.add_parser('wizard', help='Build an ontology step by step, by modelling in colour, then open it')
     wiz.add_argument('name', help='The wizard\'s name: lower-case letters, digits and -, such as pantry-rota')
@@ -165,7 +169,8 @@ def main(argv=None) -> int:
         from .publish import PublishError, publish
         try:
             told = publish(args.out, args.source, args.about, args.title, args.description, args.map, args.home, args.home_label, args.page_title,
-                           opens=args.open, start=args.start)
+                           opens=args.open, start=args.start, saving={'resource': args.save_to, 'label': args.save_label, 'client': args.save_client,
+                                                                    'ways': args.save_ways} if args.save_to or args.save_client else None)
         except PublishError as exc:
             parser.error(str(exc))
         print(f"Published {len(told['sources'])} source(s) to {args.out}. Serve the folder from any static host.")

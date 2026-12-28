@@ -13,6 +13,7 @@ import re
 import shutil
 import tempfile
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import pyoxigraph as ox
 
@@ -41,10 +42,11 @@ def _pairs(values: list[str], what: str) -> dict[str, str]:
 
 def publish(out: Path, sources: list[str], about: list[str] = (), titles: list[str] = (), descriptions: list[str] = (),
             maps: list[str] = (), home: str | None = None, home_label: str = 'Back to the site', title: str = 'ProntoView',
-            opens: list[str] = (), start: bool = False) -> dict:
+            opens: list[str] = (), start: bool = False, saving: dict | None = None) -> dict:
     """Write the static site into `out` and return what `sources.json` says. Each source is NAME=FILE; a name given
     more than once merges its files into one source, in the order given. With `start`, the page opens at its start page
-    (create, open a file, carry on, or take a copy of a source) and not at the first source (V-57)."""
+    (create, open a file, carry on, or take a copy of a source) and not at the first source (V-57). With `saving`, a person can sign in to the
+    service it names and save their own drafts there (spec 016, docs/saving.md)."""
     files: dict[str, list[Path]] = {}
     for value in sources:
         name, sep, path = value.partition('=')
@@ -73,6 +75,8 @@ def publish(out: Path, sources: list[str], about: list[str] = (), titles: list[s
             raise PublishError(f'{data} is mapped onto {ontology}, which must be a source given with --source and not itself mapped')
     if home is not None and not re.match(r'^(https?://|/|\.{0,2}/)', home):
         raise PublishError('--home must be an http(s) address or a relative one')
+
+    saves_at = _saving(saving) if saving else ''
 
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
@@ -111,13 +115,15 @@ def publish(out: Path, sources: list[str], about: list[str] = (), titles: list[s
     from .contract import load
     pinned = load()
     told = {'prontoview': __version__, 'contract': {'version': pinned.version},
-            'home': {'href': home, 'label': home_label} if home else None, 'kit': builder.kit(), 'sources': listed}
+            'home': {'href': home, 'label': home_label} if home else None, 'kit': builder.kit(), 'sources': listed,
+            **({'saving': {k: v for k, v in saving.items() if v}} if saving else {})}
     (out / PUBLISHED).write_text(json.dumps(told, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
 
     page = (STATIC / 'index.html').read_text(encoding='utf-8').replace('{{token}}', '')
     page = page.replace('<meta name="prontoview-token" content="">',
                         f'<meta name="prontoview-token" content="">\n<meta name="prontoview-published" content="{PUBLISHED}">'
-                        + ('\n<meta name="prontoview-start" content="yes">' if start else ''))
+                        + ('\n<meta name="prontoview-start" content="yes">' if start else '')
+                        + (f'\n<meta http-equiv="Content-Security-Policy" content="{_policy(saves_at)}">' if saves_at else ''))
     page = page.replace('<title>ProntoView</title>', f'<title>{_escape(title)}</title>')
     (out / 'index.html').write_text(page, encoding='utf-8')
     (out / 'static').mkdir(exist_ok=True)
@@ -125,6 +131,28 @@ def publish(out: Path, sources: list[str], about: list[str] = (), titles: list[s
         if asset.name != 'index.html' and asset.suffix in ('.js', '.css', '.woff2'):
             shutil.copyfile(asset, out / 'static' / asset.name)
     return told
+
+
+def _saving(told: dict) -> str:
+    """The origin of the service that keeps what people save, when what the host says of it can be used."""
+    for part, what in (('resource', '--save-to'), ('label', '--save-label'), ('client', '--save-client')):
+        if not told.get(part):
+            raise PublishError(f'Saving needs {what}: give --save-to, --save-label and --save-client together')
+    for part in ('resource', 'client'):
+        address = urlsplit(told[part])
+        if not (address.scheme == 'https' or (address.scheme == 'http' and address.hostname in ('127.0.0.1', 'localhost'))) \
+                or not re.fullmatch(r'[A-Za-z0-9.-]+(:[0-9]+)?', address.netloc) or address.query or address.fragment:
+            raise PublishError(f'{told[part]} must be a plain https address')
+    address = urlsplit(told['resource'])
+    return f'{address.scheme}://{address.netloc}'
+
+
+def _policy(origin: str) -> str:
+    """A page that holds a key to somebody's account runs no script but its own and speaks to no address but its host's and
+    that service's, whatever headers a static host sends (A-06). A page cannot refuse to be framed from within itself."""
+    from .server import SECURITY_HEADERS
+    rules = [rule for rule in SECURITY_HEADERS['Content-Security-Policy'].split('; ') if not rule.startswith('frame-ancestors')]
+    return '; '.join(f'{rule} {origin}' if rule.startswith('connect-src') else rule for rule in rules)
 
 
 LINKED_LIMIT = 64 * 1024 * 1024  # the most bytes of pictures and documents a site copies beside it

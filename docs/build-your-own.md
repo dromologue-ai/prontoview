@@ -22,7 +22,8 @@ the viewer's address.
 
 ## 1. In the browser
 
-What you make here stays in your browser. It is never sent to the site you are on, so download it to keep it.
+What you make here is kept in your browser. If you sign in and save it, a copy is also stored in your Dromopronto account,
+so that you can come back to it on any computer. If you do not, it is stored nowhere else, so download it to keep it.
 
 1. Open the [editor](https://dromologue.ai/prontoview/editor/) and choose **Create new**, or on any other ProntoView
    page choose **Build your own**, then **Create one now**. Pick **Ontology** (or a vocabulary or a taxonomy), give it a
@@ -45,8 +46,10 @@ What you make here stays in your browser. It is never sent to the site you are o
    and pick the file, or drop it on the page. It also opens OWL files
    saved as RDF/XML (`.owl`, `.rdf`), JSON-LD and N-Triples.
 
-Your drafts stay in this browser between visits, but clearing the browser's data removes them, so always download what
-you want to keep.
+Your drafts stay in this browser between visits, but clearing the browser's data removes them. To keep one safe, download
+it, or choose **Sign in to save it** under its title: you sign in with Claude, Google or GitHub, and it is saved in a
+Dromopronto account, which is free. Each later change is saved too. On another computer, sign in on the start page and open it
+from the list.
 
 ## 2. With an AI app
 
@@ -94,7 +97,7 @@ Install [uv](https://docs.astral.sh/uv/getting-started/installation/), a small i
 ProntoView:
 
 ```sh
-uv tool install 'prontoview[validate] @ git+https://github.com/dromologue-ai/prontoview@v0.38.0'
+uv tool install 'prontoview[validate] @ git+https://github.com/dromologue-ai/prontoview@v0.39.0'
 ```
 
 Run the wizard. It asks one question at a time, writes the ontology and sample records as you answer, checks them, and
