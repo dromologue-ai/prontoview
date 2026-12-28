@@ -153,6 +153,8 @@ to tests that exist, and no change to behaviour lands without a specification or
   examples stay at `viewer/`, so every address of before still opens. The viewer's install lines, ProntoView's skill,
   the way to the ontology skills, the downloads and the guides are all reached from the front page. With no script the
   three ways in are links.
+- R-20 (added by change 091): The workflows name one version of uv and one of Node, so a move is made in every workflow
+  or in none.
 
 ### Key entities
 
@@ -182,4 +184,5 @@ to tests that exist, and no change to behaviour lands without a specification or
 | R-17 | `tests/test_readme_pictures.py::test_the_readme_shows_each_picture_in_light_and_dark_as_taken`, `::test_each_planted_fault_is_found` (planted: a picture with no dark one, the light and dark swapped, a picture with no words, a picture that does not exist, the stylesheet and the script changed after the pictures were taken, a release alone (passes), a picture written in another form, a record holding none of the look, an unreadable picture, a picture replaced by hand, no record), `::test_the_record_names_every_picture_shown_and_the_whole_look`, `::test_the_tool_takes_every_picture_from_the_wizards_rota` |
 | R-18 | `tests/test_official_site.py::test_search_engines_find_every_page_at_one_address` (planted: a page with no preferred address, one naming the copy at GitHub Pages, two pages with one title), `::test_the_site_counts_visits_with_consent_and_the_viewer_never_does` (at another address nothing is asked of Google; the viewer asks nothing), `::test_each_planted_difference_is_found` (an old analytics script, a missing sitemap) |
 | R-19 | `tests/test_official_site.py::test_a_visitor_creates_opens_copies_and_comes_back` (a file chosen and one dropped open in the editor, no request leaves for anywhere but the site and none but GETs, and with no script the ways in are links), `::test_the_site_is_this_release`, `::test_each_planted_difference_is_found` (an old editor page, a missing picture) |
+| R-20 | `tests/test_workflows.py::test_the_workflows_name_one_version_of_uv_and_of_node` (planted: a workflow left at an older version of each) |
 | R-10, R-11 | `tests/test_workflows.py::test_the_workflows_are_hardened`, `::test_a_planted_fault_in_a_workflow_is_found` (an Action pinned by tag, a checkout that keeps its token, a value written into a script, a workflow that starts with write access, a build job that can write, a workflow that reaches another repository, a publish job that runs project code or makes no attestation, a release that does not publish the contract, a kit that does not run on every change), `::test_dependabot_and_the_owners_are_set`, `::test_a_planted_fault_in_the_settings_is_found`, `::test_the_install_line_names_this_release_not_main` and `::test_an_install_line_that_follows_main_is_found`; `tests/test_release_workflow.py::test_a_planted_fault_is_found` for a skipped run that still publishes |

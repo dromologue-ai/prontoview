@@ -87,11 +87,11 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         if: env.SKIP != 'true'
         with:
-          version: "0.11.32"
+          version: "0.14.0"
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: env.SKIP != 'true'
         with:
-          node-version: "22"
+          node-version: "26"
       - name: Check the tag names this version
         if: env.SKIP != 'true'
         run: test "v$(uv run --frozen python -c 'import prontoview;print(prontoview.__version__)')" = "$TAG"
