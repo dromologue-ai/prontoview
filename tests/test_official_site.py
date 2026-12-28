@@ -55,17 +55,17 @@ def test_the_site_is_this_release(site):
     assert record['app.js'] == hashlib.sha256((folder / 'viewer/static/app.js').read_bytes()).hexdigest()
     page = (folder / 'index.html').read_text()
     assert f'<meta name="prontoview-release" content="{__version__}">' in page
-    assert f"prontoview@v{__version__}'" in page and 'href="viewer/"' in page and 'href="viewer/#build"' in page
+    assert f"prontoview@v{__version__}'" in page and 'href="viewer/"' in page and 'href="editor/#new"' in page
     assert re.findall(r'href="skills/([\w-]+)\.zip"', page) == [name for name, _ in official_site.SKILLS]
     # Change 078: the page offers the viewer and its own skill only, and sends a visitor to the ontology site for the
     # ontology skills, which the site never serves itself.
     assert [name for name, _ in official_site.SKILLS] == ['prontoview-ontology-wizard']
-    assert 'Download the viewer' in page and 'href="https://ontology.dromologue.ai/downloads/" data-skills-site' in page
+    assert 'Download the viewer' in page and 'href="downloads/"' in page and 'href="https://ontology.dromologue.ai/downloads/" data-skills-site' in page
     ontology = re.findall(r'^  - ([a-z0-9-]+)$', (ROOT / 'skills/pack.yaml').read_text(), re.M)
     assert ontology and not any(f'{name}.zip' in page for name in ontology)
     assert sorted(p.name for p in (folder / 'skills').iterdir()) == ['prontoview-ontology-wizard.zip']
     # Change 068: every guide is a page of the site, never a link to the Markdown on GitHub.
-    assert re.findall(r'<li class="concept"><a href="guides/([\w-]+)\.html">', page.split('<ul class="concepts guides">')[1]) == [official_site.page_name(p) for p, _ in official_site.GUIDES]
+    assert re.findall(r'href="guides/([\w-]+)\.html"', page) == ['introduction', 'build-your-own'] and 'href="guides/"' in page
     assert 'blob/' not in page and 'href="guides/introduction.html"' in page
     assert record['guides'] == {official_site.page_name(p): hashlib.sha256((folder / f'guides/{official_site.page_name(p)}.html').read_bytes()).hexdigest()
                                 for p, _ in official_site.GUIDES}
@@ -102,6 +102,8 @@ def test_a_site_serving_the_release_passes_the_check(site):
     (lambda f: (f / 'index.html').write_text('<p>An old front page</p>'), 'does not name release'),
     (lambda f: (f / 'guides/introduction.html').write_text('<p>An old guide</p>'), 'the guide introduction'),
     (lambda f: (f / 'guides/using.html').unlink(), 'the guide using is missing'),
+    (lambda f: (f / 'editor/index.html').write_text('<p>An old editor</p>'), "the site's editor/index.html"),
+    (lambda f: (f / 'editor-dark.png').unlink(), "the site's editor-dark.png is missing"),
     (lambda f: (f / 'analytics.js').write_text('an old script'), "the site's analytics.js"),
     (lambda f: (f / 'sitemap.xml').unlink(), "the site's sitemap.xml is missing"),
     (lambda f: (f / 'downloads/practices.ttl').write_text('an old example'), 'the download practices.ttl'),
@@ -284,7 +286,7 @@ def test_a_visitor_opens_the_practices_first_and_then_their_records(site):
     # where the page drew only one before.
     assert seen['clusters'] >= 3, seen['clusters']
     # Change 067: a click on the ProntoView title returns to the site's front page.
-    assert seen['brand'] == {'tag': 'A', 'href': '../'} and seen['landed'] == {'path': '/', 'heading': 'ProntoView'}
+    assert seen['brand'] == {'tag': 'A', 'href': '../'} and seen['landed'] == {'path': '/', 'heading': 'Create, edit and view ontologies online'}
     assert all(seen[k] <= budget for k, budget in OPENING_BUDGETS.items()), seen
     assert seen['errors'] == []
 
@@ -309,7 +311,7 @@ def test_every_page_carries_the_mark_and_the_menu(site):
         assert _masthead_problems(page, up) == [], name
         assert page.count('<header') == 1, name
     assert 'aria-current="page">Downloads<' in (folder / 'downloads/index.html').read_text()
-    assert 'aria-current="page">Guides<' in (folder / 'guides/using.html').read_text()
+    assert 'aria-current="page">Learn<' in (folder / 'guides/using.html').read_text()
     icon = (folder / 'mark.svg').read_text()
     assert icon.startswith('<svg') and '#c2410c' in icon and '<script' not in icon
     # Planted: the header every page had before, a name with no mark, menu or icon, is found wanting.
@@ -396,7 +398,7 @@ def test_the_site_shares_its_siblings_look(site):
         assert re.search(r'<main id="main">\n<p class="eyebrow">.*?</p>\n<h1[ >]', page, re.S), name
         assert 'Published by <a href="https://dromologue.ai/">Dromologue</a>' in page, name
     front = (folder / 'index.html').read_text()
-    assert '<p class="lede">' in front and front.count('<li class="concept">') >= 4 and 'class="button' not in front
+    assert '<p class="lede">' in front and front.count('class="button') == 3  # its three ways in (change 089)
     for side in (0, 1):
         t = {k: v[side] for k, v in SHARED_TOKENS.items()}
         for text, ground in [('ink', 'bg'), ('muted', 'bg'), ('faint', 'bg'), ('gold-ink', 'bg'), ('plum', 'bg'),
@@ -409,9 +411,9 @@ def test_the_site_shares_its_siblings_look(site):
 
 
 def _pages(folder: Path) -> dict[str, str]:
-    """Each page of the site by its address below the site's own, the viewer aside."""
+    """Each page of the site by its address below the site's own, the viewer and the editor aside."""
     return {str(p.relative_to(folder)).removesuffix('index.html'): p.read_text()
-            for p in folder.rglob('*.html') if 'viewer' not in p.relative_to(folder).parts}
+            for p in folder.rglob('*.html') if not {'viewer', 'editor'} & set(p.relative_to(folder).parts)}
 
 
 def _search_problems(pages: dict[str, str]) -> list[str]:
@@ -442,7 +444,12 @@ def test_search_engines_find_every_page_at_one_address(site):
     assert len(pages) == len(official_site.GUIDES) + 3 and _search_problems(pages) == []
     assert '<title>Online ontology editor and viewer | ProntoView</title>' in pages['']
     listed = re.findall(r'<loc>([^<]+)</loc>', (folder / 'sitemap.xml').read_text())
-    assert sorted(listed) == sorted(official_site.SITE + p for p in [*pages, 'viewer/'])
+    # The editor and the examples, the viewer's own page twice, are told apart too (change 089).
+    for place in ('editor/', 'viewer/'):
+        page = (folder / place / 'index.html').read_text()
+        assert f'<link rel="canonical" href="{official_site.SITE}{place}">' in page and page.count('name="description"') == 1
+        assert ('prontoview-start' in page) == (place == 'editor/')
+    assert sorted(listed) == sorted(official_site.SITE + p for p in [*pages, 'editor/', 'viewer/'])
     # Planted: a page with no preferred address, one naming the copy at GitHub Pages, and two pages with one title.
     planted = dict(pages)
     planted['downloads/'] = re.sub(r'<link rel="canonical"[^>]*>', '', pages['downloads/'])
@@ -481,10 +488,41 @@ def test_the_site_counts_visits_with_consent_and_the_viewer_never_does(site):
     assert seen['later']['banner'] == 0 and order.index(denied) < next(i for i, a in enumerate(order) if a[0] == 'config')
     assert seen['again'] == {'banner': 1, 'focus': 'Accept analytics'}
     assert seen['accepted'] == {'kept': 'granted', 'last': granted}
-    assert seen['start'] == ['event', 'prontoview_start', {'choice': 'build'}]
+    assert seen['start'] == ['event', 'prontoview_start', {'choice': 'create'}]
     assert seen['viewer'] == {'google': [], 'layer': [], 'banner': 0}
     assert seen['errors'] == []
     # Nothing a person installs or a host serves names the analytics.
     for path in (ROOT / 'src/prontoview').rglob('*'):
         if path.is_file() and path.suffix in ('.py', '.js', '.html', '.css'):
             assert not re.search(r'googletagmanager|G-E6VCG1C7ZC', path.read_text(encoding='utf-8')), path
+
+
+def test_a_visitor_creates_opens_copies_and_comes_back(site, tmp_path):
+    """R-19 and V-57, change 089: the front page's ways in lead to the editor's start page, which keeps what is made."""
+    import os
+    import subprocess
+    from test_drafts import FORMS
+    from test_page import HERE, node_playwright
+    if node_playwright() is None:
+        pytest.skip('needs Node with Playwright')
+    from rdflib import Graph
+    (tmp_path / 'zoo.owl').write_text(Graph().parse(data=FORMS, format='turtle').serialize(format='xml'))
+    (tmp_path / 'notes.owl').write_text('These are notes, not an ontology.')
+    folder, _ = site
+    server = serve(folder)
+    try:
+        run = subprocess.run(['node', str(HERE / 'browser/editor.cjs'), f'http://127.0.0.1:{server.server_port}/', str(tmp_path / 'zoo.owl'), str(tmp_path / 'notes.owl')],
+                             capture_output=True, text=True, timeout=180, env=dict(os.environ, NODE_PATH=node_playwright()))
+    finally:
+        server.shutdown(); server.server_close()
+    assert run.returncode == 0, run.stderr
+    seen = json.loads(run.stdout.strip().splitlines()[-1])
+    assert seen['front'] == {'ways': ['Create new', 'Open a file', 'Try an example'], 'drop': True}
+    assert seen['newFocus'] == 'card' and seen['download'] and seen['back'] == ['Garden'] and seen['reloads']
+    assert seen['refused'].startswith('Not opened: It could not be read as Turtle') and seen['mine'] == ['Zoo', 'Zoo', 'Garden']
+    assert seen['editable'] and seen['copyOffered'] == {'copy': False, 'example': True}
+    assert seen['left'] == ['A tool library, a fictional example, my copy', 'Zoo', 'Zoo']
+    assert seen['viewer'] == {'copy': True, 'start': False}
+    assert max(seen['phone']) <= 0
+    assert seen['plain'] == {'ways': ['editor/#new', 'editor/', 'viewer/'], 'drop': False}
+    assert seen['asked'] == [] and seen['errors'] == []

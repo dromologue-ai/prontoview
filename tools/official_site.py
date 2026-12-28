@@ -41,6 +41,7 @@ REPOSITORY = 'https://github.com/dromologue-ai/prontoview'
 SITE = 'https://dromologue.ai/prontoview/'  # the site's one preferred address, whichever copy a visitor reached
 STATIC = ROOT / 'tools/site'  # the site's own script and the picture a shared link shows
 KIT = ROOT / 'builder/kit'
+PICTURES = {'editor.png': 'pantry-focus.png', 'editor-dark.png': 'pantry-focus-dark.png'}
 # Each example the viewer shows, in the order it lists them, with the Turtle files that are joined to make its one source.
 PRACTICES = [KIT / 'archetypes.ttl'] + [ROOT / 'examples/practices' / name for name in ('ontology.ttl', 'shapes.ttl', 'practices.ttl')]
 TOOL_LIBRARY = [KIT / name for name in ('example-ontology.ttl', 'example-shapes.ttl', 'example-data.ttl')]
@@ -136,6 +137,22 @@ pre code { font-size: 0.85em; }
 :not(pre) > code { background: var(--raised); border-radius: 2px; padding: 0 3px; }
 img { max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 2px; }
 blockquote { margin: 1em 0; padding: 0 1em; border-left: 3px solid var(--plum); color: var(--muted); }
+/* The front page (change 089): the editor and its three ways in, beside a picture of it. */
+main:has(> .hero), body:has(.hero) :is(.mast, .site-footer p) { max-width: 1120px; }
+.hero { display: grid; grid-template-columns: 1fr 1.1fr; gap: 44px; align-items: start; }
+main:has(> .hero) h1 { font-size: clamp(2rem, 1.3rem + 2.2vw, 2.75rem); }
+.ways { display: flex; flex-wrap: wrap; gap: 10px; margin: 22px 0 14px; }
+.button { display: inline-block; padding: 12px 18px; border: 1px solid var(--line-strong); border-radius: 4px; font-weight: 500; color: var(--ink); background: var(--bg); }
+.button:hover { border-color: var(--gold); text-decoration: none; }
+.button.first { background: var(--gold); border-color: var(--gold); color: #ffffff; } .button.first:hover { background: #9a3412; }
+.drop { border: 1.5px dashed var(--line-strong); border-radius: 4px; padding: 14px 18px; color: var(--muted); background: var(--raised); }
+.drop.over { border-color: var(--gold); background: var(--gold-soft); }
+.said:empty { display: none; }
+.small { font-size: 14px; color: var(--muted); }
+.shot img { display: block; width: 100%; height: auto; aspect-ratio: 1400 / 960; object-fit: cover; object-position: top; border-radius: 6px; }
+.three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; } .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 44px; }
+.three h3 { font-size: 1.1rem; margin: 0 0 4px; } .three p { margin: 0; color: var(--muted); }
+@media (max-width: 800px) { .hero, .three, .two { grid-template-columns: minmax(0, 1fr); gap: 20px; } }
 .guide-source { color: var(--faint); font-size: 14px; }
 """
 
@@ -145,7 +162,7 @@ def _sha(data: bytes) -> str:
 
 
 # The pages of the site, as its menu lists them: the key, the address from the site's top, and the words shown.
-MENU = [('overview', '', 'Overview'), ('viewer', 'viewer/', 'Viewer'), ('guides', 'guides/', 'Guides'),
+MENU = [('editor', 'editor/', 'Editor'), ('viewer', 'viewer/', 'Examples'), ('guides', 'guides/', 'Learn'),
         ('downloads', 'downloads/', 'Downloads')]
 # The mark beside the name, a hollow orange diamond on the plum band as the sibling site draws it, as the tab's icon.
 ICON = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#4a2660"/><rect x="10" y="10" width="12" height="12" fill="none" stroke="#c2410c" stroke-width="3" transform="rotate(45 16 16)"/></svg>
@@ -204,51 +221,61 @@ def _footer(up: str) -> str:
 
 
 def front_page(version: str) -> str:
+    """The front page (R-19): the editor first, with the three ways in, then what else the release offers."""
     e = html.escape
     tag = f'v{version}'
     install = f"uv tool install 'prontoview[validate] @ git+{REPOSITORY}@{tag}'"
     skills = '\n'.join(f'<li><a href="skills/{e(name)}.zip" data-skill="{e(name)}">{e(name)}.zip</a>: {e(words)}</li>'
                        for name, words in SKILLS)
-    guides = _guide_list()
     head = _head('', 'Online ontology editor and viewer | ProntoView', version, 'overview', description=(
         'Create, open, edit and view ontologies in your browser, free and with no account, then download them. ProntoView is '
         'open source and works with OWL, RDF, SKOS and SHACL.'))
     return f"""{head}
 <main id="main">
-<p class="eyebrow">Release {e(tag)}</p>
-<h1>ProntoView</h1>
-<p class="lede">An open-source ontology viewer, ontology editor and SHACL validator. It reads OWL 2, RDF and RDFS, draws an
-ontology in the VOWL 2 notation, browses SKOS taxonomies and checks records against SHACL rules. Every picture has a text
-view usable by keyboard and screen reader.</p>
-<ul class="concepts">
-<li class="concept"><a href="viewer/" data-start="example">Open the viewer</a><span class="code">VIEW</span><p>Two examples, the Dromologue practices and a small tool library, drawn as a picture, a table, a tree and text.</p></li>
-<li class="concept"><a href="viewer/#build" data-start="build">Build your own</a><span class="code">BUILD</span><p>Make a vocabulary, a taxonomy or an ontology in the browser. It stays there until you download it.</p></li>
-<li class="concept"><a href="guides/introduction.html">An introduction to ontologies</a><span class="code">LEARN</span><p>What they are, why an agent needs one, and which open standards they are written in.</p></li>
-<li class="concept"><a href="downloads/" data-start="downloads">Downloads</a><span class="code">GET</span><p>The viewer, its own skill and both examples, each with its size and its SHA-256.</p></li>
-</ul>
-<p>Release <strong data-release>{e(tag)}</strong>. This site is published by that release, from the same commit. The
-source is on <a href="{e(REPOSITORY)}">GitHub</a>.</p>
-<h2>Build your own ontology</h2>
-<p>There are three ways. Each gives you Turtle files, the standard text form of an ontology, that open in ProntoView anywhere.</p>
-<ol>
-<li><strong>In the browser.</strong> <a href="viewer/#build" data-start="build">Open the viewer</a> and choose Build your own. What you make stays in your browser until you download it.</li>
-<li><strong>With an AI app.</strong> Download the ontology skills from <a href="{e(ONTOLOGY_SKILLS)}" data-skills-site>the ontology site</a> and add them to an AI app that takes Agent Skills, such as Claude. Then ask it: "Build an ontology with me."</li>
-<li><strong>On your computer.</strong> Download ProntoView and run its wizard.</li>
-</ol>
-<h2>Download the viewer</h2>
-<p>You need Python 3.11 or later and <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a>.</p>
+<p class="eyebrow">Open source, for OWL, RDF, SKOS and SHACL</p>
+<h1>Create, edit and view ontologies online</h1>
+<div class="hero">
+<div>
+<p class="lede">Open a file or start a new one. See it as a diagram, a table or a tree, change it, and download it as a standard file.</p>
+<p class="ways"><a class="button first" href="editor/#new" data-start="create">Create new</a>
+<a class="button" href="editor/" data-start="open" data-open>Open a file</a>
+<a class="button" href="viewer/" data-start="example">Try an example</a></p>
+<p class="drop" data-drop hidden>Or drop a file on this page: Turtle, RDF/XML (.owl), JSON-LD or N-Triples</p>
+<p class="said" role="status" data-said></p>
+<p class="small">Free, with no account. Your file stays in your browser and is not sent to this site.</p>
+</div>
+<picture class="shot"><source srcset="editor-dark.png" media="(prefers-color-scheme: dark)"><img src="editor.png" width="1400" height="1260" alt="The editor showing a small ontology: a diagram of the class Shift and what it links to, with its details beside it"></picture>
+</div>
+<h2>What you can do here</h2>
+<div class="three">
+<div><h3>Start or open</h3><p>Begin a vocabulary, a taxonomy or an ontology, or open one made in Protégé or another tool.</p></div>
+<div><h3>Edit and check</h3><p>Add classes, links, details and rules in plain words. Undo any change. Check records against the rules.</p></div>
+<div><h3>Keep it</h3><p>Your work is there when you come back in the same browser. Download it as Turtle at any time to use it anywhere.</p></div>
+</div>
+<div class="two">
+<section><h2>Use it on your own computer</h2>
+<p>The same editor, with a guided wizard, larger files and changes proposed on GitHub. You need Python 3.11 or later and
+<a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a>.</p>
 <pre><code>{e(install, quote=False)}
 prontoview wizard my-ontology --workspace ~/ontologies --open</code></pre>
-<p>If your AI app can run ProntoView on your computer, add ProntoView's own skill to it as well:</p>
+<p><a href="downloads/" data-start="downloads">Download the viewer and every other file</a></p></section>
+<section><h2>Build with an AI app</h2>
+<p>Add the ontology skills to an AI app that takes Agent Skills, such as Claude, and ask it: "Build an ontology with me."
+Then open the result here.</p>
+<p><a href="{e(ONTOLOGY_SKILLS)}" data-skills-site>Get the six ontology skills</a> from the ontology site.</p>
+<p>If the app can run ProntoView on your computer, add ProntoView's own skill too:</p>
 <ul>
 {skills}
-</ul>
-<p>The <a href="downloads/">Downloads</a> page lists every file of this release, with its size and its SHA-256. The
-ontology skills are published, and kept up to date, on <a href="{e(ONTOLOGY_SKILLS)}">the ontology site</a>.</p>
-<h2>Guides</h2>
-{guides}
+</ul></section>
+</div>
+<h2>New to ontologies?</h2>
+<p>Read <a href="guides/introduction.html">an introduction</a>, follow <a href="guides/build-your-own.html">a step-by-step
+guide to building your own</a>, or see <a href="guides/">every guide</a>.</p>
+<p class="small">Release <strong data-release>{e(tag)}</strong>. This site is published by that release, from the same commit. The
+source is on <a href="{e(REPOSITORY)}">GitHub</a>.</p>
 </main>
 {_footer('')}
+<script src="start.js" defer></script>
 </body>
 </html>
 """
@@ -278,7 +305,7 @@ def _summary(path: str) -> str:
 
 def sitemap() -> str:
     """The site's pages for search engines, each at its preferred address."""
-    paths = ['', 'viewer/', 'guides/', *(f'guides/{page_name(p)}.html' for p, _ in GUIDES), 'downloads/']
+    paths = ['', 'editor/', 'viewer/', 'guides/', *(f'guides/{page_name(p)}.html' for p, _ in GUIDES), 'downloads/']
     rows = '\n'.join(f'<url><loc>{html.escape(SITE + p)}</loc></url>' for p in paths)
     return f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{rows}\n</urlset>\n'
 
@@ -452,14 +479,23 @@ def write(out: Path, skills: Path) -> dict:
             joined.write_text('\n'.join(f.read_text(encoding='utf-8') for f in files), encoding='utf-8')
         from prontoview.cli import main as prontoview
         # One source for each example, its records in it: the page's Data switch shows them (issue #52).
-        code = prontoview(['publish', str(viewer), '--source', f'practices={practices}', '--source', f'tool-library={tools}',
-                           '--title', 'practices=The Dromologue practices',
-                           '--description', 'practices=Nine disciplines and the 111 practices they state, tied together by one ontology.',
-                           '--title', 'tool-library=A tool library, a fictional example',
-                           '--description', 'tool-library=A small lending library: its ontology, its rules and its records.',
-                           '--home', '../', '--home-label', 'ProntoView', '--page-title', 'ProntoView viewer'])
-        if code:
-            raise SystemExit(f'publishing the viewer failed ({code})')
+        shown = ['--source', f'practices={practices}', '--source', f'tool-library={tools}',
+                 '--title', 'practices=The Dromologue practices',
+                 '--description', 'practices=Nine disciplines and the 111 practices they state, tied together by one ontology.',
+                 '--title', 'tool-library=A tool library, a fictional example',
+                 '--description', 'tool-library=A small lending library: its ontology, its rules and its records.',
+                 '--home', '../', '--home-label', 'ProntoView']
+        # The same page twice: the viewer opens on the examples, the editor on its start page (change 089).
+        for place, about, more in (
+                (viewer, 'Two example ontologies to look round, as a diagram, a table, a tree and text: the Dromologue practices and a small tool library.',
+                 ['--page-title', 'Example ontologies | ProntoView']),
+                (out / 'editor', 'Create an ontology, a taxonomy or a vocabulary in your browser, or open an OWL, Turtle or JSON-LD file, edit it and download it.',
+                 ['--page-title', 'Ontology editor | ProntoView', '--start'])):
+            if code := prontoview(['publish', str(place), *shown, *more]):
+                raise SystemExit(f'publishing the {place.name} failed ({code})')
+            page = (place / 'index.html').read_text(encoding='utf-8')
+            (place / 'index.html').write_text(page.replace('</title>', '</title>\n'
+                f'<meta name="description" content="{html.escape(about)}">\n<link rel="canonical" href="{SITE}{place.name}/">', 1), encoding='utf-8')
         downloads.mkdir()
         shutil.copyfile(practices, downloads / 'practices.ttl')
         shutil.copyfile(tools, downloads / 'tool-library.ttl')
@@ -480,13 +516,17 @@ def write(out: Path, skills: Path) -> dict:
     guides = write_guides(out, __version__)
     (out / 'site.css').write_text(STYLE.lstrip())
     (out / 'sitemap.xml').write_text(sitemap())
-    for name in ('analytics.js', 'share.png'):
+    for name in ('analytics.js', 'start.js', 'share.png'):
         shutil.copyfile(STATIC / name, out / name)
+    # The front page shows the editor as the README does, in light and dark, from the pictures held to the look (R-17).
+    for name, taken in PICTURES.items():
+        shutil.copyfile(ROOT / 'docs/images' / taken, out / name)
     (out / '.nojekyll').write_text('')
     record = {'release': __version__, 'app.js': _sha((viewer / 'static/app.js').read_bytes()),
               'skills': {name: _sha((out / 'skills' / f'{name}.zip').read_bytes()) for name, _ in SKILLS},
               'guides': guides,
-              'site': {name: _sha((out / name).read_bytes()) for name in ('analytics.js', 'share.png', 'sitemap.xml')},
+              'site': {name: _sha((out / name).read_bytes()) for name in ('analytics.js', 'start.js', 'share.png', 'sitemap.xml', *PICTURES, 'viewer/static/formats.js',
+                                                                          'editor/index.html', 'editor/static/app.js', 'editor/static/formats.js')},
               'downloads': {name: _sha((downloads / name).read_bytes()) for name in sorted(p.name for p in downloads.iterdir())}}
     (out / 'release.json').write_text(json.dumps(record, indent=2, sort_keys=True) + '\n')
     return record

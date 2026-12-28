@@ -619,3 +619,21 @@ body.data-reading .layers, body.data-reading .workbench .eyebrow { display: none
 @media (max-width: 560px) { .facts { grid-template-columns: 1fr; } .facts dt { border-bottom: 0; padding-bottom: 0; font-size: 13px; } .facts dd { padding-top: 2px; }
   .part-name { padding: 4px 11px; font-size: 13px; } }
 @media (min-width: 700px) { .data-table tbody th, .data-table th:first-child { position: sticky; left: 0; background: var(--bg); } }
+
+/* The editor's start page (change 089): it stands in place of everything a source is shown with. */
+.starting #app > :not(.site-header, .start-pane, #announce) { display: none; }
+.start-pane { max-width: 860px; margin: 0 auto; padding: 36px 40px 64px; }
+.start-pane h1 { font-size: clamp(1.8rem, 1.2rem + 1.6vw, 2.6rem); line-height: 1.1; margin: 0 0 20px; }
+.start-pane h1:focus { outline: none; }
+.start-pane h2 { font-size: 1.2rem; margin: 32px 0 6px; }
+.start-drop { border: 1.5px dashed var(--line-strong); border-radius: 6px; background: var(--raised); padding: 24px; }
+.start-drop p { margin: 14px 0 0; color: var(--muted); }
+.start-buttons, .start-row-buttons { display: flex; flex-wrap: wrap; gap: 10px; }
+.start-buttons button { padding: 11px 20px; font-size: 16px; }
+.start-said:empty { display: none; }
+.start-said { border-left: 3px solid var(--gold); padding: 6px 12px; margin: 14px 0 0; }
+.start-list { list-style: none; margin: 0; padding: 0; }
+.start-list li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 0; border-top: 1px solid var(--line); }
+.start-list strong { display: block; font-weight: 500; }
+.dropping { outline: 3px dashed var(--gold); outline-offset: -3px; }
+@media (max-width: 600px) { .start-pane { padding: 24px 20px 48px; } }

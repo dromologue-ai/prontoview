@@ -31,7 +31,7 @@ def test_the_web_build_is_reproducible_read_only_and_carries_no_token(tmp_path):
         manifest = json.loads(archive.extractfile('manifest.json').read())
         page = archive.extractfile('index.html').read()
     fonts = {'static/' + p.name for p in (ROOT / 'src/prontoview/static').glob('*.woff2')}
-    assert len(fonts) == 7 and names == {'index.html', 'manifest.json', 'static/app.js', 'static/app.css', 'static/fonts.css', *fonts}
+    assert len(fonts) == 7 and names == {'index.html', 'manifest.json', 'static/app.js', 'static/formats.js', 'static/app.css', 'static/fonts.css', *fonts}
     assert manifest['read_only'] is True and 'api/edit' not in manifest['api'] and 'api/record' not in manifest['api']
     # Every path the manifest lists is one a read-only host answers (changes 040 to 044 added five).
     from prontoview.hosted import READ_ONLY

@@ -152,6 +152,8 @@ async function get<T>(path: string, params: Record<string, string | number> = {}
   // A draft kept in this browser answers here; nothing about it goes to the server. A draft of data mapped onto a
   // source on the server first reads, from that source, what its ontology says about the classes and properties it uses.
   if (drafts.isDraft(source) && path !== 'session') {
+    // A change is made against the latest revision, which another tab may have made.
+    if (path === 'changes') await drafts.refresh();
     await drafts.prepare(source, (from, p, q) => fetchFrom(from, p, q));
     return drafts.answer(source, path, params) as T;
   }
@@ -179,6 +181,7 @@ export const api = {
   // The server's sources, then the drafts kept in this browser; on a static site, the published sources, then the drafts.
   session: async () => {
     const site = await publishedSite();
+    await drafts.refresh();
     if (site) return { contract: site.contract, sources: drafts.sources(), read_only: true, home: site.home || null, frame: null } as SessionInfo;
     const kept = source; source = '';
     try {

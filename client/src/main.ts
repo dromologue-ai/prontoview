@@ -7,6 +7,8 @@ import { DiagramView } from './diagram';
 import { PersonalStore, marksForm, marksLine, marksWords, tagsPanel, download as downloadMarks } from './personal';
 import { MapView, Tile } from './map';
 import * as drafts from './local';
+import { handedOver } from './keep';
+import { startPage } from './start';
 import { RuleReader, RuleStatement, RuleView, ShapeView, Words, SH } from './rules';
 import { itemPanel, addItemPanel, ItemContext } from './items';
 import { DataReading } from './data';
@@ -82,10 +84,16 @@ const openButton = el('button', { type: 'button', 'data-action': 'open', class: 
 const githubButton = el('button', { type: 'button', 'data-action': 'github', class: 'secondary', hidden: true }, 'Open from GitHub');
 const githubPanel = el('section', { class: 'github-strip', 'aria-label': 'This copy from GitHub', hidden: true });
 const downloadButton = el('button', { type: 'button', 'data-action': 'download', class: 'secondary', hidden: true }, 'Download as Turtle');
+// A source its publisher shows and nobody can change here is made one's own by copying it (V-57, change 089).
+const copyButton = el('button', { type: 'button', 'data-action': 'copy', class: 'secondary', hidden: true }, 'Edit a copy');
+const startButton = el('button', { type: 'button', 'data-action': 'start', class: 'secondary', hidden: true }, 'Start page');
+const startPane = el('main', { class: 'start-pane', id: 'start', hidden: true });
 const deleteButton = el('button', { type: 'button', 'data-action': 'delete', class: 'secondary', hidden: true }, 'Delete this draft');
-const filePicker = el('input', { type: 'file', accept: '.ttl,.nt,.n3,text/turtle,application/n-triples', hidden: true, 'aria-label': 'Choose a Turtle file' });
+// The files the page opens; what one is written in is read from the file itself (local.ts).
+const FILES = '.ttl,.nt,.owl,.rdf,.xml,.jsonld,.json,text/turtle,application/n-triples,application/rdf+xml,application/ld+json';
+const filePicker = el('input', { type: 'file', accept: `.n3,${FILES}`, hidden: true, 'aria-label': 'Choose a file to open' });
 const mapButton = el('button', { type: 'button', 'data-action': 'map', class: 'secondary', hidden: true }, 'Map a data file');
-const dataPicker = el('input', { type: 'file', accept: '.ttl,.nt,.nq,.trig,text/turtle,application/n-triples,application/n-quads', hidden: true,
+const dataPicker = el('input', { type: 'file', accept: `.nq,.trig,application/n-quads,${FILES}`, hidden: true,
                                  'aria-label': 'Choose a data file to map onto this ontology' });
 // The two layers of a source: the ontology (its structure and rules) and the data (the items that instantiate it).
 const layerButtons = new Map<Layer, HTMLButtonElement>((['ontology', 'data'] as Layer[]).map(layer =>
@@ -102,10 +110,10 @@ const marksButton = el('button', { type: 'button', 'data-action': 'marks', class
 const menuButton = el('button', { type: 'button', class: 'secondary actions-toggle', 'aria-expanded': 'false', 'aria-controls': 'actions-menu' },
   'Menu', el('span', { 'aria-hidden': 'true' }, ' \u25BE'));
 const menuPanel = el('div', { id: 'actions-menu', class: 'actions-menu', role: 'group', 'aria-label': 'Actions', hidden: true },
-  newButton, openButton, githubButton, mapButton, downloadButton, deleteButton, el('hr', {}), marksButton, contrastToggle, themeGroup);
+  startButton, newButton, openButton, githubButton, mapButton, deleteButton, el('hr', {}), marksButton, contrastToggle, themeGroup);
 // Build your own (change 059): always in sight beside the menu, so a visitor finds how to make an ontology of their own.
 const guideButton = el('button', { type: 'button', class: 'secondary build-own', 'data-action': 'guide' }, 'Build your own');
-const actions = el('div', { class: 'actions' }, guideButton, menuButton, menuPanel, filePicker, dataPicker);
+const actions = el('div', { class: 'actions' }, copyButton, downloadButton, guideButton, menuButton, menuPanel, filePicker, dataPicker);
 function setMenu(open: boolean, refocus = false) {
   menuPanel.hidden = !open;
   menuButton.setAttribute('aria-expanded', String(open));
@@ -200,6 +208,7 @@ function setReading(asData: boolean, source: SourceInfo) {
 
 main.append(
   siteHeader,
+  startPane,
   banner,
   githubPanel,
   dataPanel,
@@ -1075,7 +1084,7 @@ async function settle(wanted: address.Address) {
   if (next !== view || next === 'table' || next === 'outline' || next === 'questions' || next === 'compare'
       || viewButtons.get(next)!.getAttribute('aria-pressed') !== 'true') setView(next);
 }
-window.addEventListener('popstate', () => { if (location.hash === '#build' && !reading) showGuide(); else void applyAddress(address.read()); });
+window.addEventListener('popstate', () => { if (startsHere() && ['', '#start', '#new'].includes(location.hash)) showStart(location.hash === '#new'); else if (location.hash === '#build' && !reading) showGuide(); else void applyAddress(address.read()); });
 
 function showRules() {
   clear(rulesList);
@@ -1759,8 +1768,7 @@ const KINDS: [drafts.Kind, string, string][] = [
   ['taxonomy', 'Taxonomy', 'Terms arranged from broad to narrow, as a tree. Opens as a picture of the tree.'],
   ['ontology', 'Ontology', 'Classes of things, how they relate, and the rules they must meet. Opens as a picture.']];
 function slugOf(text: string): string { return text.normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').toLowerCase() || 'my-terms'; }
-function createPanel(): HTMLElement[] {
-  let kind: drafts.Kind = 'vocabulary';
+function createPanel(kind: drafts.Kind = 'vocabulary'): HTMLElement[] {
   const cards = el('div', { class: 'cards', role: 'group', 'aria-label': 'What to create' }, ...KINDS.map(([value, title, words]) => {
     const card = el('button', { type: 'button', class: 'card', 'aria-pressed': String(value === kind), 'data-kind': value },
                     el('strong', {}, title), el('span', {}, words));
@@ -1790,17 +1798,62 @@ function createPanel(): HTMLElement[] {
     const body = { kind, title: String(data.get('title') ?? ''), namespace: String(data.get('namespace') ?? ''), description: String(data.get('description') ?? '') };
     const answer = data.get('where') === 'file'
       ? await change(state.token, 'new', { ...body, name: slugOf(body.title).slice(0, 64) })
-      : drafts.create(body);
+      : await drafts.create(body);
     if (!answer.accepted) { message.textContent = `Not created: ${answer.refusal}`; announce(message.textContent); return; }
     await opened(answer.source!, `Created ${body.title}`);
   });
   return [cards, form];
 }
+// The start page, in place of a source, where the host asks for one. Its address is #start; #new opens it at Create new.
+const startsHere = () => !!document.querySelector('meta[name="prontoview-start"]');
+function skipTo(address: string, words: string) {
+  const skip = document.querySelector<HTMLAnchorElement>('.skip');
+  if (skip) { skip.setAttribute('href', address); skip.textContent = words; }
+}
+function leaveStart() { startPane.hidden = true; skipTo('#search', 'Skip to search'); document.body.classList.remove('starting'); }
+function showStart(creating = false, push = false) {
+  opening++; focusAsked++;  // a source still opening is dropped
+  document.body.classList.add('starting');
+  startPane.hidden = false;
+  skipTo('#start', 'Skip to the content');
+  startPane.replaceChildren(...startPage(state.session!.sources, { create: () => createPanel('ontology'), choose: () => filePicker.click(),
+    show: source => void showFromStart(source), copy: source => void copySource(source), lasting: drafts.lasting() }, creating));
+  if (push && location.hash !== '#start') history.pushState(null, '', '#start');
+  if (creating) startPane.querySelector<HTMLElement>('.card')!.focus();
+  else if (push) startPane.querySelector<HTMLElement>('h1')!.focus();
+  window.scrollTo(0, 0);
+}
+// A source opened from the start page has a place of its own in the browser's history, so Back returns to the start page.
+async function openFromStart(source: string) {
+  history.replaceState(null, '', '#start');
+  history.pushState(null, '', '#start');
+  restoring = true;  // one place in the history, however many steps the opening takes
+  try { await openSource(source); }
+  finally { restoring = false; keepAddress(false); }
+}
+async function showFromStart(source: string) {
+  sourcePicker.value = source;
+  await openFromStart(source);
+}
+async function copySource(source: string) {
+  const title = state.session?.sources.find(s => s.name === source)?.title || source;
+  const answer = await drafts.copy(source).catch(error => ({ accepted: false, refusal: (error as Error).message, source: undefined }));
+  if (!answer.accepted) { say(`Not copied: ${answer.refusal}`); return; }
+  await opened(answer.source!, `Copied ${title}. Change it as you like: the original stays as it was`);
+}
+// Said where the person is looking: on the start page, or in the line beside the search.
+function say(words: string) {
+  const here = startPane.hidden ? status : startPane.querySelector('.start-said');
+  if (here) here.textContent = words;
+  announce(words);
+}
+copyButton.addEventListener('click', () => void copySource(pickedSource()));
+startButton.addEventListener('click', () => showStart(false, true));
 async function opened(source: string, note: string) {
   state.session = await api.session();
   fillPicker();
   sourcePicker.value = source;
-  await openSource(source);
+  await (startPane.hidden ? openSource(source) : openFromStart(source));
   announce(note);
 }
 newButton.addEventListener('click', () => {
@@ -1833,22 +1886,40 @@ function showGuide() {
 guideButton.addEventListener('click', showGuide);
 // Mapping a data file onto the open ontology: the file becomes a draft of data in this browser, read against that
 // ontology's classes, properties and rules. Nothing is sent anywhere.
+async function read(file: File, onto = '') {
+  say(`Opening ${file.name}`);
+  try { return await drafts.open(file.name, await drafts.textOf(file), onto); }
+  catch (error) { return { accepted: false, refusal: (error as Error).message, source: undefined }; }
+}
 mapButton.addEventListener('click', () => dataPicker.click());
 dataPicker.addEventListener('change', async () => {
   const file = dataPicker.files?.[0], onto = pickedSource();
   dataPicker.value = '';
   if (!file) return;
-  const answer = drafts.open(file.name, await file.text(), onto);
+  const answer = await read(file, onto);
   if (!answer.accepted) { status.textContent = `Not mapped: ${answer.refusal}`; announce(status.textContent); return; }
   await opened(answer.source!, `Mapped ${file.name} onto ${currentSource()?.title || onto}`);
 });
-filePicker.addEventListener('change', async () => {
+async function openFile(file: File) {
+  const answer = await read(file);
+  if (!answer.accepted) { say(`Not opened: ${answer.refusal}`); return; }
+  await opened(answer.source!, `Opened ${file.name} as a draft`);
+}
+filePicker.addEventListener('change', () => {
   const file = filePicker.files?.[0];
   filePicker.value = '';
-  if (!file) return;
-  const answer = drafts.open(file.name, await file.text());
-  if (!answer.accepted) { status.textContent = `Not opened: ${answer.refusal}`; announce(status.textContent); return; }
-  await opened(answer.source!, `Opened ${file.name} as a draft`);
+  if (file) void openFile(file);
+});
+// A file dropped anywhere on the page opens as one chosen does, except where a source is read as data and nothing is made.
+const carriesFile = (event: DragEvent) => !reading && !!event.dataTransfer?.types.includes('Files');
+window.addEventListener('dragover', event => { if (carriesFile(event)) { event.preventDefault(); document.body.classList.add('dropping'); } });
+window.addEventListener('dragleave', event => { if (!event.relatedTarget) document.body.classList.remove('dropping'); });
+window.addEventListener('drop', event => {
+  document.body.classList.remove('dropping');
+  if (!carriesFile(event)) return;
+  event.preventDefault();
+  const file = event.dataTransfer!.files[0];
+  if (file) void openFile(file);
 });
 downloadButton.addEventListener('click', async () => {
   const { name, text } = await drafts.turtle(pickedSource());
@@ -1869,11 +1940,13 @@ deleteButton.addEventListener('click', async () => {
   window.clearTimeout(deleteTimer);
   deleteButton.dataset.armed = ''; deleteButton.textContent = 'Delete this draft';
   const gone = pickedSource();
-  drafts.remove(gone);
+  const answer = await drafts.remove(gone);
+  if (!answer.accepted) { status.textContent = `Not deleted: ${answer.refusal}`; announce(status.textContent); return; }
   state.session = await api.session();
   fillPicker();
   announce('Draft deleted');
-  if (state.session.sources.length) await openSource(state.session.sources[0].name); else { showBanner(); newButton.click(); }
+  if (startsHere()) showStart(false, true);
+  else if (state.session.sources.length) await openSource(state.session.sources[0].name); else { showBanner(); newButton.click(); }
 });
 
 function currentSource(): SourceInfo | undefined {
@@ -1919,8 +1992,11 @@ function showBanner(source?: SourceInfo) {
                 el('div', { class: 'title-row' }, bannerTitle, actions));
   if (source?.description) banner.append(el('p', { class: 'lead' }, source.description));
   banner.append(readingButton);
-  if (source?.draft) banner.append(el('p', { class: 'note draft-note' }, 'Kept only in this browser. Download it as Turtle to keep it safe.'));
+  if (source?.draft) banner.append(el('p', { class: 'note draft-note' }, drafts.lasting()
+    ? 'Kept only in this browser. Download it as Turtle to keep it safe.'
+    : 'This browser does not keep it: it is lost when you close the page. Download it as Turtle to keep it.'));
   downloadButton.hidden = deleteButton.hidden = !source?.draft;
+  copyButton.hidden = !source || !drafts.isPublishedSource(source.name) || readAsData(source);
   mapButton.hidden = !source || source.kind === 'data';
   const layers = source?.layers;
   if (source && layers && (layers.data > 0 || source.kind === 'data')) {
@@ -1972,6 +2048,14 @@ async function start() {
   fillPicker();
   sourcePicker.addEventListener('change', () => { taxonomyChosen = false; taxonomyLetter = ''; void openSource(sourcePicker.value); });
   const guideAsked = location.hash === '#build';
+  startButton.hidden = !startsHere();
+  if (startsHere() && ['', '#start', '#new', '#open'].includes(location.hash)) {
+    const file = location.hash === '#open' ? await handedOver() : null;
+    if (location.hash === '#open') history.replaceState(null, '', '#start');
+    showStart(location.hash === '#new');
+    if (file) await openFile(file);
+    return;
+  }
   if (!state.session.sources.length) {
     status.textContent = 'No source is open.';
     if (guideAsked) showGuide(); else newButton.click();
@@ -1995,6 +2079,7 @@ function readAsData(source: SourceInfo, wanted?: address.Address): boolean {
 // The detail panel says it is busy from the moment a source starts opening, since the term it still shows belongs to the
 // source before, until the new source's first focus is shown or it turns out to have none (change 061).
 async function openSource(name: string, wanted?: address.Address) {
+  leaveStart();
   const mine = opening + 1, before = focusAsked;
   detail.setAttribute('aria-busy', 'true');
   try { await openSourceNow(name, wanted); }
@@ -2082,7 +2167,7 @@ function showStatus(source: SourceInfo) {
 function emptySource() {
   ring.show([]); clear(twin); clear(crumbs); clear(detail);
   detail.append(el('h2', {}, 'No terms yet'), el('p', { class: 'note' },
-    fileEditable() ? 'Add the first term here; it is written to the file at once and can be undone.' : 'This source holds no terms.'));
+    fileEditable() ? 'Add the first term here; it is kept at once and can be undone.' : 'This source holds no terms.'));
   if (fileEditable()) { const first = termForm() as HTMLDetailsElement; first.open = true; detail.append(first); }
 }
 

@@ -1,7 +1,7 @@
 // Drafts: vocabularies, taxonomies and ontologies a person makes or opens in the page itself, kept in this browser.
 // A draft answers the same questions as a source on the server (overview, search, table, tree, focus, term, map,
 // changes) in the same shapes, so every view and every form works on it alike, on the hosted site as well as locally.
-// Nothing about a draft is sent anywhere: it lives in the browser's local storage until the person downloads it as Turtle.
+// Nothing about a draft is sent anywhere: it lives in the browser's own database (keep.ts) until the person downloads it.
 // Drafts are meant to be small (thousands of statements, not millions), so each answer is worked out afresh.
 
 import N3Parser from 'n3/src/N3Parser';
@@ -11,12 +11,15 @@ import type { Node, RuleStatement } from './rules';
 import type { Brief, ClassGroup, Diagram, DiagramEdge, DiagramNode, Element, End, FocusLink, TreeItem, ConceptRow, Detail, Facets, Focus, Group, Link, LinkedFile, Member, Place, QuestionBrief, Range, Row, SourceInfo, Statement, Taxonomy, TermRow, Triple, Part, ShapeBrief } from './api';
 import { Checker, Conformance, FAILED } from './conform';
 import * as tabular from './tabular';
+import * as keep from './keep';
 
 export type Kind = 'ontology' | 'vocabulary' | 'taxonomy' | 'data';
-interface Change { number: number; at: string; note: string; before: RuleStatement[] }
+// What one change did, enough to undo it: how many statements it added at the end, and each one it removed with its place.
+// Until change 087 each change kept every statement as it was before, which filled the browser after a few edits.
+interface Change { number: number; at: string; note: string; added: number; removed: { at: number; st: RuleStatement }[] }
 // A draft of data names the source it is mapped onto: another draft, or a source on the server.
 interface Draft { id: string; title: string; kind: Kind; namespace: string; description: string; statements: RuleStatement[];
-                  revision: number; history: Change[]; ontology?: string; open?: string }
+                  revision: number; history: Change[]; ontology?: string; open?: string; made?: number }
 
 const RDF = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#', RDFS = 'http://www.w3.org/2000/01/rdf-schema#';
 const OWL = 'http://www.w3.org/2002/07/owl#', SKOS = 'http://www.w3.org/2004/02/skos/core#', SH = 'http://www.w3.org/ns/shacl#';
@@ -75,20 +78,61 @@ const sameStatement = (a: RuleStatement, b: RuleStatement) => a.p === b.p && sam
 // kept in this browser's storage, never changed and never deleted.
 let published: Draft[] = [];
 const isPublished = (id: string) => published.some(d => d.id === id);
-function stored(): Draft[] {
-  try { const kept = JSON.parse(localStorage.getItem(STORE) || '[]'); return Array.isArray(kept) ? kept : []; } catch { return []; }
+// The drafts as last read from the browser's database (keep.ts), read again before each view of the list of sources and
+// whenever a change is refused because another tab made one.
+let held: Draft[] = [];
+function load(): Draft[] { return [...published, ...held.filter(d => !isPublished(d.id))]; }
+export async function refresh(): Promise<void> {
+  const left = await moveOld();
+  const read = await keep.all<Draft>();
+  if (read) held = [...read, ...left.filter(d => !read.some(k => k.id === d.id))].sort((a, b) => (a.made || 0) - (b.made || 0));
 }
-function load(): Draft[] { return [...published, ...stored().filter(d => !isPublished(d.id))]; }
-function save(drafts: Draft[]) {
-  try { localStorage.setItem(STORE, JSON.stringify(drafts.filter(d => !isPublished(d.id)))); }
-  catch { throw new Error('This browser has no room left to keep the draft. Download it as Turtle to keep it.'); }
+/** Whether drafts outlive the page in this browser. */
+export const lasting = keep.lasting;
+
+// Drafts a release before 0.38.0 kept as text are moved into the database once, then the text is removed; were anything to
+// stop the move, the text stays, its drafts can still be read and downloaded, and it is tried again. The old history is
+// turned into the new. Answers the drafts it could not move.
+type Old = Omit<Draft, 'history'> & { history?: { number: number; at: string; note: string; before: RuleStatement[] }[] };
+async function moveOld(): Promise<Draft[]> {
+  let old: Draft[];
+  try {
+    const text = JSON.parse(localStorage.getItem(STORE) || 'null') as Old[];
+    if (!Array.isArray(text)) return [];
+    old = text.map((d, n) => ({ ...renewed(d), made: n }));
+  } catch { return []; }
+  const there = await keep.all<Draft>();
+  if (!there) { if (!held.length) held = old; return old; }
+  try {
+    for (const draft of old) if (!there.some(d => d.id === draft.id)) await keep.put(draft, null);
+    localStorage.removeItem(STORE);
+    return [];
+  } catch { return old; }
 }
+function renewed(old: Old): Draft {
+  const history = old.history || [];
+  return { ...old, history: history.map((c, n) => {
+    const after = history[n + 1]?.before || old.statements, removed: Change['removed'] = [];
+    let j = 0;
+    c.before.forEach((st, at) => { if (j < after.length && sameStatement(st, after[j])) j++; else removed.push({ at, st }); });
+    return { number: c.number, at: c.at, note: c.note, added: after.length - j, removed };
+  }) };
+}
+
 function find(source: string): Draft {
   const draft = load().find(d => DRAFT + d.id === source);
   if (!draft) throw new Error('That draft is no longer kept in this browser');
   return draft;
 }
-function update(draft: Draft) { save(load().map(d => (d.id === draft.id ? draft : d))); cache.delete(draft.id); }
+// Keep a new draft, or the next revision of one. The page's own copy changes only once the browser has kept it.
+type Answer = { accepted: boolean; refusal?: string; source?: string; revision?: string; number?: number };
+async function store(draft: Draft, before: number | null): Promise<string | null> {
+  try { await keep.put(draft, before); }
+  catch (error) { if ((error as Error).message === keep.CHANGED) await refresh(); return (error as Error).message; }
+  held = before === null ? [...held, draft] : held.map(d => (d.id === draft.id ? draft : d));
+  cache.delete(draft.id);
+  return null;
+}
 
 // One term's place in the draft, worked out once per revision.
 interface Term { iri: string; label: string; labelled: boolean; kind: string | null; definition: string | null; synonyms: string[];
@@ -277,13 +321,38 @@ function node(term: N3Term): Node {
   if (term.termType === 'BlankNode') return { blank: `_:${term.value}` };
   return { value: term.value, language: term.language || null, datatype: term.datatype?.value || null };
 }
-// Turtle unless the file's name says N-Triples, N-Quads or TriG; the graphs of a quad file are set aside.
-function formatOf(name: string): string {
-  return /\.nq$/i.test(name) ? 'N-Quads' : /\.nt$/i.test(name) ? 'N-Triples' : /\.trig$/i.test(name) ? 'TriG' : 'Turtle';
+// What a file is written in, read from its name, and from how it starts where the name does not settle it: an .owl file
+// may hold RDF/XML or Turtle. The graphs of a quad file are set aside.
+function formatOf(name: string, text: string): string {
+  if (/\.nq$/i.test(name)) return 'N-Quads';
+  if (/\.nt$/i.test(name)) return 'N-Triples';
+  if (/\.trig$/i.test(name)) return 'TriG';
+  if (/^\s*<(\?xml|!DOCTYPE|!--|[^\s<>:/]*:?(RDF|Ontology)[\s>])/.test(text) || /\.(rdf|xml)$/i.test(name)) return 'RDF/XML';
+  if (/\.json(ld)?$/i.test(name) || /^\s*(\[\s*)?\{\s*"/.test(text)) return 'JSON-LD';
+  return 'Turtle';
 }
-export function parse(text: string, base = 'https://example.org/', name = ''): RuleStatement[] {
-  const quads = new N3Parser({ baseIRI: base, format: formatOf(name) }).parse(text);
+// The readers of RDF/XML and JSON-LD (formats.ts) are a script of their own, loaded from beside this one when first needed.
+async function readers(): Promise<typeof import('./formats')> {
+  const beside = './formats.js';
+  try { return await import(beside); }
+  catch { throw new Error('the part of ProntoView that reads it could not be loaded. Check your connection, reload the page and try again'); }
+}
+async function parse(text: string, base: string, name: string): Promise<RuleStatement[]> {
+  const format = formatOf(name, text);
+  const quads = format === 'RDF/XML' ? await (await readers()).xml(text, base)
+    : format === 'JSON-LD' ? await (await readers()).json(text, base)
+      : new N3Parser({ baseIRI: base, format }).parse(text);
+  if (quads.some(q => q.subject.termType === 'Quad' || q.object.termType === 'Quad')) throw new Error('it makes statements about statements, which is not read yet');
   return quads.map(q => ({ s: node(q.subject), p: q.predicate.value, o: node(q.object) }));
+}
+// A file's text in the encoding it states: by its first bytes, or for XML in its first line; UTF-8 otherwise.
+export async function textOf(file: Blob): Promise<string> {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const wide = bytes[0] === 0xFF && bytes[1] === 0xFE ? 'utf-16le' : bytes[0] === 0xFE && bytes[1] === 0xFF ? 'utf-16be' : null;
+  const stated = /^(?:\xEF\xBB\xBF)?<\?xml[^>]*?encoding\s*=\s*["']([\w.:-]+)["']/.exec(String.fromCharCode(...bytes.subarray(0, 200)))?.[1];
+  const encoding = wide || stated || 'utf-8';
+  try { return new TextDecoder(encoding).decode(bytes); }
+  catch { throw new Error(`Its encoding, ${encoding}, is not one this browser reads`); }
 }
 function term(n: Node) {
   if (n.iri) return F.namedNode(n.iri);
@@ -317,7 +386,7 @@ function id(title: string): string {
 }
 
 // A new, empty draft: the header that names it, and nothing else.
-export function create(body: Record<string, unknown>): { accepted: boolean; refusal?: string; source?: string } {
+export async function create(body: Record<string, unknown>): Promise<Answer> {
   const title = String(body.title ?? '').split(/\s+/).join(' ').trim(), kind = String(body.kind ?? '') as Kind;
   const namespace = String(body.namespace ?? '').trim(), description = String(body.description ?? '').split(/\s+/).join(' ').trim();
   if (!title) return { accepted: false, refusal: 'Give it a title' };
@@ -328,17 +397,18 @@ export function create(body: Record<string, unknown>): { accepted: boolean; refu
     { s: self, p: TYPE, o: { iri: kind === 'ontology' ? OWL + 'Ontology' : SKOS + 'ConceptScheme' } },
     { s: self, p: DCT + 'title', o: { value: title, language: 'en' } }];
   if (description) statements.push({ s: self, p: DCT + 'description', o: { value: description, language: 'en' } });
-  const draft: Draft = { id: id(title), title, kind, namespace, description, statements, revision: 1, history: [] };
-  save([...load(), draft]);
+  const draft: Draft = { id: id(title), title, kind, namespace, description, statements, revision: 1, history: [], made: Date.now() };
+  const refusal = await store(draft, null);
+  if (refusal) return { accepted: false, refusal };
   return { accepted: true, source: DRAFT + draft.id };
 }
 
 // A file the person opens from their own computer becomes a draft. Its kind is read from it as the server reads one.
 // With `ontology`, the file is data mapped onto that source: a draft, or a source on the server.
-export function open(name: string, text: string, ontology = ''): { accepted: boolean; refusal?: string; source?: string } {
+export async function open(name: string, text: string, ontology = ''): Promise<Answer> {
   let statements: RuleStatement[];
-  try { statements = parse(text, `file:///${encodeURIComponent(name)}`, name); }
-  catch (error) { return { accepted: false, refusal: `It could not be read as ${formatOf(name)}: ${(error as Error).message}` }; }
+  try { statements = await parse(text, `file:///${encodeURIComponent(name)}`, name); }
+  catch (error) { return { accepted: false, refusal: `It could not be read as ${formatOf(name, text)}: ${(error as Error).message}` }; }
   if (!statements.length) return { accepted: false, refusal: 'The file holds no statements' };
   const graph = new Graph(statements);
   const top = header(graph);
@@ -355,12 +425,27 @@ export function open(name: string, text: string, ontology = ''): { accepted: boo
   const namespace = top ? (/[#/]$/.test(top) ? top : `${top}#`) : common;
   const title = titled?.labelled ? titled.label : name.replace(/\.[^.]+$/, '');
   const draft: Draft = { id: id(title), title, kind: ontology ? 'data' : kind, namespace, description: titled?.definition || '', statements,
-                         revision: 1, history: [], ...(ontology ? { ontology } : {}) };
-  save([...load(), draft]);
+                         revision: 1, history: [], made: Date.now(), ...(ontology ? { ontology } : {}) };
+  const refusal = await store(draft, null);
+  if (refusal) return { accepted: false, refusal };
   return { accepted: true, source: DRAFT + draft.id };
 }
 
-export function remove(source: string) { save(load().filter(d => DRAFT + d.id !== source)); }
+// A copy of a source that is shown but not one's own, to change as one likes.
+export async function copy(source: string): Promise<Answer> {
+  const from = find(source), title = `${from.title}, my copy`;
+  const draft: Draft = { ...from, id: id(title), title, revision: 1, history: [], made: Date.now(), open: undefined };
+  const refusal = await store(draft, null);
+  return refusal ? { accepted: false, refusal } : { accepted: true, source: DRAFT + draft.id };
+}
+
+export async function remove(source: string): Promise<Answer> {
+  const gone = find(source);
+  try { await keep.drop(gone.id); } catch (error) { return { accepted: false, refusal: (error as Error).message }; }
+  held = held.filter(d => d.id !== gone.id);
+  cache.delete(gone.id);
+  return { accepted: true };
+}
 
 // What a static site publishes beside the page: `sources.json`, written by `prontoview publish`, names each source's
 // file, title, description and kind, and for data the source it is mapped onto. Absent, the page reads its server.
@@ -379,7 +464,7 @@ export async function publish(told: Published): Promise<void> {
     if (!/^[a-z0-9][a-z0-9-]*$/.test(s.name)) throw new Error(`A published source has an unusable name: ${s.name}`);
     const response = await fetch(s.file, { credentials: 'same-origin' });
     if (!response.ok) throw new Error(`The published file ${s.file} could not be read`);
-    const statements = parse(await response.text(), new URL(s.file, location.href).href, s.file);
+    const statements = await parse(await response.text(), new URL(s.file, location.href).href, s.file);
     const top = header(new Graph(statements));
     const namespace = top ? (/[#/]$/.test(top) ? top : `${top}#`) : 'https://example.org/terms#';
     made.push({ id: s.name, title: s.title || s.name, kind: s.kind, namespace, description: s.description || '', statements, revision: 1,
@@ -406,32 +491,37 @@ function asStatement(t: Triple): RuleStatement {
   if (!('iri' in t.subject) || !('iri' in t.predicate)) throw new Error('A statement\'s subject and property must be IRIs');
   return { s: asNode(t.subject, 'subject'), p: asNode(t.predicate, 'property').iri!, o: asNode(t.object, 'value') };
 }
-export function change(source: string, path: string, body: Record<string, unknown>): { accepted: boolean; refusal?: string; revision?: string; number?: number } {
-  const draft = find(source);
+export async function change(source: string, path: string, body: Record<string, unknown>): Promise<Answer> {
+  const was = find(source), draft: Draft = { ...was, history: [...was.history] };
   if (isPublished(draft.id)) return { accepted: false, refusal: 'This source is published read-only; download it and open the file to change a copy' };
   if (String(body.base_revision) !== String(draft.revision))
     return { accepted: false, refusal: 'The draft changed since it was read; read it again and retry' };
   if (path === 'undo') {
     const last = draft.history.pop();
     if (!last) return { accepted: false, refusal: 'There is no change to undo' };
-    draft.statements = last.before;
+    // Newest first: the added statements are the last ones, and each removed one goes back to its own place.
+    const back = draft.statements.slice(0, draft.statements.length - last.added);
+    for (const { at, st } of last.removed) back.splice(at, 0, st);
+    draft.statements = back;
   } else {
     let add: RuleStatement[], remove: RuleStatement[];
     try { add = ((body.add as Triple[]) || []).map(asStatement); remove = ((body.remove as Triple[]) || []).map(asStatement); }
     catch (error) { return { accepted: false, refusal: (error as Error).message }; }
     if (!add.length && !remove.length) return { accepted: false, refusal: 'The change adds and removes nothing' };
     for (const st of remove) if (!draft.statements.some(x => sameStatement(x, st))) return { accepted: false, refusal: 'A statement to remove is not in the draft' };
-    const kept = draft.statements.filter(x => !remove.some(st => sameStatement(x, st)));
-    for (const st of add) if (kept.some(x => sameStatement(x, st))) return { accepted: false, refusal: 'A statement to add is already in the draft' };
+    const left: RuleStatement[] = [], removed: Change['removed'] = [];
+    draft.statements.forEach((st, at) => { if (remove.some(x => sameStatement(x, st))) removed.push({ at, st }); else left.push(st); });
+    for (const st of add) if (left.some(x => sameStatement(x, st))) return { accepted: false, refusal: 'A statement to add is already in the draft' };
     const number = (draft.history[draft.history.length - 1]?.number || 0) + 1;
-    draft.history.push({ number, at: new Date().toISOString(), note: String(body.note || ''), before: draft.statements });
+    draft.history.push({ number, at: new Date().toISOString(), note: String(body.note || ''), added: add.length, removed });
     draft.history = draft.history.slice(-HISTORY);
-    draft.statements = [...kept, ...add];
+    draft.statements = [...left, ...add];
   }
   draft.revision += 1;
   const top = header(new Graph(draft.statements));
   if (top) { const g = new Graph(draft.statements), t = g.terms.get(top); if (t?.labelled) draft.title = t.label; draft.description = t?.definition || draft.description; }
-  update(draft);
+  const refusal = await store(draft, was.revision);
+  if (refusal) return { accepted: false, refusal };
   return { accepted: true, revision: String(draft.revision), number: draft.history.length };
 }
 

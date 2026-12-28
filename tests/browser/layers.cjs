@@ -74,7 +74,7 @@ const { chromium } = require('playwright');
   if (shot) await page.screenshot({ path: shot, fullPage: true });
 
   // And onto a draft of the ontology opened from the computer.
-  await page.setInputFiles('input[aria-label="Choose a Turtle file"]', ontologyFile);
+  await page.setInputFiles('input[aria-label="Choose a file to open"]', ontologyFile);
   await page.waitForFunction(() => /draft in this browser/.test(document.querySelector('.banner .eyebrow')?.textContent || '')
                                    && document.querySelector('.banner h1')?.textContent === 'Shop');
   await page.setInputFiles('input[aria-label^="Choose a data file"]', dataFile);

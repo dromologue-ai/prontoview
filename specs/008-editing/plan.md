@@ -11,7 +11,7 @@ browser for drafts. Each refuses whole changes rather than half-applying them.
 
 **Language and version**: Python 3.11+ and TypeScript 5.9
 **Primary dependencies**: pyoxigraph 0.5.14 (parse and serialise); n3 2.13.12 for drafts
-**Storage**: the person's file, written atomically; a history and the first copy in the cache; drafts in localStorage
+**Storage**: the person's file, written atomically; a history and the first copy in the cache; drafts in the browser's own database (IndexedDB, V-55)
 **Testing**: pytest, Playwright, Pronto's local authoring service
 **Target platform**: the user's machine; drafts on any host
 **Performance goals**: an edit reopens the source within the open budget
@@ -35,7 +35,7 @@ browser for drafts. Each refuses whole changes rather than half-applying them.
 
 ## Project structure
 
-- Owns: `src/prontoview/editing.py`, `client/src/local.ts`, `tests/test_editing.py`, `tests/test_drafts.py`,
+- Owns: `src/prontoview/editing.py`, `client/src/local.ts`, `client/src/keep.ts`, `client/src/formats.ts`, `tests/test_editing.py`, `tests/test_drafts.py`,
   `tests/browser/edit.cjs`, `fileedit.cjs`, `drafts.cjs`.
 - Extends: `src/prontoview/server.py` (change paths), `src/prontoview/cli.py` (`--edit`, `--workspace`, `new`).
 

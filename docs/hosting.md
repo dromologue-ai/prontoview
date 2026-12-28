@@ -9,7 +9,7 @@ The only hosted ProntoView is the read-only view on the Pronto site. Viewing and
 ## What each release publishes
 
 Every release publishes these files:
-- `prontoview-web-VERSION.tar.gz`: `index.html`, `static/app.js`, `static/app.css` and a `manifest.json` that names the version, the contract it was built against, each file's SHA-256 digest, and the read-only API the page calls;
+- `prontoview-web-VERSION.tar.gz`: `index.html`, `static/app.js`, `static/formats.js` (the reader of RDF/XML and JSON-LD files, loaded only when a visitor opens one), `static/app.css` and a `manifest.json` that names the version, the contract it was built against, each file's SHA-256 digest, and the read-only API the page calls;
 - the Python wheel;
 - `conformance.json`, the kit's report for that release;
 - `SHA256SUMS`.
@@ -74,7 +74,9 @@ prontoview publish site/viewer \
 The page reads `sources.json` and the files beside it and answers every view in the browser, including the check of data
 against its ontology's rules. Add `--open records=data` when the site's readers want the data and not the
 ontology: the page then opens on the facets, each class is a table, each item has a page, and the ontology is one link away
-([Reading data](using.md#reading-data)). Published sources are read-only. Give a name twice to merge files into one source. A
+([Reading data](using.md#reading-data)). Published sources are read-only; a
+visitor can take a copy of one to edit in their own browser. Add `--start` and the page opens at a start page, where a
+visitor creates an ontology, opens a file, carries on with earlier work or copies a source. Give a name twice to merge files into one source. A
 source's questions and their answers, its facets and start points, and its terms' pictures and documents are worked out
 when the site is published and written beside it in `readings/`; each picture and document that lies beside the source is
 copied into `files/`, up to 64 MB in all, and no folder of your computer is named in the site. Comparing two sources needs
