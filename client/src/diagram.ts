@@ -139,6 +139,7 @@ export class DiagramView {
     const key = `${diagram.perspective} ${diagram.focus ?? ''}`;
     if (key !== this.drawn) { this.open.clear(); this.drawn = key; this.selected = null; }
     this.whole = diagram;
+    const held = this.held();
     const shown = this.fold(diagram);
     const nodes = new Map(shown.nodes.map(n => [n.id, n]));
     this.svg.setAttribute('aria-label', `${diagram.perspective} drawn ${NOTATION_WORDS[notation]}`);
@@ -148,6 +149,19 @@ export class DiagramView {
     if (!this.selected || !this.bodies.some(b => b.id === this.selected)) this.selected = shown.nodes.find(n => n.focus)?.id ?? null;
     this.paint(shown, notation, nodes, options);
     this.writeTwin(shown, notation, nodes, options);
+    held?.();
+  }
+  /** Where the keyboard is in the picture or its words, to go back to once they are drawn again; on the focus where that
+   * is no longer drawn. Without it a press of a key just after a drawing is lost, and so is the person's place. */
+  private held(): (() => void) | null {
+    const at = document.activeElement, pane = at && [this.svg, this.twin].find(p => p !== at && p.contains(at));
+    const id = pane && at.closest('[data-id]')?.getAttribute('data-id');
+    if (!pane || !id) return null;
+    const find = (key: string | null) => {
+      const shape = key && pane.querySelector(`[data-id="${CSS.escape(key)}"]`);
+      return (shape && (pane === this.svg ? shape : shape.querySelector('button'))) as SVGElement | HTMLElement | null;
+    };
+    return () => (find(id) ?? find(this.selected))?.focus({ preventScroll: true });
   }
   private drawn = '';
   private whole?: Diagram;

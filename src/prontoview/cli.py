@@ -37,6 +37,12 @@ def main(argv=None) -> int:
                        'ProntoView\'s (or PRONTOVIEW_GITHUB_CLIENT); a token in PRONTOVIEW_GITHUB_TOKEN needs no sign-in')
     serve.add_argument('--open', action='append', default=[], metavar='NAME=data',
                        help='Open the source NAME as data: its facets, tables and items first, with the ontology one link away')
+    serve.add_argument('--database', action='append', default=[], metavar='NAME=URL',
+                       help='Open a graph kept in a database, over the SPARQL 1.1 Protocol, under the name NAME. With --edit, a change is saved to it '
+                            'as the statements added and removed, when you ask. Sign in with PRONTOVIEW_DATABASE_TOKEN, or PRONTOVIEW_DATABASE_USER '
+                            'and PRONTOVIEW_DATABASE_PASSWORD')
+    serve.add_argument('--database-update', action='append', default=[], metavar='NAME=URL', help='Where the database takes changes, when it is another address')
+    serve.add_argument('--database-graph', action='append', default=[], metavar='NAME=IRI', help='The named graph to open; the database\'s default graph when left out')
     serve.add_argument('--port', type=int, default=8765)
     serve.add_argument('--cache', type=Path, help='Where indexes are kept (default ~/.cache/prontoview)')
     serve.add_argument('--no-browser', action='store_true')
@@ -52,11 +58,18 @@ def main(argv=None) -> int:
     mcp.add_argument('--map', action='append', default=[], metavar='DATA=ONTOLOGY')
     mcp.add_argument('--note', action='append', default=[], metavar='NAME=TEXT')
     mcp.add_argument('--title', action='append', default=[], metavar='NAME=TITLE')
+    mcp.add_argument('--database', action='append', default=[], metavar='NAME=URL',
+                     help='Open a graph kept in a database, over the SPARQL 1.1 Protocol, under the name NAME. With --edit, a change is saved to it '
+                          'as the statements added and removed, when you ask. Sign in with PRONTOVIEW_DATABASE_TOKEN, or PRONTOVIEW_DATABASE_USER '
+                          'and PRONTOVIEW_DATABASE_PASSWORD')
+    mcp.add_argument('--database-update', action='append', default=[], metavar='NAME=URL', help='Where the database takes changes, when it is another address')
+    mcp.add_argument('--database-graph', action='append', default=[], metavar='NAME=IRI', help='The named graph to open; the database\'s default graph when left out')
     mcp.add_argument('--read-only', action='store_true')
     mcp.add_argument('--cache', type=Path)
-    new = sub.add_parser('new', help='Make a new, empty ontology or vocabulary file to open with serve --edit')
-    new.add_argument('file', type=Path, help='The file to make, ending in .ttl')
-    new.add_argument('--kind', choices=('ontology', 'taxonomy', 'vocabulary'), default='ontology')
+    new = sub.add_parser('new', help='Make a new, empty ontology, vocabulary or graph file to open with serve --edit')
+    new.add_argument('file', type=Path, help='The file to make, ending in .ttl; a graph may also end in .trig, .nt, .nq or .jsonld')
+    new.add_argument('--kind', choices=('ontology', 'taxonomy', 'vocabulary', 'graph'), default='ontology')
+    new.add_argument('--conforms-to', default='', metavar='IRI', help='For a graph, the address of the ontology it is written to')
     new.add_argument('--title', required=True)
     new.add_argument('--namespace', required=True, help='The IRI its terms start with, ending in # or /')
     new.add_argument('--description', default='')
@@ -230,17 +243,32 @@ def main(argv=None) -> int:
         print(json.dumps(report, indent=2))
         return 0 if report['passed'] else 1
     if args.command == 'new':
-        from .editing import EditError, new_file
-        if args.file.suffix != '.ttl':
-            parser.error('name the new file with .ttl at the end')
+        from .editing import MAKES, EditError, new_file
+        form = next((f for f, ending in MAKES.items() if ending == args.file.suffix), None)
+        if form is None or (form != 'Turtle' and args.kind != 'graph'):
+            parser.error('name the new file with .ttl at the end' + (', or .trig, .nt, .nq or .jsonld' if args.kind == 'graph' else ''))
+        if args.conforms_to and args.kind != 'graph':
+            parser.error('--conforms-to is for a graph')
         try:
-            made = new_file(args.file.parent, args.file.stem, args.kind, args.title, args.namespace, args.description)
+            made = new_file(args.file.parent, args.file.stem, args.kind, args.title, args.namespace, args.description, form, args.conforms_to)
         except EditError as exc:
             parser.error(str(exc))
         print(f'Made {made}. Open it with: prontoview serve {made} --edit')
         return 0
     from .server import Authoring, Session, make_server
-    if not args.sources and not args.records and not args.workspace:
+    databases = {}
+    for given in args.database:
+        name, equals, address = given.partition('=')
+        if not equals or not name or name in databases:
+            parser.error('give --database as NAME=URL, each NAME once')
+        databases[name] = {'query': address}
+    for option, key in (('--database-update', 'update'), ('--database-graph', 'graph')):
+        for given in getattr(args, 'database_' + key):
+            name, equals, address = given.partition('=')
+            if not equals or name not in databases:
+                parser.error(f'give {option} as NAME={"URL" if key == "update" else "IRI"}, NAME one given with --database')
+            databases[name][key] = address
+    if not args.sources and not args.records and not args.workspace and not databases:
         print('No source given: the page opens empty, ready to create a vocabulary, taxonomy or ontology in the browser.')
     sources = {path.name or str(path): path for path in args.sources}
     records = {'records:' + (path.resolve().name): path for path in args.records}
@@ -252,13 +280,13 @@ def main(argv=None) -> int:
         about[name] = {'kind': kind}
     for given in args.map:
         data, _, ontology = given.partition('=')
-        if data not in sources or ontology not in sources:
+        if data not in {**sources, **databases} or ontology not in {**sources, **databases}:
             parser.error(f'give --map as DATA=ONTOLOGY, each the name of a source given: {", ".join(sources) or "none given"}')
         about.setdefault(data, {})['ontology'] = ontology
     for option, key in (('--note', 'note'), ('--title', 'title')):
         for given in getattr(args, key):
             name, equals, text = given.partition('=')
-            if not equals or name not in sources or not text.strip():
+            if not equals or name not in {**sources, **databases} or not text.strip():
                 parser.error(f'give {option} as NAME={key.upper()}, NAME the name of a source given: {", ".join(sources) or "none given"}')
             about.setdefault(name, {})[key] = text.strip()[:200]
     for given in getattr(args, 'open', []):
@@ -279,11 +307,13 @@ def main(argv=None) -> int:
             parser.error('give the implementer\'s authoring service once; name each data authoring service as NAME=URL')
     try:
         from .contract import read_declaration
+        from .database import Database
         from .github import GitHub
         vocabulary = read_declaration(args.vocabulary) if args.vocabulary else None
         session = Session(sources, args.cache, Authoring(service) if service else None, records, args.read_only,
                           edit=args.edit or bool(args.workspace), about=about, workspace=args.workspace, vocabulary=vocabulary,
-                          github=GitHub(getattr(args, 'github_client', None)))
+                          github=GitHub(getattr(args, 'github_client', None)),
+                          databases={name: Database(**given) for name, given in databases.items()})
     except ValueError as exc:
         parser.error(str(exc))
     if args.command == 'mcp':

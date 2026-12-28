@@ -70,15 +70,21 @@ HEADERS = {
     'ontology': ('<{ns}> a owl:Ontology ;\n    dcterms:title {title}@en{description} .\n'),
     'vocabulary': ('<{ns}> a skos:ConceptScheme ;\n    dcterms:title {title}@en{description} .\n'),
     'taxonomy': ('<{ns}> a skos:ConceptScheme ;\n    dcterms:title {title}@en{description} .\n'),
+    'graph': ('<{ns}> a void:Dataset ;\n    dcterms:title {title}@en{description} .\n'),
 }
+MAKES = {'Turtle': '.ttl', 'TriG': '.trig', 'N-Triples': '.nt', 'N-Quads': '.nq', 'JSON-LD': '.jsonld'}     # what a new graph can be kept as
 
 
-def new_file(folder: Path, name: str, kind: str, title: str, namespace: str, description: str = '') -> Path:
-    """Write a new, empty ontology or vocabulary: the prefixes it needs and a header naming it. Never overwrites."""
+def new_file(folder: Path, name: str, kind: str, title: str, namespace: str, description: str = '',
+             form: str = 'Turtle', conforms: str = '') -> Path:
+    """Write a new, empty ontology, vocabulary or graph: the prefixes it needs and a header naming it. A graph may be in any
+    format that is written here, and may name the ontology it is written to. Never overwrites."""
     if not NAME.match(name or ''):
         raise EditError('Name the file with letters, digits, hyphens and underscores only, such as my-ontology')
     if kind not in HEADERS:
-        raise EditError('Choose ontology, taxonomy or vocabulary')
+        raise EditError('Choose ontology, taxonomy, vocabulary or graph')
+    if form not in MAKES or (kind != 'graph' and form != 'Turtle'):
+        raise EditError('Choose Turtle, or for a graph TriG, N-Triples, N-Quads or JSON-LD')
     title = ' '.join(str(title or '').split())
     if not title:
         raise EditError('Give the new file a title')
@@ -89,17 +95,26 @@ def new_file(folder: Path, name: str, kind: str, title: str, namespace: str, des
         raise EditError('Give the namespace as a full IRI, such as https://example.org/my-ontology#') from None
     if not re.match(r'^[a-z][a-z0-9+.-]*:', namespace) or not namespace.endswith(('#', '/')):
         raise EditError('Give the namespace as a full IRI ending in # or /, such as https://example.org/my-ontology#')
-    path = Path(folder) / f'{name}.ttl'
-    if path.exists():
-        raise EditError(f'{path.name} already exists; choose another name')
+    path = Path(folder) / f'{name}{MAKES[form]}'
+    taken = next((p for p in (path.with_name(name + ending) for ending in MAKES.values()) if p.exists()), None)
+    if taken:
+        raise EditError(f'{taken.name} already exists; choose another name')
     text = lambda value: json.dumps(value, ensure_ascii=False)
     words = ' '.join(str(description or '').split())
-    header = HEADERS[kind].format(ns=namespace.rstrip('#/'), title=text(title),
-                                  description=f' ;\n    dcterms:description {text(words)}@en' if words else '')
+    more = f' ;\n    dcterms:description {text(words)}@en' if words else ''
+    if kind == 'graph' and conforms:
+        try:
+            more += f' ;\n    dcterms:conformsTo {ox.NamedNode(conforms)}'
+        except ValueError:
+            raise EditError('Give the ontology the graph is written to by its full address') from None
+    header = HEADERS[kind].format(ns=namespace.rstrip('#/'), title=text(title), description=more)
     body = (f'@prefix : <{namespace}> .\n@prefix owl: <http://www.w3.org/2002/07/owl#> .\n'
             '@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .\n@prefix skos: <http://www.w3.org/2004/02/skos/core#> .\n'
-            '@prefix dcterms: <http://purl.org/dc/terms/> .\n\n' + header)
-    ox.parse(body.encode(), format=ox.RdfFormat.TURTLE)  # refuse anything that would not read back
+            '@prefix dcterms: <http://purl.org/dc/terms/> .\n' + ('@prefix void: <http://rdfs.org/ns/void#> .\n' if kind == 'graph' else '')
+            + '\n' + header)
+    read = list(ox.parse(body.encode(), format=ox.RdfFormat.TURTLE))        # refuse anything that would not read back
+    if form not in ('Turtle', 'TriG'):
+        body = ox.serialize(read, format=format_of(path)).decode()
     with open(path, 'x', encoding='utf-8') as handle:
         handle.write(body)
     return path
@@ -292,6 +307,7 @@ class EditableFile:
         if len(add) + len(remove) > MAX_STATEMENTS:
             raise EditError(f'One change holds at most {MAX_STATEMENTS} statements')
         adding, removing = [statement(s) for s in add], [statement(s) for s in remove]
+        from .handover import keep_marks
         with self.lock:
             current = self.revision()
             if base_revision != current:
@@ -300,6 +316,7 @@ class EditableFile:
             quads, prefixes = read_bytes(raw, self.path)
             adding, removing = self._placed(quads, add, adding, remove, removing)
             present, gone = set(quads), set(removing)
+            keep_marks(quads, gone - set(adding))
             already = [s for s in adding if s in present and s not in gone]
             if already:
                 raise EditError('Already in the file: ' + _show(already[0]))

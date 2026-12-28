@@ -19,9 +19,10 @@ import { DataReading } from './data';
 import * as address from './address';
 import { guidePanel } from './guide';
 import { GitHubContext, githubStrip, openFromGitHub } from './github';
+import { handoverStrip, type HandoverContext } from './handover';
 import { themeChoice } from './theme';
 import { comparison, drawn, facetPanel, linkedBlock, questionList } from './readings';
-import type { Format } from './write';
+import { FORMATS, type Format } from './write';
 import type { Changed, Comparison, ConceptEntry, ConceptGroup, ConceptListing, ConceptUse, Diagram, Element as VowlElement, End, Link, LinkedFile, Perspective, Place, QuestionBrief, TermRow, TreeItem } from './api';
 
 interface Drill { side: 'left' | 'right'; group: Group; direction: 'in' | 'out'; start: number; end: number; depth: number;
@@ -117,6 +118,8 @@ const openButton = el('button', { type: 'button', 'data-action': 'open', class: 
 // An ontology kept in a GitHub repository, edited as a copy and proposed to its owner (change 083).
 const githubButton = el('button', { type: 'button', 'data-action': 'github', class: 'secondary', hidden: true }, 'Open from GitHub');
 const githubPanel = el('section', { class: 'github-strip', 'aria-label': 'This copy from GitHub', hidden: true });
+// A graph cut down for one reader, the changes to hand over and the database it is kept in (change 098).
+const handoverPanel = el('section', { class: 'github-strip handover', 'aria-label': 'Handing it over', hidden: true });
 const downloadButton = el('button', { type: 'button', 'data-action': 'download', class: 'secondary', hidden: true }, 'Download as Turtle');
 // The form a draft is downloaded in: that of the file it came from, or any other that can hold all it says (spec 017 GF-08).
 const downloadAs = el('select', { class: 'download-as', id: 'download-as' });
@@ -254,7 +257,7 @@ const aboutButton = el('button', { type: 'button', class: 'about-toggle' }, 'Abo
 // What an implementer lets a person do with no record chosen: add one, or change the source as a whole (change 097).
 const sourceEdits = el('section', { class: 'source-edits', 'aria-label': 'Change this source', hidden: true });
 const aboutPanel = el('div', { id: 'about-panel', class: 'panel about-panel', role: 'group', 'aria-label': 'About this source' },
-  about, sourceEdits, githubPanel, reviewPanel, dataPanel);
+  about, sourceEdits, githubPanel, handoverPanel, reviewPanel, dataPanel);
 const aboutMenu = menu('about', aboutButton, aboutPanel);
 const viewButton = el('button', { type: 'button', class: 'view-toggle' }, 'View');
 const part = (words: string, ...controls: HTMLElement[]) => el('div', { class: 'view-part' }, el('p', { class: 'view-part-name', 'aria-hidden': 'true' }, words), ...controls);
@@ -295,8 +298,8 @@ let toReview = 0, unsaved = false;
 function nameAbout() {
   const source = currentSource();
   aboutButton.textContent = toReview ? `${toReview.toLocaleString('en-GB')} to review` : source?.github ? (source.github.changed ? 'Change to submit' : 'GitHub copy')
-    : source?.draft ? (unsaved ? 'Draft \u00B7 not saved' : drafts.lasting() ? 'Draft' : 'Draft \u00B7 not kept') : state.layer === 'data' && source ? 'About the data' : 'About';
-  aboutButton.classList.toggle('waiting', !!toReview || !!source?.github?.changed || unsaved);
+    : source?.database && source.unsent ? 'Change to save' : source?.part ? 'Part of a graph' : source?.draft ? (unsaved ? 'Draft \u00B7 not saved' : drafts.lasting() ? 'Draft' : 'Draft \u00B7 not kept') : state.layer === 'data' && source ? 'About the data' : 'About';
+  aboutButton.classList.toggle('waiting', !!toReview || !!source?.github?.changed || !!(source?.database && source.unsent) || unsaved);
 }
 
 const ring = new RingView(picture);
@@ -1978,18 +1981,26 @@ function schemeOf(): string { return currentSource()?.kind !== 'ontology' ? head
 // Creating: a vocabulary, a taxonomy or an ontology, made from nothing. With a workspace (ProntoView started with
 // --workspace) it is a Turtle file there; otherwise, and always on a hosted site, it is a draft kept in this browser,
 // which every view and form treats as a source and which the person downloads as Turtle to keep.
-const KINDS: [drafts.Kind, string, string][] = [
+type Made = drafts.Kind | 'graph';
+const KINDS: [Made, string, string][] = [
   ['vocabulary', 'Vocabulary', 'A list of terms, each with its definition and synonyms. Opens as a table.'],
   ['taxonomy', 'Taxonomy', 'Terms arranged from broad to narrow, as a tree. Opens as a picture of the tree.'],
-  ['ontology', 'Ontology', 'Classes of things, how they relate, and the rules they must meet. Opens as a picture.']];
+  ['ontology', 'Ontology', 'Classes of things, how they relate, and the rules they must meet. Opens as a picture.'],
+  ['graph', 'Graph', 'Things and how they relate, such as people, ships and who sails which. Opens as a drawing of them.']];
 function slugOf(text: string): string { return text.normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').toLowerCase() || 'my-terms'; }
-function createPanel(kind: drafts.Kind = 'vocabulary'): HTMLElement[] {
+function createPanel(kind: Made = 'vocabulary'): HTMLElement[] {
   const cards = el('div', { class: 'cards', role: 'group', 'aria-label': 'What to create' }, ...KINDS.map(([value, title, words]) => {
     const card = el('button', { type: 'button', class: 'card', 'aria-pressed': String(value === kind), 'data-kind': value },
                     el('strong', {}, title), el('span', {}, words));
-    card.addEventListener('click', () => { kind = value; cards.querySelectorAll('.card').forEach(c => c.setAttribute('aria-pressed', String(c === card))); });
+    card.addEventListener('click', () => { kind = value; ofGraph.hidden = kind !== 'graph'; cards.querySelectorAll('.card').forEach(c => c.setAttribute('aria-pressed', String(c === card))); });
     return card;
   }));
+  // A graph may be written to an ontology that is open, and kept in any of the formats that hold one.
+  const ontologies = (state.session?.sources || []).filter(s => s.kind !== 'data' && !s.ontology);
+  const ofGraph = el('div', { class: 'of-graph', hidden: kind !== 'graph' },
+    el('label', {}, 'Its ontology, which each change is checked against', el('select', { name: 'ontology' }, el('option', { value: '' }, 'None'),
+      ...ontologies.map(s => el('option', { value: s.name }, s.title || s.name)))),
+    el('label', {}, 'Kept as', el('select', { name: 'format' }, ...FORMATS.map(f => el('option', { value: f.name }, f.name)))));
   const title = el('input', { name: 'title', type: 'text', required: true });
   const space = el('input', { name: 'namespace', type: 'url', required: true, value: 'https://example.org/my-terms#' });
   let edited = false;
@@ -1997,23 +2008,26 @@ function createPanel(kind: drafts.Kind = 'vocabulary'): HTMLElement[] {
   title.addEventListener('input', () => { if (!edited) space.value = `https://example.org/${slugOf(title.value)}#`; });
   const where = state.session?.workspace
     ? el('fieldset', { class: 'where-to' }, el('legend', {}, 'Keep it'),
-        el('label', { class: 'check' }, el('input', { type: 'radio', name: 'where', value: 'file', checked: true }), 'As a Turtle file in your workspace'),
+        el('label', { class: 'check' }, el('input', { type: 'radio', name: 'where', value: 'file', checked: true }), 'As a file in your workspace'),
         el('label', { class: 'check' }, el('input', { type: 'radio', name: 'where', value: 'draft' }), 'As a draft in this browser'))
     : null;
   const form = el('form', { class: 'operation', 'aria-label': 'Create' },
     el('label', {}, 'Title', title),
     el('label', {}, 'Namespace: the address every term in it starts with, ending in # or /', space),
     el('label', {}, 'Description (optional)', el('textarea', { name: 'description', rows: 2 })),
-    where, el('button', { type: 'submit' }, 'Create it'));
+    ofGraph, where, el('button', { type: 'submit' }, 'Create it'));
   const message = el('p', { class: 'message', role: 'status' });
   form.append(message);
   form.addEventListener('submit', async event => {
     event.preventDefault();
     const data = new FormData(form);
     const body = { kind, title: String(data.get('title') ?? ''), namespace: String(data.get('namespace') ?? ''), description: String(data.get('description') ?? '') };
+    const onto = kind === 'graph' ? ontologies.find(s => s.name === data.get('ontology')) : undefined;
+    const graph = kind === 'graph' ? { format: String(data.get('format')), ontology: onto?.name || '' } : {};
+    if (data.get('where') === 'file' && onto?.draft) { message.textContent = 'Not created: a file cannot be written to an ontology that is a draft in this browser. Keep the graph as a draft too'; return; }
     const answer = data.get('where') === 'file'
-      ? await change(state.token, 'new', { ...body, name: slugOf(body.title).slice(0, 64) })
-      : await drafts.create(body);
+      ? await change(state.token, 'new', { ...body, ...graph, name: slugOf(body.title).slice(0, 64) })
+      : await drafts.create({ ...body, ...graph, conforms: onto?.header || '' });
     if (!answer.accepted) { message.textContent = `Not created: ${answer.refusal}`; announce(message.textContent); return; }
     await opened(answer.source!, `Created ${body.title}`);
   });
@@ -2086,7 +2100,7 @@ newButton.addEventListener('click', () => {
   detail.removeAttribute('aria-busy');
   clear(detail);
   detail.append(el('h2', {}, 'Create'), el('p', { class: 'note' },
-    'Make your own vocabulary, taxonomy or ontology. Add terms from the table or the detail panel, set rules on classes, ' +
+    'Make your own vocabulary, taxonomy, ontology or graph. Add terms from the table or the detail panel, set rules on classes, ' +
     'and undo any change. ' + (state.session?.workspace ? '' : state.session?.saving
       ? `It is kept in this browser. If you sign in and save it, a copy is stored in your ${state.session.saving.label} account. You can also download it.`
       : 'It is kept in this browser only: download it to keep it, or to open it with ProntoView on your computer.')), ...createPanel());
@@ -2100,6 +2114,8 @@ const githubContext: GitHubContext = {
   refresh: async () => { state.session = await api.session(); const now = currentSource(); if (now) showStatus(now); },
 };
 githubButton.addEventListener('click', () => void openFromGitHub(githubContext));
+const handoverContext: HandoverContext = { token: '', show: githubContext.show, opened: async (source, note) => { await opened(source, note); say(note); },
+  send: (add, remove, note) => sendChange(add, remove, note), download };
 // The guide takes the detail's place as Create does, and its address is #build, so a site can link straight to it.
 function showGuide() {
   focusAsked++;
@@ -2148,12 +2164,15 @@ window.addEventListener('drop', event => {
 });
 downloadButton.addEventListener('click', async () => {
   const { name, type, text } = await drafts.file(pickedSource(), downloadAs.value as Format);
+  download(name, type, text);
+});
+function download(name: string, type: string, text: string) {
   const url = URL.createObjectURL(new Blob([text], { type }));
   const save = el('a', { href: url, download: name, hidden: true });
   document.body.append(save); save.click(); save.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
   announce(`Downloaded ${name}`);
-});
+}
 // Deleting asks twice, on the button itself, so no dialog interrupts the page.
 let deleteTimer = 0;
 deleteButton.addEventListener('click', async () => {
@@ -2214,7 +2233,7 @@ function showBanner(source?: SourceInfo) {
   const onto = source?.ontology ? state.session?.sources.find(s => s.name === source.ontology) : undefined;
   bannerTitle.textContent = source ? source.title || source.name : 'Nothing is open yet';
   about.append(el('p', { class: 'eyebrow' }, kind, onto ? ` · mapped onto ${onto.title || onto.name}` : source?.ontology ? ' · its ontology is not open' : '',
-                   source?.github ? ' · a copy from GitHub' : source?.file_editable && !source.draft ? ' · editable file' : '', source?.editable ? ' · edited through its authoring service' : '',
+                   source?.github ? ' · a copy from GitHub' : source?.database ? ' · from a database' : source?.file_editable && !source.draft ? ' · editable file' : '', source?.editable ? ' · edited through its authoring service' : '',
                    source?.draft ? ' · draft in this browser' : ''),
                 el('h2', {}, bannerTitle.textContent), el('p', { class: 'where' }, home));
   if (source?.description) about.append(el('p', { class: 'lead' }, source.description));
@@ -2259,7 +2278,7 @@ function renderFrame(back: string | null) {
 // Start: the session, the source picker, the tree and the first view.
 async function start() {
   state.token = document.querySelector<HTMLMetaElement>('meta[name="prontoview-token"]')?.content || '';
-  itemContext.token = githubContext.token = state.token;
+  itemContext.token = githubContext.token = handoverContext.token = state.token;
   // The builder kit: the archetypes, the open terms offered for each and their usual rules, which drafts are checked with.
   kit = await api.kit().catch(() => null);
   if (kit) drafts.useKit(kit.statements);
@@ -2396,6 +2415,7 @@ async function openSourceNow(name: string, wanted?: address.Address) {
 }
 function showStatus(source: SourceInfo) {
   githubStrip(githubPanel, source.name, source.github, githubContext);
+  handoverStrip(handoverPanel, source, handoverContext);
   status.textContent = `${plural(source.triples, 'statement')} · ${source.draft ? 'draft' : `contract ${state.session!.contract.version}`}`;
 }
 function emptySource() {
@@ -2404,6 +2424,7 @@ function emptySource() {
     fileEditable() ? 'Add the first term here; it is kept at once and can be undone.' : 'This source holds no terms.'));
   if (state.editable) detail.append(...addForms(state.operations, operationContext));
   if (!detailsUnwanted) showDetails(true);
+  if (fileEditable() && currentSource()?.kind === 'data') { detail.append(...new GraphEditor(graphContext).first()); return; }
   if (fileEditable()) { const first = termForm() as HTMLDetailsElement; first.open = true; detail.append(first); }
 }
 

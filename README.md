@@ -39,17 +39,17 @@ ProntoView works to open standards, so an ontology made with it opens in any oth
 - [SKOS, the Simple Knowledge Organization System](https://www.w3.org/TR/2009/REC-skos-reference-20090818/), for taxonomies and concept schemes.
 - [PROV-O, the PROV Ontology](https://www.w3.org/TR/2013/REC-prov-o-20130430/), for provenance.
 - [OWL-Time](https://www.w3.org/TR/2022/CRD-owl-time-20221115/) and [the Organization Ontology](https://www.w3.org/TR/2014/REC-vocab-org-20140116/), for time and organisations.
-- [SPARQL 1.1 Query](https://www.w3.org/TR/2013/REC-sparql11-query-20130321/), for the questions a source declares.
+- [SPARQL 1.1 Query](https://www.w3.org/TR/2013/REC-sparql11-query-20130321/), for the questions a source declares; [SPARQL 1.1 Update](https://www.w3.org/TR/2013/REC-sparql11-update-20130321/) and the [SPARQL 1.1 Protocol](https://www.w3.org/TR/2013/REC-sparql11-protocol-20130321/), for handing over changes and for a graph kept in a database.
 - [JSON-LD 1.1](https://www.w3.org/TR/2020/REC-json-ld11-20200716/), as one of the formats it reads and writes.
 
-It also uses Dublin Core terms, FOAF and schema.org where an ontology names them, draws its picture in [VOWL 2](http://vowl.visualdataweb.org/v2/), the Visual Notation for OWL Ontologies, packages skills in the open [Agent Skills](https://agentskills.io) format checked by [Skill-O](https://github.com/dromologue-ai/Skill-O), and reaches AI apps through the [Model Context Protocol](https://modelcontextprotocol.io). The viewer meets WCAG 2.2 level AA: every picture has a text view usable by keyboard and screen reader.
+It also uses Dublin Core terms, FOAF and schema.org where an ontology names them, says that a graph is a part of a larger one with [VoID](https://www.w3.org/TR/2011/NOTE-void-20110303/), draws its picture in [VOWL 2](http://vowl.visualdataweb.org/v2/), the Visual Notation for OWL Ontologies, packages skills in the open [Agent Skills](https://agentskills.io) format checked by [Skill-O](https://github.com/dromologue-ai/Skill-O), and reaches AI apps through the [Model Context Protocol](https://modelcontextprotocol.io). The viewer meets WCAG 2.2 level AA: every picture has a text view usable by keyboard and screen reader.
 
 ## Install
 
 You need Python 3.11 or later and [uv](https://docs.astral.sh/uv/getting-started/installation/), a small installer for Python programs.
 
 ```sh
-uv tool install 'prontoview[validate] @ git+https://github.com/dromologue-ai/prontoview@v0.44.0'
+uv tool install 'prontoview[validate] @ git+https://github.com/dromologue-ai/prontoview@v0.45.0'
 prontoview --help
 ```
 
@@ -166,10 +166,11 @@ The wizard writes two files in the workspace: `pantry-rota.ttl`, the ontology an
 
 - `prontoview serve FILES` opens Turtle, TriG, N-Triples, N-Quads, RDF/XML and JSON-LD files, or folders of them.
 - Add `--edit` to change your own files from the page, in any of those formats but RDF/XML, with a history and undo. What you do not change stays as it was, comments included.
-- Open a **graph file**, a file of things and their relationships, to see it drawn, follow it from thing to thing, change it, and check it against the ontology it names ([how](docs/using.md#graph-files)).
+- Open a **graph file**, a file of things and their relationships, to see it drawn, follow it from thing to thing, change it, and check it against the ontology it names ([how](docs/using.md#graph-files)). Or make a new one. A graph cut down to what one reader may see can be marked as a part, and your changes to it handed over as a list, so that a part never replaces the whole.
+- Add `--database NAME=URL` to open a graph kept in a database, and save your changes there when you ask ([how](docs/databases.md)). No database is needed.
 - Choose **Open from GitHub** in the page's menu to edit an ontology in a GitHub repository and send your change to its owner as a pull request ([how](docs/using.md#proposing-a-change-to-an-ontology-on-github)).
 - Change the items of your data with forms built from the ontology's rules. Each change is checked against the rules first, then written to your own file, or sent to whatever owns the data with `--authoring NAME=URL` ([docs/data-authoring.md](docs/data-authoring.md)).
-- Add `--workspace FOLDER` to make new files there. **Create**, in the page's **Menu**, starts a vocabulary, a taxonomy or an ontology.
+- Add `--workspace FOLDER` to make new files there. **Create**, in the page's **Menu**, starts a vocabulary, a taxonomy, an ontology or a graph.
 - Give any term your own colour, tags and a note, and move terms in the picture where you want them. These are kept in a JSON file beside the source, such as `clinic.prontoview.json` beside `clinic.ttl`, and never in the source itself. On a read-only view they are kept in your browser, and **Download my annotations** in the menu saves them as the same file.
 - The view fills the window: scroll to move about it, pinch to zoom, and find everything else behind **About**, **View**, **Details** and **Menu**.
 - **Table** lists every term with its definition. **Text** turns the picture into lists a keyboard and a screen reader can use. **Map** shows a large ontology as tiles.
@@ -208,6 +209,7 @@ Each guide below is also a page of [ProntoView's own site](https://prontoview.dr
 - [docs/wizard.md](docs/wizard.md): each step of the wizard and its answer.
 - [docs/agents.md](docs/agents.md): ProntoView for an AI agent.
 - [docs/using.md](docs/using.md): the views, keyboard use and every command.
+- [docs/databases.md](docs/databases.md): open a graph from a database, and save your changes there.
 - [specs/](specs/README.md): what ProntoView does, one folder per feature area with its stories, requirements, plan, tasks and the tests that show each requirement.
 - [.specify/memory/constitution.md](.specify/memory/constitution.md): the rules every change keeps.
 - [changes/](changes/): how each change was built and tested.

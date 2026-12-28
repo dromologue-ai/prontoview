@@ -77,6 +77,12 @@ A source on the server is also read again when its files change, at most once a 
 
 A graph file holds things and what is said of them: a person, a ship, and that the person sails the ship. ProntoView opens one as it opens an ontology, draws it, and lets you change it.
 
+**Make one.** Press **Create** in the **Menu**, choose **Graph**, and give it a title and the address its things start with. If the ontology it is written to is open, choose it too, and the graph is checked against it from the first thing. With a workspace you choose the format it is kept in; otherwise it is a draft in your browser. It opens on a form for its first thing. From the command line:
+
+```sh
+prontoview new crew.trig --kind graph --title "The crew" --namespace https://example.org/crew# --conforms-to https://example.org/terms
+```
+
 **See it.** A file of data opens on **Graph**: a box for each thing, with its name and its class, and an arrow for each relationship. Press a thing to move to it, or tab to it and press Enter; its details list its properties and relationships, and each relationship leads to the thing at its other end. Search finds a thing by its name. A thing the file gives no address, such as an address inside a person, is shown as *Thing (no name, b1)* and can be opened like any other. In a file with named graphs, each statement says which graph it is in. **Text** gives the whole drawing in words.
 
 **Change it.** Start ProntoView with `--edit` to change the file itself, or open the file in the page to change a copy kept in your browser. Under a thing's details:
@@ -106,6 +112,17 @@ A graph file holds things and what is said of them: a person, a ship, and that t
 ```
 
 When that ontology is open too, the graph is read against it: `prontoview serve harbour.trig terms.ttl --edit`. After each change the page says which things do not comply and why, such as a rule not met or a property the ontology does not define. The change is kept, so you can put a graph right one step at a time. When the ontology is not open, **About** names it. ProntoView never fetches it.
+
+**Say that it is a part.** A graph is often cut down to what one person or agent may see. Saved over the whole graph, it would delete everything that was cut out. So mark it: open **About**, choose **Mark it as a part of a larger graph**, and give the address of the whole graph and who this part is for. From then on the page says so wherever the graph is opened, and no change can take the mark away. The mark is two statements in the graph itself, in open vocabularies ([VoID](https://www.w3.org/TR/void/) and Dublin Core), which the tool that cuts the graph down can write too:
+
+```turtle
+<https://example.org/graphs/fleet> <http://rdfs.org/ns/void#subset> <https://example.org/crew> .
+<https://example.org/crew> a <http://rdfs.org/ns/void#Dataset> ; <http://purl.org/dc/terms/audience> <https://example.org/people/bea> .
+```
+
+**Hand over your changes.** **About** says how many statements you have added and removed since you opened the graph. **See my changes** lists them, and **Download my changes** saves the list as [SPARQL 1.1 Update](https://www.w3.org/TR/sparql11-update/), which whoever holds the whole graph can apply to it. A change you made and undid is not in the list. A change to a thing with no name cannot be handed over: its name means nothing outside the file.
+
+**Keep it in a database.** ProntoView can also open a graph from a database and save your changes there: see [A graph kept in a database](databases.md).
 
 ## Editing your own ontology
 
@@ -160,7 +177,8 @@ Press **Create** at the top of the page and choose what to make:
 
 - a **vocabulary**, a list of terms each with its definition and synonyms, which opens as a table;
 - a **taxonomy**, terms arranged from broad to narrow, which opens as the picture of its tree;
-- an **ontology**, classes of things, how they relate and the rules they must meet, which opens as the picture.
+- an **ontology**, classes of things, how they relate and the rules they must meet, which opens as the picture;
+- a **graph**, things and how they relate, which opens as a drawing of them (see [Graph files](#graph-files)).
 
 Give it a title and a namespace, the address every term in it starts with, such as `https://example.org/my-terms#` (one is suggested from the title). Then add terms from the table or the detail panel: **Add a term** or **Add a class** for a first one, **Add a narrower term** or **Add a subclass** from any term, and **Add a rule** on any class. Every change can be undone.
 
@@ -196,13 +214,16 @@ The tools are as follows.
 | `list_sources` | The open sources: title, kind, and whether each can be changed |
 | `search` | Find terms by label, synonym or identifier |
 | `vocabulary_table` | Every term with its definition and synonyms, in label order |
-| `create_file` | Make a new ontology or vocabulary in the workspace |
+| `create_file` | Make a new ontology, vocabulary or graph in the workspace |
 | `describe_term` | One term's statements, shapes and provenance |
 | `neighbours` | The terms around one term, grouped by relation |
 | `children` | The hierarchy below a term, or its top |
 | `file_history` | A file's revision and its changes |
 | `change_file` | Add and remove statements as one change against a revision |
 | `undo_file_change` | Undo the last change |
+| `graph_changes` | The statements added and removed in a file since it was opened, also as SPARQL 1.1 Update |
+| `mark_part` | Mark a graph as a part of a larger one, cut down for one reader |
+| `save_to_database`, `read_database` | Save the changes to the [database](databases.md) a graph was opened from, or read it again |
 | `list_operations` | The operations the implementer's vocabulary declaration offers on its records, its vocabulary and the source as a whole |
 | `record_inputs` | An implementer's record's inputs for each operation |
 | `operation_inputs` | What an operation starts from for a new record, or for the source as a whole |
@@ -222,9 +243,9 @@ Read-only tools are marked as such, so a harness can ask before running the othe
 
 | Command | What it does |
 |---|---|
-| `prontoview serve SOURCE... [--workspace DIR] [--records FOLDER] [--authoring URL] [--vocabulary FILE] [--edit] [--read-only] [--about NAME=KIND] [--note NAME=NOTE] [--title NAME=TITLE] [--open NAME=data] [--github-client ID]` | Open sources and serve the page on the loopback address |
-| `prontoview mcp SOURCE... [--workspace DIR] [--records FOLDER] [--authoring URL] [--vocabulary FILE] [--edit] [--read-only] [--about NAME=KIND] [--note NAME=NOTE] [--title NAME=TITLE]` | Serve the same readings and edits to a model harness over MCP, on standard input and output |
-| `prontoview new FILE --title T --namespace IRI [--kind ontology\|vocabulary]` | Make a new, empty ontology or vocabulary file |
+| `prontoview serve SOURCE... [--workspace DIR] [--records FOLDER] [--authoring URL] [--vocabulary FILE] [--edit] [--read-only] [--about NAME=KIND] [--note NAME=NOTE] [--title NAME=TITLE] [--open NAME=data] [--database NAME=URL] [--database-update NAME=URL] [--database-graph NAME=IRI] [--github-client ID]` | Open sources and serve the page on the loopback address |
+| `prontoview mcp SOURCE... [--workspace DIR] [--records FOLDER] [--authoring URL] [--vocabulary FILE] [--edit] [--read-only] [--about NAME=KIND] [--note NAME=NOTE] [--title NAME=TITLE] [--database NAME=URL] [--database-update NAME=URL] [--database-graph NAME=IRI]` | Serve the same readings and edits to a model harness over MCP, on standard input and output |
+| `prontoview new FILE --title T --namespace IRI [--kind ontology\|taxonomy\|vocabulary\|graph] [--conforms-to IRI]` | Make a new, empty ontology, vocabulary or graph file |
 | `prontoview index SOURCE` | Build or check a source's index and print its size and timings |
 | `prontoview bench SOURCE` | Measure the budgets on a source; exits non-zero when one is exceeded |
 | `prontoview conformance [--large FILE] [--service URL --records FOLDER --edits FILE]` | Run the pinned contract's conformance kit, and an implementer's own edit cases through this viewer |

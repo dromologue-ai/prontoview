@@ -623,8 +623,15 @@ def _flat_map(index: Index, perspective: str, limit: int) -> dict:
 CONCEPT = 'http://www.w3.org/2004/02/skos/core#Concept'
 SKOS_BROADER, SKOS_NARROWER = 'http://www.w3.org/2004/02/skos/core#broader', 'http://www.w3.org/2004/02/skos/core#narrower'
 SCHEME = 'http://www.w3.org/2004/02/skos/core#ConceptScheme'
+DATASET = 'http://rdfs.org/ns/void#Dataset'
 CLASSES = ('http://www.w3.org/2002/07/owl#Class', 'http://www.w3.org/2000/01/rdf-schema#Class')
 ONTOLOGY = 'http://www.w3.org/2002/07/owl#Ontology'
+
+
+def dataset(index: Index):
+    """The one dataset a graph says it is, as (label, whether it has one, description, address); None where it says none or several."""
+    told = index.db.execute('SELECT label, has_label, definition, iri FROM terms WHERE kind = ? AND substr(iri, 1, 2) <> ? LIMIT 2', (DATASET, '_:')).fetchall()
+    return told[0] if len(told) == 1 else None
 
 
 def about(index: Index) -> dict:
@@ -649,6 +656,9 @@ def about(index: Index) -> dict:
                            (ONTOLOGY, SCHEME)).fetchone()[0] if layers.get('data') else 1
     if layers.get('data') and (index.info.get('ontology_files') or not own):
         kind = 'data'   # items that instantiate an ontology, mapped onto it or with no ontology of their own
+        # A graph that describes itself as one dataset is named by that (spec 017 GF-13), and not by the header of the ontology it is read against.
+        if header is None or index.info.get('ontology_files'):
+            header = dataset(index) or header
     return {'kind': kind,
             'title': header[0] if header and header[1] else None, 'description': header[2] if header else None,
             'header': header[3] if header else None}

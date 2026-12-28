@@ -63,7 +63,7 @@ PROVENANCE = (PROV, DCT + 'source', DCT + 'created', DCT + 'creator', DCT + 'mod
 FORMATS = {'.ttl': ox.RdfFormat.TURTLE, '.nt': ox.RdfFormat.N_TRIPLES, '.nq': ox.RdfFormat.N_QUADS, '.trig': ox.RdfFormat.TRIG,
            '.rdf': ox.RdfFormat.RDF_XML, '.owl': ox.RdfFormat.RDF_XML, '.xml': ox.RdfFormat.RDF_XML,
            '.jsonld': ox.RdfFormat.JSON_LD, '.json': ox.RdfFormat.JSON_LD, '.n3': ox.RdfFormat.N3}
-INDEX_VERSION = 9
+INDEX_VERSION = 10
 
 # The two layers of a source (design: layers). The ontology is the structure and the rules: classes, properties, shapes,
 # headers, concept schemes and their concepts, and every term the data uses as a type or a property. The data is
@@ -566,7 +566,7 @@ def _things(about: dict, leads: list[tuple[bool, str]]) -> dict:
 
 # Vocabularies any ontology may use without defining them.
 COMMON = (RDF, RDFS, OWL, SKOS, SH, DCT, PROV, 'http://purl.org/dc/elements/1.1/', 'http://www.w3.org/2001/XMLSchema#',
-          'http://xmlns.com/foaf/0.1/', 'http://schema.org/', 'https://schema.org/',
+          'http://xmlns.com/foaf/0.1/', 'http://schema.org/', 'https://schema.org/', 'http://rdfs.org/ns/void#',
           # The builder kit's archetypes and review terms, which ProntoView ships and every wizard ontology imports.
           'https://dromologue.ai/ns/archetypes#', 'https://dromologue.ai/ns/review#')
 

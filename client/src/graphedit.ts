@@ -297,6 +297,7 @@ export class GraphEditor {
     return [el('h3', {}, source?.draft ? 'Change this draft' : 'Change this graph'),
       el('p', { class: 'note' }, source?.draft ? 'Changes are kept in this browser at once, with a history you can undo.'
         : source?.github ? 'Changes are kept in your copy, with a history you can undo, until you submit them to the owner. Only the statements you change are sent.'
+        : source?.database ? 'Changes are kept in your copy, with a history you can undo, until you save them to the database, from the first button of the bar. Only the statements you change are sent.'
         : 'Changes are written to the file at once, with a history you can undo. Everything else in the file is left as it was.'),
       section('add-property', 'Add a property', () => this.addProperty(term, source, own)),
       section('add-relationship', 'Relate it to another thing', () => this.relate(term, source, own)),
@@ -318,29 +319,38 @@ export class GraphEditor {
       await this.context.send(graph.put([{ subject: { iri: term.iri }, predicate: { iri: p.iri }, object: { iri: other.iri } }]), [], `Add ${p.label} to ${cut(other.label)}`);
     }, property.box.holder, to.holder, graph.holder);
   }
-  private addThing(term: Detail, source: SourceInfo | undefined, own: string | undefined): HTMLElement {
+  /** For a graph with nothing in it: the form that adds the first thing, open. */
+  first(): HTMLElement[] {
+    const undo = el('button', { type: 'button', class: 'secondary' }, 'Undo the last change');
+    undo.addEventListener('click', () => void this.context.undo());
+    return [this.addThing(null, this.context.source(), undefined), undo];
+  }
+  // `term` is the thing in view, which the new one may be related to. Where that is the graph's own description of itself,
+  // the new thing takes neither its address nor its way of naming.
+  private addThing(term: Detail | null, source: SourceInfo | undefined, own: string | undefined): HTMLElement {
+    const beside = term && term.iri !== source?.dataset ? term : null, words = term ? 'Add another thing' : 'Add the first thing';
     const id = `graph-new-${++serial}`, graph = new GraphBox(source, own);
     const name = el('input', { id, name: 'name', type: 'text', required: true, autocomplete: 'off' });
     const of = this.classBox('Its class (optional)', false);
     const address = el('input', { id: `${id}-iri`, name: 'iri', type: 'text', autocomplete: 'off', 'aria-describedby': `${id}-hint` });
-    const joined = this.property(`How ${cut(term.label)} relates to it (optional)`, 'thing');
+    const joined = this.property(`How ${cut(term?.label || '')} relates to it (optional)`, 'thing');
     joined.box.input.required = false;
-    return graphForm('Add another thing', 'Add the thing', async () => {
+    return graphForm(words, 'Add the thing', async () => {
       const label = name.value.trim(), typed = address.value.trim();
       if (!label) throw new Refused('Give it a name');
       if (typed && !isAddress(typed)) throw new Refused('Give its full address, such as https://example.org/things/my-thing, or leave it empty');
-      const base = term.iri.startsWith('_:') ? await this.context.namespace() : spaceOf(term.iri);
+      const base = !beside || beside.iri.startsWith('_:') ? await this.context.namespace() : spaceOf(beside.iri);
       const iri = typed || base + (label.normalize('NFKD').replace(/\p{M}/gu, '').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').toLowerCase() || 'thing');
       if ((await api.removal(iri)).about) throw new Refused(`There is already something at ${iri}. Give the new one an address of its own`);
       const cls = of.input.value.trim() ? await this.classOf(of, iri) : null;
-      const via = joined.box.input.value.trim() ? await joined.read(term.iri) : null;
+      const via = term && joined.box.input.value.trim() ? await joined.read(term.iri) : null;
       // It is named as the thing beside it is, by the same property, so a graph keeps to one way of naming.
-      const like = term.statements.find(s => NAMES.includes(s.predicate) && s.value !== undefined);
-      const named = like?.predicate || (await this.offered).properties.find(p => NAMES.includes(p.iri))?.iri || RDFS + 'label';
+      const like = beside?.statements.find(s => NAMES.includes(s.predicate) && s.value !== undefined);
+      const named = like?.predicate || (beside ? (await this.offered).properties.find(p => NAMES.includes(p.iri))?.iri : '') || RDFS + 'label';
       const say = (predicate: string, object: Part): Triple => ({ subject: { iri }, predicate: { iri: predicate }, object });
       await this.context.send(graph.put([...(cls ? [say(TYPE, { iri: cls.iri })] : []), say(named, like?.language ? { value: label, language: like.language } : { value: label }),
-        ...(via ? [{ subject: { iri: term.iri }, predicate: { iri: via.iri }, object: { iri } }] : [])]), [], `Add ${cut(label)}`, iri);
-    }, el('div', { class: 'field' }, el('label', { for: id }, 'Name'), name), of.holder, joined.box.holder,
+        ...(term && via ? [{ subject: { iri: term.iri }, predicate: { iri: via.iri }, object: { iri } }] : [])]), [], `Add ${cut(label)}`, iri);
+    }, el('div', { class: 'field' }, el('label', { for: id }, 'Name'), name), of.holder, term ? joined.box.holder : null,
        el('div', { class: 'field' }, el('label', { for: `${id}-iri` }, 'Address (optional)'), address,
           el('span', { class: 'hint', id: `${id}-hint` }, 'Made from the name when left empty.')), graph.holder);
   }

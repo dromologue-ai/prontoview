@@ -48,6 +48,14 @@ const { opened, closed, press, details } = require('./bar.cjs');
   seen.lines = await page.$$eval('.diagram-svg .dg-label', n => n.map(x => x.getAttribute('aria-label')));
   seen.twin = await page.$$eval('#diagram-twin li', n => n.map(x => x.textContent));
   await follow('Bob');
+  // Drawn again round Bob, the picture leaves the keyboard on Bob, and so do the words.
+  const held = () => page.evaluate(() => document.activeElement.closest('[data-id]')?.dataset.id || document.activeElement.tagName);
+  const bob = await node('Bob');
+  seen.held = [await held() === bob];
+  await page.$eval(`#diagram-twin [data-id="${bob}"] button`, b => b.focus());
+  await page.$eval('[data-view="graph"]', b => b.click());
+  await page.waitForFunction(() => !document.querySelector('#diagram[aria-busy]'));
+  seen.held.push(await held() === bob);
   await details(page);
   // Followed along a relationship, from the details: Bob knows Ada.
   await page.click('.detail td .link:text-is("Ada")');

@@ -79,7 +79,7 @@ def test_new_files_are_made_only_in_a_workspace_and_never_over_another(tmp_path)
     assert shown['kind'] == 'vocabulary' and shown['title'] == 'My terms' and shown['file_editable']
     for name, kind, title, namespace, words in (('terms', 'vocabulary', 'Again', 'https://example.org/t#', 'already exists'),
                                                ('../out', 'ontology', 'X', 'https://example.org/x#', 'letters, digits'),
-                                               ('x', 'picture', 'X', 'https://example.org/x#', 'ontology, taxonomy or vocabulary'),
+                                               ('x', 'picture', 'X', 'https://example.org/x#', 'ontology, taxonomy, vocabulary or graph'),
                                                ('x', 'ontology', '', 'https://example.org/x#', 'title'),
                                                ('x', 'ontology', 'X', 'not an iri', 'full IRI'),
                                                ('x', 'ontology', 'X', 'https://example.org/x', 'ending in # or /')):

@@ -1,6 +1,6 @@
 # Feature specification: graph files
 
-**Folder**: `specs/017-graph-files/` | **Status**: Active | **Changes**: 095
+**Folder**: `specs/017-graph-files/` | **Status**: Active | **Changes**: 095, 098
 
 A **graph file** holds things and what is said of them: each **thing** (a node) has classes, **properties**, whose values
 are text, numbers or dates, and **relationships**, which lead to other things. ProntoView opens one, draws it, lets a
@@ -8,7 +8,11 @@ person find and follow its things, change them, and save the file with everythin
 **named graph** is a set of statements in a file that has an address of its own. A thing **with no name** is one the file
 gives no address (RDF calls it a blank node), such as an address inside a person.
 
-Only open standards are read and written. No graph database is needed or named.
+A graph is often a **part** of a larger one, cut down to what one **reader**, a person or an agent, may see. Whoever holds the
+whole graph then needs the **changes** made to the part, and never the part itself, which lacks what was cut out. A
+**database** here is one that keeps graphs and answers the W3C's SPARQL 1.1 Protocol.
+
+Only open standards are read and written. No database is needed, and no product is named.
 
 ## User scenarios and testing
 
@@ -50,7 +54,43 @@ a relationship to the next.
 2. **Given** such a graph, **when** a change leaves a thing without something its rules require, or uses a property the
    ontology does not define, **then** the change is saved and the page says which thing does not comply and why.
 
+### User story 4: make a graph (priority P1)
+
+**Acceptance scenarios**:
+
+1. **Given** no graph at all, **when** a person chooses Create, then Graph, and gives a title, an address and, if they
+   wish, an ontology that is open, **then** an empty graph opens with a form for its first thing.
+2. **Given** a workspace, **then** the graph is a file there, in the format they chose; **given** none, it is a draft.
+
+### User story 5: work on a part and hand over the changes (priority P1)
+
+**Independent test**: the list of changes is applied to the whole graph by another SPARQL engine, and the whole graph then
+holds the changes and everything the part did not.
+
+**Acceptance scenarios**:
+
+1. **Given** a graph marked as a part, **then** the page says so, and for whom, wherever it is opened, and the mark is
+   there after any change, save, download or undo.
+2. **Given** changes, **when** the person asks to see them, **then** each statement added and removed is listed, a change
+   made and unmade is not, and the list can be downloaded.
+
+### User story 6: work on a graph kept in a database (priority P2)
+
+**Independent test**: a database on another port, and what it holds before and after.
+
+**Acceptance scenarios**:
+
+1. **Given** a database named when ProntoView was started, **when** a person changes the graph, **then** the database is told
+   nothing until they press Save, and then only of the statements added and removed.
+2. **Given** somebody else has since removed a statement the person changed, **when** they save, **then** nothing is saved, the
+   page says why, and their changes are still there.
+
 ### Edge cases
+
+- A dataset that lists its own subsets, and no reader, is not taken for a part.
+- A change to a thing with no name cannot be handed over or saved to a database, because its name means nothing elsewhere.
+- A database that gives fewer statements than it says it holds is not opened.
+- A database may write a number its own way (`1.50` as `1.5`): it is the same number.
 
 - A statement in two named graphs is drawn once and removed from the one it was removed in.
 - A list keeps its order. A thing that a list names cannot be removed until the list is changed.
@@ -62,7 +102,7 @@ a relationship to the next.
 - GF-01: A graph file may be Turtle, TriG, N-Triples, N-Quads or JSON-LD, each a recommendation of the W3C, for reading,
   changing and saving. The same graph opens as the same things, classes, properties and relationships whichever it is in.
 - GF-02: RDF/XML and N3 are read and not written. No format of one product is read or written, and nothing here needs a
-  graph database.
+  database (reworded by change 098).
 - GF-03: A thing with no name is a thing: it can be found, opened, drawn, followed and changed. ProntoView calls it by
   its place in the file (`b1`, `b2`), and says so where a change moves that place.
 - GF-04: A file's named graphs are kept apart. A statement in one says which, a thing's details name it, and a new
@@ -93,12 +133,38 @@ a relationship to the next.
   in an account (spec 016) is Turtle, or TriG where it has named graphs.
 - GF-12: A model harness changes a graph file through `change_file`, with the same checks, naming a statement's graph and a
   thing with no name as the page does.
+- GF-13 (added by change 098): A new, empty graph can be made in each of the five formats: from Create on the page, as a file in
+  the workspace or as a draft; with `prontoview new --kind graph`; and by a model harness with `create_file`. It says that it
+  is a dataset (`void:Dataset`), its title and, where one is chosen, the ontology it is written to (`dcterms:conformsTo`). It
+  opens on a form for its first thing. No file is made over another.
+- GF-14 (added by change 098): A graph can be marked as a part of a larger one. The mark is two statements in the graph, in
+  open vocabularies: the whole graph has this one as a subset (`void:subset`), and this one is for a reader
+  (`dcterms:audience`). A graph that holds both is a part, whoever wrote them. The page, the list of sources and a harness are
+  told the whole graph's address and the reader's name.
+- GF-15 (added by change 098): No change takes the mark away: one that would is refused, and the mark is in every save,
+  download and undo made after it. The file that a part is downloaded as is named as a part.
+- GF-16 (added by change 098): Everything changed in a graph since it was opened can be handed over as a list: the
+  statements added and those removed, in the end, with what does not comply with the ontology. It is given as statements and
+  as SPARQL 1.1 Update, which any database that keeps the standard can apply. The update is tried first on what was changed
+  and is not given unless it does what the list says. A change to a thing with no name is refused, in words that name it.
+- GF-17 (added by change 098): Whoever runs ProntoView may name a database, with `--database NAME=URL`, for changes another
+  address if it has one, and one named graph if it is not the default graph. The graph is read whole, over the SPARQL 1.1
+  Protocol, into a copy in the cache that only that person can read, and shown, changed, checked and undone as a file is. It is
+  read in full or not at all. Changes not yet saved are still there after a restart.
+- GF-18 (added by change 098): The database is changed only when a person asks it to be, after the changes are listed, and
+  with `--edit`. One request adds and removes those statements and no others; it does nothing at all unless every
+  statement to remove is still there. The graph is then read again: ProntoView says it is saved only when it holds the
+  change. Otherwise the change is still listed, and the page says what happened.
+- GF-19 (added by change 098): Nothing in a source can name a database, and no hosted or published page has one. An address
+  is https unless it is this machine, holds no sign-in, and is never redirected. The sign-in comes from the environment, goes
+  to one address only, and is never written to disk, shown or given to the page.
 
 ## Success criteria
 
 - SC-01: For each of the five formats, a file opened, changed, saved and opened again holds the change and every other
   statement, and every line the change does not concern is as it was.
 - SC-02: No sequence of random changes to random files saves a file that says something other than what was asked.
+- SC-03: However a part is changed, handing over its changes leaves the whole graph with every statement that nobody removed.
 
 ## Acceptance
 
@@ -116,3 +182,10 @@ a relationship to the next.
 | GF-10 | `tests/test_graph_files.py::test_a_graph_is_mapped_onto_the_ontology_it_names_and_an_edit_that_breaks_it_is_told` (planted: a name taken away, a property not defined) |
 | GF-11 | `tests/test_graph_page.py::test_a_draft_is_worked_in_the_browser_and_downloaded_in_each_format`, `::test_the_page_answers_for_a_draft_as_the_server_answers_for_the_file` |
 | GF-12 | `tests/test_graph_files.py::test_a_harness_changes_a_graph_as_the_page_does` (planted: a statement with a part that is not known) |
+| GF-13 | `tests/test_graph_handover.py::test_a_new_graph_is_made_in_each_format_named_and_ready_to_fill`, `::test_a_new_graph_is_refused_where_it_would_overwrite_or_name_nothing` (planted: both), `tests/test_graph_handover_page.py::test_a_graph_is_made_marked_and_handed_over_in_the_browser_alone`, `::test_a_graph_is_made_as_a_file_and_stays_marked` |
+| GF-14 | `tests/test_graph_handover.py::test_a_mark_is_read_and_stays_through_every_change`, `::test_a_dataset_that_lists_its_subsets_is_not_taken_for_a_part` (planted: a subset with no reader), `::test_a_mark_needs_a_reader_and_two_addresses`, `::test_a_mark_is_never_put_on_the_ontology_a_graph_is_read_against` |
+| GF-15 | `tests/test_graph_handover.py::test_a_mark_is_read_and_stays_through_every_change` (planted: a change that removes the mark), `tests/test_graph_handover_page.py::test_a_graph_is_made_marked_and_handed_over_in_the_browser_alone` (the same on the page, and in the download) |
+| GF-16 | `tests/test_graph_handover.py::test_the_changes_are_a_list_that_makes_the_whole_graph_right`, `::test_random_changes_come_to_the_difference_between_the_files`, `::test_a_change_to_a_thing_with_no_name_is_not_handed_over`, `::test_a_list_that_does_not_say_what_was_changed_is_not_given` (planted: a writer that leaves a statement out), `tests/test_graph_handover_page.py::test_the_browser_hands_over_what_the_server_does` |
+| GF-17 | `tests/test_graph_handover.py::test_a_graph_is_opened_from_a_database_changed_and_saved_as_a_list`, `::test_the_default_graph_of_a_database_is_saved_to_itself`, `::test_a_change_is_carried_on_with_after_a_restart`, `::test_a_database_that_fails_is_told_in_words_and_changes_nothing` (planted: a database that gives too little), `::test_the_command_line_names_databases_and_refuses_half_a_name`, `::test_the_guide_gives_the_three_requests_as_they_are_sent` |
+| GF-18 | `tests/test_graph_handover.py::test_a_part_kept_in_a_database_is_saved_without_touching_what_it_leaves_out`, `::test_a_change_to_what_somebody_else_changed_saves_nothing` (planted: a statement gone meanwhile), `::test_a_database_that_fails_is_told_in_words_and_changes_nothing` (planted: one that says yes and changes nothing), `::test_a_number_the_database_writes_its_own_way_is_known_again`, `::test_a_thing_with_no_name_in_a_database_is_shown_and_not_changed`, `::test_a_harness_does_all_of_it`, `tests/test_graph_handover_page.py::test_a_graph_in_a_database_is_changed_on_the_page_and_saved_when_asked` |
+| GF-19 | `tests/test_graph_handover.py::test_the_sign_in_comes_from_the_environment_and_goes_to_one_place_only`, `::test_an_unsafe_database_address_is_refused`, `::test_no_database_is_written_without_edit_and_no_host_or_source_names_one` |

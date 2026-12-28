@@ -6,12 +6,12 @@
 
 import N3Parser from 'n3/src/N3Parser';
 import type { Node, RuleStatement } from './rules';
-import type { Brief, Changed, Drawn, Offered, OfferedProperty, Removal, ClassGroup, Diagram, DiagramEdge, DiagramNode, Element, End, FocusLink, TreeItem, ConceptRow, Detail, Facets, Focus, Group, Link, LinkedFile, Member, Place, QuestionBrief, Range, Row, SourceInfo, Statement, Taxonomy, TermRow, Triple, Part, ShapeBrief } from './api';
+import type { Brief, Changed, Drawn, Offered, OfferedProperty, Removal, ClassGroup, Diagram, DiagramEdge, DiagramNode, Element, End, FocusLink, TreeItem, ConceptRow, Detail, Facets, Focus, Group, Link, LinkedFile, Member, Place, QuestionBrief, Range, Row, SourceInfo, Statement, Taxonomy, TermRow, Triple, Part, ShapeBrief, Handover } from './api';
 import { Checker, Conformance, FAILED } from './conform';
 import * as concepts from './concepts';
 import * as tabular from './tabular';
 import { addressed, listAt, renamed } from './unnamed';
-import { FORMATS, write, type Format } from './write';
+import { FORMATS, asUpdate, write, type Format } from './write';
 import * as keep from './keep';
 import { link as linkSaved, type Saving } from './account';
 
@@ -23,7 +23,10 @@ interface Change { number: number; at: string; note: string; added: number; remo
 interface Draft { id: string; title: string; kind: Kind; namespace: string; description: string; statements: RuleStatement[];
                   revision: number; history: Change[]; ontology?: string; open?: string; made?: number;
                   /** How the file it came from was written, the short names it declared, and the address its own were made from. */
-                  format?: string; prefixes?: Record<string, string>; base?: string }
+                  format?: string; prefixes?: Record<string, string>; base?: string;
+                  /** What every change since it was opened comes to; worked out from the history in a draft kept before there was one. */
+                  net?: Net }
+interface Net { add: RuleStatement[]; remove: RuleStatement[] }
 
 const RDF = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#', RDFS = 'http://www.w3.org/2000/01/rdf-schema#';
 const OWL = 'http://www.w3.org/2002/07/owl#', SKOS = 'http://www.w3.org/2004/02/skos/core#', SH = 'http://www.w3.org/ns/shacl#';
@@ -55,7 +58,8 @@ const SCHEMA_PREDICATES = new Set([RDFS + 'subClassOf', RDFS + 'subPropertyOf', 
   OWL + 'unionOf', OWL + 'oneOf', SKOS + 'inScheme', SKOS + 'topConceptOf', SKOS + 'hasTopConcept']);
 // Vocabularies any ontology may use without defining them (src/prontoview/views.py COMMON).
 const COMMON = [RDF, RDFS, OWL, SKOS, SH, DCT, PROV, 'http://purl.org/dc/elements/1.1/', XSD, 'http://xmlns.com/foaf/0.1/', 'http://schema.org/',
-  'https://schema.org/'];
+  'https://schema.org/', 'http://rdfs.org/ns/void#'];
+const VOID = 'http://rdfs.org/ns/void#', SUBSET = VOID + 'subset', AUDIENCE = DCT + 'audience';
 const common = (iri: string) => COMMON.some(c => iri.startsWith(c));
 export type Layer = 'ontology' | 'data';
 const GROUP_LIMIT = 10, DEPTH_LIMIT = 3, PAGE = 200, HISTORY = 50;
@@ -74,7 +78,7 @@ function local(iri: string): string { return iri.slice(namespaceOf(iri).length) 
 function naturalKey(label: string): string { return label.toLocaleLowerCase('en-GB').replace(/\d+/g, d => d.padStart(12, '0')); }
 const keyOf = (n: Node) => n.iri ?? n.blank ?? '';
 const same = (a: Node, b: Node) => a.iri === b.iri && a.blank === b.blank && a.value === b.value && (a.language || null) === (b.language || null)
-  && ((a.value === undefined) || (a.datatype || XSD + 'string') === (b.datatype || XSD + 'string'));
+  && ((a.value === undefined) || !!a.language || (a.datatype || XSD + 'string') === (b.datatype || XSD + 'string'));
 const sameStatement = (a: RuleStatement, b: RuleStatement) => a.p === b.p && same(a.s, b.s) && same(a.o, b.o)
   && (a.g ? !!b.g && same(a.g, b.g) : !b.g);
 
@@ -314,10 +318,10 @@ function graphOf(draft: Draft): Graph {
 // The ontology a draft of data is mapped onto. Another draft gives all its statements. A source on the server gives what
 // it says about each class and property the data uses, with the classes above them and the rules on them, read through
 // the same reading API the page uses (prepare, before each answer), so it works on a hosted site as well as locally.
-const fetched = new Map<string, { revision: string; statements: RuleStatement[]; terms?: number }>();
+const fetched = new Map<string, { revision: string; statements: RuleStatement[]; terms?: number; offers?: Offered | null }>();
 // What each ontology on the server has said of its terms, null for one it does not have, so that a change to the data asks
 // only of terms new to it; asked again once the ontology's own overview says that it changed.
-const asked = new Map<string, { told: string; terms: Map<string, Detail | null> }>();
+const asked = new Map<string, { told: string; terms: Map<string, Detail | null>; offers?: Offered | null }>();
 function ontologyOf(draft: Draft): { revision: string; statements: RuleStatement[]; terms?: number } {
   if (!draft.ontology) return { revision: '', statements: [] };
   if (isDraft(draft.ontology)) {
@@ -334,14 +338,18 @@ export async function prepare(source: string, read: Reader): Promise<void> {
   const revision = `${draft.ontology}@${draft.revision}`;
   if (fetched.get(draft.id)?.revision === revision) return;
   const wanted = new Set<string>();
-  for (const st of draft.statements) { if (!common(st.p)) wanted.add(st.p); if (st.p === TYPE && st.o.iri) wanted.add(st.o.iri); }
+  for (const st of draft.statements) { if (!common(st.p)) wanted.add(st.p); if (st.p === TYPE && st.o.iri && !st.o.iri.startsWith(VOID)) wanted.add(st.o.iri); }
   const statements: RuleStatement[] = [], done = new Set<string>();
   // How many terms the whole ontology holds, for the layer switch: only part of it is read.
-  const told = await read(draft.ontology, 'overview', {}).catch(() => null) as { layers?: { ontology: number } } | null;
+  const told = await read(draft.ontology, 'overview', {}).catch(() => null) as { layers?: { ontology: number }; header?: string | null } | null;
+  // The ontology itself, where the graph names it, so that it is not drawn as a thing of the graph.
+  if (told?.header && namesOf(draft).names?.some(n => n.iri === told.header)) wanted.add(told.header);
   const now = JSON.stringify(told);
   let answered = asked.get(draft.ontology);
   if (!answered || answered.told !== now) asked.set(draft.ontology, answered = { told: now, terms: new Map() });
   const { terms } = answered;
+  // What the ontology defines is offered in the forms whether or not the graph uses it yet.
+  if (answered.offers === undefined) answered.offers = await read(draft.ontology, 'search', { offered: '1' }).catch(() => null) as Offered | null;
   const ask = async (iri: string): Promise<Detail | null> => {
     if (terms.has(iri)) return terms.get(iri)!;
     const answer = await read(draft.ontology!, 'term', { iri }).catch(e => { if (e instanceof TypeError) throw e; return null; }) as Detail | null;
@@ -365,13 +373,19 @@ export async function prepare(source: string, read: Reader): Promise<void> {
     });
     queue = queue.filter(i => !done.has(i));
   }
-  fetched.set(draft.id, { revision, statements, terms: told?.layers?.ontology });
+  fetched.set(draft.id, { revision, statements, terms: told?.layers?.ontology, offers: answered.offers });
 }
 
 function header(graph: Graph): string | null {
-  for (const st of graph.statements) if (st.p === TYPE && st.s.iri && HEADERS.includes(st.o.iri || '')) return st.s.iri;
+  for (const st of graph.own) if (st.p === TYPE && st.s.iri && HEADERS.includes(st.o.iri || '')) return st.s.iri;
   return null;
 }
+// The one dataset a graph of data says it is (spec 017 GF-13), which names it before any header, as the server has it.
+function dataset(graph: Graph): string | null {
+  const found = [...graph.terms.values()].filter(t => t.kind === VOID + 'Dataset' && !t.iri.startsWith('_:'));
+  return found.length === 1 ? found[0].iri : null;
+}
+const headerOf = (graph: Graph, kind: Kind) => (kind === 'data' && dataset(graph)) || header(graph);
 
 // Reading and writing Turtle with N3.js.
 function node(term: N3Term): Node {
@@ -450,7 +464,8 @@ export function writable(source: string): Format[] {
 }
 export async function file(source: string, format = writable(source)[0]): Promise<{ name: string; type: string; text: string }> {
   const draft = find(source), { ending, type } = FORMATS.find(f => f.name === format)!;
-  return { name: `${draft.id}.${ending}`, type, text: await write(draft.statements, format, prefixesOf(draft), draft.base) };
+  // A part of a larger graph is never given the name the whole one may have.
+  return { name: `${draft.id}${marksOf(draft.statements).length ? '-part' : ''}.${ending}`, type, text: await write(draft.statements, format, prefixesOf(draft), draft.base) };
 }
 
 // What saving in an account needs (saving.ts): a draft whole, opening one that was saved, and word of each change.
@@ -496,7 +511,7 @@ export function sources(): SourceInfo[] {
     const graph = graphOf(d), mine = !isPublished(d.id);
     return { name: DRAFT + d.id, authored: false, editable: false, file_editable: mine, draft: mine, triples: d.statements.length,
              terms: [...graph.terms.values()].filter(t => t.out > 0).length, title: d.title, description: d.description || null, kind: d.kind,
-             ontology: d.ontology || null, layers: graph.layers(), header: header(graph), ...namesOf(d), ...(mine ? { format: d.format, graphed: hasGraphs(d) || GRAPHED.includes(d.format || '') } : {}), ...(d.open && !mine ? { open: d.open } : {}) };
+             ontology: d.ontology || null, layers: graph.layers(), header: headerOf(graph, d.kind), ...namesOf(d), ...toldOf(d, graph), ...(mine ? { format: d.format, graphed: hasGraphs(d) || GRAPHED.includes(d.format || '') } : {}), ...(d.open && !mine ? { open: d.open } : {}) };
   });
 }
 
@@ -514,14 +529,18 @@ export async function create(body: Record<string, unknown>): Promise<Answer> {
   const title = String(body.title ?? '').split(/\s+/).join(' ').trim(), kind = String(body.kind ?? '') as Kind;
   const namespace = String(body.namespace ?? '').trim(), description = String(body.description ?? '').split(/\s+/).join(' ').trim();
   if (!title) return { accepted: false, refusal: 'Give it a title' };
-  if (!['ontology', 'vocabulary', 'taxonomy'].includes(kind)) return { accepted: false, refusal: 'Choose a vocabulary, a taxonomy or an ontology' };
+  const graph = String(body.kind) === 'graph', onto = graph ? String(body.ontology ?? '') : '', format = String(body.format || 'Turtle');
+  if (!graph && !['ontology', 'vocabulary', 'taxonomy'].includes(kind)) return { accepted: false, refusal: 'Choose a vocabulary, a taxonomy, an ontology or a graph' };
   if (!IRI.test(namespace) || !/[#/]$/.test(namespace)) return { accepted: false, refusal: 'Give the namespace as a full IRI ending in # or /, such as https://example.org/my-terms#' };
   const self = { iri: namespace.replace(/[#/]$/, '') };
   const statements: RuleStatement[] = [
-    { s: self, p: TYPE, o: { iri: kind === 'ontology' ? OWL + 'Ontology' : SKOS + 'ConceptScheme' } },
+    { s: self, p: TYPE, o: { iri: graph ? VOID + 'Dataset' : kind === 'ontology' ? OWL + 'Ontology' : SKOS + 'ConceptScheme' } },
     { s: self, p: DCT + 'title', o: { value: title, language: 'en' } }];
   if (description) statements.push({ s: self, p: DCT + 'description', o: { value: description, language: 'en' } });
-  const draft: Draft = { id: id(title), title, kind, namespace, description, statements, revision: 1, history: [], made: Date.now() };
+  // A graph names the ontology it is written to by the address the ontology gives itself.
+  if (body.conforms) statements.push({ s: self, p: DCT + 'conformsTo', o: { iri: String(body.conforms) } });
+  const draft: Draft = { id: id(title), title, kind: graph ? 'data' : kind, namespace, description, statements, revision: 1, history: [], made: Date.now(),
+                         ...(graph ? { format, prefixes: { '': namespace, ...PREFIXES, void: VOID } } : {}), ...(onto ? { ontology: onto } : {}) };
   const refusal = await store(draft, null);
   if (refusal) return { accepted: false, refusal };
   return { accepted: true, source: DRAFT + draft.id };
@@ -538,7 +557,9 @@ export async function open(name: string, text: string, ontology = '', into: stri
   const { statements, format, prefixes } = read;
   if (!statements.length) return { accepted: false, refusal: 'The file holds no statements' };
   const graph = new Graph(statements);
-  const top = header(graph);
+  // Items that instantiate an ontology and describe none of their own are data, as the server's views.about has it.
+  const data = graph.layers().data > 0 && ![...graph.terms.values()].some(t => t.layer === 'ontology' && t.out > 0 && !HEADERS.includes(t.kind || ''));
+  const top = headerOf(graph, ontology || data ? 'data' : 'ontology');
   const titled = top ? graph.terms.get(top) : undefined;
   const kinds = new Map<string, number>();
   for (const t of graph.terms.values()) if (t.kind) kinds.set(t.kind, (kinds.get(t.kind) || 0) + 1);
@@ -546,8 +567,6 @@ export async function open(name: string, text: string, ontology = '', into: stri
   const concepts = kinds.get(SKOS + 'Concept') || 0;
   const broader = statements.filter(st => st.p === SKOS + 'broader' || st.p === SKOS + 'narrower').length;
   const kind: Kind = classes === 0 && (concepts > 0 || kinds.has(SKOS + 'ConceptScheme')) ? (broader >= 2 && broader * 2 >= concepts ? 'taxonomy' : 'vocabulary') : 'ontology';
-  // Items that instantiate an ontology and describe none of their own are data, as the server's views.about has it.
-  const data = graph.layers().data > 0 && ![...graph.terms.values()].some(t => t.layer === 'ontology' && t.out > 0 && !HEADERS.includes(t.kind || ''));
   if (data && !ontology) ontology = (namesOf({ statements }).names || []).map(n => sourceOf(n.iri, among)?.name).find(Boolean) || '';
   const counts = new Map<string, number>();
   for (const st of statements) if (st.s.iri) counts.set(namespaceOf(st.s.iri), (counts.get(namespaceOf(st.s.iri)) || 0) + 1);
@@ -635,6 +654,7 @@ export async function change(source: string, path: string, body: Record<string, 
     const last = draft.history.pop();
     if (!last) return { accepted: false, refusal: 'There is no change to undo' };
     // Newest first: the added statements are the last ones, and each removed one goes back to its own place.
+    draft.net = folded(netOf(was), last.removed.map(r => r.st), draft.statements.slice(draft.statements.length - last.added));
     const back = draft.statements.slice(0, draft.statements.length - last.added);
     for (const { at, st } of last.removed) back.splice(at, 0, st);
     draft.statements = back;
@@ -644,21 +664,77 @@ export async function change(source: string, path: string, body: Record<string, 
     catch (error) { return { accepted: false, refusal: (error as Error).message }; }
     if (!add.length && !remove.length) return { accepted: false, refusal: 'The change adds and removes nothing' };
     for (const st of remove) if (!draft.statements.some(x => sameStatement(x, st))) return { accepted: false, refusal: 'A statement to remove is not in the draft' };
+    const marked = marksOf(draft.statements).flatMap(m => m.statements);
+    if (remove.some(st => marked.some(m => sameStatement(m, st)) && !add.some(x => sameStatement(x, st))))
+      return { accepted: false, refusal: 'This graph is a part of a larger one, and the statements that say so stay in it' };
     const left: RuleStatement[] = [], removed: Change['removed'] = [];
     draft.statements.forEach((st, at) => { if (remove.some(x => sameStatement(x, st))) removed.push({ at, st }); else left.push(st); });
     for (const st of add) if (left.some(x => sameStatement(x, st))) return { accepted: false, refusal: 'A statement to add is already in the draft' };
     const number = (draft.history[draft.history.length - 1]?.number || 0) + 1;
     draft.history.push({ number, at: new Date().toISOString(), note: String(body.note || ''), added: add.length, removed });
+    draft.net = folded(netOf(was), add, removed.map(r => r.st));
     draft.history = draft.history.slice(-HISTORY);
     draft.statements = [...left, ...add];
   }
   draft.revision += 1;
-  const top = header(new Graph(draft.statements));
-  if (top) { const g = new Graph(draft.statements), t = g.terms.get(top); if (t?.labelled) draft.title = t.label; draft.description = t?.definition || draft.description; }
+  const g = new Graph(draft.statements), top = headerOf(g, draft.kind);
+  if (top) { const t = g.terms.get(top); if (t?.labelled) draft.title = t.label; draft.description = t?.definition || draft.description; }
   const refusal = await store(draft, was.revision);
   if (refusal) return { accepted: false, refusal };
   told(source);
   return { accepted: true, revision: String(draft.revision), number: draft.history.length };
+}
+
+// Handing a graph over (spec 017 GF-14 to GF-16), as the server does it in src/prontoview/handover.py. A mark says a graph is a
+// part of a larger one, cut down for a reader: the whole names the part, and the part names its reader.
+function marksOf(statements: RuleStatement[]): { whole: Node; readers: Node[]; statements: RuleStatement[] }[] {
+  const out: ReturnType<typeof marksOf> = [];
+  for (const part of new Map(statements.filter(st => st.p === SUBSET).map(st => [keyOf(st.o), st.o])).values()) {
+    const wholes = statements.filter(st => st.p === SUBSET && same(st.o, part)), readers = statements.filter(st => st.p === AUDIENCE && same(st.s, part));
+    if (readers.length) out.push({ whole: wholes[0].s, readers: readers.map(st => st.o), statements: [...wholes, ...readers] });
+  }
+  return out;
+}
+// What a draft's changes come to with one more: what is put in and taken out again leaves nothing to hand over.
+function folded(net: Net, add: RuleStatement[], remove: RuleStatement[]): Net {
+  const out: Net = { add: [...net.add], remove: [...net.remove] };
+  const move = (st: RuleStatement, mine: RuleStatement[], other: RuleStatement[]) => {
+    const at = other.findIndex(x => sameStatement(x, st));
+    if (at >= 0) other.splice(at, 1); else mine.push(st);
+  };
+  for (const st of remove) move(st, out.remove, out.add);
+  for (const st of add) move(st, out.add, out.remove);
+  return out;
+}
+function netOf(draft: Draft): Net {
+  if (draft.net) return draft.net;
+  // Newest first, each change is taken back to see what it did, then all are gathered in the order they were made.
+  let now = draft.statements;
+  const made: Net[] = [];
+  for (const c of [...draft.history].reverse()) {
+    made.unshift({ add: now.slice(now.length - c.added), remove: c.removed.map(r => r.st) });
+    now = now.slice(0, now.length - c.added);
+    for (const { at, st } of c.removed) now.splice(at, 0, st);
+  }
+  return made.reduce((net, c) => folded(net, c.add, c.remove), { add: [], remove: [] });
+}
+function toldOf(draft: Draft, graph: Graph): Pick<SourceInfo, 'dataset' | 'part' | 'unsent'> {
+  const [mark, ...more] = marksOf(draft.statements), net = netOf(draft), own = draft.kind === 'data' ? dataset(graph) : null;
+  const name = (n: Node) => (n.iri && graph.terms.get(n.iri)?.labelled ? graph.terms.get(n.iri)!.label : n.value ?? keyOf(n));
+  return { ...(own ? { dataset: own } : {}), ...(mark ? { part: { whole: keyOf(mark.whole), readers: [mark, ...more].flatMap(m => m.readers).map(name) } } : {}),
+           ...(net.add.length || net.remove.length ? { unsent: { added: net.add.length, removed: net.remove.length } } : {}) };
+}
+export async function handover(source: string): Promise<Handover> {
+  const draft = find(source), { add, remove } = netOf(draft), [mark] = marksOf(draft.statements);
+  if ([...add, ...remove].some(st => st.s.blank || st.o.blank || st.g?.blank)) throw new Error('A change here concerns a thing with no name. Nobody else can tell which one '
+    + 'is meant, so the changes cannot be handed over as a list. Undo that change, or give the thing an address');
+  const part = (n: Node): Part => (n.iri !== undefined ? { iri: n.iri } : { value: n.value ?? '', ...(n.language ? { language: n.language }
+    : n.datatype && n.datatype !== XSD + 'string' ? { datatype: n.datatype } : {}) });
+  const told = (st: RuleStatement): Triple => ({ subject: part(st.s), predicate: { iri: st.p }, object: part(st.o), ...(st.g ? { graph: part(st.g) } : {}) });
+  const body = { add: add.map(told), remove: remove.map(told) };
+  const notes = [`Changes made to ${draft.title} in ProntoView: ${add.length} added, ${remove.length} removed.`,
+    ...(mark ? [`${draft.title} is a part of ${keyOf(mark.whole)}. Apply these changes to the whole; never put the part in its place.`] : [])];
+  return { source, revision: String(draft.revision), ...body, update: add.length || remove.length ? await asUpdate(add, remove, notes) : '', checks: checks(source, body) };
 }
 
 // The read-only answers, in the server's shapes (src/prontoview/views.py).
@@ -1349,6 +1425,12 @@ function offered(graph: Graph): Offered {
   const classes = new Set([...mapping(graph).classes.map(c => c.iri), ...[...graph.terms.values()].filter(t => t.layer === 'ontology' && CLASS_TYPES.includes(t.kind || '')).map(t => t.iri)]);
   return { properties, classes: graph.sorted(classes).map(t => ({ iri: t.iri, label: t.label })) };
 }
+function merged(own: Offered, more?: Offered | null): Offered {
+  if (!more) return own;
+  const join = <T extends Member>(a: T[], b: T[]) => [...a, ...b.filter(m => !a.some(x => x.iri === m.iri))]
+    .sort((x, y) => naturalKey(x.label).localeCompare(naturalKey(y.label)) || (x.iri < y.iri ? -1 : 1));
+  return { properties: join(own.properties, more.properties), classes: join(own.classes, more.classes) };
+}
 /** The things a change touched that do not comply with the ontology as the draft now stands (spec 017 GF-10), as the
  * server's Session.checks gives them. */
 export function checks(source: string, body: Record<string, unknown>): NonNullable<Changed['checks']> {
@@ -1397,13 +1479,13 @@ export function answer(source: string, path: string, q: Record<string, string | 
       return { triples: draft.statements.length, terms: graph.terms.size, subjects: named().length, files: 1,
                namespaces: [...spaces.entries()].sort((a, b) => b[1] - a[1]),
                kinds: [...kinds.entries()].sort((a, b) => b[1] - a[1]).slice(0, 30).map(([iri, count]) => ({ iri, label: graph.terms.get(iri)?.label || local(iri), count })),
-               roots: roots(0, 20, 'hierarchy'), header: header(graph), namespace: draft.namespace, shapes: shapeList(graph), layers,
+               roots: roots(0, 20, 'hierarchy'), header: headerOf(graph, draft.kind), namespace: draft.namespace, shapes: shapeList(graph), layers,
                ontology_files: [], data: layers.data ? mapping(graph) : null, areas: concepts.areas(graph) };
     }
     case 'search': {
       const words = wordsOf(String(q.q || ''));
       if (q.check) return summary(graph);
-      if (q.offered) return offered(graph);
+      if (q.offered) return merged(offered(graph), fetched.get(draft.id)?.offers);
       if (q.columns) return tabular.table(graph, String(q.class || ''), words.length ? t => matches(t as Term, words) : null, num('offset', 0),
                                           num('limit', 100), String(q.sort || ''), String(q.where || ''));
       if (q.table) {
