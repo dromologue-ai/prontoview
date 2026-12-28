@@ -38,6 +38,8 @@ sys.path.insert(0, str(ROOT / 'src'))
 
 
 REPOSITORY = 'https://github.com/dromologue-ai/prontoview'
+SITE = 'https://dromologue.ai/prontoview/'  # the site's one preferred address, whichever copy a visitor reached
+STATIC = ROOT / 'tools/site'  # the site's own script and the picture a shared link shows
 KIT = ROOT / 'builder/kit'
 # Each example the viewer shows, in the order it lists them, with the Turtle files that are joined to make its one source.
 PRACTICES = [KIT / 'archetypes.ttl'] + [ROOT / 'examples/practices' / name for name in ('ontology.ttl', 'shapes.ttl', 'practices.ttl')]
@@ -61,7 +63,7 @@ GUIDES = [('docs/introduction.md', 'An introduction to ontologies: what they are
 STYLE = """
 /* ProntoView's site in the look it shares with its sibling, https://ontology.dromologue.ai/ (issue #58, change 079): a white page with
    thin warm-grey lines, a plum masthead, burnt orange for links and what is current, IBM Plex Sans throughout and IBM Plex
-   Mono for names and identifiers. The typefaces ship with the viewer (fonts.css), so a page loads nothing from elsewhere.
+   Mono for names and identifiers. The typefaces ship with the viewer (fonts.css); only analytics.js loads anything from elsewhere.
    Colours follow the device's light or dark theme. The tokens and the masthead are the sibling's own, value for value. */
 :root {
   color-scheme: light dark;
@@ -114,6 +116,13 @@ main ol li, main ul li { margin-bottom: 6px; }
 @media (max-width: 600px) { .mast, main { padding-left: 18px; padding-right: 18px; } }
 .site-footer { border-top: 1px solid var(--line); background: var(--raised); }
 .site-footer p { max-width: var(--measure); margin: 0 auto; padding: 20px 32px; font-size: 14px; color: var(--muted); }
+.cookie-choice { font: inherit; color: var(--gold-ink); background: none; border: 0; padding: 0; cursor: pointer; }
+.cookie-choice:hover { text-decoration: underline; text-underline-offset: 3px; }
+.consent { position: fixed; left: 16px; right: 16px; bottom: 16px; z-index: 25; max-width: 760px; margin: 0 auto; display: flex; flex-wrap: wrap;
+  align-items: center; gap: 10px; padding: 14px 18px; background: var(--bg); border: 1px solid var(--line-strong); border-left: 3px solid var(--plum); border-radius: 2px; }
+.consent[hidden] { display: none; }
+.consent p { flex: 1 1 320px; margin: 0; font-size: 14px; color: var(--muted); }
+.consent button { font: inherit; font-size: 14px; min-height: 36px; padding: 6px 14px; color: var(--ink); background: var(--raised); border: 1px solid var(--line-strong); border-radius: 2px; cursor: pointer; }
 .table { overflow-x: auto; margin: 16px 0 24px; }
 main table { border-collapse: collapse; width: 100%; font-size: 15px; }
 main th, main td { text-align: left; vertical-align: top; padding: 8px 12px; border-bottom: 1px solid var(--line); }
@@ -143,10 +152,19 @@ ICON = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect widt
 """
 
 
-def _head(up: str, title: str, version: str, current: str = '', description: str = '') -> str:
-    """The head every page shares: its release, its title, the tab's icon and the site's style. UP leads to the top."""
+def _head(up: str, title: str, version: str, current: str = '', *, description: str, path: str = '') -> str:
+    """The head every page shares: its release, its title, what search engines and shared links show, the tab's icon and
+    the site's style. UP leads to the top. PATH is the page's place in the site, from which its one preferred address is
+    made, so the copy at GitHub Pages' own address is not taken for a second site (R-18)."""
     e = html.escape
-    about = f'\n<meta name="description" content="{e(description)}">' if description else ''
+    address = SITE + path
+    tags = [('name', 'description', description), ('property', 'og:type', 'website'), ('property', 'og:site_name', 'ProntoView'),
+            ('property', 'og:locale', 'en_GB'), ('property', 'og:title', title), ('property', 'og:description', description),
+            ('property', 'og:url', address), ('property', 'og:image', SITE + 'share.png'),
+            ('property', 'og:image:alt', 'ProntoView, an online ontology editor and viewer, showing an ontology as a diagram'),
+            ('name', 'twitter:card', 'summary_large_image')]
+    about = ''.join(f'\n<meta {kind}="{name}" content="{e(words)}">' for kind, name, words in tags)
+    about += f'\n<link rel="canonical" href="{e(address)}">'
     return f"""<!DOCTYPE html>
 <html lang="en-GB">
 <head>
@@ -157,6 +175,7 @@ def _head(up: str, title: str, version: str, current: str = '', description: str
 <link rel="icon" href="{up}mark.svg" type="image/svg+xml">
 <link rel="stylesheet" href="{up}viewer/static/fonts.css">
 <link rel="stylesheet" href="{up}site.css">
+<script src="{up}analytics.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to the content</a>
@@ -180,7 +199,8 @@ def _footer(up: str) -> str:
     """The footer every page shares, as the sibling writes its own: who publishes it, its licence, and where every file is."""
     return ('<footer class="site-footer"><p>Published by <a href="https://dromologue.ai/">Dromologue</a> under the '
             '<a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License 2.0</a>. The examples are under CC BY 4.0. Every '
-            f'file is on the <a href="{up}downloads/">Downloads</a> page.</p></footer>')
+            f'file is on the <a href="{up}downloads/">Downloads</a> page. '
+            '<button type="button" class="cookie-choice" data-cookie-choice hidden>Cookie preferences</button></p></footer>')
 
 
 def front_page(version: str) -> str:
@@ -190,9 +210,9 @@ def front_page(version: str) -> str:
     skills = '\n'.join(f'<li><a href="skills/{e(name)}.zip" data-skill="{e(name)}">{e(name)}.zip</a>: {e(words)}</li>'
                        for name, words in SKILLS)
     guides = _guide_list()
-    head = _head('', 'ProntoView: an open ontology viewer and editor', version, 'overview', description=(
-        'ProntoView is an open-source ontology viewer, ontology editor and SHACL validator. Build your own ontology in the '
-        'browser, with an AI app or on your computer.'))
+    head = _head('', 'Online ontology editor and viewer | ProntoView', version, 'overview', description=(
+        'Create, open, edit and view ontologies in your browser, free and with no account, then download them. ProntoView is '
+        'open source and works with OWL, RDF, SKOS and SHACL.'))
     return f"""{head}
 <main id="main">
 <p class="eyebrow">Release {e(tag)}</p>
@@ -201,17 +221,17 @@ def front_page(version: str) -> str:
 ontology in the VOWL 2 notation, browses SKOS taxonomies and checks records against SHACL rules. Every picture has a text
 view usable by keyboard and screen reader.</p>
 <ul class="concepts">
-<li class="concept"><a href="viewer/">Open the viewer</a><span class="code">VIEW</span><p>Two examples, the Dromologue practices and a small tool library, drawn as a picture, a table, a tree and text.</p></li>
-<li class="concept"><a href="viewer/#build">Build your own</a><span class="code">BUILD</span><p>Make a vocabulary, a taxonomy or an ontology in the browser. It stays there until you download it.</p></li>
+<li class="concept"><a href="viewer/" data-start="example">Open the viewer</a><span class="code">VIEW</span><p>Two examples, the Dromologue practices and a small tool library, drawn as a picture, a table, a tree and text.</p></li>
+<li class="concept"><a href="viewer/#build" data-start="build">Build your own</a><span class="code">BUILD</span><p>Make a vocabulary, a taxonomy or an ontology in the browser. It stays there until you download it.</p></li>
 <li class="concept"><a href="guides/introduction.html">An introduction to ontologies</a><span class="code">LEARN</span><p>What they are, why an agent needs one, and which open standards they are written in.</p></li>
-<li class="concept"><a href="downloads/">Downloads</a><span class="code">GET</span><p>The viewer, its own skill and both examples, each with its size and its SHA-256.</p></li>
+<li class="concept"><a href="downloads/" data-start="downloads">Downloads</a><span class="code">GET</span><p>The viewer, its own skill and both examples, each with its size and its SHA-256.</p></li>
 </ul>
 <p>Release <strong data-release>{e(tag)}</strong>. This site is published by that release, from the same commit. The
 source is on <a href="{e(REPOSITORY)}">GitHub</a>.</p>
 <h2>Build your own ontology</h2>
 <p>There are three ways. Each gives you Turtle files, the standard text form of an ontology, that open in ProntoView anywhere.</p>
 <ol>
-<li><strong>In the browser.</strong> <a href="viewer/#build">Open the viewer</a> and choose Build your own. What you make stays in your browser until you download it.</li>
+<li><strong>In the browser.</strong> <a href="viewer/#build" data-start="build">Open the viewer</a> and choose Build your own. What you make stays in your browser until you download it.</li>
 <li><strong>With an AI app.</strong> Download the ontology skills from <a href="{e(ONTOLOGY_SKILLS)}" data-skills-site>the ontology site</a> and add them to an AI app that takes Agent Skills, such as Claude. Then ask it: "Build an ontology with me."</li>
 <li><strong>On your computer.</strong> Download ProntoView and run its wizard.</li>
 </ol>
@@ -249,6 +269,18 @@ def _guide_list(prefix: str = 'guides/') -> str:
         more = f'<p>{e(summary[:1].upper() + summary[1:])}.</p>' if summary else ''
         items.append(f'<li class="concept"><a href="{e(prefix + page_name(path))}.html">{e(title)}</a>{more}</li>')
     return '<ul class="concepts guides">\n' + '\n'.join(items) + '\n</ul>'
+
+
+def _summary(path: str) -> str:
+    """What the guide at PATH holds, in a sentence for search engines, from the words the list of guides uses."""
+    return f'{dict(GUIDES)[path]}. A guide from ProntoView, the open-source ontology editor and viewer.'
+
+
+def sitemap() -> str:
+    """The site's pages for search engines, each at its preferred address."""
+    paths = ['', 'viewer/', 'guides/', *(f'guides/{page_name(p)}.html' for p, _ in GUIDES), 'downloads/']
+    rows = '\n'.join(f'<url><loc>{html.escape(SITE + p)}</loc></url>' for p in paths)
+    return f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{rows}\n</urlset>\n'
 
 
 def _slug(words: str, taken: dict[str, int]) -> str:
@@ -302,7 +334,7 @@ def render_guide(path: str, version: str, pictures: set[str]) -> str:
                 child.attrSet('src', _target(str(child.attrGet('src')), path, tag, pictures))
     body = md.renderer.render(tokens, md.options, {})
     source = f'{REPOSITORY}/blob/{tag}/{path}'
-    return f"""{_head('../', f'{title} | ProntoView', version, 'guides')}
+    return f"""{_head('../', f'{title} | ProntoView', version, 'guides', description=_summary(path), path=f'guides/{page_name(path)}.html')}
 <main id="main">
 <p class="eyebrow"><a href="./">Guides</a></p>
 {body}
@@ -316,7 +348,8 @@ def render_guide(path: str, version: str, pictures: set[str]) -> str:
 
 def guides_index(version: str) -> str:
     e = html.escape
-    return f"""{_head('../', 'Guides | ProntoView', version, 'guides')}
+    return f"""{_head('../', 'Ontology guides | ProntoView', version, 'guides', path='guides/', description=(
+        'Guides to ontologies and to ProntoView: what an ontology is, how to build one step by step, and every view and form.'))}
 <main id="main">
 <p class="eyebrow">Guides</p>
 <h1>Guides</h1>
@@ -371,7 +404,9 @@ def downloads_page(version: str, out: Path) -> str:
     skills = [row(f'../skills/{name}.zip', out / 'skills' / f'{name}.zip', words, 'Agent Skills') for name, words in SKILLS]
     examples = [row(name, out / 'downloads' / name, words, 'Turtle (OWL, SHACL)') for name, words in EXAMPLES]
     examples.append(row('SHA256SUMS', out / 'downloads/SHA256SUMS', 'The SHA-256 of every file on this page', 'Text'))
-    return f"""{_head('../', 'Downloads | ProntoView', version, 'downloads')}
+    return f"""{_head('../', 'Downloads | ProntoView', version, 'downloads', path='downloads/', description=(
+        'Download ProntoView, the open-source ontology editor and viewer, to run on your own computer, with its skill for AI '
+        'apps and its example ontologies.'))}
 <main id="main">
 <p class="eyebrow">Downloads</p>
 <h1>Downloads</h1>
@@ -444,10 +479,14 @@ def write(out: Path, skills: Path) -> dict:
     (out / 'index.html').write_text(front_page(__version__))
     guides = write_guides(out, __version__)
     (out / 'site.css').write_text(STYLE.lstrip())
+    (out / 'sitemap.xml').write_text(sitemap())
+    for name in ('analytics.js', 'share.png'):
+        shutil.copyfile(STATIC / name, out / name)
     (out / '.nojekyll').write_text('')
     record = {'release': __version__, 'app.js': _sha((viewer / 'static/app.js').read_bytes()),
               'skills': {name: _sha((out / 'skills' / f'{name}.zip').read_bytes()) for name, _ in SKILLS},
               'guides': guides,
+              'site': {name: _sha((out / name).read_bytes()) for name in ('analytics.js', 'share.png', 'sitemap.xml')},
               'downloads': {name: _sha((downloads / name).read_bytes()) for name in sorted(p.name for p in downloads.iterdir())}}
     (out / 'release.json').write_text(json.dumps(record, indent=2, sort_keys=True) + '\n')
     return record
@@ -467,6 +506,7 @@ def problems(fetch, base: str, record: dict) -> list[str]:
     checks += [(f'skills/{name}.zip', digest, f'the skill {name}') for name, digest in record['skills'].items()]
     checks += [(f'guides/{name}.html', digest, f'the guide {name}') for name, digest in record.get('guides', {}).items()]
     checks += [(f'downloads/{name}', digest, f'the download {name}') for name, digest in record.get('downloads', {}).items()]
+    checks += [(name, digest, f"the site's {name}") for name, digest in record.get('site', {}).items()]
     for path, digest, what in checks:
         try:
             if _sha(fetch(base + path)) != digest:
