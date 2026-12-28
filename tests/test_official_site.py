@@ -102,6 +102,8 @@ def test_a_site_serving_the_release_passes_the_check(site):
     (lambda f: (f / 'index.html').write_text('<p>An old front page</p>'), 'does not name release'),
     (lambda f: (f / 'guides/introduction.html').write_text('<p>An old guide</p>'), 'the guide introduction'),
     (lambda f: (f / 'guides/using.html').unlink(), 'the guide using is missing'),
+    (lambda f: (f / 'analytics.js').write_text('an old script'), "the site's analytics.js"),
+    (lambda f: (f / 'sitemap.xml').unlink(), "the site's sitemap.xml is missing"),
     (lambda f: (f / 'downloads/practices.ttl').write_text('an old example'), 'the download practices.ttl'),
     (lambda f: (f / 'downloads/practices.ttl').unlink(), 'the download practices.ttl is missing'),
 ])
@@ -404,3 +406,85 @@ def test_the_site_shares_its_siblings_look(site):
     old = ('body { margin: 0; font-family: "IBM Plex Sans", sans-serif; color: #1d1b19; background: #fff; }\n'
            'header { background: #4a2660; color: #fff; padding: 14px 24px; }\n')
     assert len(_look_problems(old)) == len(SHARED_TOKENS) + len(SHARED_RULES)
+
+
+def _pages(folder: Path) -> dict[str, str]:
+    """Each page of the site by its address below the site's own, the viewer aside."""
+    return {str(p.relative_to(folder)).removesuffix('index.html'): p.read_text()
+            for p in folder.rglob('*.html') if 'viewer' not in p.relative_to(folder).parts}
+
+
+def _search_problems(pages: dict[str, str]) -> list[str]:
+    """What the pages lack that a search engine or a shared link reads (R-18)."""
+    found, titles, abouts = [], {}, {}
+    for path, page in pages.items():
+        address = official_site.SITE + path
+        title = re.findall(r'<title>([^<]+)</title>', page)
+        about = re.findall(r'<meta name="description" content="([^"]+)">', page)
+        if len(title) != 1 or len(about) != 1:
+            found.append(f'{path} has no single title and description')
+            continue
+        for words, taken, what in ((title[0], titles, 'title'), (about[0], abouts, 'description')):
+            if words in taken:
+                found.append(f'{path} shares its {what} with {taken[words]}')
+            taken[words] = path
+        wanted = [f'<link rel="canonical" href="{address}">', f'<meta property="og:url" content="{address}">',
+                  f'<meta property="og:title" content="{title[0]}">', f'<meta property="og:image" content="{official_site.SITE}share.png">']
+        found += [f'{path} lacks {w}' for w in wanted if w not in page]
+    return found
+
+
+def test_search_engines_find_every_page_at_one_address(site):
+    """Change 086: every page has its own title and description and names its one preferred address, and the sitemap lists
+    exactly the pages the site has, with the viewer."""
+    folder, _ = site
+    pages = _pages(folder)
+    assert len(pages) == len(official_site.GUIDES) + 3 and _search_problems(pages) == []
+    assert '<title>Online ontology editor and viewer | ProntoView</title>' in pages['']
+    listed = re.findall(r'<loc>([^<]+)</loc>', (folder / 'sitemap.xml').read_text())
+    assert sorted(listed) == sorted(official_site.SITE + p for p in [*pages, 'viewer/'])
+    # Planted: a page with no preferred address, one naming the copy at GitHub Pages, and two pages with one title.
+    planted = dict(pages)
+    planted['downloads/'] = re.sub(r'<link rel="canonical"[^>]*>', '', pages['downloads/'])
+    planted['guides/'] = pages['guides/'].replace(official_site.SITE, 'https://dromologue-ai.github.io/prontoview/')
+    planted['guides/copy.html'] = pages['guides/using.html']
+    words = '\n'.join(_search_problems(planted))
+    assert 'downloads/ lacks <link rel="canonical"' in words and 'guides/ lacks' in words and 'shares its title' in words
+
+
+def test_the_site_counts_visits_with_consent_and_the_viewer_never_does(site):
+    """Change 086, in a real browser: at dromologue.ai a page asks, keeps the answer the rest of dromologue.ai reads, and
+    tells Google what was answered; at any other address nothing is asked of Google; the viewer loads no analytics at all,
+    here or in the copy a person installs."""
+    import os
+    import subprocess
+    from test_page import HERE, node_playwright
+    if node_playwright() is None:
+        pytest.skip('needs Node with Playwright')
+    folder, _ = site
+    run = subprocess.run(['node', str(HERE / 'browser/analytics.cjs'), str(folder)], capture_output=True, text=True, timeout=180,
+                         env=dict(os.environ, NODE_PATH=node_playwright()))
+    assert run.returncode == 0, run.stderr
+    seen = json.loads(run.stdout.strip().splitlines()[-1])
+    assert seen['other'] == {'google': [], 'banner': 0, 'choice': False}
+    assert seen['first']['google'] == ['https://www.googletagmanager.com/gtag/js?id=G-E6VCG1C7ZC'] and seen['first']['banner'] == 1
+    defaults = [a[2] for a in seen['first']['layer'] if a[:2] == ['consent', 'default']]
+    asked = next(d for d in defaults if 'region' in d)
+    assert asked['analytics_storage'] == 'denied' and {'GB', 'FR', 'DE', 'CH', 'NO'} <= set(asked['region']) and len(asked['region']) == 32
+    assert all(d['ad_storage'] == 'denied' for d in defaults)
+    # Nothing is granted before the visitor answers.
+    assert not [a for a in seen['first']['layer'] if a[:2] == ['consent', 'update']]
+    denied, granted = (['consent', 'update', {'analytics_storage': v}] for v in ('denied', 'granted'))
+    assert seen['declined'] == {'kept': 'denied', 'banner': 0, 'last': denied}
+    # The answer holds on the next page, before Google is told of the visit.
+    order = seen['later']['layer']
+    assert seen['later']['banner'] == 0 and order.index(denied) < next(i for i, a in enumerate(order) if a[0] == 'config')
+    assert seen['again'] == {'banner': 1, 'focus': 'Accept analytics'}
+    assert seen['accepted'] == {'kept': 'granted', 'last': granted}
+    assert seen['start'] == ['event', 'prontoview_start', {'choice': 'build'}]
+    assert seen['viewer'] == {'google': [], 'layer': [], 'banner': 0}
+    assert seen['errors'] == []
+    # Nothing a person installs or a host serves names the analytics.
+    for path in (ROOT / 'src/prontoview').rglob('*'):
+        if path.is_file() and path.suffix in ('.py', '.js', '.html', '.css'):
+            assert not re.search(r'googletagmanager|G-E6VCG1C7ZC', path.read_text(encoding='utf-8')), path

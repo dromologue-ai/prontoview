@@ -41,6 +41,10 @@
 
 - [x] T021 The site's viewer opens the Dromologue practices in place of Calderbank (R-14) (change 085)
 
+## Change 086: found and counted
+
+- [x] T022 The site's pages carry what search engines read, a sitemap, and analytics with consent (R-18) (change 086)
+
 ## Open
 
 - [ ] Publish to PyPI (today the install is from Git).
