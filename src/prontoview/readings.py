@@ -27,7 +27,7 @@ from urllib.parse import unquote, urlsplit
 
 import pyoxigraph as ox
 
-from .index import DCT, LABELS, OWL, RDFS, SH, SKOS, TYPE, local_name, source_files
+from .index import DCT, LABELS, OWL, RDFS, SH, SKOS, TYPE, local_name, node_of, source_files
 
 VOID = 'http://rdfs.org/ns/void#'
 FOAF = 'http://xmlns.com/foaf/0.1/'
@@ -100,7 +100,7 @@ def question_list(index) -> dict:
 def questions_about(index, iri: str) -> list[dict]:
     """The questions a term is linked to (rdfs:seeAlso) or that are about it (dcterms:subject, sh:targetClass), and
     for an item those about any class it belongs to."""
-    wanted = {iri} | {q.object.value for q in index.store.quads_for_pattern(ox.NamedNode(iri), ox.NamedNode(TYPE), None, None)
+    wanted = {iri} | {q.object.value for q in index.store.quads_for_pattern(node_of(iri), ox.NamedNode(TYPE), None, None)
                       if isinstance(q.object, ox.NamedNode)}
     return [{'iri': q['iri'], 'words': q['words'], 'drawing': q['drawing']}
             for q in question_list(index)['items'] if any(a['iri'] in wanted for a in q['about'])]
@@ -267,7 +267,7 @@ def linked(index, iri: str, files) -> list[dict]:
     source's folders or of a kind ProntoView does not show (`unavailable`)."""
     roots = _roots(files)
     out = []
-    for q in index.store.quads_for_pattern(ox.NamedNode(iri), None, None, None):
+    for q in index.store.quads_for_pattern(node_of(iri), None, None, None):
         p = q.predicate.value
         if p not in PICTURES + DOCUMENTS or not isinstance(q.object, (ox.NamedNode, ox.Literal)):
             continue
@@ -310,7 +310,7 @@ def read_file(index, iri: str, address: str, files) -> dict:
 
 def _statements(index, iri: str) -> set[tuple]:
     out = set()
-    for q in index.store.quads_for_pattern(ox.NamedNode(iri), None, None, None):
+    for q in index.store.quads_for_pattern(node_of(iri), None, None, None):
         if isinstance(q.object, ox.BlankNode):
             continue
         out.add((q.predicate.value, 'iri' if isinstance(q.object, ox.NamedNode) else 'value', q.object.value,

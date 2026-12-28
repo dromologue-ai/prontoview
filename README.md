@@ -4,7 +4,7 @@ ProntoView shows, builds and checks ontologies on your own machine. An ontology 
 
 Nothing you open leaves your machine.
 
-ProntoView is an open-source ontology viewer, ontology editor and SHACL validator for the semantic web. It reads OWL 2, RDF and RDFS in Turtle, N-Triples, RDF/XML, JSON-LD and TriG, draws the ontology as a knowledge graph in the VOWL 2 notation, browses SKOS taxonomies, runs SPARQL questions and checks records against SHACL shapes. Its wizard and Agent Skills work from AI apps such as Claude, ChatGPT and GitHub Copilot through a local MCP (Model Context Protocol) server.
+ProntoView is an open-source ontology viewer, ontology editor and SHACL validator for the semantic web. It reads OWL 2, RDF and RDFS in Turtle, N-Triples, RDF/XML, JSON-LD and TriG, draws the ontology as a knowledge graph in the VOWL 2 notation, browses SKOS taxonomies, runs SPARQL questions and checks records against SHACL shapes. It opens, draws, edits and saves graph files too: things and their relationships, in the same open formats. Its wizard and Agent Skills work from AI apps such as Claude, ChatGPT and GitHub Copilot through a local MCP (Model Context Protocol) server.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/pantry-focus-dark.png">
@@ -33,14 +33,14 @@ When you download ProntoView you get three things.
 
 ProntoView works to open standards, so an ontology made with it opens in any other tool that keeps them, and one made elsewhere opens in ProntoView. The ontology builder conforms to these specifications, and a copy of each vocabulary is kept in [`builder/standards/`](builder/standards/):
 
-- [RDF 1.1 Concepts](https://www.w3.org/TR/2014/REC-rdf11-concepts-20140225/) and [RDF 1.1 Turtle](https://www.w3.org/TR/2014/REC-turtle-20140225/), with RDF Schema (RDFS), for the data itself.
+- [RDF 1.1 Concepts](https://www.w3.org/TR/2014/REC-rdf11-concepts-20140225/) and [RDF 1.1 Turtle](https://www.w3.org/TR/2014/REC-turtle-20140225/), with RDF Schema (RDFS), for the data itself; [TriG](https://www.w3.org/TR/2014/REC-trig-20140225/), [N-Triples](https://www.w3.org/TR/2014/REC-n-triples-20140225/) and [N-Quads](https://www.w3.org/TR/2014/REC-n-quads-20140225/), read and written as Turtle is.
 - [OWL 2 Web Ontology Language](https://www.w3.org/TR/2012/REC-owl2-overview-20121211/) and its [profiles](https://www.w3.org/TR/2012/REC-owl2-profiles-20121211/), for classes and properties.
 - [SHACL, the Shapes Constraint Language](https://www.w3.org/TR/2017/REC-shacl-20170720/), for the rules records must meet.
 - [SKOS, the Simple Knowledge Organization System](https://www.w3.org/TR/2009/REC-skos-reference-20090818/), for taxonomies and concept schemes.
 - [PROV-O, the PROV Ontology](https://www.w3.org/TR/2013/REC-prov-o-20130430/), for provenance.
 - [OWL-Time](https://www.w3.org/TR/2022/CRD-owl-time-20221115/) and [the Organization Ontology](https://www.w3.org/TR/2014/REC-vocab-org-20140116/), for time and organisations.
 - [SPARQL 1.1 Query](https://www.w3.org/TR/2013/REC-sparql11-query-20130321/), for the questions a source declares.
-- [JSON-LD 1.1](https://www.w3.org/TR/2020/REC-json-ld11-20200716/), as one of the formats it reads.
+- [JSON-LD 1.1](https://www.w3.org/TR/2020/REC-json-ld11-20200716/), as one of the formats it reads and writes.
 
 It also uses Dublin Core terms, FOAF and schema.org where an ontology names them, draws its picture in [VOWL 2](http://vowl.visualdataweb.org/v2/), the Visual Notation for OWL Ontologies, packages skills in the open [Agent Skills](https://agentskills.io) format checked by [Skill-O](https://github.com/dromologue-ai/Skill-O), and reaches AI apps through the [Model Context Protocol](https://modelcontextprotocol.io). The viewer meets WCAG 2.2 level AA: every picture has a text view usable by keyboard and screen reader.
 
@@ -49,7 +49,7 @@ It also uses Dublin Core terms, FOAF and schema.org where an ontology names them
 You need Python 3.11 or later and [uv](https://docs.astral.sh/uv/getting-started/installation/), a small installer for Python programs.
 
 ```sh
-uv tool install 'prontoview[validate] @ git+https://github.com/dromologue-ai/prontoview@v0.42.0'
+uv tool install 'prontoview[validate] @ git+https://github.com/dromologue-ai/prontoview@v0.43.0'
 prontoview --help
 ```
 
@@ -164,8 +164,9 @@ The wizard writes two files in the workspace: `pantry-rota.ttl`, the ontology an
 
 ## Look at and change an ontology
 
-- `prontoview serve FILES` opens Turtle, N-Triples, RDF/XML and JSON-LD files, or folders of them.
-- Add `--edit` to change your own Turtle or N-Triples files from the page, with a history and undo.
+- `prontoview serve FILES` opens Turtle, TriG, N-Triples, N-Quads, RDF/XML and JSON-LD files, or folders of them.
+- Add `--edit` to change your own files from the page, in any of those formats but RDF/XML, with a history and undo. What you do not change stays as it was, comments included.
+- Open a **graph file**, a file of things and their relationships, to see it drawn, follow it from thing to thing, change it, and check it against the ontology it names ([how](docs/using.md#graph-files)).
 - Choose **Open from GitHub** in the page's menu to edit an ontology in a GitHub repository and send your change to its owner as a pull request ([how](docs/using.md#proposing-a-change-to-an-ontology-on-github)).
 - Change the items of your data with forms built from the ontology's rules. Each change is checked against the rules first, then written to your own file, or sent to whatever owns the data with `--authoring NAME=URL` ([docs/data-authoring.md](docs/data-authoring.md)).
 - Add `--workspace FOLDER` to make new files there. **Create**, in the page's **Menu**, starts a vocabulary, a taxonomy or an ontology.

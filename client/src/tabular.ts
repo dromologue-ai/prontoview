@@ -9,7 +9,8 @@ const RDF = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#', RDFS = 'http://www.w3
 const OWL = 'http://www.w3.org/2002/07/owl#', SKOS = 'http://www.w3.org/2004/02/skos/core#', SH = 'http://www.w3.org/ns/shacl#';
 const XSD = 'http://www.w3.org/2001/XMLSchema#', TYPE = RDF + 'type';
 const SAMPLE = 1000, COLUMNS = 6, CELL = 5, VALUES = 20, LINKED = 50, CHOICES = 200, PAGE = 200;
-const LABELS = [SKOS + 'prefLabel', RDFS + 'label', 'http://purl.org/dc/elements/1.1/title', 'http://purl.org/dc/terms/title'];
+const LABELS = [SKOS + 'prefLabel', RDFS + 'label', 'http://purl.org/dc/elements/1.1/title', 'http://purl.org/dc/terms/title',
+  'http://xmlns.com/foaf/0.1/name', 'https://schema.org/name', 'http://schema.org/name'];
 const NUMERIC = new Set(['integer', 'decimal', 'double', 'float', 'int', 'long', 'short', 'byte', 'nonNegativeInteger', 'positiveInteger',
   'negativeInteger', 'nonPositiveInteger', 'unsignedInt', 'unsignedLong', 'unsignedShort', 'unsignedByte'].map(n => XSD + n));
 const CONCEPTS = [SKOS + 'Concept', SKOS + 'ConceptScheme', SKOS + 'Collection'];

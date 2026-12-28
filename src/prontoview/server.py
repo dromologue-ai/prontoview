@@ -133,7 +133,7 @@ class Session:
             self.workspace.mkdir(parents=True, exist_ok=True)
             for path in sorted(self.workspace.glob('*.ttl')):
                 self.paths.setdefault(path.stem, path)
-        # Files of the person's own opened for editing: only with --edit, only Turtle or N-Triples files, never read-only.
+        # Files of the person's own opened for editing: only with --edit, only in the formats of editing.EDITABLE, never read-only.
         self.history = Path(cache or index_module.default_cache()) / 'edits'
         self.files = {name: editing.EditableFile(path, self.history) for name, path in self.paths.items()
                       if edit and not read_only and editing.editable_file(path)}
@@ -150,6 +150,7 @@ class Session:
         self.token = secrets.token_urlsafe(32)
         for name in list(self.paths) + list(self.records):
             self.reload(name)
+        self._map_named()
 
     def map(self, name: str, ontology: str) -> dict:
         """Map the data source `name` onto the ontology source `ontology`, or take a mapping away when it is empty."""
@@ -164,8 +165,34 @@ class Session:
             given.update(ontology=ontology, kind='data')
         else:
             given.pop('ontology', None); given.pop('kind', None)
+            given['apart'] = True       # the person took the mapping away, so the file's own words do not put it back
         self.reload(name)
         return next(s for s in self.describe()['sources'] if s['name'] == name)
+
+    def _map_named(self):
+        """Map each source of data onto the open source its file names as its ontology (spec 017 GF-09), unless the person or
+        the host has said what it is mapped onto. Nothing is fetched: an ontology that is not open is only named."""
+        for name in list(self.indexes):
+            given = self.about.get(name, {})
+            if 'ontology' in given or given.get('apart') or views.about(self.indexes[name])['kind'] != 'data':
+                continue
+            found = next((n['source'] for n in self.names(name) if n['source']), None)
+            if found and not self.about.get(found, {}).get('ontology') and views.about(self.indexes[found])['kind'] != 'data':
+                self.map(name, found)
+
+    def names(self, name: str) -> list[dict]:
+        """The ontologies and rules a source's own file names, each with the open source that is it, when one is."""
+        def is_it(iri: str, other: str) -> bool:
+            path = self.paths.get(other)
+            if path is not None and Path(path).is_file() and Path(path).resolve().as_uri() == iri:
+                return True
+            store = self.indexes[other].store
+            here = {iri, iri.rstrip('#/'), iri.rstrip('#/') + '#', iri.rstrip('#/') + '/'}
+            return any(next(iter(store.quads_for_pattern(ox.NamedNode(i), ox.NamedNode(index_module.TYPE), ox.NamedNode(index_module.OWL + 'Ontology'), None)), None)
+                       or next(iter(store.quads_for_pattern(None, ox.NamedNode(index_module.OWL + 'versionIRI'), ox.NamedNode(i), None)), None) for i in here)
+        said = self.indexes[name].info.get('names', [])
+        others = [n for n in self.indexes if n != name]
+        return [{'iri': iri, 'source': next((o for o in others if is_it(iri, o)), None)} for iri in said]
 
     def location(self, name: str):
         return contract_module.record_files(self.records[name], self.vocabulary) if name in self.records else self.paths[name]
@@ -231,6 +258,9 @@ class Session:
         for name, ix in list(self.indexes.items()):
             read = views.about(ix)
             given = self.about.get(name, {})
+            onto = self.indexes.get(given.get('ontology'))
+            if onto is not None and views.about(onto)['header'] == read['header']:
+                read = dict(read, title=None, description=None)     # the ontology's own title is not the data's
             sources.append({'name': name, 'authored': name in self.records, 'editable': self.editable(name),
                             'file_editable': name in self.files, 'triples': ix.info['triples'], 'terms': ix.info['terms'],
                             'title': given.get('title') or read['title'] or name,
@@ -239,6 +269,10 @@ class Session:
                             'ontology': given.get('ontology'), 'layers': ix.info.get('layers'),
                             'items_editable': self.item_owner(name)[0] is not None, 'owner': self.item_owner(name)[0],
                             'note': given.get('note'), 'comparable': self.comparable(name), 'github': self.copy_of(name),
+                            **({'names': self.names(name)} if ix.info.get('names') else {}),
+                            **({'graphs': ix.info['graphs']} if ix.info.get('graphs') else {}),
+                            **({'format': Path(self.paths[name]).suffix.lower().lstrip('.'), 'graphed': items.graphed(self.paths[name])}
+                               if name in self.files else {}),
                             **({'open': given['open']} if given.get('open') else {})})
         return {'contract': {'version': self.contract.version},
                 'vocabulary': self.vocabulary.describe() if self.vocabulary else None,
@@ -269,6 +303,8 @@ class Session:
         layer = q.get('layer') or None
         if name == 'search' and q.get('check'):
             return conform.summary(ix, self.shape_store())
+        if name == 'search' and q.get('offered'):
+            return items.offered(ix)
         if name == 'search' and q.get('columns'):
             return data.table(ix, self.shape_store(), q.get('class', ''), q.get('q', ''), number('offset', 0), number('limit', 100),
                               q.get('sort', ''), q.get('where', ''))
@@ -289,6 +325,9 @@ class Session:
                                 int(q['end']) if 'end' in q else None, number('depth', 1), q.get('class') or None)
         if name == 'term' and q.get('key'):
             return data.page(ix, self.shape_store(), q['iri'], q['key'], number('offset', 0))
+        if name == 'term' and q.get('removal'):
+            source = self.source_name(q.get('source'))
+            return items.removal(ix, q['iri'], items.graphed(self.paths.get(source)), q.get('predicate', ''), q.get('object', ''))
         if name == 'term':
             told = views.detail(ix, q['iri'], self.vocabulary, self.shape_store())
             source = self.source_name(q.get('source'))
@@ -366,7 +405,7 @@ class Session:
     def file(self, name: str | None) -> 'editing.EditableFile':
         name = self.source_name(name)
         if name not in self.files:
-            raise editing.EditError('This source is not open for editing; start ProntoView with --edit and a .ttl or .nt file')
+            raise editing.EditError('This source is not open for editing; start ProntoView with --edit and a Turtle, TriG, N-Triples, N-Quads or JSON-LD file')
         return self.files[name]
 
     def changes(self, name: str | None) -> dict:
@@ -375,8 +414,29 @@ class Session:
 
     def change(self, name: str | None, base_revision: str, add: list, remove: list, note: str = '') -> dict:
         result = self.file(name).apply(base_revision, add, remove, note)
-        self.reload(self.source_name(name))
-        return result
+        name = self.source_name(name)
+        self.reload(name)
+        touched = [part for s in [*add, *remove] for part in (s['subject'], s['object']) if 'iri' in part or 'blank' in part]
+        return dict(result, checks=self.checks(name, [result['renamed'].get(a, a) for a in (p.get('iri') or f"_:{p['blank']}" for p in touched)]))
+
+    def checks(self, name: str, touched: list[str], most: int = 50) -> list[dict]:
+        """The items a change touched that do not comply with the ontology as it now stands (spec 017 GF-10): each rule one
+        does not meet, and each class or property it uses that the ontology its file is mapped onto does not define."""
+        ix = self.index(name)
+        undefined = {t['iri']: t['label'] for kind in ('undefined_classes', 'undefined_properties')
+                     for t in views.mapping(ix)[kind]} if self.about.get(name, {}).get('ontology') else {}
+        out = []
+        for iri in list(dict.fromkeys(touched))[:most]:
+            row = ix.db.execute("SELECT label FROM terms WHERE iri = ? AND layer = 'data' AND out_degree > 0", (iri,)).fetchone()
+            if row is None:
+                continue
+            problems = [{'severity': p['severity'], 'message': p['message']} for p in conform.check(ix, iri, self.shape_store())['problems']]
+            used = {t for q in ix.store.quads_for_pattern(index_module.node_of(iri), None, None, None)
+                    for t in (q.predicate.value, getattr(q.object, 'value', '') if q.predicate.value == index_module.TYPE else '')}
+            problems += [{'severity': 'Warning', 'message': f'{undefined[t]} is not defined in the ontology'} for t in sorted(used & set(undefined))]
+            if problems:
+                out.append({'iri': iri, 'label': row[0], 'problems': problems})
+        return out
 
     def undo(self, name: str | None, base_revision: str) -> dict:
         result = self.file(name).undo(base_revision)
@@ -438,19 +498,14 @@ class Session:
 
     # Items of data edited as items, through their owner (spec 002 I-01 to I-09). The page and MCP both call these.
     def item_owner(self, name: str) -> tuple[str | None, str | None]:
-        """Who decides a change to the source's items: ('service' | 'file' | 'refused', why when refused), or (None, None)
-        when its items cannot be edited here."""
+        """Who decides a change to the source's items: ('service' | 'file', None), or (None, None) when its items cannot be
+        edited here."""
         if self.read_only:
             return None, None
         if name in self.services:
             return 'service', None
         if name in self.files:
             return 'file', None
-        path = self.paths.get(name)
-        if self.edit_allowed and path is not None and Path(path).is_file() and items.graphed(path):
-            return 'refused', (f'{Path(path).name} keeps its statements in named graphs. ProntoView does not write N-Quads or TriG '
-                               'files, because writing one back would flatten its graphs; name a data authoring service for it '
-                               'with --authoring NAME=URL to send changes to whatever owns the data.')
         return None, None
 
     def revision_of(self, name: str) -> str:
@@ -553,7 +608,7 @@ class Session:
             raise editing.StaleError('The source changed since you read it; read it again and repeat the change')
         ix = self.index(name)
         adding, removing, _ = items.change_set(ix, self.shape_store(), iri, values or {}, add or [], remove or [], of_class or None,
-                                               graphs=owner == 'service' and items.graphed(self.paths.get(name)))
+                                               graphs=items.graphed(self.paths.get(name)))
         result = items.check(ix, self.shape_store(), iri, adding, removing)
         body = items.request(name, current, iri, bool(of_class), note, adding, removing)
         problems = result['problems']
@@ -562,13 +617,13 @@ class Session:
         warnings = [p for p in problems if p['severity'] != 'Violation']
         if check_only:
             return {'outcome': 'checked', 'conforms': True, 'warnings': warnings, 'change': body}
-        if owner == 'refused':
-            raise editing.EditError(why)
         if owner == 'file':
-            plain = lambda q: items.wire(q)  # noqa: E731 - a file of one's own has no named graphs
+            plain = lambda q: editing.as_json(q, items.graphed(self.paths[name]))  # noqa: E731
             done = self.change(name, current, [plain(q) for q in adding], [plain(q) for q in removing], note or f'Change {iri}')
             return {'outcome': 'applied', 'from': 'prontoview', 'revision': done['revision'], 'warnings': warnings, 'change': body,
                     'answer': {'outcome': 'applied', 'revision': done['revision']}}
+        if any(isinstance(t, ox.BlankNode) for q in adding + removing for t in (q.subject, q.object)):
+            raise editing.EditError('The change concerns a thing with no name, which a data authoring service has no way to find')
         answer, failure = self.services[name].send(items.encode(body))
         if answer is None:
             return {'outcome': 'refused', 'from': 'prontoview', 'reason': failure, 'warnings': warnings, 'change': body, 'answer': None}

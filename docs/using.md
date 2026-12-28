@@ -11,9 +11,9 @@ Give several sources at once and pick between them in the list at the top of the
 
 ### The ontology and its data
 
-Each source has two layers. The **ontology** is the structure and the rules: the classes, the properties, the SHACL shapes, the header, the concepts of a vocabulary, and every term the data uses as a type or a property. The **data** is everything else: the items that belong to the ontology's classes. When a source holds data, the page shows a switch between its Ontology and its Data under **View**, with the count of each. The tree, the table and the map show one layer at a time; search finds both and marks the data. A term's detail opens with its layer and, for an item, the classes it belongs to. A file of items with no classes of its own is a source of **data**, and opens on its data.
+Each source has two layers. The **ontology** is the structure and the rules: the classes, the properties, the SHACL shapes, the header, the concepts of a vocabulary, and every term the data uses as a type or a property. The **data** is everything else: the items that belong to the ontology's classes. When a source holds data, the page shows a switch between its Ontology and its Data under **View**, with the count of each. The tree, the table and the map show one layer at a time; search finds both and marks the data. A term's detail opens with its layer and, for an item, the classes it belongs to. A file of items with no classes of its own is a source of **data**, and opens on its data, drawn as a graph (see [Graph files](#graph-files)).
 
-To read data against an ontology, map it onto the ontology. In the page, open the ontology and choose **Map a data file** in the **Menu**: the file (Turtle, N-Triples, N-Quads or TriG) becomes a draft of data in your browser, mapped onto the open source, which can be a source on the server or a draft of your own. Nothing is sent anywhere. On the command line, give both files and `--map DATA=ONTOLOGY`, naming each by its file name: `prontoview serve shop.ttl orders.ttl --map orders.ttl=shop.ttl`. The mapped data is shown by class, with how many items each class has; a class or property the data uses that the ontology does not define is named. Choose a class to list its items in the table.
+To read data against an ontology, map it onto the ontology. In the page, open the ontology and choose **Map a data file** in the **Menu**: the file (in any of the formats above but N3) becomes a draft of data in your browser, mapped onto the open source, which can be a source on the server or a draft of your own. Nothing is sent anywhere. On the command line, give both files and `--map DATA=ONTOLOGY`, naming each by its file name: `prontoview serve shop.ttl orders.ttl --map orders.ttl=shop.ttl`. The mapped data is shown by class, with how many items each class has; a class or property the data uses that the ontology does not define is named. Choose a class to list its items in the table.
 
 Each item is checked against the rules that apply to it: those of every shape that targets one of its classes, or a class above one of them. The item's detail says whether it meets every rule, or which it does not, in plain words, such as "price: is required". **Check the data against the rules**, under **About**, checks every item and gives how many meet every rule, how many have no rule, how many do not, the commonest problems and the first items that fail. The check covers the core of SHACL: how many values, what each value is (a class, a datatype, a link or a value), allowed and required values, patterns, lengths and numeric limits, on a property or its inverse. Any other rule is named as not checked. A draft is checked in your browser with the same rules in the same words.
 
@@ -29,7 +29,7 @@ The index of each source is kept in `~/.cache/prontoview`, or in the folder name
 
 **Moving about.** Scroll with the wheel or two fingers to move the drawing up, down and sideways, as you would a page; hold Shift to turn the wheel sideways. Dragging the background moves it too, and so do the arrow keys, Page Up and Page Down once you have clicked on it. The scroll bars at its edges show how much is out of sight. To zoom, pinch, or hold Ctrl (Cmd on a Mac) and scroll; or press **+**, **−** and **Fit** in the corner. The map moves the same way.
 
-**What you look at and how it is drawn are chosen apart**, both under **View**. The first row of buttons picks a perspective, what you look at, in the order an ontology is read and built: **Concepts** (the headings, the areas beneath them and the lists of values, with no classes among them), **Vocabulary** (the same concepts with the classes in each, and what each word means), **Hierarchy** (classes and how one is a kind of another, with equivalent, combined and disjoint classes), **Links** (the properties between classes, with their inverses, characteristics and how many values each allows) or **Rules** (the SHACL shapes and what each requires). The second row picks a visualisation, how it is drawn: **VOWL diagram**, **UML**, **Map** or **Outline**. A line under the row says what the chosen perspective is for. Every perspective can be drawn every way. **Table**, **Questions** (when the source declares questions) and **Compare** (when there is another data source on the same ontology) are tools beside them. An ontology whose classes are placed in concepts opens on its concepts, and so does a taxonomy; any other ontology opens on its hierarchy, and a vocabulary as the table. Once you choose a perspective it is kept. The data layer has no perspectives: its items are drawn as a picture round the focus, a map, an outline, text or the table. Start points, facets and your tags are under **Start points and tags**, at the foot of the same panel. The **View** button says which view is in sight.
+**What you look at and how it is drawn are chosen apart**, both under **View**. The first row of buttons picks a perspective, what you look at, in the order an ontology is read and built: **Concepts** (the headings, the areas beneath them and the lists of values, with no classes among them), **Vocabulary** (the same concepts with the classes in each, and what each word means), **Hierarchy** (classes and how one is a kind of another, with equivalent, combined and disjoint classes), **Links** (the properties between classes, with their inverses, characteristics and how many values each allows) or **Rules** (the SHACL shapes and what each requires). The second row picks a visualisation, how it is drawn: **VOWL diagram**, **UML**, **Map** or **Outline**. A line under the row says what the chosen perspective is for. Every perspective can be drawn every way. **Table**, **Questions** (when the source declares questions) and **Compare** (when there is another data source on the same ontology) are tools beside them. An ontology whose classes are placed in concepts opens on its concepts, and so does a taxonomy; any other ontology opens on its hierarchy, and a vocabulary as the table. Once you choose a perspective it is kept. The data layer has no perspectives: its items are drawn as a graph, a picture round the focus, a map, an outline, text or the table. Start points, facets and your tags are under **Start points and tags**, at the foot of the same panel. The **View** button says which view is in sight.
 
 **Every view has an address.** What the page shows, the source, perspective, view, focus, class, filter and question, is written after `#` in the address bar, so you can bookmark it, reload it or send it, and Back and Forward move through what you looked at. The session token is never part of it.
 
@@ -73,9 +73,43 @@ A source on the server is also read again when its files change, at most once a 
 
 **Text** (the data layer) shows the picture as a list of the same entries, as buttons; the map has its own **Show the map as text**. **High contrast** raises the contrast of the whole page.
 
+## Graph files
+
+A graph file holds things and what is said of them: a person, a ship, and that the person sails the ship. ProntoView opens one as it opens an ontology, draws it, and lets you change it.
+
+**See it.** A file of data opens on **Graph**: a box for each thing, with its name and its class, and an arrow for each relationship. Press a thing to move to it, or tab to it and press Enter; its details list its properties and relationships, and each relationship leads to the thing at its other end. Search finds a thing by its name. A thing the file gives no address, such as an address inside a person, is shown as *Thing (no name, b1)* and can be opened like any other. In a file with named graphs, each statement says which graph it is in. **Text** gives the whole drawing in words.
+
+**Change it.** Start ProntoView with `--edit` to change the file itself, or open the file in the page to change a copy kept in your browser. Under a thing's details:
+
+- **Change** and **Remove** stand beside each property and relationship;
+- **Add a property** takes text, a number, a date, yes or no, or a web address;
+- **Relate it to another thing** finds the other thing by its name;
+- **Add another thing** makes one, with a class and a relationship to this one if you wish;
+- **Remove this thing** says first what goes with it: what is said of it, and what leads to it;
+- **Undo the last change** takes back one change at a time.
+
+**Save it.** With `--edit`, each change is written into your file at once. Everything you did not change stays as it was, remarks and layout included. From the browser, choose **Download** in the **Menu** and pick a format. A download holds every statement, in a plain layout, without the remarks of the file it came from.
+
+| Format | File | Named graphs | |
+|---|---|---|---|
+| [Turtle](https://www.w3.org/TR/turtle/) | `.ttl` | no | read, changed and saved |
+| [TriG](https://www.w3.org/TR/trig/) | `.trig` | yes | read, changed and saved |
+| [JSON-LD](https://www.w3.org/TR/json-ld11/) | `.jsonld`, `.json` | yes | read, changed and saved |
+| [N-Triples](https://www.w3.org/TR/n-triples/) | `.nt` | no | read, changed and saved |
+| [N-Quads](https://www.w3.org/TR/n-quads/) | `.nq` | yes | read, changed and saved |
+| [RDF/XML](https://www.w3.org/TR/rdf-syntax-grammar/) | `.owl`, `.rdf`, `.xml` | no | read only; download it in another format |
+
+**Check it.** A file can name the ontology it is written to, with `dcterms:conformsTo`, `owl:imports` or `sh:shapesGraph`:
+
+```turtle
+<> <http://purl.org/dc/terms/conformsTo> <https://example.org/terms> .
+```
+
+When that ontology is open too, the graph is read against it: `prontoview serve harbour.trig terms.ttl --edit`. After each change the page says which things do not comply and why, such as a rule not met or a property the ontology does not define. The change is kept, so you can put a graph right one step at a time. When the ontology is not open, **About** names it. ProntoView never fetches it.
+
 ## Editing your own ontology
 
-Start ProntoView with `--edit` to change the Turtle (`.ttl`) or N-Triples (`.nt`) files you give it:
+Start ProntoView with `--edit` to change the Turtle, TriG, N-Triples, N-Quads or JSON-LD files you give it:
 
 ```sh
 prontoview serve my-ontology.ttl --edit
@@ -83,7 +117,7 @@ prontoview serve my-ontology.ttl --edit
 
 The detail panel then offers, for any named term, a Remove button beside each statement, a form to add a statement, a form to add a new term with its label, type and parent, and Undo. Each change is checked and written to the file at once. A change that cannot be made, such as removing a statement that is not there, leaves the file as it was and says why. If the file changed since you opened the term, the change is refused, so two changes never overwrite each other.
 
-The file is written back in one normal form: Turtle with the file's own prefixes, statements in their original order, new ones after the last statement about the same term. Comments and layout are not kept, so the first change keeps a copy of the file as it was. Each change is kept in a history in the cache folder, and the last change can be undone.
+Each change is written into the file's own text, so comments, layout and everything else you did not change stay as they were. Now and then the text of a Turtle, TriG or N-Quads file is laid out in a way ProntoView cannot follow. Then it writes the whole file again, in a plain layout with every statement kept, and says so. The first change keeps a copy of the file as it was. Each change is kept in a history in the cache folder, and the last change can be undone.
 
 ### Defining a rule
 
@@ -115,8 +149,8 @@ Before a change goes anywhere, ProntoView checks the item as it would be after t
 Where the change goes depends on who owns the data:
 
 - If your data lives somewhere else, such as a database or a process where someone approves each change, name a **data authoring service** for the source: `--authoring people.ttl=http://127.0.0.1:9000/changes`. ProntoView sends it the change and shows its answer in its own words: applied (the source reopens at its new revision), proposed (the item lists the change as waiting for approval, with who must approve it, and nothing shown changes) or refused (with the reason, and nothing changes). No file is written. [data-authoring.md](data-authoring.md) defines what is sent and what to answer.
-- If the data is your own Turtle or N-Triples file opened with `--edit`, and no service is named, the change is written to the file with its history and undo.
-- ProntoView never writes an N-Quads or TriG file, because that would flatten its graphs. Name a service for it instead.
+- If the data is your own file opened with `--edit`, and no service is named, the change is written to the file with its history and undo.
+- In a file with named graphs, each statement is written into the graph it belongs to.
 
 A hosted or published view never offers an edit.
 
@@ -130,9 +164,9 @@ Press **Create** at the top of the page and choose what to make:
 
 Give it a title and a namespace, the address every term in it starts with, such as `https://example.org/my-terms#` (one is suggested from the title). Then add terms from the table or the detail panel: **Add a term** or **Add a class** for a first one, **Add a narrower term** or **Add a subclass** from any term, and **Add a rule** on any class. Every change can be undone.
 
-Where it is kept depends on how ProntoView was started. With a workspace, a folder where your own files live (`prontoview serve --workspace ~/ontologies`), it is a Turtle file there by default, and every Turtle file in the folder opens for editing. Otherwise, and always on a hosted site, it is a **draft kept in this browser**: it appears under "Your drafts in this browser" in the source picker, stays there when you come back, and is sent nowhere unless you sign in and save it, which a hosted site may offer. Press **Download as Turtle** to keep it as a file, which you can open with ProntoView on your computer, and **Delete this draft** (press twice) to remove it. A browser keeps a few megabytes, so drafts suit thousands of statements, not millions.
+Where it is kept depends on how ProntoView was started. With a workspace, a folder where your own files live (`prontoview serve --workspace ~/ontologies`), it is a Turtle file there by default, and every Turtle file in the folder opens for editing. Otherwise, and always on a hosted site, it is a **draft kept in this browser**: it appears under "Your drafts in this browser" in the source picker, stays there when you come back, and is sent nowhere unless you sign in and save it, which a hosted site may offer. Press **Download** in the **Menu** to keep it as a file, which you can open with ProntoView on your computer, and **Delete this draft** (press twice) to remove it. A browser keeps a few megabytes, so drafts suit thousands of statements, not millions.
 
-**Open a file** opens a Turtle or N-Triples file from your computer as a draft in the same way, so you can read and change it in the page, on the site as well as locally, and download the result.
+**Open a file** opens a Turtle, TriG, N-Triples, N-Quads, RDF/XML or JSON-LD file from your computer as a draft in the same way, so you can read and change it in the page, on the site as well as locally, and download the result.
 
 `prontoview new my-terms.ttl --kind taxonomy --title "My terms" --namespace https://example.org/my-terms#` makes a file from the command line. A file is never made over another.
 

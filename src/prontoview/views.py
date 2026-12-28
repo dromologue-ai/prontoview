@@ -12,7 +12,7 @@ import re
 import pyoxigraph as ox
 
 from . import builder, concepts, conform, diagram, notation
-from .index import COMMON, DCT, GROUPING, Index, OWL, PROV, PROVENANCE, RDF, RDFS, SH, SKOS, TYPE, local_name, namespace_of
+from .index import COMMON, DCT, GROUPING, Index, OWL, PROV, PROVENANCE, RDF, RDFS, SH, SKOS, TYPE, address, local_name, namespace_of, node_of
 
 GROUP_LIMIT = 10      # a group larger than this opens into sub-groups
 DEPTH_LIMIT = 3       # at most this many levels of sub-groups
@@ -294,7 +294,7 @@ def focus(index: Index, iri: str) -> dict:
                     group['groups'] = _ranges(index, tid, pid, direction, 0, size, 0)
             rings[direction].append(group)
     literals = []
-    for quad in index.store.quads_for_pattern(ox.NamedNode(iri), None, None, None):
+    for quad in index.store.quads_for_pattern(node_of(iri), None, None, None):
         if isinstance(quad.object, ox.Literal):
             literals.append({'predicate': quad.predicate.value, 'label': local_name(quad.predicate.value),
                              'value': quad.object.value, 'language': quad.object.language,
@@ -385,9 +385,9 @@ def rules(index: Index, iri: str, types: list[str], shape_store=None) -> dict:
     """The rules that bear on a term: the term itself when it is a shape; otherwise every shape that targets it (when it
     is a class) or one of its types. Named terms the rules mention come with their labels."""
     stores = [index.store] + ([shape_store] if shape_store is not None else [])
-    own = [q for q in index.store.quads_for_pattern(ox.NamedNode(iri), ox.NamedNode(TYPE), None, None)
+    own = [q for q in index.store.quads_for_pattern(node_of(iri), ox.NamedNode(TYPE), None, None)
            if q.object.value in (NODE_SHAPE, PROPERTY_SHAPE)]
-    if own or any(True for _ in index.store.quads_for_pattern(ox.NamedNode(iri), ox.NamedNode(SH + 'property'), None, None)):
+    if own or any(True for _ in index.store.quads_for_pattern(node_of(iri), ox.NamedNode(SH + 'property'), None, None)):
         shapes = [iri]
     else:
         ids = [t for t in (index.term_id(x) for x in [iri, *types]) if t is not None]
@@ -424,6 +424,23 @@ def shape_list(index: Index, limit: int = SHAPE_LIMIT) -> dict:
     return {'total': total, 'items': [{'iri': r[1], 'label': r[2], 'targets': targets[r[0]]} for r in rows]}
 
 
+def _listed(index: Index, head) -> list[dict]:
+    """The members of an RDF list, each as an address with its label or as a value; none when it is not a list."""
+    out, seen, first, rest = [], set(), ox.NamedNode(RDF + 'first'), ox.NamedNode(RDF + 'rest')
+    while isinstance(head, ox.BlankNode) and head not in seen and len(out) < 100:
+        seen.add(head)
+        member = next((q.object for q in index.store.quads_for_pattern(head, first, None, None)), None)
+        if member is None:
+            break
+        if isinstance(member, ox.Literal):
+            out.append(_part(member))
+        else:
+            row = index.db.execute('SELECT label FROM terms WHERE iri = ?', (address(member),)).fetchone()
+            out.append({'iri': address(member), 'label': row[0] if row else local_name(address(member))})
+        head = next((q.object for q in index.store.quads_for_pattern(head, rest, None, None)), None)
+    return out
+
+
 def detail(index: Index, iri: str, vocabulary=None, shape_store=None) -> dict:
     """The detail panel: labels, definition, every statement about the term, its shapes and its provenance."""
     brief = term_brief(index, iri)
@@ -432,15 +449,22 @@ def detail(index: Index, iri: str, vocabulary=None, shape_store=None) -> dict:
     tid = index.term_id(iri)
     statements, provenance = [], []
     declared = set(index.info.get('roles', {}).get('provenance', []))
-    for quad in index.store.quads_for_pattern(ox.NamedNode(iri), None, None, None):
+    for quad in index.store.quads_for_pattern(node_of(iri), None, None, None):
         predicate, obj = quad.predicate.value, quad.object
         entry = {'predicate': predicate, 'predicate_label': local_name(predicate)}
         if isinstance(obj, ox.Literal):
             entry.update(value=obj.value, language=obj.language, datatype=obj.datatype.value if obj.datatype else None)
         elif isinstance(obj, ox.NamedNode):
             entry.update(iri=obj.value)
+        elif index.term_id(str(obj)) is not None:
+            entry.update(iri=str(obj))              # a thing with no name that is a term of its own
         else:
             entry.update(blank=str(obj))
+            listed = _listed(index, obj)
+            if listed:
+                entry['list'] = listed
+        if not isinstance(quad.graph_name, ox.DefaultGraph):
+            entry['graph'] = address(quad.graph_name)
         statements.append(entry)
         if predicate.startswith(PROVENANCE[0]) or predicate in PROVENANCE or predicate in declared:
             provenance.append(entry)

@@ -23,7 +23,7 @@ def main(argv=None) -> int:
     serve.add_argument('--vocabulary', type=Path, help='A vocabulary declaration (JSON) to read the sources with, when no authoring service gives one')
     serve.add_argument('--read-only', action='store_true')
     serve.add_argument('--edit', action='store_true',
-                       help='Let the page and the MCP server change the .ttl and .nt files given as sources; each change is kept and can be undone')
+                       help='Let the page and the MCP server change the Turtle, TriG, N-Triples, N-Quads and JSON-LD files given as sources; each change is kept and can be undone')
     serve.add_argument('--workspace', type=Path,
                        help='A folder where the page may make new ontology and vocabulary files; its .ttl files are opened for editing. Implies --edit')
     serve.add_argument('--about', action='append', default=[], metavar='NAME=KIND',
@@ -46,7 +46,7 @@ def main(argv=None) -> int:
     mcp.add_argument('--authoring', action='append', default=[], metavar='[NAME=]URL',
                      help='An implementer\'s authoring service; or, as NAME=URL, the data authoring service for source NAME')
     mcp.add_argument('--vocabulary', type=Path, help='A vocabulary declaration (JSON) to read the sources with')
-    mcp.add_argument('--edit', action='store_true', help='Let the harness change the .ttl and .nt files given as sources')
+    mcp.add_argument('--edit', action='store_true', help='Let the harness change the Turtle, TriG, N-Triples, N-Quads and JSON-LD files given as sources')
     mcp.add_argument('--workspace', type=Path, help='A folder where the harness may make new ontology and vocabulary files. Implies --edit')
     mcp.add_argument('--about', action='append', default=[], metavar='NAME=KIND')
     mcp.add_argument('--map', action='append', default=[], metavar='DATA=ONTOLOGY')

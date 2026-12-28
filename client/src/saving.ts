@@ -94,8 +94,8 @@ async function save(source: string): Promise<void> {
 
 /** The line under a draft's title: where it is kept, and what the person can do about it. */
 export function savingLine(source: string, mapped: boolean, lasting: boolean): HTMLElement {
-  const alone = lasting ? 'Kept only in this browser. Download it as Turtle to keep it safe.'
-    : 'This browser does not keep it: it is lost when you close the page. Download it as Turtle to keep it.';
+  const alone = lasting ? 'Kept only in this browser. Download it to keep it safe.'
+    : 'This browser does not keep it: it is lost when you close the page. Download it to keep it.';
   if (!account.offered() || mapped) return el('p', { class: 'note draft-note' }, alone, account.offered() ? ' Data mapped onto an ontology is not saved in an account.' : '');
   draw(source);
   context.unsaved(['failed', 'conflict'].includes(states.get(source)?.is ?? ''));

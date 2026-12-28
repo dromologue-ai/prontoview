@@ -65,7 +65,8 @@ the page while the answer is on its way will ask again with it.
 | `POST` resource`/ID`, with `{"title", "kind", "text", "revision"}` | `200` with `{"id", "revision"}`, or `409` when the account holds another revision than the one named |
 | `POST` resource`/ID/delete` | `200` |
 
-`kind` is `ontology`, `vocabulary`, `taxonomy` or `data`. `text` is Turtle. An ID that is not the person's is `404`, and a
+`kind` is `ontology`, `vocabulary`, `taxonomy` or `data`. `text` is Turtle, or TriG where the data has named
+graphs. An ID that is not the person's is `404`, and a
 key that is not accepted is `401`. Any other refusal may carry `detail`, a sentence the page shows.
 
 **Browsers.** The page is on another site than the service, so each of these addresses but the sign-in page must answer a

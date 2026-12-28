@@ -3,6 +3,7 @@
 // off and on; then Light chosen and kept in the visitor's browser alone. Prints one JSON line; the Python test judges it.
 const { chromium } = require('playwright');
 const { scan, everyView } = require('./contrast.cjs');
+const { press } = require('./bar.cjs');
 
 (async () => {
   const [url, password] = process.argv.slice(2);
@@ -18,6 +19,10 @@ const { scan, everyView } = require('./contrast.cjs');
   await page.waitForSelector('#source option', { state: 'attached' });
   await page.selectOption('#source', 'shop-data');
   await page.waitForFunction(() => document.querySelector('.banner h1')?.textContent === 'Shop data');
+  // Data opens on its graph (spec 017); the picture is a press away.
+  await page.waitForSelector('.diagram-svg .dg-node');
+  out.view = await page.textContent('.view-toggle .button-now');
+  await press(page, 'view', '.view[data-view="picture"]');
   await page.waitForSelector('.ring-focus');
   out.layer = await page.$eval('.layer[aria-pressed="true"]', b => b.dataset.layer);
   out.focusShown = await page.isVisible('.ring-focus');

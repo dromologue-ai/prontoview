@@ -1,11 +1,11 @@
 # Feature specification: editing
 
-**Folder**: `specs/008-editing/` | **Status**: Active | **Changes**: 002, 003, 007, 008, 012, 016, 030, 036, 059
+**Folder**: `specs/008-editing/` | **Status**: Active | **Changes**: 002, 003, 007, 008, 012, 016, 030, 036, 059, 095
 
 ProntoView edits four kinds of thing, each through its proper owner; a file in somebody else's GitHub repository is edited
 as a copy with the same forms and proposed to its owner (spec 014). An **implementer's record** is changed only
 through the implementer's authoring interface, with an operation its vocabulary declaration lists (spec 003), so the
-implementer's checks decide. A **file of your own** (Turtle or N-Triples) is changed by
+implementer's checks decide. A **file of your own** (Turtle, TriG, N-Triples, N-Quads or JSON-LD) is changed by
 ProntoView itself, in place, when the person starts it with `--edit` or `--workspace`. A **draft** lives only in the
 browser's own storage, on any host, and is never sent anywhere. An **item** of mapped data (spec 006) is changed through
 its own owner: a data authoring service the person or host names, or, with none, the person's own file.
@@ -26,7 +26,7 @@ its own owner: a data authoring service the person or host names, or, with none,
 **Acceptance scenarios**:
 
 1. **Given** `serve FILE --edit`, **when** a person adds a label and a subclass, removes a statement and undoes, **then**
-   the file is written back in its normal form each time.
+   the change is written into the file each time and the rest of it stays as it was.
 2. **Given** a stale revision or a planted bad change, **then** it is refused and the file is unchanged.
 3. **Given** no `--edit`, or `--read-only`, **then** no file is opened for editing.
 
@@ -46,21 +46,21 @@ its own owner: a data authoring service the person or host names, or, with none,
 
 ### Edge cases
 
-- Saving the same content twice gives the same bytes; blank nodes are named in order.
+- Undoing a change gives back the same bytes.
 - An empty change, a malformed IRI or a statement already there is refused.
 
 ## Requirements
 
 - S-09 (changed by change 036): Edits are accepted only for a records source (`--records`) with an authoring service configured. Each names an operation from the operation table the implementer's vocabulary declaration lists and only the fields its input schema lists, and is sent to the authoring interface's operations path; the implementer's answer, refusal included, is passed back unchanged, and an accepted edit reopens the source at the new revision.
 - P-06 (changed by changes 007 and 036): For a record in an editable records source, the panel offers a form for each declared operation whose classes include one of the record's types. Each form is filled with the inputs the implementer gives for the record (`GET /v1/records`), so sending it unchanged leaves the record as it was; ProntoView holds no copy of the implementer's field rules. Where the implementer says a form cannot keep the record, the form says why. The implementer's answer is shown in its own words.
-- E-01: Started with `--edit`, ProntoView lets the page change the Turtle (.ttl) and N-Triples (.nt) files given as sources. Without `--edit`, or with `--read-only`, it changes no file, and the hosted web build never does.
-- E-02: A change adds and removes whole statements whose subject and predicate are IRIs, against the revision it was read at (the SHA-256 of the file). A stale revision, a statement to remove that is not there, a statement to add that is already there, a malformed IRI or value, or an empty change is refused, and the file is left as it was.
-- E-03: The file is written back atomically in one normal form: Turtle with its own prefixes, statements in the order read, new ones after the last statement about the same subject, blank nodes named in order of first use, so saving the same content twice gives the same bytes. The first change keeps a copy of the file as it was.
-- E-04: Every change is kept in a history with its note, and the last change can be undone while the file is as it left it.
+- E-01 (changed by change 095): Started with `--edit`, ProntoView lets the page change the Turtle (.ttl), TriG (.trig), N-Triples (.nt), N-Quads (.nq) and JSON-LD (.jsonld, .json) files given as sources. Without `--edit`, or with `--read-only`, it changes no file, and the hosted web build never does.
+- E-02 (changed by change 095): A change adds and removes whole statements, each with its graph where the file has named graphs, whose predicate is an IRI and whose subject is an IRI or a thing the file gives no name, against the revision it was read at (the SHA-256 of the file). A stale revision, a statement to remove that is not there, a statement to add that is already there, a malformed IRI or value, or an empty change is refused, and the file is left as it was.
+- E-03 (changed by change 095): The change is written into the file's own text, so that every byte it does not concern stays (GF-08), and saved atomically. Where that text cannot be followed, the file is written in one normal form instead and the answer says so: its own prefixes, statements in the order read, new ones after the last statement about the same subject, blank nodes named in order of first use, so writing the same content twice gives the same bytes. The first change keeps a copy of the file as it was.
+- E-04: Every change is kept in a history with its note, and the last change can be undone while the file is as it left it, which gives back the bytes there were.
 - E-05: The page offers, for a term in an editable file, removal of each statement, a form to add a statement, a form to add a new term (with its label, type, and parent class or broader term), and undo. Changes go through the server's same-origin and session-token checks.
 - V-05: Started with `--workspace DIR`, ProntoView opens every Turtle file in the folder for editing and lets the page and the MCP server (`create_file`) make a new, empty ontology or vocabulary there, named with letters, digits, hyphens and underscores only and never over an existing file. `prontoview new FILE` does the same from the command line.
 - V-06: In an editable file, the table and an empty source offer a form to add a term with its name, definition, synonyms and broader term or superclass: a SKOS concept in the vocabulary's scheme, or an OWL class.
-- V-12 (added by change 016): The page offers Create everywhere, on a hosted site as well as locally: a vocabulary, a taxonomy or an ontology, with its title, namespace and description. With a workspace it is a file there by default; otherwise it is a draft kept in the browser's own storage, listed with the sources, answering every view and form as a source does (table, picture, tree, map, text, rules, Add a term, Add a rule, undo) and never sent to the server or the host; it is sent elsewhere only where the person signs in and saves it (spec 016). Open a file reads a file from the person's computer into a draft, in the forms V-56 names. A draft can be downloaded as Turtle and deleted, after a second press. On a read-only host, creating, editing, downloading and deleting send the host no request but GETs.
+- V-12 (added by change 016): The page offers Create everywhere, on a hosted site as well as locally: a vocabulary, a taxonomy or an ontology, with its title, namespace and description. With a workspace it is a file there by default; otherwise it is a draft kept in the browser's own storage, listed with the sources, answering every view and form as a source does (table, picture, tree, map, text, rules, Add a term, Add a rule, undo) and never sent to the server or the host; it is sent elsewhere only where the person signs in and saves it (spec 016). Open a file reads a file from the person's computer into a draft, in the forms V-56 names. A draft can be downloaded, as Turtle or in another format that can hold it (GF-11), and deleted, after a second press. On a read-only host, creating, editing, downloading and deleting send the host no request but GETs.
 - V-43 (added by change 059): A class of an ontology that the person can change (a draft, or a file opened with editing) offers two forms in words, without identifiers: **Link it to another class**, which takes what the link says and the class it leads to, and adds an `owl:ObjectProperty` with that label, this class as its `rdfs:domain` and that class as its `rdfs:range`, making the class too when the ontology has none of that name (matched without regard to case); and **Give it a detail**, which takes a name and a kind (text, a number, a whole number, a date, yes or no, a web address) and adds an `owl:DatatypeProperty` with this class as its domain and the matching XML Schema datatype as its range. Identifiers are made from the names in the ontology's namespace. Each is one change, undone as any other.
 - V-55 (added by change 087): A draft is kept in a database in the browser, whole, with what each of its last 50 changes
   did, so its size and the number of edits are bounded by the browser's own allowance and not by a store of 5 MB. The page
@@ -78,7 +78,7 @@ its own owner: a data authoring service the person or host names, or, with none,
   browser, or view an example or take a copy of it to change. A source opened from there has its own place in the
   browser's history, so Back returns to the start page, and **Start page** in the menu does too. A file that is not read
   is refused there, in words. On every page, a file dropped on it opens as one chosen does, a published source offers
-  **Edit a copy**, which leaves the original as it was, and a draft's **Download as Turtle** is in the menu (it stood beside it until change 093).
+  **Edit a copy**, which leaves the original as it was, and a draft's **Download** is in the menu (it stood beside it until change 093), in the format the person picks (GF-11).
 
 ### Key entities
 
@@ -98,7 +98,7 @@ ontology, through the data's own owner." Folded into this folder from `specs/edi
 - **Change set**: the statements to add and the statements to remove, each with an IRI subject and predicate, stated against the revision of the source it was read at. In an N-Quads or TriG source each statement names its graph.
 - **Revision**: the SHA-256 of the source file's bytes as ProntoView read it (E-02), or for a folder its index digest.
 - **Data authoring service**: a program the person or host names that receives change sets for one data source and decides what happens to them. It answers applied, proposed or refused.
-- **Owner**: whoever decides what happens to a change set: a data authoring service when one is named, otherwise the person's own Turtle or N-Triples file opened with `--edit`.
+- **Owner**: whoever decides what happens to a change set: a data authoring service when one is named, otherwise the person's own file opened with `--edit`.
 
 ### User stories
 
@@ -177,7 +177,7 @@ Acceptance scenarios:
 - A service that cannot be reached, redirects, answers something unreadable or answers an outcome it does not name: shown as a refusal by ProntoView, not by the service, and nothing changes.
 - A service answer longer than ProntoView shows: cut, and shown as text only.
 - A property shape with an inverse path describes other items' statements: shown in the form as read-only, never changed from this item.
-- A blank-node value: shown as a plain statement and not editable, as E-02 says.
+- A value that is a thing with no name: shown as a plain statement in an item's form, and changed as a graph is (GF-06).
 
 ### Requirements
 
@@ -185,8 +185,8 @@ Acceptance scenarios:
 - I-02: Before a change set leaves ProntoView, the item as it would be after the change is checked against every rule that applies, with the V-16 checker. A violation blocks the change and is said in the rule's words beside its field and in a summary that is announced; a warning is shown and does not block. The page asks the server to check before it sends, and the server checks again when it sends, so neither the page nor MCP can send a change that breaks a violation-level rule.
 - I-03: The data authoring interface is ProntoView's own, versioned (`prontoview-data-authoring/1`) and documented in `docs/data-authoring.md` with a JSON Schema, `docs/data-authoring.schema.json`. A request is one JSON object, written with sorted keys and no spaces, naming the interface, the source, the revision, the item, whether the item is new, the person's note and the statements to add and to remove, each statement with its graph where the source has named graphs. The answer is one JSON object whose `outcome` is `applied` (with the new `revision`), `proposed` (with a `reference` and the `approver`) or `refused` (with the `reason`), each with an optional `message` in the service's words.
 - I-04: A data source may name a data authoring service: `Session(about={NAME: {'authoring': URL}})` from a host-side session, or `--authoring NAME=URL` on the command line. Its address is an http address on the loopback address or an https one, without credentials, set only by the person or host and never read from a source; redirects are refused, and a bearer token is read from `PRONTOVIEW_DATA_TOKEN` when set. Where a service is named, every change set to that source goes to it and no file is written. An applied change reopens the source and shows the item at the new revision; a proposed change is listed against the item as pending, with its reference, approver and note, and changes nothing shown; a refused change leaves everything as it was. Each answer is shown in the service's own words, as text. A service that cannot be reached, or answers in a way the interface does not allow, is shown as ProntoView's refusal, and nothing changes.
-- I-05: Where no service is named and the source is the person's own Turtle or N-Triples file opened with `--edit`, the change set is applied to the file as E-02 and E-03 apply a change, with its history and undo (E-04).
-- I-06: A change set to an N-Quads or TriG source names the graph of each statement: a removal the graph it was read from, an addition the graph of the item's type statement (for a new item, the graph that holds most items of its class), or none for the default graph. With no service, ProntoView refuses to write an N-Quads or TriG file and says why, rather than flattening it.
+- I-05: Where no service is named and the source is the person's own file opened with `--edit`, the change set is applied to the file as E-02 and E-03 apply a change, with its history and undo (E-04).
+- I-06 (changed by change 095): A change set to an N-Quads or TriG source names the graph of each statement: a removal the graph it was read from, an addition the graph of the item's type statement (for a new item, the graph that holds most items of its class), or none for the default graph. The same holds when the change is written to the person's own file, whose graphs are never flattened.
 - I-07: Over MCP, `item_form` gives the fields the page shows, and `edit_item` and `add_item` build and check the change set with the same code as the page and send it to the same owner, returning the owner's answer unchanged; `forget_pending` settles a pending change. The same edit made in the page and over MCP reaches the service as the same bytes.
 - I-08: Item edits go only through the local server, with its session token and same-origin checks (S-01, S-02). The hosted web build, `ReadOnlyViewer` and a published view (`prontoview publish`) never offer Edit or Add an item, ignore any service they are given, list no item path, and keep the content security policy S-03 states.
 - I-10 (added by change 038): A property shape whose values are stated as `sh:or` alternatives, each an item of a class (`sh:class`), a node shape that is itself such an `sh:or` (`sh:node`), or one stated value (`sh:hasValue`), is a reference field: it offers the items of every class named as choices, found by search, and each stated value, such as the word `unknown` kept until a reference is known, as one more choice. A chosen item is sent as its address and a stated value as itself. A shape with any other kind of alternative is read as before.
@@ -229,7 +229,7 @@ Acceptance scenarios:
 | P-06 | `tests/test_page.py::test_an_implementers_record_is_edited_from_the_inputs_it_gives` (a real browser against the reference implementer) and `tests/test_server.py::test_a_form_is_filled_from_the_implementers_inputs_and_saving_them_changes_nothing`, with an IRI naming no record answered as not found |
 | E-01 | `tests/test_editing.py::test_the_server_edits_only_with_edit_and_only_from_its_own_page` and `::test_a_read_only_session_never_opens_a_file_for_editing` |
 | E-02 | `tests/test_editing.py::test_a_planted_bad_change_is_refused_and_changes_nothing` and `::test_a_stale_revision_is_refused` |
-| E-03 | `tests/test_editing.py::test_a_change_is_written_back_with_the_files_prefixes_and_can_be_undone` and `::test_blank_nodes_are_named_in_order_so_saving_twice_gives_the_same_bytes` |
+| E-03 | `tests/test_editing.py::test_a_change_is_written_back_with_the_files_prefixes_and_can_be_undone` and `::test_the_rest_of_the_text_stays_and_saving_twice_gives_the_same_bytes` |
 | E-04 | `tests/test_editing.py::test_a_change_is_written_back_with_the_files_prefixes_and_can_be_undone` |
 | E-05 | `tests/test_page.py::test_a_file_of_ones_own_is_edited_in_the_page_and_undone` (a real browser; the file is read back) |
 | V-05 | `tests/test_sources.py::test_new_files_are_made_only_in_a_workspace_and_never_over_another` (bad names, kinds, titles and namespaces refused, nothing written); `tests/test_mcp.py::test_a_harness_makes_a_vocabulary_adds_a_term_and_reads_it_as_a_table` |

@@ -397,10 +397,10 @@ def test_a_file_that_cannot_be_sent_holds_up_no_other_and_a_mode_is_kept(session
     hub.modes['harbour.ttl'] = '100755'
     real = github.patch.between
 
-    def planted(original, edited):
+    def planted(original, edited, *more):
         if Path(edited).name == 'shapes.ttl':
             raise editing.EditError('Planted trouble')
-        return real(original, edited)
+        return real(original, edited, *more)
     monkeypatch.setattr(github.patch, 'between', planted)
     assert preview(session)['stuck'] == [{'path': RULES, 'why': 'Planted trouble'}]
     assert submit(session)['files'] == [PATH, SHIPS]

@@ -19,7 +19,7 @@ import re
 
 import pyoxigraph as ox
 
-from .index import RDF, RDFS, SH, TYPE, local_name
+from .index import RDF, RDFS, SH, TYPE, local_name, node_of
 
 XSD = 'http://www.w3.org/2001/XMLSchema#'
 LANG_STRING = RDF + 'langString'
@@ -197,7 +197,7 @@ class Rules:
 
     def check(self, iri: str, labels=lambda iri: local_name(iri)) -> dict:
         """The rules that apply to one item, and each one it does not meet, in plain words, with its severity."""
-        focus = ox.NamedNode(iri)
+        focus = node_of(iri)
         classes = self.above(self.types(focus))
         shapes = []
         for c in sorted(classes):

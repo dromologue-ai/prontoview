@@ -1,12 +1,17 @@
-"""Editing an ontology file of your own: statements added and removed as one checked change, written back to the file,
-with a history that can be undone.
+"""Editing a graph file of your own, an ontology or data: statements added and removed as one checked change, written
+back to the file, with a history that can be undone.
 
-A change names whole statements. A statement's subject and predicate are IRIs and its object an IRI or a literal;
-statements about blank nodes are shown but not edited here, because a blank node has no name a change could give.
+A change names whole statements. A statement's subject is an IRI or a thing with no name in the file (a blank node), its
+predicate an IRI, and its object either of those or a literal; in a file with named graphs it also names its graph. A
+blank node is called by its place in the order of first use (b1, b2) at the revision the change was made against.
 Every change is made against the revision it was read at, the SHA-256 of the file's bytes, so two changes cannot
-overwrite each other. The file is written back in one normal form: Turtle with the file's own prefixes, statements in
-the order they were read, new ones placed after the last statement about the same subject, blank nodes named in order
-of first use. Comments and layout are not kept; the first change keeps a copy of the file as it was.
+overwrite each other.
+
+The change is written into the file's own text (patch.py, jsonld.py), so comments, layout and everything else it does
+not concern stay byte for byte; the result is read back and compared before it replaces the file. Where a Turtle, TriG
+or N-Quads text cannot be followed, the file is written in one normal form instead and the answer says so (`whole`); a
+JSON-LD file is never rewritten, and the change is refused. The file as it was before the first change and before each
+of the last changes is kept, so undoing gives back the same bytes.
 
 An implementer's records are never edited here: they go through its authoring interface (server.Authoring).
 """
@@ -23,9 +28,14 @@ import time
 
 import pyoxigraph as ox
 
-FORMATS = {'.ttl': ox.RdfFormat.TURTLE, '.nt': ox.RdfFormat.N_TRIPLES}
+FORMATS = {'.ttl': ox.RdfFormat.TURTLE, '.nt': ox.RdfFormat.N_TRIPLES}       # what a repository's files are edited as
+GRAPHED = {'.trig': ox.RdfFormat.TRIG, '.nq': ox.RdfFormat.N_QUADS, '.jsonld': ox.RdfFormat.JSON_LD, '.json': ox.RdfFormat.JSON_LD}
+EDITABLE = {**FORMATS, **GRAPHED}       # GRAPHED: the formats that can hold named graphs
+KEPT = 20                               # how many earlier states of a file are kept, so undoing gives back the same bytes
 PREFIX = re.compile(rb'@prefix\s+([A-Za-z][\w.-]*)?:\s*<([^>]*)>\s*\.|PREFIX\s+([A-Za-z][\w.-]*)?:\s*<([^>]*)>', re.I)
-RDF_TYPE = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type'
+RDF = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#'
+RDF_TYPE = RDF + 'type'
+XSD_STRING = 'http://www.w3.org/2001/XMLSchema#string'
 RDFS_LABEL = 'http://www.w3.org/2000/01/rdf-schema#label'
 MAX_STATEMENTS = 1000
 
@@ -44,7 +54,15 @@ def revision(path: Path) -> str:
 
 def editable_file(path: Path) -> bool:
     path = Path(path)
-    return path.is_file() and path.suffix.lower() in FORMATS
+    return path.is_file() and path.suffix.lower() in EDITABLE
+
+
+def format_of(path: Path):
+    return EDITABLE[Path(path).suffix.lower()]
+
+
+def holds_graphs(path: Path) -> bool:
+    return Path(path).suffix.lower() in GRAPHED
 
 
 NAME = re.compile(r'^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$')
@@ -88,12 +106,15 @@ def new_file(folder: Path, name: str, kind: str, title: str, namespace: str, des
 
 
 def _term(value, role: str):
-    """A statement part from its JSON form: {"iri": ...} or {"value": ..., "language"?: ..., "datatype"?: ...}."""
+    """A statement part from its JSON form: {"iri": ...}, {"blank": ...} or {"value": ..., "language"?: ..., "datatype"?: ...}."""
     if not isinstance(value, dict):
         raise EditError(f'The {role} must be an object naming an IRI or a value')
     try:
         if set(value) == {'iri'}:
-            return ox.NamedNode(str(value['iri']))
+            iri = str(value['iri'])         # the page writes a thing with no name as the address _:b1
+            return ox.BlankNode(iri[2:]) if iri.startswith('_:') and role != 'predicate' else ox.NamedNode(iri)
+        if set(value) == {'blank'} and role != 'predicate':
+            return ox.BlankNode(str(value['blank']))
         if role != 'object':
             raise EditError(f'The {role} of a statement must be an IRI')
         if not set(value) <= {'value', 'language', 'datatype'} or 'value' not in value or ('language' in value and 'datatype' in value):
@@ -108,13 +129,21 @@ def _term(value, role: str):
 
 
 def statement(item) -> ox.Triple:
-    if not isinstance(item, dict) or set(item) != {'subject', 'predicate', 'object'}:
-        raise EditError('A statement has exactly a subject, a predicate and an object')
+    if not isinstance(item, dict) or set(item) - {'graph'} != {'subject', 'predicate', 'object'}:
+        raise EditError('A statement has exactly a subject, a predicate and an object, and may name its graph')
     return ox.Triple(_term(item['subject'], 'subject'), _term(item['predicate'], 'predicate'), _term(item['object'], 'object'))
 
 
-def as_json(triple: ox.Triple) -> dict:
+def graph_of(item):
+    """The graph a statement names; the file's own unnamed graph where it says null."""
+    return ox.DefaultGraph() if item['graph'] is None else _term(item['graph'], 'graph')
+
+
+def as_json(triple, graphed: bool = False) -> dict:
+    """A statement in its JSON form; from a file that can hold named graphs, a quad also says which graph it is in."""
     def part(term):
+        if isinstance(term, ox.DefaultGraph):
+            return None
         if isinstance(term, ox.NamedNode):
             return {'iri': term.value}
         if isinstance(term, ox.BlankNode):
@@ -122,41 +151,110 @@ def as_json(triple: ox.Triple) -> dict:
         out = {'value': term.value}
         if term.language:
             out['language'] = term.language
-        elif term.datatype.value != 'http://www.w3.org/2001/XMLSchema#string':
+        elif term.datatype.value != XSD_STRING:
             out['datatype'] = term.datatype.value
         return out
-    return {'subject': part(triple.subject), 'predicate': part(triple.predicate), 'object': part(triple.object)}
+    told = {'subject': part(triple.subject), 'predicate': part(triple.predicate), 'object': part(triple.object)}
+    return dict(told, graph=part(triple.graph_name)) if graphed else told
 
 
-def _read(path: Path) -> tuple[list[ox.Triple], dict[str, str]]:
+def renamed(quads, names: dict[ox.BlankNode, ox.BlankNode], before: str = ''):
+    """The statements one by one, with each blank node called by its place in the order of first use: b1, b2 and on, with
+    `before` in front. What each was called is put in `names`."""
+    def stable(term):
+        if not isinstance(term, ox.BlankNode):
+            return term
+        if term not in names:
+            names[term] = ox.BlankNode(f'{before}b{len(names) + 1}')
+        return names[term]
+    for q in quads:
+        yield ox.Quad(stable(q.subject), q.predicate, stable(q.object), stable(q.graph_name))
+
+
+def named(quads) -> tuple[list[ox.Quad], dict[ox.BlankNode, ox.BlankNode]]:
+    """The statements with their blank nodes renamed, and what each was called."""
+    names: dict[ox.BlankNode, ox.BlankNode] = {}
+    return list(renamed(quads, names)), names
+
+
+def _read(path: Path) -> tuple[list[ox.Quad], dict[str, str]]:
     return read_bytes(path.read_bytes(), path)
 
 
-def read_bytes(raw: bytes, path: Path) -> tuple[list[ox.Triple], dict[str, str]]:
+def read_bytes(raw: bytes, path: Path) -> tuple[list[ox.Quad], dict[str, str]]:
     """The statements and prefixes of a file's bytes, read as the file at `path` would be."""
     try:
-        quads = ox.parse(raw, format=FORMATS[path.suffix.lower()], base_iri=path.resolve().as_uri())
-        triples = [ox.Triple(q.subject, q.predicate, q.object) for q in quads]
+        quads, _ = named(ox.parse(raw, format=format_of(path), base_iri=path.resolve().as_uri()))
     except (SyntaxError, ValueError) as exc:
         raise EditError(f'{path.name} cannot be read: {exc}') from None
     prefixes = {}
     for match in PREFIX.finditer(raw):
         name = (match.group(1) or match.group(3) or b'').decode()
         prefixes[name] = (match.group(2) or match.group(4)).decode()
-    # Blank nodes are named in order of first use, so saving twice gives the same bytes.
-    names: dict[str, ox.BlankNode] = {}
-    def stable(term):
-        if isinstance(term, ox.BlankNode):
-            if term.value not in names:
-                names[term.value] = ox.BlankNode(f'b{len(names) + 1}')
-            return names[term.value]
-        return term
-    return [ox.Triple(stable(t.subject), t.predicate, stable(t.object)) for t in triples], prefixes
+    return quads, prefixes
 
 
-def _write(path: Path, triples: list[ox.Triple], prefixes: dict[str, str]):
-    fmt = FORMATS[path.suffix.lower()]
-    data = ox.serialize(triples, format=fmt, prefixes=prefixes if fmt == ox.RdfFormat.TURTLE else None)
+def same(one: list[ox.Quad], other: list[ox.Quad]) -> bool:
+    """Whether two lists of statements say the same, whatever their blank nodes are called."""
+    a, b = set(one), set(other)
+    if a == b:
+        return True
+    if len(a) != len(b):
+        return False
+    blank = lambda q: any(isinstance(t, ox.BlankNode) for t in (q.subject, q.object, q.graph_name))
+    if {q for q in a if not blank(q)} != {q for q in b if not blank(q)}:
+        return False
+    left, right = ox.Dataset(q for q in a if blank(q)), ox.Dataset(q for q in b if blank(q))
+    for told in (left, right):
+        told.canonicalize(ox.CanonicalizationAlgorithm.UNSTABLE)
+    return left == right
+
+
+def followed(before: list[ox.Quad], after: list[ox.Quad]) -> dict[str, str]:
+    """What each blank node that a change gave another place, and so another name, is called now. The two lists say the
+    same, so a thing is known by what is said of it and about it; one that looks like another is left out."""
+    def told(quads):
+        near: dict[ox.BlankNode, list] = {}
+        for q in quads:
+            for me, other, way in ((q.subject, q.object, 'out'), (q.object, q.subject, 'in')):
+                if isinstance(me, ox.BlankNode):
+                    near.setdefault(me, []).append((way, q.predicate.value, other, str(q.graph_name)))
+        seen = dict.fromkeys(near, '')
+        for _ in range(12):
+            made = {me: hashlib.sha256(json.dumps(sorted([way, p, seen[o] if o in seen else 'self' if o == me else str(o), '' if g.startswith('_:') else g]
+                                                         for way, p, o, g in said)).encode()).hexdigest() for me, said in near.items()}
+            settled = len(set(made.values())) == len(set(seen.values()))
+            seen = made
+            if settled:
+                break
+        only: dict[str, ox.BlankNode | None] = {}
+        for me, mark in seen.items():
+            only[mark] = None if mark in only else me
+        return only
+    old, new = told(before), told(after)
+    return {str(was): str(new[mark]) for mark, was in old.items() if was is not None and new.get(mark) is not None and new[mark] != was}
+
+
+def write_into(raw: bytes, path: Path, quads: list[ox.Quad], wanted: list[ox.Quad], add: list[ox.Quad], remove: list[ox.Quad],
+               prefixes: dict[str, str]) -> tuple[bytes, bool]:
+    """The file's bytes with a change made in its own text, and whether it had to be written whole instead."""
+    from . import jsonld, patch
+    fmt, base = format_of(path), path.resolve().as_uri()
+    way = jsonld if fmt == ox.RdfFormat.JSON_LD else patch
+    try:
+        text = way.patch(raw.decode('utf-8'), quads, add, remove, base, fmt).encode('utf-8')
+        if not same(read_bytes(text, path)[0], wanted):
+            raise patch.CannotPatch('the changed text does not say what the change asked for')
+        return text, False
+    except (patch.CannotPatch, UnicodeDecodeError, RecursionError, EditError) as exc:
+        if way is jsonld:
+            raise EditError(f'This change cannot be written into {path.name} without rewriting the rest of it, so nothing was changed: {exc}') from None
+    holds = fmt in (ox.RdfFormat.TURTLE, ox.RdfFormat.TRIG)
+    data = ox.serialize(wanted if holds_graphs(path) else (q.triple for q in wanted), format=fmt, prefixes=prefixes if holds else None)
+    return data, True
+
+
+def _put(path: Path, data: bytes):
     handle, temporary = tempfile.mkstemp(dir=path.parent, prefix='.' + path.name + '.')
     try:
         with os.fdopen(handle, 'wb') as out:
@@ -173,7 +271,7 @@ class EditableFile:
     def __init__(self, path: Path, history: Path):
         self.path = Path(path).resolve()
         if not editable_file(self.path):
-            raise EditError('Only a Turtle (.ttl) or N-Triples (.nt) file can be edited')
+            raise EditError('Only a Turtle (.ttl), TriG (.trig), N-Triples (.nt), N-Quads (.nq) or JSON-LD (.jsonld, .json) file can be edited')
         key = hashlib.sha256(str(self.path).encode()).hexdigest()[:24]
         self.history = Path(history) / key
         self.lock = threading.Lock()
@@ -198,30 +296,73 @@ class EditableFile:
             current = self.revision()
             if base_revision != current:
                 raise StaleError('The file changed since you read it; read it again and repeat the change')
-            triples, prefixes = _read(self.path)
-            present = set(triples)
-            missing = [s for s in removing if s not in present]
-            if missing:
-                raise EditError('Not in the file, so it cannot be removed: ' + _show(missing[0]))
-            gone = set(removing)
+            raw = self.path.read_bytes()
+            quads, prefixes = read_bytes(raw, self.path)
+            adding, removing = self._placed(quads, add, adding, remove, removing)
+            present, gone = set(quads), set(removing)
             already = [s for s in adding if s in present and s not in gone]
             if already:
                 raise EditError('Already in the file: ' + _show(already[0]))
-            kept = [t for t in triples if t not in gone]
+            kept = [t for t in quads if t not in gone]
             for new in dict.fromkeys(adding):
-                last = max((i for i, t in enumerate(kept) if t.subject == new.subject), default=len(kept) - 1)
+                last = max((i for i, t in enumerate(kept) if t.subject == new.subject and t.graph_name == new.graph_name), default=len(kept) - 1)
                 kept.insert(last + 1, new)
-            self.history.mkdir(parents=True, exist_ok=True)
-            original = self.history / ('original' + self.path.suffix)
-            if not original.exists():
-                original.write_bytes(self.path.read_bytes())
-            _write(self.path, kept, prefixes)
-            entry = {'number': len(self.changes()) + 1, 'at': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
-                     'before': current, 'after': self.revision(), 'note': str(note)[:500],
-                     'add': [as_json(s) for s in adding], 'remove': [as_json(s) for s in removing]}
-            with (self.history / 'log.jsonl').open('a') as log:
-                log.write(json.dumps(entry) + '\n')
-            return {'revision': entry['after'], 'number': entry['number'], 'added': len(adding), 'removed': len(removing)}
+            back = gone & set(adding)       # taken out and put back: it stays where it is
+            data, whole = write_into(raw, self.path, quads, kept, [s for s in dict.fromkeys(adding) if s not in back],
+                                     [s for s in dict.fromkeys(removing) if s not in back], prefixes)
+            entry = self._record(current, raw, data, note, whole=whole,
+                                 add=[as_json(s, holds_graphs(self.path)) for s in adding],
+                                 remove=[as_json(s, holds_graphs(self.path)) for s in removing])
+            now = read_bytes(data, self.path)[0]
+            return {'revision': entry['after'], 'number': entry['number'], 'added': len(adding), 'removed': len(removing), 'whole': whole,
+                    'renamed': followed(kept, now) if set(now) != set(kept) else {}}
+
+    def _placed(self, quads: list, add: list, adding: list, remove: list, removing: list) -> tuple[list, list]:
+        """Each statement of a change in its graph: the one it names, else where it stands, or where its subject is."""
+        graphs, blanks, homes = {}, set(), {}
+        for q in quads:
+            graphs.setdefault(q.triple, []).append(q.graph_name)
+            blanks.update(t for t in (q.subject, q.object, q.graph_name) if isinstance(t, ox.BlankNode))
+            if q.subject not in homes or q.predicate.value == RDF_TYPE and homes[q.subject][0] != RDF_TYPE:
+                homes[q.subject] = (q.predicate.value, q.graph_name)
+        out, taken = [], []
+        for item, triple in zip(remove, removing):
+            places = graphs.get(triple, [])
+            if 'graph' in item:
+                places = [g for g in places if g == graph_of(item)]
+            if not places:
+                raise EditError('Not in the file, so it cannot be removed: ' + _show(triple))
+            taken += [ox.Quad(*triple, g) for g in dict.fromkeys(places)]
+        for item, triple in zip(add, adding):
+            graph = graph_of(item) if 'graph' in item else homes.get(triple.subject, ('', ox.DefaultGraph()))[1]
+            if not holds_graphs(self.path) and not isinstance(graph, ox.DefaultGraph):
+                raise EditError(f'{self.path.name} cannot hold named graphs; keep the file as TriG, N-Quads or JSON-LD to use them')
+            unknown = next((t for t in (triple.subject, triple.object, graph) if isinstance(t, ox.BlankNode) and t not in blanks), None)
+            if unknown is not None:
+                raise EditError(f'Nothing without a name in the file is called {unknown.value}')
+            out.append(ox.Quad(*triple, graph))
+        return out, taken
+
+    def _record(self, current: str, raw: bytes, data: bytes, note: str, **told) -> dict:
+        """Put the new bytes in place and note the change, with the file as it was."""
+        states = self.history / 'before'
+        states.mkdir(parents=True, exist_ok=True)
+        original = self.history / ('original' + self.path.suffix)
+        if not original.exists():
+            original.write_bytes(raw)
+        number = len(self.changes()) + 1
+        (states / str(number)).write_bytes(raw)
+        (states / str(number - KEPT)).unlink(missing_ok=True)
+        _put(self.path, data)
+        entry = {'number': number, 'at': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
+                 'before': current, 'after': self.revision(), 'note': str(note)[:500], **told}
+        with (self.history / 'log.jsonl').open('a') as log:
+            log.write(json.dumps(entry) + '\n')
+        return entry
+
+    def followed(self) -> bool:
+        """Whether every change so far was written into the file's own text."""
+        return all(c.get('whole') is False for c in self.changes())
 
     def undo(self, base_revision: str) -> dict:
         """Undo the last change, when the file is still as that change left it."""
@@ -231,7 +372,19 @@ class EditableFile:
         last = changes[-1]
         if last['after'] != base_revision:
             raise StaleError('The file changed after the last change; undo would lose that')
-        result = self.apply(base_revision, last['remove'], last['add'], note=f'Undo change {last["number"]}')
+        note = f'Undo change {last["number"]}'
+        state = self.history / 'before' / str(last['number'])
+        data = state.read_bytes() if state.exists() else b''
+        if hashlib.sha256(data).hexdigest() == last['before']:
+            with self.lock:
+                if self.revision() != base_revision:
+                    raise StaleError('The file changed after the last change; undo would lose that')
+                entry = self._record(base_revision, self.path.read_bytes(), data, note, whole=False, add=last['remove'], remove=last['add'])
+            result = {'revision': entry['after'], 'number': entry['number'], 'added': len(last['remove']), 'removed': len(last['add']), 'whole': False}
+        elif any('blank' in (s.get(part) or {}) for s in last['add'] + last['remove'] for part in ('subject', 'object', 'graph')):
+            raise EditError('The file as it was before this change is no longer kept, and the change concerns a thing with no name, so it cannot be undone')
+        else:
+            result = self.apply(base_revision, last['remove'], last['add'], note=note)
         log = self.history / 'log.jsonl'
         entries = self.changes()
         for entry in entries:
@@ -243,5 +396,5 @@ class EditableFile:
         return dict(result, undid=last['number'])
 
 
-def _show(triple: ox.Triple) -> str:
+def _show(triple) -> str:
     return f'{triple.subject} {triple.predicate} {triple.object}'

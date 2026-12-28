@@ -63,8 +63,8 @@ def test_only_the_changed_lines_differ_and_comments_stay(tmp_path):
     assert text.startswith('# The harbour ontology. Keep this line.') and '# the header names the file itself' in text
     assert '# anything that floats; and carries' in text and 'ex:Barge a owl:Class ;\n    rdfs:subClassOf ex:Vessel .' in text
     assert len(gone) == 2 and len(new) <= 6, (gone, new)
-    # Planted: the editor's own normal form, which a proposal must never send, loses the comments and moves the lines.
-    assert b'# The harbour' not in path.read_bytes()
+    # Planted: the file written afresh, which a proposal must never send, loses the comments and moves the lines.
+    assert b'# The harbour' not in ox.serialize((q.triple for q in editing.read_bytes(path.read_bytes(), path)[0]), format=ox.RdfFormat.TURTLE)
 
 
 def test_the_file_named_by_itself_stays_relative_and_no_local_folder_is_named(tmp_path):
@@ -73,7 +73,8 @@ def test_the_file_named_by_itself_stays_relative_and_no_local_folder_is_named(tm
         ox.Triple(ox.NamedNode(here), nn('comment', RDFS), ox.Literal('Ports and ships')),
         ox.Triple(ox.NamedNode(here + '#part'), nn('seeAlso', RDFS), ox.NamedNode(here))])
     text = told['text'].decode()
-    assert here.encode() in path.read_bytes()       # planted: the working copy itself does name the folder
+    plain = ox.serialize((q.triple for q in editing.read_bytes(path.read_bytes(), path)[0]), format=ox.RdfFormat.TURTLE)
+    assert here.encode() in plain       # planted: the file written afresh does name the folder
     assert 'file:' not in text and str(tmp_path) not in text
     assert '<#part> rdfs:seeAlso <> .' in text and '<> a owl:Ontology ;\n    rdfs:comment "Ports and ships" .' in text
 

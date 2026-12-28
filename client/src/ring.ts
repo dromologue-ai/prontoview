@@ -29,7 +29,7 @@ export const viaKey = (node: RingNode) => `${node.key}~via`;
 export const ELEMENT_WORDS: Record<Element, string> = {
   class: 'class', 'rdfs-class': 'RDF Schema class', external: 'external class', thing: 'Thing, any class', deprecated: 'deprecated',
   datatype: 'datatype', literal: 'literal', 'object-property': 'object link', 'datatype-property': 'data link', 'rdf-property': 'RDF property',
-  'annotation-property': 'annotation', concept: 'concept', scheme: 'concept scheme', shape: 'shape',
+  'annotation-property': 'annotation', concept: 'concept', scheme: 'concept scheme', shape: 'shape', item: 'item',
 };
 
 /** Where a node is kept when the person moves it: its side and what it shows, which stay the same when the page opens again. */

@@ -248,7 +248,7 @@ def front_page(version: str) -> str:
 <p class="ways"><a class="button first" href="editor/#new" data-start="create">Create new</a>
 <a class="button" href="editor/" data-start="open" data-open>Open a file</a>
 <a class="button" href="viewer/" data-start="example">Try an example</a></p>
-<p class="drop" data-drop hidden>Or drop a file on this page: Turtle, RDF/XML (.owl), JSON-LD or N-Triples</p>
+<p class="drop" data-drop hidden>Or drop a file on this page: an ontology or a graph in Turtle, TriG, RDF/XML (.owl), JSON-LD, N-Triples or N-Quads</p>
 <p class="said" role="status" data-said></p>
 <p class="small">Free. <a href="editor/#account" data-start="account">Sign in</a> with {e(SAVING['ways'])} to save your ontologies and come back to them on any
 computer. We store what you save in your {e(SAVING['label'])} account until you delete it (<a href="{e(SAVING['privacy'])}">privacy</a>). If you do not sign in,
@@ -260,7 +260,7 @@ your work is kept only in this browser and we store none of it.</p>
 <div class="three">
 <div><h3>Start or open</h3><p>Begin a vocabulary, a taxonomy or an ontology, or open one made in Protégé or another tool.</p></div>
 <div><h3>Edit and check</h3><p>Add classes, links, details and rules in plain words. Undo any change. Check records against the rules.</p></div>
-<div><h3>Keep it</h3><p>Your work is there when you come back in the same browser. Sign in with {e(SAVING['ways'])} to save it in a {e(SAVING['label'])} account and open it on any computer. Download it as Turtle at any time.</p></div>
+<div><h3>Keep it</h3><p>Your work is there when you come back in the same browser. Sign in with {e(SAVING['ways'])} to save it in a {e(SAVING['label'])} account and open it on any computer. Download it as a file, in Turtle or another open format, at any time.</p></div>
 </div>
 <div class="two">
 <section><h2>Use it on your own computer</h2>
