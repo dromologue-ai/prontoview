@@ -3,11 +3,13 @@
 // with a text twin that says everything the picture shows, for the keyboard and for screen readers.
 
 import type { Diagram, DiagramEdge, DiagramNode, Element } from './api';
-import { el, clear } from './dom';
+import { el, clear, plural } from './dom';
 import { gestures, pinching, ScrollBars } from './gestures';
 import { ELEMENT_WORDS } from './ring';
 
-export type Notation = 'vowl' | 'uml';
+/** The two notations for an ontology, and the plain one for data (spec 017): each thing a box with its name and its class. */
+export type Notation = 'vowl' | 'uml' | 'graph';
+const NOTATION_WORDS: Record<Notation, string> = { vowl: 'in VOWL', uml: 'in UML', graph: 'as a graph' };
 const SVG = 'http://www.w3.org/2000/svg';
 const FONT = '12px system-ui, sans-serif';
 const STEP = 16;               // how far Alt and an arrow key move a shape, in screen pixels
@@ -66,7 +68,8 @@ const named = (label: string | null, fallback = 'unnamed') => label || fallback;
 
 /** The words for a node: its name, what it is, and the names it is the same as. */
 export function nodeWords(node: DiagramNode): string {
-  const kind = node.operator ? `${node.operator} of classes` : node.element ? ELEMENT_WORDS[node.element as Element] ?? node.element : 'term';
+  if (node.element === 'item') return `${named(node.label)}, ${node.classes?.length ? node.classes.map(c => c.label).join(' and ') : 'of no class'}${node.focus ? ', in focus' : ''}`;
+  const kind = node.operator ? `${node.operator} of classes` : node.element ? ELEMENT_WORDS[node.element as Element] ?? node.element : 'term of the ontology';
   const same = node.equivalent?.length ? `, the same as ${node.equivalent.map(q => named(q.label)).join(', ')}` : '';
   return `${named(node.label)}, ${kind}${node.copy ? ' (drawn again for this link)' : ''}${same}${node.focus ? ', in focus' : ''}`;
 }
@@ -80,7 +83,7 @@ export function edgeWords(edge: DiagramEdge, nodes: Map<string, DiagramNode>): s
   const name = edge.kind === 'property' || edge.kind === 'constraint' ? named(edge.label, EDGE_WORDS[edge.kind])
     : edge.label ?? EDGE_WORDS[edge.kind];
   const extra = [
-    edge.element && edge.kind === 'property' ? ELEMENT_WORDS[edge.element] : '',
+    edge.element && edge.kind === 'property' && ![edge.from, edge.to].some(id => nodes.get(id)?.element === 'item') ? ELEMENT_WORDS[edge.element] : '',
     ...(edge.characteristics ?? []),
     edge.quantifier ? QUANTIFIER[edge.quantifier] : '',
     edge.cardinality ? `${edge.cardinality} ${edge.cardinality === '1' ? 'value' : 'values'}` : '',
@@ -97,6 +100,8 @@ export interface DiagramOptions {
   /** Shapes the person moved, by id, as fractions of the width and height of the picture as first laid out. */
   saved?: Record<string, [number, number]>;
   moved?: (id: string, x: number, y: number) => void;
+  /** What opening a line does, where it is not to open the term that names it. */
+  follow?: (edge: DiagramEdge) => void;
 }
 
 export class DiagramView {
@@ -136,7 +141,7 @@ export class DiagramView {
     this.whole = diagram;
     const shown = this.fold(diagram);
     const nodes = new Map(shown.nodes.map(n => [n.id, n]));
-    this.svg.setAttribute('aria-label', `${diagram.perspective} drawn ${notation === 'vowl' ? 'in VOWL' : 'in UML'}`);
+    this.svg.setAttribute('aria-label', `${diagram.perspective} drawn ${NOTATION_WORDS[notation]}`);
     this.host.dataset.notation = notation;
     this.bodies = this.measure(shown, notation, nodes);
     this.layout(shown, options.saved ?? {});
@@ -273,6 +278,11 @@ export class DiagramView {
       if (notation === 'uml' && node.copy && ['datatype', 'literal'].includes(String(node.element))) continue;
       const name = fit(named(node.label));
       const lines = [name];
+      if (notation === 'graph') {
+        if (node.classes?.length) lines.push(fit(node.classes.map(c => c.label).join(', ')));
+        bodies.push(body(node.id, Math.max(56, ...lines.map(l => width(l))) + 24, 16 * lines.length + 14, false, lines, { node }));
+        continue;
+      }
       if (node.operator && notation === 'vowl') lines.unshift(OPERATOR_SIGN[node.operator]);
       if (node.equivalent?.length) lines.push(fit(`[${node.equivalent.map(q => named(q.label)).join(', ')}]`));
       if (notation === 'vowl') {
@@ -312,6 +322,7 @@ export class DiagramView {
   // stereotype of a dependency, or the association's name, with the role and multiplicity drawn at its ends.
   private edgeLines(edge: DiagramEdge, notation: Notation): string[] {
     if (edge.kind === 'set') return [];
+    if (notation === 'graph') return [fit(named(edge.label), 160)];
     if (notation === 'uml') {
       if (edge.kind === 'subclass') return [];
       const stereo = EDGE_STEREOTYPE[edge.kind];
@@ -573,11 +584,11 @@ export class DiagramView {
       d = label ? `M ${start[0]} ${start[1]} L ${label.x} ${label.y} L ${end[0]} ${end[1]}` : `M ${start[0]} ${start[1]} L ${end[0]} ${end[1]}`;
     }
     const path = make('path', { d, class: 'dg-path' });
-    const dashed = notation === 'vowl'
+    const dashed = notation !== 'uml'
       ? ['subclass', 'set', 'targets', 'in-concept'].includes(edge.kind) || edge.element === 'annotation-property'
       : !['property', 'constraint', 'subclass'].includes(edge.kind);
     if (dashed) path.setAttribute('stroke-dasharray', '6 4');
-    const end = notation === 'vowl'
+    const end = notation !== 'uml'
       ? (edge.kind === 'subclass' ? 'dg-arrow-open' : ['disjoint', 'set', 'related'].includes(edge.kind) ? '' : 'dg-arrow')
       : (edge.kind === 'subclass' ? 'dg-triangle' : edge.kind === 'disjoint' || edge.kind === 'set' || edge.kind === 'related' ? '' : 'dg-open');
     if (end) path.setAttribute('marker-end', `url(#${end})`);
@@ -593,14 +604,14 @@ export class DiagramView {
     group.append(make('rect', { width: body.w, height: body.h, class: 'dg-label-box' }));
     body.lines.forEach((line, i) => group.append(text_(body.w / 2, 13 + i * 14, line, i ? 'dg-small' : '')));
     group.append(titled(edgeWords(edge, nodes)));
-    if (edge.iri) this.focusable(group, edge.iri, edgeWords(edge, nodes), options);
+    if (edge.iri) this.focusable(group, edge.iri, edgeWords(edge, nodes), options, options.follow && (() => options.follow!(edge)));
     return group;
   }
 
   private nodeShape(b: Body, notation: Notation, options: DiagramOptions): SVGElement {
     const node = b.node!;
     const element = node.operator ?? node.element ?? 'class';
-    const group = make('g', { class: `dg-node ${notation === 'vowl' ? `vowl vowl-${element}` : 'uml'}${node.focus ? ' dg-focus' : ''}${node.copy ? ' dg-copy' : ''}`,
+    const group = make('g', { class: `dg-node ${notation === 'vowl' ? `vowl vowl-${element}` : notation === 'graph' ? `item${element === 'item' ? '' : ' item-other'}` : 'uml'}${node.focus ? ' dg-focus' : ''}${node.copy ? ' dg-copy' : ''}`,
                               'data-id': node.id, 'data-element': String(element), transform: `translate(${b.x} ${b.y})` });
     const mark = node.iri ? options.colourOf?.(node.iri) : undefined;
     if (notation === 'vowl') {
@@ -609,6 +620,9 @@ export class DiagramView {
         if (node.equivalent?.length) group.append(make('circle', { r: b.w / 2 - 4, class: 'dg-inner' }));
       } else group.append(make('rect', { x: -b.w / 2, y: -b.h / 2, width: b.w, height: b.h, rx: node.element === 'shape' ? 8 : 0, class: 'dg-shape' }));
       b.lines.forEach((line, i) => group.append(text_(0, (i - (b.lines.length - 1) / 2) * 15 + 4, line, b.small !== undefined ? (i >= b.small ? 'dg-small' : '') : (i && !node.operator ? 'dg-small' : ''))));
+    } else if (notation === 'graph') {
+      group.append(make('rect', { x: -b.w / 2, y: -b.h / 2, width: b.w, height: b.h, rx: 10, class: 'dg-shape' }));
+      b.lines.forEach((line, i) => group.append(text_(0, (i - (b.lines.length - 1) / 2) * 16 + 4, line, i ? 'dg-small' : 'dg-name')));
     } else {
       group.append(make('rect', { x: -b.w / 2, y: -b.h / 2, width: b.w, height: b.h, class: 'dg-shape' }));
       const top = -b.h / 2;
@@ -632,7 +646,7 @@ export class DiagramView {
     const under = this.children.get(b.id)?.length ?? 0;
     if (!under) return null;
     const open = this.isOpen(b.id), name = named(b.node!.label);
-    const words = `${open ? 'Fold away' : 'Show'} the ${under} ${under === 1 ? 'term' : 'terms'} under ${name}`;
+    const words = `${open ? 'Fold away' : 'Show'} the ${under} ${notation === 'graph' ? `${under === 1 ? 'thing' : 'things'} joined to` : `${under === 1 ? 'term' : 'terms'} under`} ${name}`;
     const [dx, dy] = signPlace(b, notation);
     const group = make('g', { class: `dg-fold${open ? ' dg-open' : ''}`, 'data-fold': b.id, tabindex: 0, role: 'button',
                               'aria-label': words, 'aria-expanded': String(open), transform: `translate(${b.x + dx} ${b.y + dy})` });
@@ -644,13 +658,13 @@ export class DiagramView {
     return group;
   }
 
-  private focusable(group: SVGElement, iri: string, words: string, options: DiagramOptions) {
+  private focusable(group: SVGElement, iri: string, words: string, options: DiagramOptions, open = () => options.activate(iri)) {
     group.setAttribute('tabindex', '0'); group.setAttribute('role', 'button'); group.setAttribute('aria-label', words);
     group.dataset.iri = iri;
     group.addEventListener('keydown', event => {
-      if ((event as KeyboardEvent).key === 'Enter' || (event as KeyboardEvent).key === ' ') { event.preventDefault(); options.activate(iri); }
+      if ((event as KeyboardEvent).key === 'Enter' || (event as KeyboardEvent).key === ' ') { event.preventDefault(); open(); }
     });
-    group.addEventListener('click', () => { if (!this.dragging) options.activate(iri); });
+    group.addEventListener('click', () => { if (!this.dragging) open(); });
   }
 
   private dragging = false;
@@ -807,7 +821,7 @@ export class DiagramView {
       if (under) {
         const open = this.isOpen(node.id);
         const fold = el('button', { type: 'button', class: 'linklike dg-twin-fold', 'data-fold': node.id, 'aria-expanded': String(open) },
-                        `${open ? 'Fold away' : 'Show'} the ${under} ${under === 1 ? 'term' : 'terms'} under it`);
+                        `${open ? 'Fold away' : 'Show'} the ${under} ${notation === 'graph' ? `${under === 1 ? 'thing' : 'things'} joined to` : `${under === 1 ? 'term' : 'terms'} under`} it`);
         fold.addEventListener('click', () => { this.toggle(node.id); (this.twin.querySelector(`[data-fold="${CSS.escape(node.id)}"]`) as HTMLElement | null)?.focus(); });
         item.append(' ', fold);
       }
@@ -817,13 +831,15 @@ export class DiagramView {
     for (const edge of diagram.edges) {
       const words = edgeWords(edge, nodes) + (notation === 'uml' && EDGE_STEREOTYPE[edge.kind] ? `, \u00AB${EDGE_STEREOTYPE[edge.kind]}\u00BB` : '');
       const iri = edge.iri;
-      lines.append(el('li', { 'data-edge': edge.id }, iri ? opener(words, () => options.activate(iri)) : words));
+      lines.append(el('li', { 'data-edge': edge.id }, iri ? opener(words, () => (options.follow ? options.follow(edge) : options.activate(iri))) : words));
     }
     this.twin.append(
-      el('h3', {}, `${diagram.nodes.length} ${diagram.nodes.length === 1 ? 'term' : 'terms'}`), terms,
-      el('h3', {}, `${diagram.edges.length} ${diagram.edges.length === 1 ? 'line' : 'lines'}`), lines,
-      ...(this.folded ? [el('p', { class: 'note dg-folded' }, `${this.folded} more ${this.folded === 1 ? 'term is' : 'terms are'} folded away under a parent; show them with its button.`)] : []),
-      ...(diagram.complete ? [] : [el('p', { class: 'note' }, `Only the ${diagram.limit} terms nearest the focus are drawn. Open a term to draw round it.`)]));
+      el('h3', {}, plural(diagram.nodes.length, notation === 'graph' ? 'thing' : 'term')), terms,
+      el('h3', {}, plural(diagram.edges.length, notation === 'graph' ? 'relationship' : 'line')), lines,
+      ...(this.folded ? [el('p', { class: 'note dg-folded' }, notation === 'graph'
+        ? `${plural(this.folded, 'more thing')} ${this.folded === 1 ? 'is' : 'are'} folded away behind a thing ${this.folded === 1 ? 'it is' : 'they are'} joined to; show them with its button.`
+        : `${this.folded} more ${this.folded === 1 ? 'term is' : 'terms are'} folded away under a parent; show them with its button.`)] : []),
+      ...(diagram.complete ? [] : [el('p', { class: 'note' }, `Only the ${diagram.limit} ${notation === 'graph' ? 'things' : 'terms'} nearest the focus are drawn. Open one to draw round it.`)]));
   }
 }
 

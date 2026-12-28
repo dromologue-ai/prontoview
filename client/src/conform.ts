@@ -229,14 +229,14 @@ export class Checker {
     }
     const kind = c.nodeKind as Node | undefined;
     if (kind?.iri) {
-      const name = kind.iri.slice(SH.length), isIri = value.iri !== undefined, isBlank = value.blank !== undefined, isLiteral = value.value !== undefined;
+      const name = kind.iri.slice(SH.length), isBlank = value.blank !== undefined || !!value.iri?.startsWith('_:'), isIri = value.iri !== undefined && !isBlank, isLiteral = value.value !== undefined;
       const allowed: Record<string, boolean> = { IRI: isIri, BlankNode: isBlank, Literal: isLiteral, BlankNodeOrIRI: isIri || isBlank,
         BlankNodeOrLiteral: isBlank || isLiteral, IRIOrLiteral: isIri || isLiteral };
       if (allowed[name] === false) out.push(['nodeKind', `${said} is not ${KIND_WORDS[name] || name}`]);
     }
     if (c.in !== undefined && !(c.in as Node[]).some(v => keyOf(v) === keyOf(value)))
       out.push(['in', `${said} is not one of ${(c.in as Node[]).map(v => shown(v, label)).join(', ')}`]);
-    const words = value.blank === undefined ? text(value) : null;
+    const words = value.blank === undefined && !value.iri?.startsWith('_:') ? text(value) : null;
     if (c.pattern !== undefined && words !== null) {
       try {
         if (!new RegExp(text(c.pattern as Node), String(c.flags || '').includes('i') ? 'iu' : 'u').test(words))

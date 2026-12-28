@@ -1,6 +1,6 @@
 """One perspective of a source as a graph, for the VOWL and UML visualisations (change 060).
 
-A perspective is what is looked at; a visualisation is how it is drawn. The four perspectives are:
+A perspective is what is looked at; a visualisation is how it is drawn. The four perspectives of an ontology are:
 
 - vocabulary: concept schemes, their concepts from broad to narrow, and the classes that fall into each concept;
 - hierarchy: the classes and how one is a kind of another (`rdfs:subClassOf`), with the classes said to be the same
@@ -13,6 +13,9 @@ A perspective is what is looked at; a visualisation is how it is drawn. The four
 - rules: the SHACL shapes, the classes they target, and each property rule as a line from the class to what it allows,
   with its least and most counts.
 
+A fifth, data, is the graph the items themselves make (spec 017 GF-05): each item with the classes it belongs to, and each
+relationship between two items as a line named by its property.
+
 The graph is the same for every visualisation. Nodes and edges carry their VOWL 2 element (see notation.py); the page
 draws them as VOWL does, as a UML class diagram after the OMG Ontology Definition Metamodel's profile for OWL, or as text.
 A perspective small enough is drawn whole; a larger one is drawn round its focus, breadth first, up to `limit` nodes.
@@ -23,9 +26,10 @@ from __future__ import annotations
 import pyoxigraph as ox
 
 from . import notation
-from .index import DCT, OWL, RDF, RDFS, SH, SKOS, Index, local_name
+from .index import DCT, OWL, RDF, RDFS, SH, SKOS, Index, local_name, node_of
 
-PERSPECTIVES = ('vocabulary', 'hierarchy', 'links', 'rules')
+PERSPECTIVES = ('vocabulary', 'hierarchy', 'links', 'rules', 'data')
+BRANCHES = 60       # the most relationships of one item that are followed each way
 LIMIT = 80          # the most nodes one diagram draws
 MAX_LIMIT = 300
 IN_GROUP = 'https://dromologue.ai/ns/archetypes#inGroup'
@@ -47,7 +51,7 @@ def perspective_of(value) -> str:
     if value in (None, ''):
         return 'hierarchy'
     if value not in PERSPECTIVES:
-        raise ValueError('Ask for the vocabulary, the hierarchy, the links or the rules')
+        raise ValueError('Ask for the vocabulary, the hierarchy, the links, the rules or the data')
     return value
 
 
@@ -148,7 +152,7 @@ class _Builder:
                 self.seen.add(seed)
                 self.link(ox.NamedNode(seed))
             else:
-                self.node(ox.NamedNode(seed))
+                self.node(node_of(seed), **({'iri': seed} if self.perspective == 'data' else {}))
             while self.queue:
                 if self.full():
                     self.more = True
@@ -352,6 +356,27 @@ class _Builder:
         if SH + 'NodeShape' in types:
             self.constraints(term, key)
 
+    def expand_data(self, term, key: str):
+        """An item, with every relationship out of it and those that lead to it from other items. Only items are opened
+        further, so a concept or a class that many items name does not draw them all in."""
+        db = self.index.db
+        row = db.execute('SELECT id, layer FROM terms WHERE iri = ?', (key,)).fetchone()
+        if row is None or row[1] != 'data':
+            return
+        for mine, theirs, inward in (('s', 'o', False), ('o', 's', True)):
+            found = db.execute(f'SELECT DISTINCT p.iri, t.iri, t.layer FROM edges e JOIN terms p ON p.id = e.p JOIN terms t ON t.id = e.{theirs} '
+                               f'WHERE e.{mine} = ? ORDER BY t.rank, p.iri', (row[0],))
+            taken = 0
+            for predicate, other, layer in found:
+                if predicate == RDF + 'type' or inward and layer != 'data':
+                    continue
+                if taken >= BRANCHES or other not in self.nodes and self.full():
+                    self.more = True
+                    break
+                taken += 1
+                end = self.node(node_of(other), iri=other)
+                self.edge('property', *((end, key) if inward else (key, end)), predicate)
+
     def constraints(self, shape, owner: str):
         for ps in self.objects(shape, SH + 'property'):
             paths = self.objects(ps, SH + 'path')
@@ -375,6 +400,9 @@ class _Builder:
     def seeds(self) -> list[str]:
         """Where a diagram with no focus starts: the terms of the perspective, largest first, so a small source is drawn whole."""
         db = self.index.db
+        if self.perspective == 'data':
+            return [r[0] for r in db.execute("SELECT iri FROM terms WHERE layer = 'data' AND out_degree > 0 "
+                                             'ORDER BY in_degree + out_degree DESC, rank LIMIT 500')]
         if self.perspective == 'vocabulary':
             kinds = (SKOS + 'ConceptScheme', SKOS + 'Concept', SKOS + 'Collection')
         elif self.perspective == 'rules':
@@ -410,6 +438,13 @@ class _Builder:
             if n['iri']:
                 n['label'] = name(n['iri'])
                 n['element'] = marks.get(n['iri'])
+            if self.perspective == 'data':
+                row = self.index.db.execute("SELECT id FROM terms WHERE iri = ? AND layer = 'data'", (n['iri'],)).fetchone()
+                if row:
+                    n['element'] = 'item'
+                    n['classes'] = [{'iri': iri, 'label': label} for iri, label in self.index.db.execute(
+                        'SELECT DISTINCT t.iri, t.label FROM edges e JOIN terms t ON t.id = e.o JOIN terms p ON p.id = e.p '
+                        'WHERE e.s = ? AND p.iri = ? ORDER BY t.rank', (row[0], RDF + 'type'))]
             if n.get('operator') and not n['iri']:
                 n['element'] = n['operator']
                 n['label'] = {'union': 'Union', 'intersection': 'Intersection', 'complement': 'Complement'}[n['operator']]

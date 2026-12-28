@@ -20,6 +20,8 @@ from pathlib import Path
 
 import pyoxigraph as ox
 
+from .index import node_of
+
 HERE = Path(__file__).resolve().parent
 ARC = 'https://dromologue.ai/ns/archetypes#'
 RV = 'https://dromologue.ai/ns/review#'
@@ -155,7 +157,7 @@ def _part(term) -> dict:
 
 def archetype_of(store, iri: str) -> dict | None:
     """The archetype a class names with arc:archetype, with its colour."""
-    for q in store.quads_for_pattern(ox.NamedNode(iri), ox.NamedNode(ARC + 'archetype'), None, None):
+    for q in store.quads_for_pattern(node_of(iri), ox.NamedNode(ARC + 'archetype'), None, None):
         for a in archetypes():
             if isinstance(q.object, ox.NamedNode) and q.object.value == a['iri']:
                 return {'iri': a['iri'], 'label': a['label'], 'colour': a['colour']}

@@ -26,7 +26,7 @@ const { readFileSync } = require('fs');
     if (said.startsWith('Not opened')) return { refused: said };
     await page.waitForFunction(() => !document.querySelector('[data-action="download"]').hidden && document.querySelector('.detail:not([aria-busy]) h2'));
     const kept = page.waitForEvent('download');
-    await page.click('.actions-toggle'); await page.click('[data-action="download"]');
+    await page.click('.actions-toggle'); await page.selectOption('.download-as', 'Turtle'); await page.click('[data-action="download"]');
     const text = readFileSync(await (await kept).path(), 'utf8');
     return { text };
   };

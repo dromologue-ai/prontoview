@@ -41,10 +41,10 @@ so that you can come back to it on any computer. If you do not, it is stored now
    - **Add a rule**: what a record must meet, such as a detail that is required, or at most one value.
 4. Look at it from every side: the picture, the table, the taxonomy, the text view and the rules. Every change can be
    undone with **Undo the last change**.
-5. Choose **Download as Turtle** in the **Menu**. Keep the file somewhere safe.
+5. Choose **Download** in the **Menu**. The format beside it starts as Turtle. Keep the file somewhere safe.
 6. Next time, the editor's start page lists your work: choose **Carry on**. On another computer, choose **Open a file**
    and pick the file, or drop it on the page. It also opens OWL files
-   saved as RDF/XML (`.owl`, `.rdf`), JSON-LD and N-Triples.
+   saved as RDF/XML (`.owl`, `.rdf`), and JSON-LD, TriG, N-Triples and N-Quads.
 
 Your drafts stay in this browser between visits, but clearing the browser's data removes them. To keep one safe, download
 it, or choose **Sign in to save it** under **About**: you sign in with Claude, Google or GitHub, and it is saved in a
@@ -97,7 +97,7 @@ Install [uv](https://docs.astral.sh/uv/getting-started/installation/), a small i
 ProntoView:
 
 ```sh
-uv tool install 'prontoview[validate] @ git+https://github.com/dromologue-ai/prontoview@v0.41.0'
+uv tool install 'prontoview[validate] @ git+https://github.com/dromologue-ai/prontoview@v0.42.0'
 ```
 
 Run the wizard. It asks one question at a time, writes the ontology and sample records as you answer, checks them, and

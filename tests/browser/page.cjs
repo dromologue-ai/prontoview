@@ -10,6 +10,9 @@ const { chromium } = require('playwright');
   page.on('pageerror', e => errors.push(String(e)));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   await page.goto(url);
+  // A file of data opens on its graph (spec 017); the picture is a press away.
+  await page.waitForSelector('.diagram-svg .dg-node');
+  await press(page, 'view', '.view[data-view="picture"]');
   await page.waitForSelector('.ring-focus');
   const seen = { renderer: await page.getAttribute('#picture', 'data-renderer') };
   await page.focus('#search');

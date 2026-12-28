@@ -31,6 +31,7 @@ folder and its tests.
 | [014-github-proposals](014-github-proposals/spec.md) | Signing in with GitHub, editing an ontology kept in a repository, and proposing the change to its owner |
 | [015-data-reading](015-data-reading/spec.md) | A source opened as data, for a person not looking at its ontology: its facets first, tables with columns, a page for each item |
 | [016-saving](016-saving/spec.md) | Signing in to a service a host names, saving drafts there, and opening them on another computer |
+| [017-graph-files](017-graph-files/spec.md) | Files of data as graphs: things, properties and relationships drawn, followed, changed and saved in five open formats, and checked against the ontology they name |
 
 ## Register
 
@@ -246,3 +247,15 @@ first written down by change 031. `SC-NN` numbers a success criterion inside one
 | D-07 | [015-data-reading](015-data-reading/spec.md) |
 | D-08 | [015-data-reading](015-data-reading/spec.md) |
 | D-09 | [015-data-reading](015-data-reading/spec.md) |
+| GF-01 | [017-graph-files](017-graph-files/spec.md) |
+| GF-02 | [017-graph-files](017-graph-files/spec.md) |
+| GF-03 | [017-graph-files](017-graph-files/spec.md) |
+| GF-04 | [017-graph-files](017-graph-files/spec.md) |
+| GF-05 | [017-graph-files](017-graph-files/spec.md) |
+| GF-06 | [017-graph-files](017-graph-files/spec.md) |
+| GF-07 | [017-graph-files](017-graph-files/spec.md) |
+| GF-08 | [017-graph-files](017-graph-files/spec.md) |
+| GF-09 | [017-graph-files](017-graph-files/spec.md) |
+| GF-10 | [017-graph-files](017-graph-files/spec.md) |
+| GF-11 | [017-graph-files](017-graph-files/spec.md) |
+| GF-12 | [017-graph-files](017-graph-files/spec.md) |

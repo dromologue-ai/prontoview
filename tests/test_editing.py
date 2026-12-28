@@ -15,7 +15,7 @@ EX = 'https://example.org/onto#'
 TEXT = f"""@prefix ex: <{EX}> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
-# A comment the normal form does not keep.
+# A comment that stays.
 ex:Vessel a owl:Class ; rdfs:label "Vessel"@en .
 ex:Tanker a owl:Class ; rdfs:subClassOf ex:Vessel ; rdfs:label "Tanker"@en ; ex:note [ rdfs:label "anonymous" ] .
 """
@@ -59,11 +59,11 @@ def test_a_change_is_written_back_with_the_files_prefixes_and_can_be_undone(onto
         source.undo(source.revision())
 
 
-def test_blank_nodes_are_named_in_order_so_saving_twice_gives_the_same_bytes(onto):
+def test_the_rest_of_the_text_stays_and_saving_twice_gives_the_same_bytes(onto):
     source, path = onto
     first = source.apply(source.revision(), [label('Vessel', 'Ship')], [])
     once = path.read_bytes()
-    assert b'_:b1' in once
+    assert not first['whole'] and b'# A comment that stays.' in once and b'[ rdfs:label "anonymous" ]' in once
     source.apply(first['revision'], [], [label('Vessel', 'Ship')])
     source.apply(source.revision(), [label('Vessel', 'Ship')], [])
     assert path.read_bytes() == once

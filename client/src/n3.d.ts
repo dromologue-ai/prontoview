@@ -8,7 +8,7 @@ interface N3Quad { subject: N3Term; predicate: N3Term; object: N3Term; graph: N3
 declare module 'n3/src/N3Parser' {
   export default class N3Parser {
     constructor(options?: { baseIRI?: string; format?: string; blankNodePrefix?: string });
-    parse(input: string): N3Quad[];
+    parse(input: string, onQuad?: null, onPrefix?: (prefix: string, iri: N3Term) => void): N3Quad[];
   }
 }
 declare module 'n3/src/N3Writer' {
@@ -21,7 +21,7 @@ declare module 'n3/src/N3Writer' {
 declare module 'n3/src/N3DataFactory' {
   const factory: {
     namedNode(iri: string): N3Term; blankNode(name?: string): N3Term;
-    literal(value: string, languageOrDatatype?: string | N3Term): N3Term; quad(s: N3Term, p: N3Term, o: N3Term): N3Quad;
+    literal(value: string, languageOrDatatype?: string | N3Term): N3Term; quad(s: N3Term, p: N3Term, o: N3Term, g?: N3Term): N3Quad;
   };
   export default factory;
 }

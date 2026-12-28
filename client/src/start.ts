@@ -36,7 +36,7 @@ export function startPage(sources: SourceInfo[], actions: StartActions, creating
   return [
     el('h1', { tabindex: '-1' }, 'Create, open or carry on'),
     el('div', { class: 'start-drop' }, el('div', { class: 'start-buttons' }, create, open),
-      el('p', {}, 'Or drop a file anywhere on this page: Turtle, RDF/XML (.owl), JSON-LD or N-Triples.')),
+      el('p', {}, 'Or drop a file anywhere on this page: an ontology or a graph in Turtle, TriG, RDF/XML (.owl), JSON-LD, N-Triples or N-Quads.')),
     el('p', { class: 'start-said', role: 'alert' }),
     form,
     ...actions.saved(work), ...(work ? [work] : []),

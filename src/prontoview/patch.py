@@ -1,13 +1,14 @@
-"""A change to a Turtle or N-Triples file written into the file's own text, so that a reviewer sees only what changed.
+"""A change to a Turtle, TriG, N-Triples or N-Quads file written into the file's own text, so that only what changed moves.
 
-ProntoView's editor writes a file back in one normal form (editing.py), which drops comments and moves statements. That
-suits a file of one's own; sent to somebody else as a proposal it would show every line as changed. Here the statements
-added and removed are written into the original text instead: an object is taken out where it stands, a new one is put
-after the last statement about the same subject, and every other byte stays as it was.
+The statements added and removed are written into the original text: an object is taken out where it stands, a new one is
+put after the last statement about the same subject in the same graph, and every other byte, comments included, stays as
+it was. editing.py saves a file of one's own this way (change 094), and a proposal to somebody else's repository is made
+the same way (change 083), so that a reviewer sees only what changed.
 
-The text is only cut and added to, never understood beyond where each statement begins and ends. What a piece of text
-means is always read by the same parser as the rest of ProntoView, and the result is read back and compared with the
-statements wanted before it is given to anyone.
+The text is only cut and added to. Where each statement begins and ends is found here; what it says is always read by the
+same parser as the rest of ProntoView: the statements found in the text and the statements the parser gives are walked
+side by side, one for one, and any disagreement stops the patch. The caller reads the result back and compares it with
+the statements wanted before it is used.
 """
 from __future__ import annotations
 
@@ -27,10 +28,10 @@ _TOKEN = re.compile(r'''
   | (?P<name>(?:[^\W\d_](?:[\w.\-\u00b7]*[\w\-\u00b7])?)?:(?:[\w\-:\u00b7]|%[0-9A-Fa-f]{2}|\\[_~.\-!$&'()*+,;=/?\#@%]|\.(?=[\w\-:.%\\]))*)
   | (?P<number>[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?)
   | (?P<word>[A-Za-z]+)
-  | (?P<mark>\^\^|[\[\](),;.])
+  | (?P<mark>\^\^|[\[\](){},;.])
 ''', re.VERBOSE | re.DOTALL)
 _PLAIN_NAME = re.compile(r'^[^\W\d_][\w-]*$')
-_OPEN, _CLOSE = '[(', '])'
+_BLOCKS = (ox.RdfFormat.TURTLE, ox.RdfFormat.TRIG)      # written as blocks about a subject; the rest a statement to a line
 
 
 class CannotPatch(ValueError):
@@ -38,26 +39,45 @@ class CannotPatch(ValueError):
 
 
 class _Object:
-    def __init__(self, start: int, end: int):
-        self.start, self.end = start, end
+    """One object: where it stands, the statement that gives it, and what is written inside it when it is [ ] or ( )."""
+
+    def __init__(self, start: int):
+        self.start, self.end, self.quad, self.within, self.block = start, start, -1, range(0), None
+        self.items: list[_Object] = []              # what a list holds
+
+    @property
+    def inner(self) -> range:
+        return self.within or range(self.quad, self.quad + 1)
 
 
 class _Group:
     """One predicate and its objects."""
 
-    def __init__(self, start: int, end: int):
-        self.start, self.predicate, self.objects = start, (start, end), []
+    def __init__(self, start: int):
+        self.start, self.objects = start, []
 
     @property
     def end(self) -> int:
         return self.objects[-1].end
 
 
-class _Statement:
-    """Every predicate and object given to one named subject, from the subject to the closing full stop."""
+class _Block:
+    """Every predicate and object given to one subject, from the subject to the closing full stop, or between [ and ]."""
 
-    def __init__(self, subject: str, start: int, head: str, names: dict):
-        self.subject, self.start, self.head, self.names, self.end, self.groups = subject, start, head, names, start, []
+    def __init__(self, start: int, names: dict, nested: bool = False):
+        self.start, self.end, self.names, self.nested = start, start, names, nested
+        self.groups: list[_Group] = []
+        self.subject, self.graph = None, None       # said by the parser, once the walk is done
+        self.items: list[_Object] = []              # what the list it is about holds, when its subject is one
+        self.first: _Block | None = None            # the [ ] a statement starts with, when its subject is one
+        self.open = start                           # just after the [ of a nested block
+
+
+class _Graph:
+    """One { } of a TriG file: where its closing brace is, and whether its last statement has a full stop."""
+
+    def __init__(self, ref):
+        self.ref, self.close, self.stopped, self.name = ref, 0, True, None
 
 
 def _tokens(text: str) -> list[tuple[str, int, int]]:
@@ -73,10 +93,19 @@ def _tokens(text: str) -> list[tuple[str, int, int]]:
 
 
 class _Reader:
-    def __init__(self, text: str, base: str):
-        self.text, self.base, self.tokens, self.at = text, base, _tokens(text), 0
-        self.names: dict[str, str] = {}
-        self.head = ''            # the directives in force, as the parser needs them to read a piece of the text
+    """Walks the text, noting where everything is. A statement is noted as the subject and object it is about, each a
+    name for a place in the text, in the order the parser gives the statements."""
+
+    def __init__(self, text: str):
+        self.text, self.tokens, self.at = text, _tokens(text), 0
+        self.names: dict[str, tuple[str, str]] = {}
+        self.quads: list[tuple] = []        # (subject, object, graph), as names for places in the text
+        self.blocks: list[tuple[_Block, object, object]] = []
+        self.graphs: list[_Graph] = []
+        self.graph = None
+        self.held = None                    # a plain string the parser has read and not yet given
+        self.made = 0
+        self.base = 0                       # how many times the base or a prefix has changed, so a name means one thing
 
     def _peek(self) -> tuple[str, str]:
         if self.at >= len(self.tokens):
@@ -84,211 +113,456 @@ class _Reader:
         kind, start, end = self.tokens[self.at]
         return kind, self.text[start:end]
 
-    def _take(self) -> tuple[str, int, int]:
-        self._peek()
+    def _is(self, mark: str) -> bool:
+        return self.at < len(self.tokens) and self._peek() == ('mark', mark)
+
+    def _take(self, mark: str = '') -> tuple[str, int, int]:
+        kind, piece = self._peek()
+        if mark and (kind, piece) != ('mark', mark):
+            raise CannotPatch(f'{mark} is missing')
         self.at += 1
         return self.tokens[self.at - 1]
 
-    def _iri(self, kind: str, piece: str) -> str:
-        if kind == 'name' and '\\' not in piece:
-            prefix, _, local = piece.partition(':')
-            if prefix not in self.names:
-                raise CannotPatch(f'the prefix {prefix}: is not declared')
-            return self.names[prefix] + local
-        return _read(self.head + f'{piece} <x:p> <x:o> .', self.base)[0].subject.value
+    def _new(self) -> str:
+        self.made += 1
+        return f'[{self.made}'
+
+    def _give(self, subject, ref, obj: _Object | None = None, wait: bool = False, more: bool = False):
+        """Note one statement. The parser gives a plain string late where a list or a [ ] goes on or ends after it,
+        because only then does it know that no language or datatype follows: after what the next token gives, which
+        `more` says is not yet complete."""
+        if wait:
+            self.held = (subject, ref, obj, self.graph)
+            return
+        if obj is not None:
+            obj.quad = len(self.quads)
+        self.quads.append((subject, ref, self.graph))
+        if self.held and not more:
+            self.quads.append(self._late())
+
+    def _late(self) -> tuple:
+        (subject, ref, obj, graph), self.held = self.held, None
+        obj.quad = len(self.quads)
+        return subject, ref, graph
 
     def _directive(self) -> bool:
         kind, word = self._peek()
         lower = word.lower()
         if not (kind == 'at' and word in ('@prefix', '@base') or kind == 'word' and lower in ('prefix', 'base')):
             return False
-        _, start, _ = self._take()
-        name = ''
+        self._take()
+        name = None
         if lower.endswith('prefix'):
             _, a, b = self._take()
-            name = self.text[a:b]
-        _, a, end = self._take()
-        address = self.text[a:end]
+            name = self.text[a:b - 1]
+        _, a, b = self._take()
         if kind == 'at':
-            _, dot, end = self._take()
-            if self.text[dot:end] != '.':
-                raise CannotPatch('a directive does not end with a full stop')
-        if name:
-            full = _read(self.head + f'{address} <x:p> <x:o> .', self.base)[0].subject.value if address != '<>' else self.base
-            self.names = {**self.names, name[:-1]: full}
-        self.head += self.text[start:end] + '\n'
+            self._take('.')
+        self.base += 1
+        if name is not None:
+            self.names = {**self.names, name: self.text[a:b]}
         return True
 
-    def _object(self) -> _Object:
+    def _node(self) -> object:
+        """A name, an address or a labelled blank node: the same text means the same thing until a directive changes."""
         kind, start, end = self._take()
-        first = self.text[start:end]
-        if first in _OPEN and kind == 'mark':
-            depth = 1
-            while depth:
-                kind, _, end = self._take()
-                piece = self.text[end - 1:end] if kind == 'mark' else ''
-                depth += (piece != '' and piece in _OPEN) - (piece != '' and piece in _CLOSE)
-        elif kind == 'mark' or kind == 'at':
-            raise CannotPatch('an object is missing')
-        elif kind == 'string' and self.at < len(self.tokens):
-            following, piece = self._peek()
-            if following == 'at':
-                end = self._take()[2]
-            elif piece == '^^':
-                self._take()
-                end = self._take()[2]
-        return _Object(start, end)
+        if kind not in ('iri', 'name', 'blank'):
+            raise CannotPatch('a name is missing')
+        return self.text[start:end] if kind == 'blank' else (self.base, self.text[start:end])
 
-    def statements(self) -> list[_Statement]:
-        out = []
+    def _nested(self) -> tuple[str, _Block]:
+        """[ ... ]: a thing with no name, and what is said of it."""
+        _, start, end = self._take('[')
+        ref, block = self._new(), _Block(start, self.names, True)
+        block.open = end
+        self.blocks.append((block, ref, self.graph))
+        if not self._is(']'):
+            self._groups(block, ref, ']')
+        block.end = self._take(']')[2]
+        return ref, block
+
+    def _list(self, items: list, link=None) -> object:
+        """( ... ): the parser gives the statement that leads to each cell just after its item, or just before it when the
+        item is a string, a list or a [ ]."""
+        self._take('(')
+        if self._is(')'):
+            self._take()
+            if link:
+                link('nil')
+            return 'nil'
+        head = cell = self._new()
+        while True:
+            nested = self._is('[') or self._is('(') or self._peek()[0] == 'string'
+            if nested and link:
+                link(cell)
+            items.append(self._object(cell, None, not nested and link is not None))
+            if not nested and link:
+                link(cell)
+            if self._is(')'):
+                self._take()
+                self._give(cell, 'nil')
+                return head
+            link = lambda ref, before=cell: self._give(before, ref)  # noqa: E731
+            cell = self._new()
+
+    def _object(self, subject, group: _Group | None, more: bool = False) -> _Object:
+        kind, piece = self._peek()
+        obj, before = _Object(self.tokens[self.at][1]), len(self.quads)
+
+        def link(ref, wait=False):
+            self._give(subject, ref, obj, wait, more)
+        if (kind, piece) == ('mark', '['):
+            ref, obj.block = self._nested()
+            link(ref)
+        elif (kind, piece) == ('mark', '('):
+            self._list(obj.items, link)
+        elif kind in ('iri', 'name', 'blank'):
+            link(self._node())
+        elif kind in ('string', 'number', 'word'):
+            self._take()
+            following = self._peek()
+            if kind == 'string' and following[0] == 'at':
+                self._take()
+            elif kind == 'string' and following == ('mark', '^^'):
+                self._take()
+                self._node()
+            link(None, kind == 'string' and following[0] != 'at' and following not in [('mark', m) for m in ('^^', ',', ';', '.', '}')])
+        else:
+            raise CannotPatch('an object is missing')
+        obj.end = self.tokens[self.at - 1][2]
+        obj.within = range(before, len(self.quads))
+        if group is not None:
+            group.objects.append(obj)
+        return obj
+
+    def _groups(self, block: _Block, ref, *stops: str):
+        while True:
+            kind, start, _ = self._take()
+            if kind not in ('iri', 'name', 'word') or kind == 'word' and self.text[start:self.tokens[self.at - 1][2]] != 'a':
+                raise CannotPatch('a predicate is missing')
+            group = _Group(start)
+            self._object(ref, group)
+            while self._is(','):
+                self._take()
+                self._object(ref, group)
+            block.groups.append(group)
+            if not self._is(';'):
+                break
+            while self._is(';'):
+                self._take()
+            if any(self._is(s) for s in stops):
+                break
+        if not any(self._is(s) for s in stops):
+            raise CannotPatch('two predicates have no semicolon between them')
+
+    def _statement(self, inside: bool):
+        block = _Block(self.tokens[self.at][1], self.names)
+        stops = ('.', '}') if inside else ('.',)
+        if self._is('['):
+            ref, block.first = self._nested()
+            if self.held:                   # nothing leads to this [ ], so a string at its end waits for nothing
+                self.quads.append(self._late())
+        elif self._is('('):
+            ref = self._list(block.items)
+        else:
+            ref = self._node()
+        self.blocks.append((block, ref, self.graph))
+        if not (block.first and any(self._is(s) for s in stops)):
+            self._groups(block, ref, *stops)
+        if self._is('.'):
+            block.end = self._take()[2]
+            return True
+        block.end = self.tokens[self.at - 1][2]
+        return False
+
+    def _braces(self, ref):
+        self._take('{')
+        graph = _Graph(ref)
+        self.graph = ref
+        while not self._is('}'):
+            graph.stopped = self._statement(True)
+        graph.close = self._take()[1]
+        self.graph = None
+        self.graphs.append(graph)
+
+    def read(self, trig: bool):
         while self.at < len(self.tokens):
             if self._directive():
                 continue
-            kind, piece = self._peek()
-            if kind not in ('iri', 'name'):
-                # A statement about a blank node: it is never changed, so only its end is looked for.
-                depth = 0
-                while True:
-                    kind, start, end = self._take()
-                    mark = self.text[start:end] if kind == 'mark' else ''
-                    if mark == '.' and depth == 0:
-                        break
-                    depth += (mark in ('[', '(')) - (mark in (']', ')'))
-                continue
-            _, start, _ = self._take()
-            told = _Statement(self._iri(kind, piece), start, self.head, self.names)
-            while True:
-                _, a, b = self._take()
-                group = _Group(a, b)
-                group.objects.append(self._object())
-                while self._peek()[1] == ',':
+            if trig:
+                kind, piece = self._peek()
+                if self._is('{'):
+                    self._braces(None)
+                    continue
+                if kind == 'word' and piece.lower() == 'graph':
                     self._take()
-                    group.objects.append(self._object())
-                told.groups.append(group)
-                mark = self._peek()[1]
-                while self._peek() == ('mark', ';'):
-                    self._take()
-                if self._peek() == ('mark', '.'):
-                    told.end = self._take()[2]
-                    break
-                if mark != ';':
-                    raise CannotPatch('two predicates have no semicolon between them')
-            out.append(told)
-        return out
+                    self._braces(self._node())
+                    continue
+                if kind in ('iri', 'name', 'blank') and self.at + 1 < len(self.tokens) \
+                        and self.text[self.tokens[self.at + 1][1]] == '{' and self.tokens[self.at + 1][0] == 'mark':
+                    self._braces(self._node())
+                    continue
+            self._statement(False)
+        return self
+
+    def meet(self, quads: list[ox.Quad]) -> dict:
+        """Set what was found in the text beside what the parser read, one for one, and learn what each place means."""
+        if len(quads) != len(self.quads):
+            raise CannotPatch('the text does not hold the statements that were read from it')
+        meaning: dict = {'nil': ox.NamedNode(editing.RDF + 'nil'), None: None}
+        for (s, o, g), quad in zip(self.quads, quads):
+            for ref, term, plain in ((s, quad.subject, ()), (o, quad.object, ox.Literal), (g, quad.graph_name, ox.DefaultGraph)):
+                if not isinstance(term, plain) if ref is None else meaning.setdefault(ref, term) != term:
+                    raise CannotPatch('the text and what was read from it disagree')
+        for block, ref, graph in self.blocks:
+            block.subject, block.graph = meaning.get(ref), meaning.get(graph) or ox.DefaultGraph()
+        for graph in self.graphs:
+            graph.name = ox.DefaultGraph() if graph.ref is None else meaning.get(graph.ref)
+        return meaning
 
 
-def _read(text: str, base: str, fmt=ox.RdfFormat.TURTLE) -> list[ox.Triple]:
-    try:
-        return [ox.Triple(q.subject, q.predicate, q.object) for q in ox.parse(text.encode(), format=fmt, base_iri=base)]
-    except (SyntaxError, ValueError) as exc:
-        raise CannotPatch(str(exc)) from None
+def _spaces(names: dict[str, str], text: str, base: str) -> dict[str, str]:
+    """Each prefix in force with the address it stands for."""
+    out = {}
+    for name, address in names.items():
+        try:
+            out[name] = str(next(iter(ox.parse(f'{_base_of(text)}<x:s> <x:p> {address} .'.encode(), format=ox.RdfFormat.TURTLE, base_iri=base))).object.value)
+        except (SyntaxError, ValueError, StopIteration):
+            continue
+    return out
 
 
-def _iri_text(iri: str, names: dict[str, str], base: str, directory: str, turtle: bool, own_base: bool) -> str:
-    if turtle:
-        for name, space in sorted(names.items(), key=lambda item: -len(item[1])):
-            if space and iri.startswith(space) and _PLAIN_NAME.match(iri[len(space):]):
-                return f'{name}:{iri[len(space):]}'
-        # An address made from where the working copy lies is written as the relative one the file used.
-        if not own_base and iri.startswith(directory):
-            return '<' + (iri[len(base):] if iri == base or iri.startswith(base + '#') else iri[len(directory):]) + '>'
-    return str(ox.NamedNode(iri))
+def _base_of(text: str) -> str:
+    found = re.search(r'(?im)^\s*@?base\s+(<[^>]*>)', text)
+    return f'@base {found.group(1)} .\n' if found else ''
 
 
-def _term_text(term, *how) -> str:
-    if isinstance(term, ox.NamedNode):
-        return _iri_text(term.value, *how)
-    text = str(term)
-    if term.language or term.datatype.value == 'http://www.w3.org/2001/XMLSchema#string':
-        return text
-    return text[:text.rindex('^^')] + '^^' + _iri_text(term.datatype.value, *how)
+class _Writer:
+    """Writes a term as the file writes its own: with the file's prefixes, and a file's own address as a relative one."""
+
+    def __init__(self, text: str, base: str, fmt, labels: dict):
+        self.base, self.directory = base, base[:base.rindex('/') + 1]
+        self.turtle, self.own_base, self.text, self.labels = fmt in _BLOCKS, bool(_base_of(text)), text, labels
+        self._known: dict[int, dict[str, str]] = {}
+
+    def spaces(self, names: dict) -> dict[str, str]:
+        if id(names) not in self._known:
+            self._known[id(names)] = _spaces(names, self.text, self.base)
+        return self._known[id(names)]
+
+    def iri(self, iri: str, names: dict) -> str:
+        if self.turtle:
+            for name, space in sorted(self.spaces(names).items(), key=lambda item: -len(item[1])):
+                if space and iri.startswith(space) and _PLAIN_NAME.match(iri[len(space):]):
+                    return f'{name}:{iri[len(space):]}'
+            if not self.own_base and iri.startswith(self.directory):
+                return '<' + (iri[len(self.base):] if iri == self.base or iri.startswith(self.base + '#') else iri[len(self.directory):]) + '>'
+        return str(ox.NamedNode(iri))
+
+    def term(self, term, names: dict) -> str:
+        if isinstance(term, ox.NamedNode):
+            return self.iri(term.value, names)
+        if isinstance(term, ox.BlankNode):
+            if term not in self.labels:
+                raise CannotPatch('a thing with no name in the text is named by the change')
+            return self.labels[term]
+        text = str(term)
+        if term.language or term.datatype.value == editing.XSD_STRING:
+            return text
+        return text[:text.rindex('^^')] + '^^' + self.iri(term.datatype.value, names)
+
+    def predicate(self, predicate, names: dict) -> str:
+        return 'a' if self.turtle and predicate.value == editing.RDF_TYPE else self.iri(predicate.value, names)
+
+    def pairs(self, groups: dict, names: dict) -> list[str]:
+        return [f'{self.predicate(p, names)} ' + ' , '.join(self.term(o, names) for o in objects) for p, objects in groups.items()]
 
 
-def _predicate_text(predicate, turtle: bool, *how) -> str:
-    return 'a' if turtle and predicate.value == editing.RDF_TYPE else _iri_text(predicate.value, *how)
-
-
-def patch(original: str, add: list[ox.Triple], remove: list[ox.Triple], base: str, turtle: bool = True) -> str:
-    """The text with the statements added and removed, every other character as it was. Raises CannotPatch."""
-    reader = _Reader(original, base)
-    statements = reader.statements()
+def patch(original: str, quads: list[ox.Quad], add: list[ox.Quad], remove: list[ox.Quad], base: str, fmt=ox.RdfFormat.TURTLE) -> str:
+    """The text with the statements added and removed, every other character as it was. `quads` are the statements the
+    parser read from it, in order. Raises CannotPatch."""
     newline = '\r\n' if '\r\n' in original else '\n'
-    directory = base[:base.rindex('/') + 1]
-    gone: dict[str, set] = {}
-    for t in remove:
-        gone.setdefault(t.subject.value, set()).add((t.predicate, t.object))
+    if fmt not in _BLOCKS:
+        return _patch_lines(original, quads, add, remove, base, newline, fmt)
+    reader = _Reader(original).read(fmt == ox.RdfFormat.TRIG)
+    meaning = reader.meet(quads)
+    write = _Writer(original, base, fmt, {term: ref for ref, term in meaning.items() if isinstance(ref, str) and ref.startswith('_:')})
+    gone = set(remove)
+    is_gone = lambda i: quads[i] in gone  # noqa: E731
     cuts: list[tuple[int, int]] = []
-    last: dict[str, tuple[int, _Statement]] = {}     # where a new predicate about each subject goes
-    for told in statements:
-        unwanted = gone.get(told.subject)
-        kept_groups: list[_Group] = []
-        previous: _Group | None = None
-        group_cuts: list[tuple[int, int]] = []
-        inner: list[tuple[int, int]] = []
-        tail = 0
-        for g, group in enumerate(told.groups):
-            kept: list[_Object] = []
-            object_cuts = []
+    tails: dict[tuple, tuple[_Block, int]] = {}     # where a new predicate about each subject in each graph goes
+
+    def follow(obj: _Object):
+        """Cut what is gone out of what is written inside an object that stays."""
+        if obj.block is not None:
+            trim(obj.block)
+        for item in obj.items:
+            if is_gone(item.quad):
+                raise CannotPatch('a list is changed inside')
+            follow(item)
+
+    def without(parts: list, i: int, stays) -> list[tuple[int, int]]:
+        """The cuts that take one part out of a list of them. Where a later part stays, the part goes with the mark after
+        it; at the end of the list the mark before it goes. A remark between two parts is kept, but for one that ends the
+        line of the part that goes."""
+        part = parts[i]
+        if any(stays(other) for other in parts[i + 1:]) or not any(stays(other) for other in parts[:i]):
+            if i + 1 == len(parts):
+                return [(part.start, part.end)]
+            line = original.find('\n', part.end)
+            remarks = [r for r in between(part.end, parts[i + 1].start) if r[0] == '#' and r[1] > line >= 0]
+            return [(part.start, remarks[0][1] if remarks else parts[i + 1].start)]
+        before = parts[i - 1]
+        gap = between(before.end, part.start) if stays(before) else []
+        last = max((end for kind, _, end in gap if kind == '#'), default=None)
+        if last is None:
+            return [(before.end, part.end)]
+        return [(start, end) for kind, start, end in gap if kind != '#' and end <= last] + [(last + 1, part.end)]
+
+    def between(start: int, end: int) -> list[tuple[str, int, int]]:
+        """The remarks and the marks that stand between two parts, each with its place."""
+        return [(m[0][0], start + m.start(), start + m.end()) for m in re.finditer(r'#[^\n]*|[;,]', original[start:end])]
+
+    def trim(block: _Block) -> bool:
+        """Cut what is gone out of one block; whether anything of it is left."""
+        kept_groups, group_cuts, inner, tail = [], [], [], block.open if block.nested else 0
+        for g, group in enumerate(block.groups):
+            kept, object_cuts = [], []
             for o, obj in enumerate(group.objects):
-                piece = original[group.predicate[0]:group.predicate[1]] + ' ' + original[obj.start:obj.end]
-                # Reading a nested blank node gives its own statements too, so the one about the subject is picked out.
-                mark = 'x:subject'
-                if unwanted and any(t.subject == ox.NamedNode(mark) and (t.predicate, t.object) in unwanted
-                                    for t in _read(told.head + f'<{mark}> {piece} .', base)):
-                    object_cuts.append((group.objects[o - 1].end, obj.end) if kept else
-                                       (obj.start, group.objects[o + 1].start if o + 1 < len(group.objects) else obj.end))
-                else:
-                    kept.append(obj)
+                if is_gone(obj.quad):
+                    if not all(is_gone(i) for i in obj.inner):
+                        raise CannotPatch('a thing written inside another is kept while the statement that leads to it goes')
+                    object_cuts += without(group.objects, o, lambda other: not is_gone(other.quad))
+                    continue
+                follow(obj)
+                kept.append(obj)
             if kept:
                 inner += object_cuts
                 kept_groups.append(group)
                 tail = kept[-1].end
             else:
-                group_cuts.append((previous.end, group.end) if kept_groups else
-                                  (group.start, told.groups[g + 1].start if g + 1 < len(told.groups) else group.end))
-            previous = group
-        if kept_groups:
-            cuts += group_cuts + inner
-            last[told.subject] = (tail, told)
-        else:
-            end = told.end
-            while end < len(original) and original[end] in ' \t':
-                end += 1
-            if original.startswith(newline, end):
-                end += len(newline)
-            cuts.append((told.start, end))
-    # New statements, gathered by subject and predicate in the order they were added.
-    wanted: dict[str, dict] = {}
-    for t in add:
-        wanted.setdefault(t.subject.value, {}).setdefault(t.predicate, []).append(t.object)
-    own_base = bool(re.search(r'(?im)^\s*@?base\b', original))
+                group_cuts += without(block.groups, g, lambda other: not all(is_gone(obj.quad) for obj in other.objects))
+        head = trim(block.first) if block.first else bool(block.items) and not all(is_gone(item.quad) for item in block.items)
+        if head:
+            for item in block.items:
+                follow(item)
+        if (block.nested or head) and block.groups and not kept_groups:
+            if block.items:
+                raise CannotPatch('nothing is said of a list any longer, and a list cannot stand alone')
+            group_cuts = [(block.groups[0].start, block.end - (original[block.end - 1] in '.]'))]
+        if kept_groups or block.nested or head:
+            cuts.extend(group_cuts + inner)
+            key = (block.subject, block.graph)
+            if kept_groups and (not block.nested or key not in tails):
+                tails[key] = (block, tail)
+            elif block.nested:
+                tails.setdefault(key, (block, block.open))
+            return bool(kept_groups) or head
+        end = block.end
+        while end < len(original) and original[end] in ' \t':
+            end += 1
+        start = block.start
+        if original.startswith(newline, end) or end >= len(original):
+            line = original.rfind('\n', 0, start) + 1
+            if not original[line:start].strip():
+                start = line
+                end += len(newline) if original.startswith(newline, end) else 0
+        cuts.append((start, end))
+        return False
+    for block, _, _ in reader.blocks:
+        if not block.nested:
+            trim(block)
+    wanted: dict[tuple, dict] = {}
+    for q in add:
+        wanted.setdefault((q.subject, q.graph_name), {}).setdefault(q.predicate, []).append(q.object)
     puts: list[tuple[int, str]] = []
-    tail_text = ''
-    for subject, groups in wanted.items():
-        at, told = last.get(subject, (None, None))
-        how = (told.names if told else reader.names, base, directory, turtle, own_base)
-        if not turtle:
-            lines = [f'{_iri_text(subject, *how)} {_predicate_text(p, turtle, *how)} {_term_text(o, *how)} .' for p, objects in groups.items() for o in objects]
-            if told:
-                puts.append((told.end, ''.join(newline + line for line in lines)))
-            else:
-                tail_text += ''.join(line + newline for line in lines)
-            continue
-        pairs = [f'{_predicate_text(p, turtle, *how)} ' + ' , '.join(_term_text(o, *how) for o in objects) for p, objects in groups.items()]
-        if told:
-            indent = '    '
-            if len(told.groups) > 1:
-                before = original[:told.groups[1].start]
+    tail_text, new_graphs = '', {}
+    for (subject, graph), groups in wanted.items():
+        block, at = tails.get((subject, graph), (None, None))
+        if block:
+            pairs, indent = write.pairs(groups, block.names), '    '
+            if at == block.open and block.nested:
+                puts.append((at, f' {" ; ".join(pairs)} '))
+                continue
+            if len(block.groups) > 1:
+                before = original[:block.groups[1].start]
                 space = before[len(before.rstrip(' \t')):]
                 if before[:len(before) - len(space)].endswith('\n') and space:
                     indent = space
-            puts.append((at, ''.join(f' ;{newline}{indent}{pair}' for pair in pairs)))
+            joint = ' ; ' if block.nested and '\n' not in original[block.start:block.end] else f' ;{newline}{indent}'
+            puts.append((at, ''.join(joint + pair for pair in pairs)))
+            continue
+        lines = lambda names, pad: (pad + write.term(subject, names) + ' ' + f' ;{newline}{pad}    '.join(write.pairs(groups, names)) + ' .' + newline)  # noqa: E731,B023
+        if isinstance(graph, ox.DefaultGraph):
+            tail_text += newline + lines(reader.names, '')
+            continue
+        home = next((g for g in reversed(reader.graphs) if g.name == graph), None)
+        if home is None:
+            new_graphs.setdefault(graph, []).append(lines(reader.names, '    '))
+            continue
+        before = original[:home.close].rstrip()
+        stop = '' if home.stopped else ' .'
+        puts.append((len(before), stop + newline + lines(reader.names, '    ').rstrip('\r\n')))
+        home.stopped = True
+        if len(before) == home.close:
+            puts.append((home.close, newline))
+    for graph, made in new_graphs.items():
+        tail_text += newline + write.term(graph, reader.names) + ' {' + newline + ''.join(made) + '}' + newline
+    return _apply(original, cuts, puts, tail_text, newline)
+
+
+def _patch_lines(original: str, quads, add, remove, base: str, newline: str, fmt) -> str:
+    """N-Triples and N-Quads: a statement to a line."""
+    places, start = [], None
+    tokens = _tokens(original)
+    labels = {}
+    for kind, a, b in tokens:
+        start = a if start is None else start
+        if kind == 'mark' and original[a:b] == '.':
+            places.append((start, b))
+            start = None
+    if start is not None or len(places) != len(quads):
+        raise CannotPatch('the text does not hold the statements that were read from it')
+    at = 0
+    for (a, b), q in zip(places, quads):
+        named = []
+        while at < len(tokens) and tokens[at][2] <= b:
+            if tokens[at][0] == 'blank':
+                named.append(original[tokens[at][1]:tokens[at][2]])
+            at += 1
+        blank = [t for t in (q.subject, q.object, q.graph_name) if isinstance(t, ox.BlankNode)]
+        if len(named) != len(blank):
+            raise CannotPatch('the text and what was read from it disagree')
+        labels.update(zip(blank, named))
+    write, gone = _Writer(original, base, fmt, labels), set(remove)
+    cuts, last, near = [], {}, {}
+    for (a, b), q in zip(places, quads):
+        if q in gone:
+            end = b
+            while end < len(original) and original[end] in ' \t':
+                end += 1
+            cuts.append((a, end + len(newline)) if original.startswith(newline, end) else (a, b))
         else:
-            tail_text += newline + _iri_text(subject, *how) + ' ' + f' ;{newline}    '.join(pairs) + ' .' + newline
-    # Cut and put from the end, so an earlier place is never moved by a later one.
-    edits = [(a, b, '') for a, b in cuts] + [(at, at, text) for at, text in puts]
+            last[q.subject, q.graph_name] = near[q.subject] = b
+    puts, tail_text = [], ''
+    for q in add:
+        parts = [write.term(q.subject, {}), write.predicate(q.predicate, {}), write.term(q.object, {})]
+        if not isinstance(q.graph_name, ox.DefaultGraph):
+            parts.append(write.term(q.graph_name, {}))
+        line = ' '.join(parts) + ' .'
+        at = last.get((q.subject, q.graph_name)) or near.get(q.subject)
+        if at is None:
+            tail_text += line + newline
+        else:
+            puts.append((at, newline + line))
+    return _apply(original, cuts, puts, tail_text, newline)
+
+
+def _apply(original: str, cuts, puts, tail_text: str, newline: str) -> str:
+    # Cut and put from the end, so an earlier place is never moved by a later one; several put in one place keep their order.
+    edits = [(a, b, 0, '') for a, b in cuts] + [(at, at, n, text) for n, (at, text) in enumerate(puts, 1)]
     result = original
-    for a, b, text in sorted(edits, key=lambda e: (e[0], e[1]), reverse=True):
+    for a, b, _, text in sorted(edits, key=lambda e: (e[0], e[1], e[2]), reverse=True):
         result = result[:a] + text + result[b:]
     if tail_text:
         if result and not result.endswith('\n'):
@@ -297,12 +571,12 @@ def patch(original: str, add: list[ox.Triple], remove: list[ox.Triple], base: st
     return result
 
 
-def between(original: bytes, edited: Path) -> dict:
+def between(original: bytes, edited: Path, followed: bool = False) -> dict:
     """The statements that differ between a file as it was fetched and its edited working copy, and the original text
-    with just those changes made. `whole` says the text could not be followed, so the file is in its normal form."""
+    with just those changes made. `whole` says the text could not be followed, so the file is in its normal form;
+    `followed` says that every change to the working copy was itself written into its text, so it can stand as it is."""
     edited = Path(edited)
-    fmt = editing.FORMATS[edited.suffix.lower()]
-    turtle = fmt == ox.RdfFormat.TURTLE
+    fmt = editing.format_of(edited)
     base = edited.resolve().as_uri()
     before, _ = editing.read_bytes(original, edited)
     after, _ = editing.read_bytes(edited.read_bytes(), edited)
@@ -314,7 +588,7 @@ def between(original: bytes, edited: Path) -> dict:
     try:
         if any(isinstance(part, ox.BlankNode) for t in add + remove for part in (t.subject, t.object)):
             raise CannotPatch('a statement about a blank node differs')
-        text = patch(original.decode('utf-8'), add, remove, base, turtle).encode('utf-8')
+        text = patch(original.decode('utf-8'), before, add, remove, base, fmt).encode('utf-8')
         if set(editing.read_bytes(text, edited)[0]) != has:
             raise CannotPatch('the patched text does not say what the working copy says')
         return dict(told, text=text)
@@ -323,4 +597,4 @@ def between(original: bytes, edited: Path) -> dict:
         text = edited.read_bytes().replace(f'<{base}'.encode(), b'<').replace(f'<{directory}'.encode(), b'<')
         if directory.encode() in text or set(editing.read_bytes(text, edited)[0]) != has:
             raise editing.EditError('This change cannot be written without naming a folder on this computer, so it is not proposed') from None
-        return dict(told, text=text, whole=True)
+        return dict(told, text=text, whole=not followed)

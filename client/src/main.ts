@@ -3,7 +3,8 @@
 import { api, change, edit, useSource, useLayer, Archetype, Kit, Proposal, FrameLink, Brief, Layer, Mapping, Part, Row, Statement, Triple, Detail, Focus, Group, Member, Inputs, Operation, Range, SessionInfo, ShapeBrief, SourceInfo } from './api';
 import { el, clear, short, plural, announce } from './dom';
 import { ELEMENT_WORDS, RingNode, RingView, viaKey } from './ring';
-import { DiagramView } from './diagram';
+import { DiagramView, Notation } from './diagram';
+import { GraphEditor, tripleOf } from './graphedit';
 import { PersonalStore, marksForm, marksLine, marksWords, tagsPanel, download as downloadMarks } from './personal';
 import { MapView, Tile } from './map';
 import { menu } from './menus';
@@ -19,14 +20,15 @@ import { guidePanel } from './guide';
 import { GitHubContext, githubStrip, openFromGitHub } from './github';
 import { themeChoice } from './theme';
 import { comparison, drawn, facetPanel, linkedBlock, questionList } from './readings';
-import type { Comparison, Element as VowlElement, End, Link, LinkedFile, Perspective, Place, QuestionBrief, TermRow, TreeItem } from './api';
+import type { Format } from './write';
+import type { Changed, Comparison, Element as VowlElement, End, Link, LinkedFile, Perspective, Place, QuestionBrief, TermRow, TreeItem } from './api';
 
 interface Drill { side: 'left' | 'right'; group: Group; direction: 'in' | 'out'; start: number; end: number; depth: number;
                   label: string; parent?: Drill; cls?: string; byClass?: boolean }
 
 const state: { session?: SessionInfo; focus?: Focus; drill?: Drill; history: { iri: string; label: string }[]; operations: Operation[]; editable: boolean;
-               token: string; notice: string; layer: Layer; mapping: Mapping | null; dataClass: string; ontologyClass: string; layers: Record<Layer, number> } =
-  { history: [], operations: [], editable: false, token: '', notice: '', layer: 'ontology', mapping: null, dataClass: '', ontologyClass: '', layers: { ontology: 0, data: 0 } };
+               token: string; notice: string; checks: Changed['checks']; layer: Layer; mapping: Mapping | null; dataClass: string; ontologyClass: string; layers: Record<Layer, number> } =
+  { history: [], operations: [], editable: false, token: '', notice: '', checks: [], layer: 'ontology', mapping: null, dataClass: '', ontologyClass: '', layers: { ontology: 0, data: 0 } };
 
 const main = document.getElementById('app')!;
 const searchBox = el('input', { id: 'search', type: 'search', role: 'combobox', 'aria-expanded': 'false', 'aria-controls': 'results',
@@ -65,10 +67,10 @@ detailsClose.addEventListener('click', () => askForDetails(false));
 // What is looked at and how it is drawn are chosen apart (change 060). A perspective is what is looked at: the vocabulary,
 // the hierarchy, the links or the rules. A visualisation is how it is drawn: a VOWL diagram, a UML class diagram after the
 // OMG Ontology Definition Metamodel, a map, or an outline; every perspective can be drawn every way. The table, the
-// questions and the comparison are tools beside them. The data layer has no perspectives: its items are drawn as a
-// picture round the focus, a map, an outline of their hierarchy, text or a table.
-type View = 'picture' | 'uml' | 'map' | 'outline' | 'text' | 'table' | 'questions' | 'compare';
-const VISUALS: [View, string][] = [['picture', 'VOWL diagram'], ['uml', 'UML'], ['map', 'Map'], ['outline', 'Outline'], ['text', 'Text']];
+// questions and the comparison are tools beside them. The data layer has no perspectives: it is drawn as
+// the graph of its things and relationships, a picture round the focus, a map, an outline of their hierarchy, text or a table.
+type View = 'graph' | 'picture' | 'uml' | 'map' | 'outline' | 'text' | 'table' | 'questions' | 'compare';
+const VISUALS: [View, string][] = [['graph', 'Graph'], ['picture', 'VOWL diagram'], ['uml', 'UML'], ['map', 'Map'], ['outline', 'Outline'], ['text', 'Text']];
 const TOOLS: [View, string][] = [['table', 'Table'], ['questions', 'Questions'], ['compare', 'Compare']];
 const VIEWS: [View, string][] = [...VISUALS, ...TOOLS];
 const PERSPECTIVES: [Perspective, string][] = [['vocabulary', 'Vocabulary'], ['hierarchy', 'Hierarchy'], ['links', 'Links'], ['rules', 'Rules']];
@@ -107,16 +109,28 @@ const openButton = el('button', { type: 'button', 'data-action': 'open', class: 
 const githubButton = el('button', { type: 'button', 'data-action': 'github', class: 'secondary', hidden: true }, 'Open from GitHub');
 const githubPanel = el('section', { class: 'github-strip', 'aria-label': 'This copy from GitHub', hidden: true });
 const downloadButton = el('button', { type: 'button', 'data-action': 'download', class: 'secondary', hidden: true }, 'Download as Turtle');
+// The form a draft is downloaded in: that of the file it came from, or any other that can hold all it says (spec 017 GF-08).
+const downloadAs = el('select', { class: 'download-as', id: 'download-as' });
+const downloadChoice = el('div', { class: 'download-choice', hidden: true }, el('label', { for: 'download-as' }, 'Download as'), downloadAs);
+const nameDownload = () => { downloadButton.textContent = `Download as ${downloadAs.value}`; };
+downloadAs.addEventListener('change', nameDownload);
+function offerFormats(source: string) {
+  const chosen = downloadAs.dataset.source === source ? downloadAs.value : '', forms = drafts.writable(source);
+  downloadAs.dataset.source = source;
+  downloadAs.replaceChildren(...forms.map(f => el('option', { value: f }, f)));
+  if (forms.includes(chosen as Format)) downloadAs.value = chosen;
+  nameDownload();
+}
 // A source its publisher shows and nobody can change here is made one's own by copying it (V-57, change 089).
 const copyButton = el('button', { type: 'button', 'data-action': 'copy', class: 'secondary', hidden: true }, 'Edit a copy');
 const startButton = el('button', { type: 'button', 'data-action': 'start', class: 'secondary', hidden: true }, 'Start page');
 const startPane = el('main', { class: 'start-pane', id: 'start', hidden: true });
 const deleteButton = el('button', { type: 'button', 'data-action': 'delete', class: 'secondary', hidden: true }, 'Delete this draft');
 // The files the page opens; what one is written in is read from the file itself (local.ts).
-const FILES = '.ttl,.nt,.owl,.rdf,.xml,.jsonld,.json,text/turtle,application/n-triples,application/rdf+xml,application/ld+json';
+const FILES = '.ttl,.trig,.nt,.nq,.owl,.rdf,.xml,.jsonld,.json,text/turtle,application/trig,application/n-triples,application/n-quads,application/rdf+xml,application/ld+json';
 const filePicker = el('input', { type: 'file', accept: `.n3,${FILES}`, hidden: true, 'aria-label': 'Choose a file to open' });
 const mapButton = el('button', { type: 'button', 'data-action': 'map', class: 'secondary', hidden: true }, 'Map a data file');
-const dataPicker = el('input', { type: 'file', accept: `.nq,.trig,application/n-quads,${FILES}`, hidden: true,
+const dataPicker = el('input', { type: 'file', accept: FILES, hidden: true,
                                  'aria-label': 'Choose a data file to map onto this ontology' });
 // The two layers of a source: the ontology (its structure and rules) and the data (the items that instantiate it).
 const layerButtons = new Map<Layer, HTMLButtonElement>((['ontology', 'data'] as Layer[]).map(layer =>
@@ -136,7 +150,7 @@ fullButton.addEventListener('click', () => void (document.fullscreenElement ? do
 document.addEventListener('fullscreenchange', () => { fullButton.textContent = document.fullscreenElement ? 'Leave full screen' : 'Full screen'; });
 const guideButton = el('button', { type: 'button', class: 'secondary build-own', 'data-action': 'guide' }, 'Build your own');
 const menuPanel = el('div', { id: 'actions-menu', class: 'panel actions-menu', role: 'group', 'aria-label': 'Actions' },
-  startButton, copyButton, newButton, openButton, githubButton, mapButton, downloadButton, deleteButton, guideButton, el('hr', {}),
+  startButton, copyButton, newButton, openButton, githubButton, mapButton, downloadChoice, downloadButton, deleteButton, guideButton, el('hr', {}),
   marksButton, fullButton, contrastToggle, themeGroup);
 const actionsMenu = menu('actions', menuButton, menuPanel, true);
 actionsMenu.holder.append(filePicker, dataPicker);
@@ -295,7 +309,7 @@ const ontologyShown = () => state.layer !== 'data';
 function setView(next: View) {
   if (next !== 'table') state.ontologyClass = '';
   // A view the layer does not have falls back to its picture.
-  if (ontologyShown() ? next === 'text' : next === 'uml') next = 'picture';
+  if (ontologyShown() ? next === 'text' || next === 'graph' : next === 'uml') next = 'picture';
   view = next;
   for (const [name, button] of viewButtons) button.setAttribute('aria-pressed', String(name === next));
   for (const [name] of VIEWS) document.body.classList.toggle(`${name}-view`, name === next);
@@ -303,8 +317,9 @@ function setView(next: View) {
   const outline = next === 'outline' && ontologyShown();
   document.body.classList.toggle('taxonomy-view', outline && perspective === 'vocabulary');
   document.body.classList.toggle('rules-view', outline && perspective === 'rules');
-  document.body.classList.toggle('diagram-view', ontologyShown() && (next === 'picture' || next === 'uml'));
-  resetButton.hidden = next !== 'picture' && next !== 'uml';
+  const drawnGraph = ontologyShown() ? next === 'picture' || next === 'uml' : next === 'graph';
+  document.body.classList.toggle('diagram-view', drawnGraph);
+  resetButton.hidden = !drawnGraph && next !== 'picture';
   nameView();
   if (next === 'map') void showMap();
   else if (next === 'table') void showTable(true);
@@ -312,7 +327,7 @@ function setView(next: View) {
   else if (outline && perspective === 'rules') showRules();
   else if (next === 'questions') void showQuestions();
   else if (next === 'compare') void showCompare(true);
-  else if ((next === 'picture' || next === 'uml') && ontologyShown()) void showDiagram();
+  else if (drawnGraph) void showDiagram();
   else if (next === 'picture') ring.draw();
   keepAddress(false);
 }
@@ -329,31 +344,38 @@ for (const [name, button] of viewButtons) button.addEventListener('click', () =>
   setView(name); personalStore.preferView(name); });
 for (const [name, button] of perspectiveButtons) button.addEventListener('click', () => { setPerspective(name); personalStore.preferPerspective(name); });
 
-// The diagram of the perspective round the focus, in VOWL or UML. Answers that come after a later one was asked are dropped.
+// The diagram of the perspective round the focus, in VOWL or UML, or of the data's things and relationships as a graph. Answers that come after a later one was asked are dropped.
 let diagramAsked = 0;
 async function showDiagram() {
-  if (!ontologyShown()) return;
-  const mine = ++diagramAsked, notation = view === 'uml' ? 'uml' : 'vowl';
+  const data = !ontologyShown();
+  if (data && view !== 'graph') return;
+  const mine = ++diagramAsked, notation: Notation = data ? 'graph' : view === 'uml' ? 'uml' : 'vowl', shows = data ? 'data' : perspective;
   // Busy until this answer is drawn, so neither a person's pointer nor a test acts on shapes about to be replaced.
   diagramPane.setAttribute('aria-busy', 'true');
-  // A focus from the data layer is not in any perspective of the ontology: the diagram is then drawn from its largest terms.
-  const focus = document.body.classList.contains('focus-data') ? '' : state.focus?.focus.iri ?? '';
+  const focus = diagramFocus();
   // Cleared in the same turn as the drawing below, so nothing can act between the two.
-  const told = await api.diagram(perspective, focus).catch(() => api.diagram(perspective))
+  const told = await api.diagram(shows, focus).catch(() => api.diagram(shows))
     .finally(() => { if (mine === diagramAsked) diagramPane.removeAttribute('aria-busy'); });
   if (mine !== diagramAsked || !document.body.classList.contains('diagram-view')) return;
   diagramView.show(told, notation, { activate: iri => { if (iri === focus && detailPane.hidden) askForDetails(true); else void focusOn(iri); }, colourOf: iri => personalStore.marks(iri)?.colour,
-                                     wordsOf: iri => marksWords(personalStore.marks(iri)), saved: diagramPins(focus), moved: (id, x, y) => keepDiagramPin(focus, id, x, y) });
+                                     wordsOf: iri => marksWords(personalStore.marks(iri)), saved: diagramPins(focus), moved: (id, x, y) => keepDiagramPin(focus, id, x, y),
+                                     // A relationship is opened at the thing it starts from, whose details hold it.
+                                     ...(data ? { follow: edge => { if (edge.from === focus) askForDetails(true); else void focusOn(edge.from); } } : {}) });
   const name = PERSPECTIVES.find(([p]) => p === perspective)![1];
-  diagramNote.textContent = told.nodes.length
+  diagramNote.textContent = data ? `Graph: ${plural(told.nodes.length, 'thing')}, ${plural(told.edges.length, 'relationship')}${told.complete ? '' : `, the ${told.limit} nearest the focus`}`
+    : told.nodes.length
     ? `${name} in ${notation === 'vowl' ? 'VOWL' : 'UML'}: ${plural(told.nodes.length, 'term')}, ${plural(told.edges.length, 'line')}` +
       (told.complete ? '' : `, the ${told.limit} nearest the focus`)
     : `This source has nothing to show in the ${name.toLowerCase()} perspective.`;
   fillKey(notation);
   announce(diagramNote.textContent);
 }
+// The term a diagram is drawn round. A focus from the other layer is not in it, so it is then drawn from its largest terms.
+function diagramFocus(): string {
+  return document.body.classList.contains('focus-data') === ontologyShown() ? '' : state.focus?.focus.iri ?? '';
+}
 // Shapes moved in a diagram are kept with the person's marks, under the focus, for each notation and perspective apart.
-const pinPrefix = () => `${view === 'uml' ? 'uml' : 'vowl'} ${perspective} `;
+const pinPrefix = () => !ontologyShown() ? 'graph data ' : `${view === 'uml' ? 'uml' : 'vowl'} ${perspective} `;
 function diagramPins(focus: string): Record<string, [number, number]> {
   if (!focus) return {};
   const prefix = pinPrefix();
@@ -366,9 +388,13 @@ function forgetDiagramPins(focus: string) {
   const prefix = pinPrefix();
   if (focus) personalStore.pin(focus, Object.fromEntries(Object.entries(personalStore.pins(focus)).filter(([k]) => !k.startsWith(prefix))));
 }
-function fillKey(notation: 'vowl' | 'uml') {
+function fillKey(notation: Notation) {
   diagramKey.querySelector('ul')?.remove();
-  const entries: [string, string][] = notation === 'vowl'
+  const entries: [string, string][] = notation === 'graph'
+    ? [['', 'Each box is a thing, with its name and the class it belongs to. A thing with no name of its own is called by its class and a number.'],
+       ['', 'A line is a relationship, read along its arrow. Open a thing to see its properties and to follow or change its relationships.'],
+       ['', 'A box with a dashed edge is a term of the ontology that a thing refers to.']]
+    : notation === 'vowl'
     ? [['vowl-class', 'Class (circle)'], ['vowl-thing', 'Thing, any class (dashed circle)'], ['vowl-external', 'Class from another vocabulary'],
        ['vowl-rdfs-class', 'RDF Schema class'], ['vowl-deprecated', 'Deprecated'], ['vowl-object-property', 'Object link (label on the line)'],
        ['vowl-datatype-property', 'Data link'], ['vowl-datatype', 'Datatype or literal (rectangle)'], ['vowl-concept', 'Concept (not VOWL)'],
@@ -396,8 +422,8 @@ diagramUnfold.addEventListener('click', () => {
 diagramZoomIn.addEventListener('click', () => diagramView.zoom(1 / 1.5));
 diagramZoomOut.addEventListener('click', () => diagramView.zoom(1.5));
 resetButton.addEventListener('click', () => {
-  if (ontologyShown()) {
-    forgetDiagramPins(document.body.classList.contains('focus-data') ? '' : state.focus?.focus.iri ?? '');
+  if (document.body.classList.contains('diagram-view')) {
+    forgetDiagramPins(diagramFocus());
     void showDiagram(); announce('Layout reset'); return;
   }
   ring.reset();
@@ -768,17 +794,22 @@ function showDetail(term: Detail) {
   const table = el('table', {}, el('caption', {}, 'Statements'),
     el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, 'Property'), el('th', { scope: 'col' }, 'Value'))));
   const body = el('tbody', {});
+  // A thing of the data whose file can be changed is edited as a graph: its properties and its relationships (spec 017).
+  const graphed = fileEditable() && term.layer === 'data' ? new GraphEditor(graphContext) : null;
   for (const statement of term.statements) {
     let value: Node;
     if (statement.iri) {
       const target = statement.iri;
       value = el('button', { type: 'button', class: 'link', title: target }, statement.label || short(target));
       value.addEventListener('click', () => void focusOn(target));
-    } else value = el('span', { lang: statement.language || '' }, statement.value ?? statement.blank ?? '');
-    const row = el('tr', {}, el('th', { scope: 'row', title: statement.predicate }, statement.predicate_label), el('td', {}, value));
-    if (fileEditable() && !term.iri.startsWith('_:') && !statement.blank) {
+    } else if (statement.list) value = listOf(statement.list);
+    else value = el('span', { lang: statement.language || '' }, statement.value ?? statement.blank ?? '');
+    const row = el('tr', {}, el('th', { scope: 'row', title: statement.predicate }, statement.predicate_label),
+      el('td', {}, value, statement.graph ? el('span', { class: 'note in-graph', title: statement.graph }, ` in the graph ${short(statement.graph)}`) : null));
+    if (graphed) row.append(graphed.row(term, statement, row));
+    else if (fileEditable() && !term.iri.startsWith('_:') && !statement.blank) {
       const remove = el('button', { type: 'button', class: 'remove', 'aria-label': `Remove ${statement.predicate_label}: ${statement.label || statement.value || statement.iri}` }, 'Remove');
-      remove.addEventListener('click', () => void sendChange([], [triple(term.iri, statement)], `Remove ${statement.predicate_label}`));
+      remove.addEventListener('click', () => void sendChange([], [tripleOf(term.iri, statement)], `Remove ${statement.predicate_label}`));
       row.append(el('td', {}, remove));
     }
     body.append(row);
@@ -831,10 +862,32 @@ function showDetail(term: Detail) {
         detail.append(el('details', {}, el('summary', {}, op.name.replace(/-/g, ' ')), operationForm(op, record.operations![op.name], revision)));
     }).catch(error => detail.append(el('p', { class: 'warning' }, String(error.message || error))));
   }
-  if (fileEditable() && !term.iri.startsWith('_:')) detail.append(...fileForms(term));
-  if (fileEditable() && kit && !term.iri.startsWith('_:'))
+  if (graphed) detail.append(...graphed.forms(term));
+  else if (fileEditable() && !term.iri.startsWith('_:')) detail.append(...fileForms(term));
+  if (fileEditable() && !graphed && kit && !term.iri.startsWith('_:'))
     detail.append(el('details', { class: 'builder' }, el('summary', {}, 'Add a thing by its archetype'), builderForm(term.iri)));
+  if (state.checks?.length) detail.prepend(checksBlock(state.checks));
+  state.checks = [];
   if (state.notice) { detail.prepend(el('p', { class: 'notice', role: 'status' }, state.notice)); state.notice = ''; }
+}
+// A list a statement leads to, each member by its name or its value.
+function listOf(members: { iri?: string; label?: string; value?: string }[]): HTMLElement {
+  return el('ol', { class: 'members' }, ...members.map(m => {
+    if (!m.iri) return el('li', {}, m.value ?? '');
+    const open = el('button', { type: 'button', class: 'link', title: m.iri }, m.label || short(m.iri));
+    open.addEventListener('click', () => void focusOn(m.iri!));
+    return el('li', {}, open);
+  }));
+}
+// What does not comply with the ontology after a change, in the rules' own words, for each thing the change touched.
+function checksBlock(checks: NonNullable<Changed['checks']>): HTMLElement {
+  return el('section', { class: 'conformance fails after-change', 'aria-label': 'After the change' },
+    el('p', {}, 'The change is saved. It does not comply with the ontology:'),
+    el('ul', {}, ...checks.map(c => {
+      const open = el('button', { type: 'button', class: 'link', title: c.iri }, c.label);
+      open.addEventListener('click', () => void focusOn(c.iri));
+      return el('li', {}, open, ': ', c.problems.map(p => p.message).join('; '));
+    })));
 }
 
 // Which layer a term is in, said first: part of the ontology, or an item of data and the classes it belongs to.
@@ -881,7 +934,7 @@ function setLayer(next: Layer, refresh = true) {
   document.body.classList.toggle('data-layer', next === 'data');
   perspectiveSwitch.hidden = next === 'data';
   viewButtons.get('uml')!.hidden = next === 'data';
-  viewButtons.get('text')!.hidden = next !== 'data';
+  viewButtons.get('text')!.hidden = viewButtons.get('graph')!.hidden = next !== 'data';
   viewButtons.get('picture')!.textContent = next === 'data' ? 'Picture' : 'VOWL diagram';
   nameView(); nameAbout();
   showDataPanel();
@@ -910,17 +963,33 @@ function showDataPanel() {
   dataPanel.append(el('h2', {}, onto ? `Data on ${onto.title || onto.name}` : 'The data in this source'),
     el('p', { class: 'note' }, `${plural(m.items, 'item')}, each an instance of a class of the ontology. ` +
       'The ontology is the structure and the rules; the data is what fills it in.'));
+  // Data on its own, with no ontology here to define anything, is not faulted for what it does not define.
+  const judged = !!source?.ontology || m.classes.some(c => c.defined);
   const classes = el('ul', { class: 'class-counts' }, ...m.classes.slice(0, 40).map(c => {
     const pick = el('button', { type: 'button', class: 'link', title: c.iri }, c.label);
     pick.addEventListener('click', () => { state.dataClass = c.iri; classFilter.value = c.iri; setView('table'); });
-    return el('li', { class: c.defined ? '' : 'undefined' }, pick, ` ${c.count.toLocaleString('en-GB')}`,
-              c.defined ? null : el('span', { class: 'warning' }, ' not in the ontology'));
+    return el('li', { class: c.defined || !judged ? '' : 'undefined' }, pick, ` ${c.count.toLocaleString('en-GB')}`,
+              c.defined || !judged ? null : el('span', { class: 'warning' }, ' not in the ontology'));
   }));
   dataPanel.append(el('h3', {}, 'Items by class'), classes);
   if (m.untyped) dataPanel.append(el('p', { class: 'note' }, `${plural(m.untyped, 'item')} belong to no class.`));
-  if (m.undefined_properties.length)
+  if (judged && m.undefined_properties.length)
     dataPanel.append(el('p', { class: 'warning' }, 'Properties the ontology does not define: ' + m.undefined_properties.slice(0, 20).map(p => p.label).join(', ') +
       (m.undefined_properties.length > 20 ? ` and ${m.undefined_properties.length - 20} more` : '') + '.'));
+  // An ontology opened after the data that names it: a draft is read against it when the person says so.
+  const there = source?.draft && !source.ontology ? source.names?.find(n => n.source)?.source : null;
+  if (there) {
+    const use = el('button', { type: 'button', class: 'secondary use-ontology' }, `Check it against ${state.session?.sources.find(s => s.name === there)?.title || there}`);
+    use.addEventListener('click', async () => {
+      const answer = await drafts.mapOnto(source!.name, there);
+      if (!answer.accepted) { say(`Not changed: ${answer.refusal}`); return; }
+      await opened(source!.name, 'The data is now read against the ontology it names');
+    });
+    dataPanel.append(el('p', { class: 'note' }, 'The ontology this file names is open here.'), use);
+  }
+  const missing = (source?.names || []).filter(n => !n.source);
+  if (missing.length) dataPanel.append(el('p', { class: 'note' }, `The file names ${missing.length === 1 ? 'an ontology that is' : 'ontologies that are'} not open here, so nothing is checked against ${missing.length === 1 ? 'it' : 'them'}: ${missing.map(n => n.iri).join(', ')}.`));
+  if (source?.graphs?.length) dataPanel.append(el('p', { class: 'note' }, `${plural(source.graphs.length, 'named graph')}: ${source.graphs.slice(0, 20).join(', ')}${source.graphs.length > 20 ? ` and ${source.graphs.length - 20} more` : ''}.`));
   const result = el('div', { class: 'check-result', role: 'status' });
   const run = el('button', { type: 'button', class: 'secondary' }, 'Check the data against the rules');
   run.addEventListener('click', async () => {
@@ -1291,34 +1360,30 @@ function fileEditable(): boolean {
   return !!state.session?.sources.find(s => s.name === name)?.file_editable;
 }
 
-function triple(subject: string, statement: Statement): Triple {
-  let object: Part;
-  if (statement.iri) object = { iri: statement.iri };
-  else if (statement.language) object = { value: statement.value ?? '', language: statement.language };
-  else if (statement.datatype && statement.datatype !== XSD_STRING && statement.datatype !== LANG_STRING) object = { value: statement.value ?? '', datatype: statement.datatype };
-  else object = { value: statement.value ?? '' };
-  return { subject: { iri: subject }, predicate: { iri: statement.predicate }, object };
-}
-
 async function sendChange(add: Triple[], remove: Triple[], note: string, focusAfter?: string) {
   const { revision } = await api.changes();
   const answer = await change(state.token, 'change', { base_revision: revision, add, remove, note });
   await afterChange(answer, note, focusAfter);
 }
 
-async function afterChange(answer: { accepted: boolean; refusal?: string; number?: number }, note: string, focusAfter?: string) {
-  const text = answer.accepted ? `Saved: ${note}. Undo is in the panel.` : `Not saved: ${answer.refusal}`;
+async function afterChange(answer: Changed, note: string, focusAfter?: string) {
+  const found = answer.checks?.length ? ` ${plural(answer.checks.length, 'thing')} ${answer.checks.length === 1 ? 'does' : 'do'} not comply with the ontology.` : '';
+  const text = answer.accepted ? `Saved: ${note}. Undo is in the panel.${found}${answer.whole ? ' The file could not take this change in place, so it was all written again in a plain layout.' : ''}`
+    : `Not saved: ${answer.refusal}`;
   announce(text);
   // What was done, and Undo, are in the details; with those closed the page says it over the view.
   if (detailPane.hidden && detailsUnwanted) say(text);
   if (!answer.accepted) { detail.prepend(el('p', { class: 'warning', role: 'alert' }, text)); return; }
-  state.notice = text;
+  state.notice = text; state.checks = answer.checks;
   state.session = await api.session();
   const now = currentSource();
   if (now) { showStatus(now); nameAbout(); }
+  if (state.layer === 'data') { state.mapping = (await api.overview()).data || null; showDataPanel(); }
   await loadTree();
   // The term in view may be gone, as after undoing its making: then the first term left, or the empty source.
-  let target = focusAfter || state.focus?.focus.iri;
+  let target = focusAfter ?? state.focus?.focus.iri;
+  // A thing with no name may be called by another number once the file is read again.
+  if (target) target = answer.renamed?.[target] ?? target;
   if (target && !(await api.term(target).then(() => true, () => false))) target = undefined;
   target = target || (await api.roots()).items[0]?.iri || (await api.table('', 0)).rows[0]?.iri;
   if (target) await focusOn(target, false);
@@ -1326,6 +1391,14 @@ async function afterChange(answer: { accepted: boolean; refusal?: string; number
   if (view === 'table') void showTable(true);
   if (view === 'outline' && ontologyShown() && perspective === 'vocabulary') void showTaxonomy(true);
 }
+
+const graphContext = {
+  send: sendChange, namespace, source: currentSource,
+  undo: async () => {
+    const { revision } = await api.changes();
+    await afterChange(await change(state.token, 'undo', { base_revision: revision }), 'Undo the last change');
+  },
+};
 
 function fileForms(term: { iri: string; types: string[] }): HTMLElement[] {
   const predicates = el('datalist', { id: 'known-predicates' }, ...COMMON.map(p => el('option', { value: p })));
@@ -1360,16 +1433,13 @@ function fileForms(term: { iri: string; types: string[] }): HTMLElement[] {
     void sendChange(statements, [], `Add ${String(data.get('label')).trim()}`, iri);
   });
   const undo = el('button', { type: 'button' }, 'Undo the last change');
-  undo.addEventListener('click', async () => {
-    const { revision } = await api.changes();
-    await afterChange(await change(state.token, 'undo', { base_revision: revision }), 'Undo the last change');
-  });
+  undo.addEventListener('click', () => void graphContext.undo());
   const narrower = isClass || currentSource()?.kind !== 'ontology' ? termForm(term.iri) : null;
   const plain = isClass && currentSource()?.kind === 'ontology' ? linkForms(term) : [];
   return [el('h3', {}, currentSource()?.draft ? 'Change this draft' : 'Change this file'), el('p', { class: 'note' }, currentSource()?.draft
     ? 'Changes are kept in this browser at once, with a history you can undo.'
     : currentSource()?.github ? 'Changes are kept in your copy, with a history you can undo, until you submit them to the owner. Only the statements you change are sent.'
-    : 'Changes are written to the file at once and kept in a history; the file is saved in a normal form, so comments are not kept.'),
+    : 'Changes are written to the file at once and kept in a history. Everything else in the file is left as it was.'),
     ...(narrower ? [narrower] : []), ...plain,
     predicates, el('details', {}, el('summary', {}, 'Add a statement'), add), el('details', {}, el('summary', {}, 'Add a new term'), create), undo];
 }
@@ -1626,7 +1696,7 @@ function nameLink(link: Member): HTMLElement {
     const wanted = input.value.trim();
     if (!wanted || wanted === link.label) { form.hidden = true; return; }
     const told = await api.term(link.iri);
-    const remove = told.statements.filter(st => st.predicate === RDFS + 'label' && st.value !== undefined).map(st => triple(link.iri, st));
+    const remove = told.statements.filter(st => st.predicate === RDFS + 'label' && st.value !== undefined).map(st => tripleOf(link.iri, st));
     const add: Triple[] = [{ subject: { iri: link.iri }, predicate: { iri: RDFS + 'label' }, object: { value: wanted, language: 'en' } }];
     await sendChange(add, remove, `Name the link ${link.label} ${wanted}`);
   });
@@ -1674,12 +1744,12 @@ function describeForm(term: TermRow): HTMLFormElement {
     const meant = definition.value.trim();
     const defined = told.statements.filter(st => st.predicate === SKOS_NS + 'definition' && st.value !== undefined);
     if (!defined.some(st => st.value === meant) || defined.length > 1) {
-      remove.push(...defined.map(st => triple(term.iri, st)));
+      remove.push(...defined.map(st => tripleOf(term.iri, st)));
       if (meant) add.push(said(SKOS_NS + 'definition', meant));
     }
     const wanted = [...new Set(synonyms.value.split('\n').map(x => x.trim()).filter(Boolean))];
     const kept = told.statements.filter(st => st.predicate === SKOS_NS + 'altLabel' && st.value !== undefined);
-    remove.push(...kept.filter(st => !wanted.includes(st.value!)).map(st => triple(term.iri, st)));
+    remove.push(...kept.filter(st => !wanted.includes(st.value!)).map(st => tripleOf(term.iri, st)));
     add.push(...wanted.filter(w => !kept.some(st => st.value === w)).map(w => said(SKOS_NS + 'altLabel', w)));
     if (!add.length && !remove.length) { announce('Nothing to save: the definition and synonyms are as they were.'); return; }
     await sendChange(add, remove, `Describe ${term.label}`, term.iri);
@@ -1924,8 +1994,8 @@ newButton.addEventListener('click', () => {
   detail.append(el('h2', {}, 'Create'), el('p', { class: 'note' },
     'Make your own vocabulary, taxonomy or ontology. Add terms from the table or the detail panel, set rules on classes, ' +
     'and undo any change. ' + (state.session?.workspace ? '' : state.session?.saving
-      ? `It is kept in this browser. If you sign in and save it, a copy is stored in your ${state.session.saving.label} account. You can also download it as Turtle.`
-      : 'It is kept in this browser only: download it as Turtle to keep it, or to open it with ProntoView on your computer.')), ...createPanel());
+      ? `It is kept in this browser. If you sign in and save it, a copy is stored in your ${state.session.saving.label} account. You can also download it.`
+      : 'It is kept in this browser only: download it to keep it, or to open it with ProntoView on your computer.')), ...createPanel());
   showDetails(true); detail.focus();
 });
 openButton.addEventListener('click', () => filePicker.click());
@@ -1949,7 +2019,7 @@ guideButton.addEventListener('click', showGuide);
 // ontology's classes, properties and rules. Nothing is sent anywhere.
 async function read(file: File, onto = '') {
   say(`Opening ${file.name}`);
-  try { return await drafts.open(file.name, await drafts.textOf(file), onto); }
+  try { return await drafts.open(file.name, await drafts.textOf(file), onto, null, state.session?.sources); }
   catch (error) { return { accepted: false, refusal: (error as Error).message, source: undefined }; }
 }
 mapButton.addEventListener('click', () => dataPicker.click());
@@ -1983,12 +2053,12 @@ window.addEventListener('drop', event => {
   if (file) void openFile(file);
 });
 downloadButton.addEventListener('click', async () => {
-  const { name, text } = await drafts.turtle(pickedSource());
-  const url = URL.createObjectURL(new Blob([text], { type: 'text/turtle' }));
-  const save = el('a', { href: url, download: `${name}.ttl`, hidden: true });
+  const { name, type, text } = await drafts.file(pickedSource(), downloadAs.value as Format);
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const save = el('a', { href: url, download: name, hidden: true });
   document.body.append(save); save.click(); save.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
-  announce(`Downloaded ${name}.ttl`);
+  announce(`Downloaded ${name}`);
 });
 // Deleting asks twice, on the button itself, so no dialog interrupts the page.
 let deleteTimer = 0;
@@ -2054,7 +2124,8 @@ function showBanner(source?: SourceInfo) {
                 el('h2', {}, bannerTitle.textContent), el('p', { class: 'where' }, home));
   if (source?.description) about.append(el('p', { class: 'lead' }, source.description));
   if (source?.draft) about.append(saving.savingLine(source.name, !!source.ontology, drafts.lasting()));
-  downloadButton.hidden = deleteButton.hidden = !source?.draft;
+  downloadChoice.hidden = downloadButton.hidden = deleteButton.hidden = !source?.draft;
+  if (source?.draft) offerFormats(source.name);
   copyButton.hidden = !source || !drafts.isPublishedSource(source.name) || readAsData(source);
   mapButton.hidden = !source || source.kind === 'data';
   const layers = source?.layers;
@@ -2198,7 +2269,7 @@ async function openSourceNow(name: string, wanted?: address.Address) {
   }
   // The first view opens on a term of the source's own (change 064): a class it only borrows, such as one from PROV or DCAT
   // that many of its classes fall under, is drawn but not chosen as the place to start.
-  const first = facets.start[0]?.iri || await ownStart(tops.items);
+  const first = facets.start[0]?.iri || (state.layer === 'data' && source.kind === 'data' ? await busiest() : undefined) || await ownStart(tops.items);
   if (source.kind === 'vocabulary') {
     setView('table');
     const top = first || (await api.table('', 0)).rows[0]?.iri;
@@ -2212,8 +2283,8 @@ async function openSourceNow(name: string, wanted?: address.Address) {
     : source.kind === 'taxonomy' ? 'vocabulary' : perspective, false);
   const legacy: Record<string, [Perspective, View]> = { taxonomy: ['vocabulary', 'outline'], rules: ['rules', 'outline'] };
   if (liked && legacy[liked]) { setPerspective(legacy[liked][0], false); setView(legacy[liked][1]); }
-  else if (liked && ['picture', 'uml', 'table', 'map', 'outline', 'text'].includes(liked)) setView(liked as View);
-  else setView(['table', 'map', 'outline', 'uml', 'text'].includes(view) ? view : 'picture');
+  else if (liked && ['graph', 'picture', 'uml', 'table', 'map', 'outline', 'text'].includes(liked)) setView(liked as View);
+  else setView(source.kind === 'data' && state.layer === 'data' ? 'graph' : ['table', 'map', 'outline', 'uml', 'text'].includes(view) ? view : 'picture');
   let start = first || (await api.table('', 0)).rows[0]?.iri;
   if (stale()) return;
   if (!start && state.layers.data && state.layer === 'ontology') {
@@ -2345,6 +2416,14 @@ async function decide(p: Proposal, decision: 'accept' | 'reject') {
 }
 
 void start().catch(error => say((error as Error).message));
+
+// A graph opens on the thing in it with the most relationships among those first drawn, so there is something to follow.
+async function busiest(): Promise<string | undefined> {
+  const told = await api.diagram('data').catch(() => null), counts = new Map<string, number>();
+  for (const e of told?.edges || []) for (const end of [e.from, e.to]) counts.set(end, (counts.get(end) || 0) + 1);
+  const things = (told?.nodes || []).filter(n => n.element === 'item' && n.iri);
+  return things.sort((a, b) => (counts.get(b.id) || 0) - (counts.get(a.id) || 0))[0]?.iri || undefined;
+}
 
 // The first view opens on a term of the source's own (change 064): a top it only borrows, such as a class from PROV or
 // DCAT that its classes fall under, is drawn but not chosen as the place to start; its first child of the source's own is.

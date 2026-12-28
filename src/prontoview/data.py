@@ -19,7 +19,7 @@ import math
 import pyoxigraph as ox
 
 from . import conform
-from .index import _WORDS, LABELS, OWL, RDF, RDFS, SH, SKOS, TYPE, local_name, natural_key
+from .index import _WORDS, LABELS, OWL, RDF, RDFS, SH, SKOS, TYPE, address, local_name, node_of, natural_key
 
 SAMPLE = 1_000        # the items looked at, in label order, to choose columns when no order is stated
 COLUMNS = 6           # the most columns chosen when no order is stated
@@ -140,10 +140,16 @@ def _inverse_of(index) -> dict[str, list[str]]:
     return kept
 
 
+def _unshown(index, node) -> bool:
+    """A node with no name that is not an item of the data either, such as part of a rule: a table has no words for it."""
+    return isinstance(node, ox.BlankNode) and not _term(index, str(node))
+
+
 def _value(index, node) -> dict:
-    if isinstance(node, ox.NamedNode):
-        row = _term(index, node.value)
-        out = {'iri': node.value, 'label': row[1] if row else local_name(node.value)}
+    if isinstance(node, ox.NamedNode) or not isinstance(node, ox.Literal) and _term(index, str(node)):
+        iri = address(node)
+        row = _term(index, iri)
+        out = {'iri': iri, 'label': row[1] if row else local_name(iri)}
         if not row or not row[4]:
             out['bare'] = True      # the source says nothing about it: an address and no more
         return out
@@ -174,10 +180,10 @@ def _key(node, label) -> tuple:
 def _nodes(index, iri: str, key: str) -> list:
     """The values of one property of one item, each once, in the order they sort."""
     path, inverse = _split(key)
-    here, p = ox.NamedNode(iri), ox.NamedNode(path)
+    here, p = node_of(iri), ox.NamedNode(path)
     found = {q.subject for q in index.store.quads_for_pattern(None, p, here, None)} if inverse else \
         {q.object for q in index.store.quads_for_pattern(here, p, None, None)}
-    name = lambda n: _label(index, n.value) if isinstance(n, ox.NamedNode) else ''  # noqa: E731
+    name = lambda n: '' if isinstance(n, ox.Literal) else _label(index, address(n))  # noqa: E731
     return sorted(found, key=lambda n: (isinstance(n, ox.BlankNode), _key(n, name), str(n)))
 
 
@@ -199,9 +205,9 @@ def _columns(index, shape_store, of_class: str, items: list) -> tuple[list[dict]
         having, values = {}, {}
         for _, iri, *_ in sample:
             own = {}
-            for q in index.store.quads_for_pattern(ox.NamedNode(iri), None, None, None):
+            for q in index.store.quads_for_pattern(node_of(iri), None, None, None):
                 p = q.predicate.value
-                if p not in skip and not p.startswith((SH, OWL)) and not isinstance(q.object, ox.BlankNode):
+                if p not in skip and not p.startswith((SH, OWL)) and not _unshown(index, q.object):
                     own.setdefault(p, set()).add(str(q.object))
             for p, said in own.items():
                 having[p] = having.get(p, 0) + 1
@@ -248,14 +254,14 @@ def _ends(index, items: list, key: str) -> dict[int, tuple]:
     if len(ids) > 500:
         quads = index.store.quads_for_pattern(None, p, None, None)
     elif inverse:
-        quads = (q for iri in ids for q in index.store.quads_for_pattern(None, p, ox.NamedNode(iri), None))
+        quads = (q for iri in ids for q in index.store.quads_for_pattern(None, p, node_of(iri), None))
     else:
-        quads = (q for iri in ids for q in index.store.quads_for_pattern(ox.NamedNode(iri), p, None, None))
+        quads = (q for iri in ids for q in index.store.quads_for_pattern(node_of(iri), p, None, None))
     ends: dict[int, tuple] = {}
     for q in quads:
         here, value = (q.object, q.subject) if inverse else (q.subject, q.object)
-        tid = ids.get(here.value) if isinstance(here, ox.NamedNode) else None
-        if tid is None or isinstance(value, ox.BlankNode):
+        tid = ids.get(address(here))
+        if tid is None or _unshown(index, value):
             continue
         at = _key(value, name)
         low, high = ends.get(tid, (at, at))
@@ -360,7 +366,7 @@ def page(index, shape_store, iri: str, key: str = '', offset: int = 0) -> dict:
     if row is None:
         raise KeyError(iri)
     tid, label, definition = row[0], row[1], row[6]
-    here = ox.NamedNode(iri)
+    here = node_of(iri)
     statements = list(index.store.quads_for_pattern(here, None, None, None))
     classes = sorted({q.object.value for q in statements if q.predicate.value == TYPE and isinstance(q.object, ox.NamedNode)})
     shapes = shaped(index, shape_store, classes)
@@ -397,7 +403,7 @@ def page(index, shape_store, iri: str, key: str = '', offset: int = 0) -> dict:
     facts: dict[str, set] = {}
     for q in statements:
         p, value = q.predicate.value, q.object
-        if isinstance(value, ox.NamedNode) or p == TYPE or p.startswith(SH):
+        if isinstance(value, ox.NamedNode) or p == TYPE or p.startswith(SH) or isinstance(value, ox.BlankNode) and _term(index, str(value)):
             continue
         if isinstance(value, ox.Literal) and ((p in LABELS and value.value == label) or value.value == definition):
             continue

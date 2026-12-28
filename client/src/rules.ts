@@ -6,7 +6,8 @@
 import { short } from './dom';
 
 export interface Node { iri?: string; blank?: string; value?: string; language?: string | null; datatype?: string | null }
-export interface RuleStatement { s: Node; p: string; o: Node }
+/** A statement; `g` is the named graph it is in, where its file has them. */
+export interface RuleStatement { s: Node; p: string; o: Node; g?: Node }
 export interface Rules { shapes: string[]; statements: RuleStatement[]; labels: Record<string, string>; complete: boolean }
 
 export type Words = (string | { iri: string; label: string })[];

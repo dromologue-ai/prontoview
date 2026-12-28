@@ -348,13 +348,14 @@ def test_with_no_service_ones_own_turtle_file_is_changed_and_undone(team):
 
 def test_nquads_are_never_flattened_and_a_service_receives_each_statements_graph(team, service):
     (team / 'people.nq').write_text(QUADS)
-    s = session(team, edit=True, data='people.nq')
-    owner, why = s.item_owner('people')
-    assert owner == 'refused' and 'flatten' in why
     before = (team / 'people.nq').read_bytes()
-    with pytest.raises(editing.EditError, match='does not write N-Quads or TriG'):
-        s.item_change('people', ADA, s.revision_of('people'), DEMOTE)
-    assert (team / 'people.nq').read_bytes() == before
+    s = session(team, edit=True, data='people.nq')
+    assert s.item_owner('people') == ('file', None)
+    assert s.item_change('people', ADA, s.revision_of('people'), DEMOTE)['outcome'] == 'applied'
+    after = (team / 'people.nq').read_bytes()
+    gone, come = set(before.splitlines()) - set(after.splitlines()), set(after.splitlines()) - set(before.splitlines())
+    assert len(gone) == len(come) == 1 and all(b'<https://example.org/graphs/people> .' in line for line in gone | come)
+    (team / 'people.nq').write_bytes(before)
     s = session(team, service, edit=True, data='people.nq')
     assert s.item_change('people', ADA, s.revision_of('people'), DEMOTE)['outcome'] == 'proposed'
     sent = json.loads(service.received[0])

@@ -10,7 +10,7 @@ import * as drafts from './local';
 export type Layer = 'ontology' | 'data';
 /** The VOWL 2 element a term is drawn as (change 056), as src/prontoview/notation.py names it; none for a term VOWL has no element for. */
 export type Element = 'class' | 'rdfs-class' | 'external' | 'thing' | 'deprecated' | 'datatype' | 'literal' | 'object-property' | 'datatype-property'
-  | 'rdf-property' | 'annotation-property' | 'concept' | 'scheme' | 'shape';
+  | 'rdf-property' | 'annotation-property' | 'concept' | 'scheme' | 'shape' | 'item';
 export interface Brief { iri: string; label: string; kind?: string | null; children?: number; namespace?: string; deprecated?: boolean; layer?: Layer;
   element?: Element | null }
 /** A class at one end of a link, with its VOWL element. */
@@ -22,17 +22,20 @@ export interface FocusLink extends Member { direction: 'out' | 'in'; element?: E
 export type Section = 'hierarchy' | 'vocabulary' | 'links';
 /** What is looked at (change 060): the vocabulary, the hierarchy, the links or the rules. */
 export type Perspective = 'vocabulary' | 'hierarchy' | 'links' | 'rules';
+/** What a diagram draws: a perspective of the ontology, or the data's own graph of things and relationships (spec 017). */
+export type Drawn = Perspective | 'data';
 /** A node of a perspective's graph: a term, a copy of Thing, Literal or a datatype for one link, or a class made by a set operator. */
 export interface DiagramNode { id: string; iri: string | null; label: string | null;
   element: Element | 'union' | 'intersection' | 'complement' | null; copy?: boolean; operator?: 'union' | 'intersection' | 'complement';
-  shape?: boolean; focus?: boolean; equivalent?: { iri: string; label: string | null }[] }
+  shape?: boolean; focus?: boolean; equivalent?: { iri: string; label: string | null }[];
+  /** The classes an item of data belongs to. */ classes?: Member[] }
 /** An edge: a link (property), a subclass, a disjointness, a set operator's member, a broader concept, a concept a class
  * falls into, a shape's target, a property rule, or a hierarchy a vocabulary declaration names. */
 export interface DiagramEdge { id: string; kind: 'property' | 'subclass' | 'disjoint' | 'set' | 'broader' | 'top' | 'member' | 'in-concept'
   | 'related' | 'targets' | 'constraint' | 'parent'; from: string; to: string; iri: string | null; label: string | null; element: Element | null;
   characteristics?: string[]; inverse?: { iri: string; label: string | null; cardinality?: string; quantifier?: 'some' | 'all' };
   cardinality?: string | null; quantifier?: 'some' | 'all'; operator?: 'union' | 'intersection' | 'complement'; focus?: boolean }
-export interface Diagram { perspective: Perspective; focus: string | null; nodes: DiagramNode[]; edges: DiagramEdge[]; complete: boolean; limit: number }
+export interface Diagram { perspective: Drawn; focus: string | null; nodes: DiagramNode[]; edges: DiagramEdge[]; complete: boolean; limit: number }
 export interface Member { iri: string; label: string }
 export interface Range { label: string; start: number; end: number; count: number; open?: boolean }
 export interface ClassGroup { label: string; class: string; count: number; open: boolean }
@@ -44,7 +47,8 @@ export interface Focus {
   /** A class's links (change 056); a link's own ends instead. */
   links?: { total: number; items: FocusLink[] }; ends?: { domain: End[]; range: End[] };
 }
-export interface Statement { predicate: string; predicate_label: string; value?: string; language?: string | null; datatype?: string | null; iri?: string; label?: string; blank?: string }
+export interface Statement { predicate: string; predicate_label: string; value?: string; language?: string | null; datatype?: string | null; iri?: string; label?: string; blank?: string;
+  /** The named graph the statement is in, and the members of the list it leads to. */ graph?: string; list?: { iri?: string; label?: string; value?: string }[] }
 export interface Archetype { iri: string; label: string; colour: string; definition: string; usual: string; usual_label: string }
 export interface OpenTerm { term: string; iri: string; reuse: 'Use' | 'Specialise' | 'Align'; why: string }
 export interface Kit { archetypes: Archetype[]; offered: Record<string, OpenTerm[]>; statements: RuleStatement[]; credit: string; version: string }
@@ -119,6 +123,9 @@ export interface SourceInfo { name: string; authored: boolean; editable: boolean
   title?: string; description?: string | null; kind?: 'ontology' | 'vocabulary' | 'taxonomy' | 'data'; draft?: boolean;
   ontology?: string | null; layers?: Record<Layer, number> | null; note?: string | null; comparable?: string[];
   github?: GitHubCopy | null;
+  /** The address its header gives the ontology or scheme. */ header?: string | null;
+  /** The ontologies and rules the file names, each with the open source that is it; its named graphs; how it is written. */
+  names?: { iri: string; source: string | null }[]; graphs?: string[]; format?: string; graphed?: boolean;
   /** 'data' when the publisher opens the source as data (change 082). */ open?: string }
 // How a source's data lies on its ontology, and the data checked against the rules.
 export interface Mapping { items: number; untyped: number; classes: (Member & { count: number; defined: boolean })[];
@@ -183,12 +190,14 @@ export const api = {
   session: async () => {
     const site = await publishedSite();
     await drafts.refresh();
-    if (site) return { contract: site.contract, sources: drafts.sources(), read_only: true, home: site.home || null, saving: site.saving || null, frame: null } as SessionInfo;
+    const listed = () => { const all = drafts.sources(); drafts.matchNames(all); return all; };
+    if (site) return { contract: site.contract, sources: listed(), read_only: true, home: site.home || null, saving: site.saving || null, frame: null } as SessionInfo;
     const kept = source; source = '';
     try {
       const told = await get<SessionInfo>('session');
       await Promise.all(drafts.mappedOntoServer().map(name => drafts.prepare(name, (from, p, q) => fetchFrom(from, p, q)).catch(() => undefined)));
       told.sources = [...told.sources, ...drafts.sources()];
+      drafts.matchNames(told.sources);
       return told;
     }
     finally { source = kept; }
@@ -204,7 +213,7 @@ export const api = {
   check: () => get<CheckSummary>('search', { check: 1 }),
   roots: (offset = 0, section: Section = 'hierarchy') => get<{ total: number; items: TreeItem[] }>('roots', layered({ offset, section })),
   children: (iri: string, offset = 0, section?: Section) => get<{ total: number; items: TreeItem[] }>('children', section ? { iri, offset, section } : { iri, offset }),
-  diagram: (perspective: Perspective, iri = '', limit = 80) => get<Diagram>('diagram', iri ? { perspective, iri, limit } : { perspective, limit }),
+  diagram: (perspective: Drawn, iri = '', limit = 80) => get<Diagram>('diagram', iri ? { perspective, iri, limit } : { perspective, limit }),
   focus: (iri: string) => get<Focus>('focus', { iri }),
   groups: (iri: string, predicate: string, direction: 'in' | 'out', start: number, end: number, depth: number, ofClass = '') =>
     get<{ groups?: Range[]; members?: Member[]; count: number; more?: number }>('groups',
@@ -220,6 +229,9 @@ export const api = {
   term: (iri: string) => get<Detail>('term', { iri }),
   itemPage: (iri: string) => get<Detail & { page: ItemPage }>('term', { iri, page: 1 }),
   linkedMore: (iri: string, key: string, offset: number) => get<{ total: number; offset: number; items: LinkedItem[] }>('term', { iri, key, offset }),
+  // What goes when a thing goes, or when one of its relationships does; and what a form that edits a graph can offer.
+  removal: (iri: string, predicate = '', object = '') => get<Removal>('term', { iri, removal: 1, ...(predicate ? { predicate, object } : {}) }),
+  offered: () => get<Offered>('search', { offered: 1 }),
   taxonomy: (offset = 0, letter = '', q = '') => get<Taxonomy>('taxonomy', { offset, ...(letter ? { letter } : {}), ...(q ? { q } : {}) }),
   operations: () => get<{ operations: Operation[]; editable: boolean }>('operations'),
   record: (iri: string) => get<AuthoredRecord>('record', { iri }),
@@ -241,15 +253,27 @@ export const api = {
 
 // A part of a statement as a change names it: an IRI, or a value with a language or a datatype.
 export type Part = { iri: string } | { value: string; language?: string; datatype?: string };
-export interface Triple { subject: Part; predicate: Part; object: Part }
+export interface Triple { subject: Part; predicate: Part; object: Part; graph?: Part | null }
+export interface Removal { remove: Triple[]; about: number; leading: number; within: number; listed: number }
+export interface OfferedProperty extends Member { leads_to: 'thing' | 'value' | null; datatype: string | null }
+export interface Offered { properties: OfferedProperty[]; classes: Member[] }
+/** What a change came to: the items it touched that do not comply, what the file now calls the things with no name, and
+ * whether the whole file had to be written again. */
+export interface Changed { accepted: boolean; refusal?: string; revision?: string; number?: number; source?: string;
+  checks?: (Member & { problems: { severity: string; message: string }[] })[]; renamed?: Record<string, string>; whole?: boolean }
 
 export async function change(token: string, path: 'change' | 'undo' | 'new', body: Record<string, unknown>):
-    Promise<{ accepted: boolean; refusal?: string; revision?: string; number?: number; source?: string }> {
+    Promise<Changed> {
   return edit(token, body, path);
 }
 
-export async function edit(token: string, body: Record<string, unknown>, path = 'edit'): Promise<{ accepted: boolean; refusal?: string; revision?: string }> {
-  if (drafts.isDraft(source) && (path === 'change' || path === 'undo')) return drafts.change(source, path, body);
+export async function edit(token: string, body: Record<string, unknown>, path = 'edit'): Promise<Changed> {
+  if (drafts.isDraft(source) && (path === 'change' || path === 'undo')) {
+    const from = source, made = await drafts.change(from, path, body);
+    if (!made.accepted || path === 'undo') return made;
+    await drafts.prepare(from, (other, p, q) => fetchFrom(other, p, q)).catch(() => undefined);
+    return { ...made, checks: drafts.checks(from, body) };
+  }
   const response = await fetch(`api/${path}`, {
     method: 'POST', credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json', 'X-ProntoView-Token': token },

@@ -71,7 +71,7 @@ export async function json(text: string, base: string): Promise<N3Quad[]> {
   for (const part of parts(JSON.parse(text.replace(/^\uFEFF/, '')))) {
     const read = await collect(new JsonLdParser({ baseIRI: base, documentLoader, dataFactory }) as unknown as Reading, JSON.stringify(part, marked));
     // A link with no address of its own says nothing in RDF, so it is left out, as the format's rules have it.
-    for (const q of read) if (!q.predicate.value.startsWith(OURS)) quads.push({ ...q, subject: back(q.subject), predicate: q.predicate, object: back(q.object) });
+    for (const q of read) if (!q.predicate.value.startsWith(OURS)) quads.push({ ...q, subject: back(q.subject), predicate: q.predicate, object: back(q.object), graph: back(q.graph) });
   }
   return quads;
 }

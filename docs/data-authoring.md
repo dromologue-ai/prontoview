@@ -20,7 +20,7 @@ The same works for `prontoview mcp`. A host that runs ProntoView's server code n
 
 The address must be an http address on this machine (`127.0.0.1`, `localhost` or `::1`) or an https address, with no user name or password in it. ProntoView never follows a redirect from it. When `PRONTOVIEW_DATA_TOKEN` is set, ProntoView sends it as `Authorization: Bearer <token>`. The address comes only from you or your host, never from a source. A read-only server, a hosted web build (`ReadOnlyViewer`) and a published view (`prontoview publish`) ignore any service they are given and offer no edit.
 
-With no service named, a change to your own Turtle or N-Triples file opened with `--edit` is written to the file, with a history and undo, as any other change is. ProntoView refuses to write an N-Quads or TriG file, because writing one back would flatten its graphs; name a service for it.
+With no service named, a change to your own file (Turtle, TriG, N-Triples, N-Quads or JSON-LD) opened with `--edit` is written to the file, with a history and undo, as any other change is. Named graphs are kept: each statement is written into the graph it belongs to.
 
 ## The request
 

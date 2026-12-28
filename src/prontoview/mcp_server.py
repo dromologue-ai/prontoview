@@ -31,9 +31,12 @@ INSTRUCTIONS = ('ProntoView shows ontologies and vocabularies and edits them. Ea
 
 SOURCE = {'type': 'string', 'description': 'The source name from list_sources; the first source when left out'}
 LAYER = {'type': 'string', 'enum': ['ontology', 'data'], 'description': 'The ontology (structure and rules) or the data (the items that instantiate it)'}
-PART = {'type': 'object', 'description': 'An IRI as {"iri": ...}, or a value as {"value": ..., "language"?: ..., "datatype"?: ...}'}
+PART = {'type': 'object', 'description': 'An IRI as {"iri": ...}, a thing the file gives no name as {"blank": "b1"} '
+        'by the name describe_term shows, or a value as {"value": ..., "language"?: ..., "datatype"?: ...}'}
 STATEMENT = {'type': 'object', 'required': ['subject', 'predicate', 'object'], 'additionalProperties': False,
-             'properties': {'subject': PART, 'predicate': PART, 'object': PART}}
+             'properties': {'subject': PART, 'predicate': PART, 'object': PART,
+                            'graph': {'type': ['object', 'null'], 'description': 'The named graph it is in, as {"iri": ...}, or null for none; left out, the '
+                                                                                  'graph of what is said of the same subject'}}}
 
 
 ITEM_VALUES = {'type': 'object', 'additionalProperties': {'type': 'array', 'items': {'type': 'string'}},
@@ -149,7 +152,9 @@ class Tools:
             'file_history': ('A file\'s current revision and its changes. A change must name this revision.',
                              _schema({'source': SOURCE}), read, lambda a: s.changes(a.get('source'))),
             'change_file': ('Add and remove whole statements in a file opened with --edit, as one change against base_revision. '
-                            'Subjects and predicates are IRIs. Refused changes alter nothing.',
+                            'The file is Turtle, TriG, N-Triples, N-Quads or JSON-LD, an ontology or a graph of data; everything the change does not '
+                            'concern stays as it was. The answer lists under checks each item touched that does not comply with the ontology. '
+                            'Refused changes alter nothing.',
                             _schema({'source': SOURCE, 'base_revision': {'type': 'string'}, 'add': {'type': 'array', 'items': STATEMENT},
                                      'remove': {'type': 'array', 'items': STATEMENT}, 'note': {'type': 'string'}}, ['base_revision']),
                             write, lambda a: s.change(a.get('source'), a['base_revision'], a.get('add', []), a.get('remove', []), a.get('note', ''))),

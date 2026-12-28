@@ -353,10 +353,9 @@ class WorkingCopies:
             shutil.copyfile(file.parent / 'original', file)
             self._forget_history(file)
 
-    @staticmethod
-    def _difference(file: Path, about: dict) -> dict:
+    def _difference(self, file: Path, about: dict) -> dict:
         original = (file.parent / 'original').read_bytes()
-        told = patch.between(original, file)
+        told = patch.between(original, file, editing.EditableFile(file, self.history).followed())
         return dict(told, original=original, blob=blob_sha(told['text']))
 
     def _group(self, file: Path, apart: bool, signed_in: bool) -> dict:

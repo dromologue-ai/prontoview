@@ -12,6 +12,7 @@ from collections import defaultdict
 import gzip
 import hashlib
 import io
+import itertools
 import json
 import os
 from pathlib import Path
@@ -33,7 +34,8 @@ DCT = 'http://purl.org/dc/terms/'
 PROV = 'http://www.w3.org/ns/prov#'
 TYPE = RDF + 'type'
 
-LABELS = (SKOS + 'prefLabel', RDFS + 'label', 'http://purl.org/dc/elements/1.1/title', DCT + 'title')
+FOAF_NAME, SCHEMA_NAMES = 'http://xmlns.com/foaf/0.1/name', ('https://schema.org/name', 'http://schema.org/name')
+LABELS = (SKOS + 'prefLabel', RDFS + 'label', 'http://purl.org/dc/elements/1.1/title', DCT + 'title', FOAF_NAME, *SCHEMA_NAMES)
 SYNONYMS = (SKOS + 'altLabel', SKOS + 'hiddenLabel', 'http://www.geneontology.org/formats/oboInOwl#hasExactSynonym',
             'http://www.geneontology.org/formats/oboInOwl#hasRelatedSynonym', SKOS + 'notation')
 # The standard roles. A vocabulary declaration adds its own properties to the definition, hierarchy and provenance roles
@@ -58,7 +60,7 @@ PROVENANCE = (PROV, DCT + 'source', DCT + 'created', DCT + 'creator', DCT + 'mod
 FORMATS = {'.ttl': ox.RdfFormat.TURTLE, '.nt': ox.RdfFormat.N_TRIPLES, '.nq': ox.RdfFormat.N_QUADS, '.trig': ox.RdfFormat.TRIG,
            '.rdf': ox.RdfFormat.RDF_XML, '.owl': ox.RdfFormat.RDF_XML, '.xml': ox.RdfFormat.RDF_XML,
            '.jsonld': ox.RdfFormat.JSON_LD, '.json': ox.RdfFormat.JSON_LD, '.n3': ox.RdfFormat.N3}
-INDEX_VERSION = 7
+INDEX_VERSION = 8
 
 # The two layers of a source (design: layers). The ontology is the structure and the rules: classes, properties, shapes,
 # headers, concept schemes and their concepts, and every term the data uses as a type or a property. The data is
@@ -73,6 +75,16 @@ SCHEMA_PREDICATES = frozenset({RDFS + 'subClassOf', RDFS + 'subPropertyOf', RDFS
                                OWL + 'equivalentClass', OWL + 'equivalentProperty', OWL + 'inverseOf', OWL + 'disjointWith',
                                OWL + 'imports', OWL + 'versionIRI', OWL + 'propertyChainAxiom', OWL + 'unionOf', OWL + 'oneOf',
                                SKOS + 'inScheme', SKOS + 'topConceptOf', SKOS + 'hasTopConcept'})
+
+
+def node_of(iri: str):
+    """The node a term's address names: an IRI, or a thing with no name in the file (a blank node), written _:b1."""
+    return ox.BlankNode(iri[2:]) if iri.startswith('_:') else ox.NamedNode(iri)
+
+
+def address(term) -> str | None:
+    """How a node is written as a term's address, the other way round from node_of(); nothing for a literal."""
+    return None if isinstance(term, ox.Literal) else str(term) if isinstance(term, ox.BlankNode) else term.value
 
 
 _DIGITS = re.compile(r'(\d+)')
@@ -266,15 +278,35 @@ def _subjects(path: Path) -> set[str]:
                 if isinstance(q.subject, ox.NamedNode)}
 
 
+# A file up to this size is read so that its things with no name (blank nodes) are called what an edit of the file calls
+# them: by their place in the order of first use. In a larger one they get names of their own and are not shown as terms.
+NAMED_BYTES = 32 << 20
+UNNAMED_LIMIT = 200_000     # the most statements about things with no name that are read into the terms
+
+
+def _load(store, path: Path, before: str) -> bool:
+    """Put a file's statements in the store; whether its blank nodes have names that a second reading would give again."""
+    from . import editing
+    base = path.resolve().as_uri()
+    if path.suffix.lower() == '.gz' or path.stat().st_size > NAMED_BYTES:
+        with _open_input(path) as handle:
+            store.bulk_load(handle, _format(path), base_iri=base)
+        return False
+    names = {}
+    with _open_input(path) as handle:
+        store.bulk_extend(editing.renamed(ox.parse(handle, _format(path), base_iri=base), names, before))
+    return True
+
+
 def build(files: list[Path], folder: Path, digest: str, shapes=(), progress=None, ontology=(), roles: dict | None = None) -> dict:
     started = time.perf_counter()
     folder.parent.mkdir(parents=True, exist_ok=True)
     work = Path(tempfile.mkdtemp(prefix='.building-', dir=folder.parent))
     try:
         store = ox.Store(str(work / 'store'))
-        for path in files:
-            with _open_input(path) as handle:
-                store.bulk_load(handle, _format(path), base_iri=path.resolve().as_uri())
+        unnamed = True
+        for number, path in enumerate(files):
+            unnamed = _load(store, path, f'f{number + 1}' if number else '') and unnamed
         shape_store = ox.Store()
         for name, data in shapes:
             shape_store.load(data, ox.RdfFormat.TURTLE)
@@ -283,7 +315,7 @@ def build(files: list[Path], folder: Path, digest: str, shapes=(), progress=None
             defined |= _subjects(path)
         loaded = time.perf_counter()
         stats = _tables(store, shape_store, work / 'terms.sqlite', digest, [p.name for p in files], defined,
-                        [p.name for p in ontology], roles or {})
+                        [p.name for p in ontology], roles or {}, unnamed)
         store.flush()
         store.optimize()
         del store
@@ -298,7 +330,8 @@ def build(files: list[Path], folder: Path, digest: str, shapes=(), progress=None
         raise
 
 
-def _tables(store, shape_store, path: Path, digest: str, names: list[str], defined=frozenset(), ontology_names=(), roles=None) -> dict:
+def _tables(store, shape_store, path: Path, digest: str, names: list[str], defined=frozenset(), ontology_names=(), roles=None,
+            unnamed: bool = False) -> dict:
     roles = roles or {}
     ids: dict[str, int] = {}
     schema = set()      # ids of terms in the ontology layer
@@ -314,12 +347,39 @@ def _tables(store, shape_store, path: Path, digest: str, names: list[str], defin
     links, tree, subjects = [], [], []
     class_ids = set()
     triples = 0
+    about: dict[str, list] = defaultdict(list)     # what is said of each thing with no name
+    leads: list[tuple[int, int, str]] = []          # the statements about named terms that lead to one
+    held = 0
 
     def ident(iri):
         found = ids.get(iri)
         if found is None:
             found = ids[iri] = len(ids) + 1
         return found
+
+    def say(sid, predicate, obj):
+        """A label, definition or other name that a literal gives a term."""
+        if predicate in label_order:
+            rank = label_order[predicate] * 2 + (0 if obj.language in (None, 'en') or (obj.language or '').startswith('en') else 1)
+            if rank < label_rank.get(sid, 99):
+                labels[sid], label_rank[sid] = obj.value, rank
+            else:
+                synonyms[sid].append(obj.value)
+        elif predicate in definition_order:
+            current = definitions.get(sid)
+            if current is None or definition_order[predicate] < current[0]:
+                definitions[sid] = (definition_order[predicate], obj.value)
+        elif predicate in SYNONYMS:
+            synonyms[sid].append(obj.value)
+        elif predicate == OWL + 'deprecated' and obj.value in ('true', '1'):
+            deprecated.add(sid)
+
+    def called(iri, tid):
+        """What a term with no label is called: the last part of its address, or for a thing with no name what it is."""
+        if not iri.startswith('_:'):
+            return local_name(iri)
+        kind = ids.get(kinds.get(tid))
+        return f"{(labels.get(kind) or local_name(kinds[tid])) if tid in kinds else 'Thing'} (no name, {iri[2:]})"
 
     def flush():
         db.executemany('INSERT INTO links VALUES (?, ?, ?)', links)
@@ -330,9 +390,11 @@ def _tables(store, shape_store, path: Path, digest: str, names: list[str], defin
         triples += 1
         subject, predicate, obj = quad.subject, quad.predicate.value, quad.object
         if not isinstance(subject, ox.NamedNode):
+            if unnamed and held < UNNAMED_LIMIT:
+                held += 1
+                about[str(subject)].append(quad)
             continue
-        s = subject.value
-        sid = ident(s)
+        sid = ident(subject.value)
         out_degree[sid] += 1
         predicates.add(ident(predicate))
         schema.add(ident(predicate))
@@ -361,20 +423,44 @@ def _tables(store, shape_store, path: Path, digest: str, names: list[str], defin
             if len(links) >= 200_000:
                 flush()
         elif isinstance(obj, ox.Literal):
-            if predicate in label_order:
-                rank = label_order[predicate] * 2 + (0 if obj.language in (None, 'en') or (obj.language or '').startswith('en') else 1)
-                if rank < label_rank.get(sid, 99):
-                    labels[sid], label_rank[sid] = obj.value, rank
-                else:
-                    synonyms[sid].append(obj.value)
-            elif predicate in definition_order:
-                current = definitions.get(sid)
-                if current is None or definition_order[predicate] < current[0]:
-                    definitions[sid] = (definition_order[predicate], obj.value)
-            elif predicate in SYNONYMS:
-                synonyms[sid].append(obj.value)
-            elif predicate == OWL + 'deprecated' and obj.value in ('true', '1'):
-                deprecated.add(sid)
+            say(sid, predicate, obj)
+        elif unnamed:
+            leads.append((sid, ident(predicate), str(obj)))
+    names_of = {tid: iri for iri, tid in ids.items()} if leads else {}
+    is_item = {sid: sid not in schema and names_of[sid] not in defined for sid, _, _ in leads}
+    things = {} if held >= UNNAMED_LIMIT else _things(about, [(is_item[sid], name) for sid, _, name in leads])
+    for name in things:
+        ident(name)
+
+    def follow(sid, pid, name):
+        """A link to a thing with no name, or to each member of a list, so that both can be followed."""
+        ends = [name] if name in things else [e for e in (address(m) for m in _members(about, name)) if e and (e in things or not e.startswith('_:'))]
+        for end in ends:
+            oid = ident(end)
+            in_degree[oid] += 1
+            links.append((sid, pid, oid))
+    for sid, pid, name in leads:
+        if is_item[sid]:
+            follow(sid, pid, name)
+    for name, quads in things.items():
+        sid = ident(name)
+        for quad in quads:
+            predicate, obj = quad.predicate.value, quad.object
+            pid = ident(predicate)
+            out_degree[sid] += 1
+            schema.add(pid)
+            predicates.add(pid)
+            if isinstance(obj, ox.Literal):
+                say(sid, predicate, obj)
+            elif isinstance(obj, ox.BlankNode):
+                follow(sid, pid, str(obj))
+            else:
+                oid = ident(obj.value)
+                in_degree[oid] += 1
+                links.append((sid, pid, oid))
+                if predicate == TYPE:
+                    schema.add(oid)
+                    kinds.setdefault(sid, obj.value)
     flush()
     db.executemany('INSERT INTO tree VALUES (?, ?, ?)', [edge for edge in subjects if edge[1] in class_ids])
     db.executescript(TREE_INDEXES)
@@ -384,11 +470,11 @@ def _tables(store, shape_store, path: Path, digest: str, names: list[str], defin
     for iri, tid in ids.items():
         label = labels.get(tid)
         layer = 'ontology' if tid in schema or iri in defined else 'data'
-        rows.append((tid, iri, label if label is not None else local_name(iri), int(label is not None),
+        rows.append((tid, iri, label if label is not None else called(iri, tid), int(label is not None),
                      kinds.get(tid), namespace_of(iri), out_degree.get(tid, 0), in_degree.get(tid, 0),
                      children.get(tid, 0), parents.get(tid, 0), definitions.get(tid, (0, None))[1],
                      '\n'.join(synonyms.get(tid, ())) or None, int(tid in deprecated), layer,
-                     term_key(label if label is not None else local_name(iri))))
+                     term_key(label if label is not None else called(iri, tid))))
     sizes = _subtree_sizes(db)
     rows = [r[:10] + (sizes.get(r[0], 1),) + r[10:] for r in rows]
     db.executemany('INSERT INTO terms VALUES (?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', rows)
@@ -405,12 +491,14 @@ def _tables(store, shape_store, path: Path, digest: str, names: list[str], defin
     db.executemany('UPDATE terms SET rank = ? WHERE id = ?', ((position, row[0]) for position, row in enumerate(order)))
     db.executescript(INDEXES)
     namespaces = [list(r) for r in db.execute(
-        'SELECT namespace, count(*) FROM terms WHERE out_degree > 0 GROUP BY namespace ORDER BY count(*) DESC LIMIT 50')]
+        "SELECT namespace, count(*) FROM terms WHERE out_degree > 0 AND iri NOT LIKE '\\_:%' ESCAPE '\\' GROUP BY namespace ORDER BY count(*) DESC LIMIT 50")]
     stats = {'digest': digest, 'files': names, 'triples': triples, 'terms': len(ids),
              'subjects': sum(1 for r in rows if r[6]), 'namespaces': namespaces, 'index_version': INDEX_VERSION,
              'layers': {'ontology': sum(1 for r in rows if r[6] and r[14] == 'ontology' and r[4] not in (OWL + 'Ontology', SKOS + 'ConceptScheme')),
                         'data': sum(1 for r in rows if r[6] and r[14] == 'data')},
              'ontology_files': list(ontology_names), 'roles': roles}
+    stats['graphs'] = sorted(address(g) for g in itertools.islice(store.named_graphs(), 200))
+    stats['names'] = _names(store, defined)
     stats['untyped'] = sum(1 for r in rows if r[6] and r[14] == 'data' and r[4] is None)
     stats['data_classes'], stats['data_properties'] = _data_use(db, store, ids, predicates, {r[0] for r in rows if r[14] == 'data'})
     db.executemany('INSERT INTO info VALUES (?, ?)', ((k, json.dumps(v)) for k, v in stats.items()))
@@ -418,6 +506,59 @@ def _tables(store, shape_store, path: Path, digest: str, names: list[str], defin
     db.commit()
     db.close()
     return stats
+
+
+# How a file names the ontology or the rules its data is written to: OWL's imports, Dublin Core's conformsTo, SHACL's shapesGraph.
+NAMES = (OWL + 'imports', DCT + 'conformsTo', SH + 'shapesGraph')
+
+
+def _names(store, defined) -> list[str]:
+    found = []
+    for p in NAMES:
+        for n, q in enumerate(store.quads_for_pattern(None, ox.NamedNode(p), None, None)):
+            if n >= 200:
+                break
+            if isinstance(q.object, ox.NamedNode) and address(q.subject) not in defined:
+                found.append(q.object.value)
+    return list(dict.fromkeys(found))[:20]
+
+
+def _members(about: dict, head: str) -> list:
+    """The members of the RDF list that starts at a blank node; none when it is not a list."""
+    out, seen = [], set()
+    while head in about and head not in seen:
+        seen.add(head)
+        cell = {q.predicate.value: q.object for q in about[head]}
+        if RDF + 'first' not in cell:
+            break
+        out.append(cell[RDF + 'first'])
+        head = str(cell.get(RDF + 'rest'))
+    return out
+
+
+def _things(about: dict, leads: list[tuple[bool, str]]) -> dict:
+    """The blank nodes that are data: things a file describes without giving them an address. Those that make up an
+    ontology, such as its restrictions, its rules and its lists, are not, nor is what is only said of a class, a property
+    or another term of the ontology. A thing is data when an item leads to it (the leads say which do), or nothing does."""
+    def structure(quad) -> bool:
+        p, o = quad.predicate.value, quad.object
+        return (p in SCHEMA_PREDICATES or p.startswith((SH, OWL)) and p != OWL + 'sameAs'
+                or p == TYPE and isinstance(o, ox.NamedNode) and (o.value in SCHEMA_TYPES or o.value.startswith((OWL, RDFS, SH))))
+    led = {name for _, name in leads} | {str(q.object) for quads in about.values() for q in quads if isinstance(q.object, ox.BlankNode)}
+    queue = [name for data, name in leads if data] + [name for name in about if name not in led]
+    found, seen = {}, set()
+    while queue:
+        name = queue.pop()
+        quads = about.get(name)
+        if quads is None or name in seen:
+            continue
+        seen.add(name)
+        if not any(q.predicate.value == RDF + 'first' for q in quads):
+            if any(structure(q) for q in quads):
+                continue
+            found[name] = quads
+        queue += [str(q.object) for q in quads if isinstance(q.object, ox.BlankNode)]
+    return {name: about[name] for name in about if name in found}
 
 
 # Vocabularies any ontology may use without defining them.
@@ -444,7 +585,7 @@ def _data_use(db, store, ids, predicates, data_ids, scan: int = 20_000) -> tuple
             for n, quad in enumerate(store.quads_for_pattern(None, ox.NamedNode(iri), None, None)):
                 if n >= scan:
                     break
-                if isinstance(quad.subject, ox.NamedNode) and ids.get(quad.subject.value) in data_ids:
+                if ids.get(address(quad.subject)) in data_ids:
                     used.append(pid)
                     break
     return classes, used

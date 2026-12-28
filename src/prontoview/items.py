@@ -8,9 +8,8 @@ is checked with the same checker as V-16; a violation blocks it.
 
 Where a data authoring service is named for the source, the change set is sent to it as JSON by ProntoView's own small
 interface (docs/data-authoring.md, docs/data-authoring.schema.json) and the service decides: applied, proposed or
-refused. Where none is named and the source is the person's own Turtle or N-Triples file opened with --edit, the change
-set is applied to the file as editing.EditableFile applies any change. An N-Quads or TriG file is never written: that
-would flatten its graphs.
+refused. Where none is named and the source is the person's own file opened with --edit, the
+change set is applied to the file as editing.EditableFile applies any change, each statement in the graph it belongs to.
 
 The page and the MCP server both call Session.item_change, which calls the functions here, so the same edit makes the
 same change set and the same bytes on the wire whichever way it is made.
@@ -27,8 +26,8 @@ from urllib.request import Request, build_opener, HTTPRedirectHandler
 
 import pyoxigraph as ox
 
-from . import conform, editing
-from .index import RDF, SH, TYPE, local_name, namespace_of
+from . import conform, editing, notation, views
+from .index import COMMON, OWL, RDF, RDFS, SCHEMA_PREDICATES, SH, TYPE, local_name, namespace_of, natural_key, node_of
 
 INTERFACE = 'prontoview-data-authoring/1'
 XSD = 'http://www.w3.org/2001/XMLSchema#'
@@ -39,7 +38,7 @@ TOKEN_ENV = 'PRONTOVIEW_DATA_TOKEN'
 KINDS = {XSD + 'string': 'text', LANG_STRING: 'text', XSD + 'integer': 'whole', XSD + 'int': 'whole', XSD + 'long': 'whole',
          XSD + 'nonNegativeInteger': 'whole', XSD + 'positiveInteger': 'whole', XSD + 'decimal': 'number', XSD + 'double': 'number',
          XSD + 'float': 'number', XSD + 'date': 'date', XSD + 'dateTime': 'datetime', XSD + 'boolean': 'boolean', XSD + 'anyURI': 'web'}
-GRAPHED = ('.nq', '.trig')
+GRAPHED = tuple(editing.GRAPHED)
 
 
 class Blocked(editing.EditError):
@@ -78,6 +77,11 @@ def _key(term) -> str:
     return term.value if isinstance(term, (ox.NamedNode, ox.Literal)) else str(term)
 
 
+def _hidden(index, term) -> bool:
+    """Whether a value is a blank node that is no term of its own, such as the start of a list."""
+    return isinstance(term, ox.BlankNode) and index.term_id(str(term)) is None
+
+
 def _labels(index):
     label = conform.labeller(index)
     return lambda iri: label(iri)
@@ -88,7 +92,7 @@ def _rules(index, shape_store):
 
 
 def _classes(index, iri: str) -> list[str]:
-    return sorted({q.object.value for q in index.store.quads_for_pattern(ox.NamedNode(iri), ox.NamedNode(TYPE), None, None)
+    return sorted({q.object.value for q in index.store.quads_for_pattern(node_of(iri), ox.NamedNode(TYPE), None, None)
                    if isinstance(q.object, ox.NamedNode)})
 
 
@@ -198,7 +202,7 @@ def form(index, shape_store, iri: str | None = None, of_class: str | None = None
     found = fields(index, shape_store, classes)
     paths = {f['path'] for f in found if not f['inverse']}
     other = []
-    focus = ox.NamedNode(iri) if iri else None
+    focus = node_of(iri) if iri else None
     for f in found:
         f['values'] = []
         if focus is None:
@@ -209,10 +213,10 @@ def form(index, shape_store, iri: str | None = None, of_class: str | None = None
             terms = [q.object for q in index.store.quads_for_pattern(focus, ox.NamedNode(f['path']), None, None)]
         seen = set()
         for term in terms:
-            if isinstance(term, ox.BlankNode) or _key(term) in seen:
+            if _hidden(index, term) or _key(term) in seen:
                 continue
             seen.add(_key(term))
-            f['values'].append({'key': _key(term), 'label': label(term.value) if isinstance(term, ox.NamedNode) else _key(term)})
+            f['values'].append({'key': _key(term), 'label': _key(term) if isinstance(term, ox.Literal) else label(_key(term))})
             if isinstance(term, ox.Literal) and term.language and not f['language']:
                 f['language'] = term.language
     if focus is not None:
@@ -221,8 +225,8 @@ def form(index, shape_store, iri: str | None = None, of_class: str | None = None
                 continue
             statement = editing.as_json(ox.Triple(q.subject, q.predicate, q.object))
             other.append({'statement': statement, 'predicate_label': label(q.predicate.value),
-                          'label': label(q.object.value) if isinstance(q.object, ox.NamedNode) else _key(q.object),
-                          'editable': not isinstance(q.object, ox.BlankNode)})
+                          'label': _key(q.object) if isinstance(q.object, ox.Literal) else label(_key(q.object)),
+                          'editable': not _hidden(index, q.object)})
         other.sort(key=lambda o: (o['predicate_label'].lower(), o['label']))
     out = {'item': iri, 'new': not iri, 'classes': [{'iri': c, 'label': label(c)} for c in classes], 'fields': found, 'other': other}
     if not iri:
@@ -258,7 +262,7 @@ def _term_for(field: dict, text: str):
                 if placeholder['key'] == text:
                     value = placeholder['value']
                     return ox.NamedNode(value['iri']) if 'iri' in value else editing._term(value, 'object')
-            return ox.NamedNode(text)
+            return node_of(text)
         datatype = field['datatype']
         if datatype in (None, XSD + 'string'):
             return ox.Literal(text, language=field['language']) if field['language'] else ox.Literal(text)
@@ -273,9 +277,9 @@ def _graph_of_item(index, iri: str, of_class: str | None):
     """The graph a new statement about an item goes in: the graph of its type statement, or for a new item the graph
     that holds most items of its class. The default graph when there is none."""
     if not of_class:
-        for q in index.store.quads_for_pattern(ox.NamedNode(iri), ox.NamedNode(TYPE), None, None):
+        for q in index.store.quads_for_pattern(node_of(iri), ox.NamedNode(TYPE), None, None):
             return q.graph_name
-        for q in index.store.quads_for_pattern(ox.NamedNode(iri), None, None, None):
+        for q in index.store.quads_for_pattern(node_of(iri), None, None, None):
             return q.graph_name
         return ox.DefaultGraph()
     counts = Counter()
@@ -293,7 +297,7 @@ def change_set(index, shape_store, iri: str, values: dict, add: list, remove: li
     if not isinstance(values, dict) or not isinstance(add, list) or not isinstance(remove, list):
         raise editing.EditError('values is an object of lists of text; add and remove are lists of statements')
     try:
-        focus = ox.NamedNode(iri)
+        focus = node_of(iri)
     except (ValueError, TypeError):
         raise editing.EditError(f'{iri!r} is not an IRI') from None
     exists = next(iter(index.store.quads_for_pattern(focus, None, None, None)), None) is not None
@@ -320,7 +324,7 @@ def change_set(index, shape_store, iri: str, values: dict, add: list, remove: li
             raise editing.EditError(f'Give the values of {by_path[path]["label"]} as a list of text')
         field = by_path[path]
         wanted = list(dict.fromkeys(_term_for(field, v.strip()) for v in given if v.strip()))
-        present = [q for q in index.store.quads_for_pattern(focus, ox.NamedNode(path), None, None) if not isinstance(q.object, ox.BlankNode)]
+        present = [q for q in index.store.quads_for_pattern(focus, ox.NamedNode(path), None, None) if not _hidden(index, q.object)]
         have = {q.object for q in present}
         removing += [q for q in present if q.object not in wanted]
         adding += [ox.Quad(focus, ox.NamedNode(path), term, graph) for term in wanted if term not in have]
@@ -345,6 +349,65 @@ def change_set(index, shape_store, iri: str, values: dict, add: list, remove: li
     if not adding and not removing:
         raise editing.EditError('The change adds and removes nothing')
     return list(dict.fromkeys(adding)), list(dict.fromkeys(removing)), found
+
+
+def offered(index, most: int = 2_000) -> dict:
+    """What a form that edits a graph can offer (spec 017 GF-06): each property the data uses or the ontology defines, with
+    whether it leads to a thing or to a value and of what datatype, and each class."""
+    db, store = index.db, index.store
+    named = lambda ids: db.execute(f"SELECT iri, label FROM terms WHERE id IN ({','.join('?' * len(ids))})", ids).fetchall()  # noqa: E731
+    of_kinds = lambda kinds: db.execute(f"SELECT iri, label FROM terms WHERE layer = 'ontology' AND kind IN ({','.join('?' * len(kinds))}) "  # noqa: E731
+                                        'ORDER BY rank LIMIT ?', (*kinds, most)).fetchall()
+    # The index lists the data's own properties; one from a vocabulary any file may use, such as foaf:name, is found here.
+    spaces = [c for c in COMMON if c not in (RDF, OWL, SH, XSD)]
+    common = {(iri, label) for space in spaces for iri, label in db.execute('SELECT iri, label FROM terms WHERE namespace = ? LIMIT ?', (space, most))
+              if iri not in SCHEMA_PREDICATES and next(iter(store.quads_for_pattern(None, ox.NamedNode(iri), None, None)), None)}
+    properties = []
+    for iri, label in sorted({*common, *named(index.info.get('data_properties', [])[:most]), *of_kinds(tuple(notation.PROPERTY_TYPES))}, key=lambda r: (natural_key(r[1]), r[0])):
+        if iri.startswith((RDF, SH)):
+            continue
+        p = ox.NamedNode(iri)
+        used = next((q.object for q in store.quads_for_pattern(None, p, None, None)), None)
+        types = {q.object.value for q in store.quads_for_pattern(p, ox.NamedNode(TYPE), None, None) if isinstance(q.object, ox.NamedNode)}
+        declared = next((q.object.value for q in store.quads_for_pattern(p, ox.NamedNode(RDFS + 'range'), None, None) if isinstance(q.object, ox.NamedNode)), None)
+        value = types & {OWL + 'DatatypeProperty'} or not types & {OWL + 'ObjectProperty'} and (
+            isinstance(used, ox.Literal) or used is None and (declared or '').startswith(XSD))
+        link = not value and (types & {OWL + 'ObjectProperty'} or used is not None)
+        datatype = (declared if (declared or '').startswith(XSD) else used.datatype.value if isinstance(used, ox.Literal) and not used.language else None)
+        properties.append({'iri': iri, 'label': label, 'leads_to': 'value' if value else 'thing' if link else None, 'datatype': datatype if value else None})
+    classes = {(c['iri'], c['label']) for c in views.mapping(index)['classes']} | set(of_kinds(tuple(views.CLASSES)))
+    return {'properties': properties, 'classes': [{'iri': i, 'label': name} for i, name in sorted(classes, key=lambda r: (natural_key(r[1]), r[0]))]}
+
+
+def removal(index, iri: str, graphed_file: bool, predicate: str = '', value: str = '') -> dict:
+    """The statements that go when a node goes, or when one relationship of it does (spec 017 GF-07): what is said of it,
+    what leads to it from other nodes, and what is said of the things with no name that nothing else leads to. A list
+    that names it is left as it is and counted."""
+    store, here = index.store, node_of(iri)
+    if predicate:
+        first = list(store.quads_for_pattern(here, ox.NamedNode(predicate), node_of(value), None))
+        if not first:
+            raise KeyError(value)
+        leading, listed = [], 0
+    else:
+        first = list(store.quads_for_pattern(here, None, None, None))
+        into = [q for q in store.quads_for_pattern(None, None, here, None) if q.subject != here]
+        leading = [q for q in into if q.predicate.value not in (RDF + 'first', RDF + 'rest')]
+        listed = len(into) - len(leading)
+    gone = set(first) | set(leading)
+    within, queue = [], [q.object for q in first if isinstance(q.object, ox.BlankNode) and q.object != here]
+    while queue:
+        thing = queue.pop()
+        if any(q not in gone for q in store.quads_for_pattern(None, None, thing, None)):
+            continue
+        for q in store.quads_for_pattern(thing, None, None, None):
+            if q not in gone:
+                gone.add(q)
+                within.append(q)
+                if isinstance(q.object, ox.BlankNode):
+                    queue.append(q.object)
+    return {'remove': [editing.as_json(q, graphed_file) for q in first + leading + within], 'about': len(first), 'leading': len(leading),
+            'within': len(within), 'listed': listed}
 
 
 def check(index, shape_store, iri: str, adding: list[ox.Quad], removing: list[ox.Quad]) -> dict:
