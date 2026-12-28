@@ -76,7 +76,8 @@ against its ontology's rules. Add `--open records=data` when the site's readers 
 ontology: the page then opens on the facets, each class is a table, each item has a page, and the ontology is one link away
 ([Reading data](using.md#reading-data)). Published sources are read-only; a
 visitor can take a copy of one to edit in their own browser. Add `--start` and the page opens at a start page, where a
-visitor creates an ontology, opens a file, carries on with earlier work or copies a source. Give a name twice to merge files into one source. A
+visitor creates an ontology, opens a file, carries on with earlier work or copies a source. If you have a service that can keep what they make, name it and they can sign
+in and save there ([Let people save on your site](saving.md)). Give a name twice to merge files into one source. A
 source's questions and their answers, its facets and start points, and its terms' pictures and documents are worked out
 when the site is published and written beside it in `readings/`; each picture and document that lies beside the source is
 copied into `files/`, up to 64 MB in all, and no folder of your computer is named in the site. Comparing two sources needs

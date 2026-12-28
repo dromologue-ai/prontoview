@@ -5,6 +5,7 @@ import { el, plural } from './dom';
 
 export interface StartActions {
   create: () => HTMLElement[]; choose: () => void; show: (source: string) => void; copy: (source: string) => void; lasting: boolean;
+  saved: (mine: HTMLElement | null) => HTMLElement[]; saves: boolean;
 }
 const KIND: Record<string, string> = { ontology: 'Ontology', vocabulary: 'Vocabulary', taxonomy: 'Taxonomy', data: 'Data' };
 
@@ -20,7 +21,7 @@ export function startPage(sources: SourceInfo[], actions: StartActions, creating
   };
   create.addEventListener('click', () => toggle(!!form.hidden));
   open.addEventListener('click', actions.choose);
-  const row = (source: SourceInfo, ...buttons: HTMLElement[]) => el('li', {},
+  const row = (source: SourceInfo, ...buttons: HTMLElement[]) => el('li', { 'data-source': source.name },
     el('div', {}, el('strong', {}, source.title || source.name),
       el('span', { class: 'note' }, `${KIND[source.kind || 'ontology'] || 'Ontology'}, ${plural(source.terms, 'term')}`)), el('div', { class: 'start-row-buttons' }, ...buttons));
   const button = (words: string, name: string, act: () => void, what: string) => {
@@ -30,18 +31,20 @@ export function startPage(sources: SourceInfo[], actions: StartActions, creating
   };
   const mine = sources.filter(s => s.draft).reverse(), examples = sources.filter(s => !s.draft);
   if (creating) toggle(true);
+  const work = mine.length ? el('section', { class: 'start-mine', 'aria-label': 'Your work' }, el('h2', {}, actions.saves ? 'Your work in this browser' : 'Your work'),
+    el('ul', { class: 'start-list' }, ...mine.map(s => row(s, button('Carry on', s.title || s.name, () => actions.show(s.name), 'mine'))))) : null;
   return [
     el('h1', { tabindex: '-1' }, 'Create, open or carry on'),
     el('div', { class: 'start-drop' }, el('div', { class: 'start-buttons' }, create, open),
       el('p', {}, 'Or drop a file anywhere on this page: Turtle, RDF/XML (.owl), JSON-LD or N-Triples.')),
     el('p', { class: 'start-said', role: 'alert' }),
     form,
-    ...(mine.length ? [el('section', { class: 'start-mine', 'aria-label': 'Your work' }, el('h2', {}, 'Your work'),
-      el('ul', { class: 'start-list' }, ...mine.map(s => row(s, button('Carry on', s.title || s.name, () => actions.show(s.name), 'mine')))))] : []),
+    ...actions.saved(work), ...(work ? [work] : []),
     ...(examples.length ? [el('section', { class: 'start-examples', 'aria-label': 'Examples' }, el('h2', {}, 'Examples'),
       el('ul', { class: 'start-list' }, ...examples.map(s => row(s, button('View', s.title || s.name, () => actions.show(s.name), 'example'),
         button('Edit a copy', s.title || s.name, () => actions.copy(s.name), 'copy')))))] : []),
     el('p', { class: 'note' }, actions.lasting
-      ? 'What you make is kept in this browser and sent nowhere. Download it to keep it safe or to use it elsewhere.'
+      ? actions.saves ? 'What you make is kept in this browser. If you sign in and save it, a copy is stored in your account until you delete it. You can download it at any time.'
+        : 'What you make is kept in this browser and sent nowhere. Download it to keep it safe or to use it elsewhere.'
       : 'This browser does not keep what you make: download it before you close the page.')];
 }
