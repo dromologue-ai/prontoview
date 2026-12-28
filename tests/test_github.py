@@ -32,7 +32,7 @@ TEXT = f'''# The harbour ontology, kept by its owner.
     rdfs:subClassOf :Vessel ;
     rdfs:label "Tanker"@en .
 '''
-PATH = 'ontology/harbour.ttl'
+PATH, RULES, SHIPS = 'ontology/harbour.ttl', 'ontology/shapes.ttl', 'ontology/examples/ships.ttl'
 SOURCE = 'harbour/ontology/' + PATH
 
 
@@ -61,8 +61,12 @@ def open_it(session, **more):
     return session.github_do('open', {'repository': 'harbour/ontology', 'path': PATH, **more})
 
 
-def submit(session, title='Say what a vessel is also called', words=''):
-    return session.github_do('submit', {'source': SOURCE, 'title': title, 'words': words})
+def submit(session, title='Say what a vessel is also called', words='', path=PATH, **more):
+    return session.github_do('submit', {'source': 'harbour/ontology/' + path, 'title': title, 'words': words, **more})
+
+
+def preview(session, path=PATH, **more):
+    return session.github_read('preview', {'source': 'harbour/ontology/' + path, **more})
 
 
 def test_signing_in_shows_a_code_and_keeps_the_token_in_memory_only(hub, pinned, tmp_path, monkeypatch):
@@ -167,12 +171,14 @@ def test_a_change_goes_to_the_owner_from_a_fork_and_shows_only_what_changed(sess
     assert open_it(session) == {'source': SOURCE, 'resumed': False}
     label(session, 'Vessel', 'Craft')
     shown = session.github_read('preview', {'source': SOURCE})
-    assert (shown['added'], shown['removed'], shown['direct'], shown['moved'], shown['whole']) == (1, 0, False, False, False)
-    changed = [x for x in shown['diff'].splitlines()[2:] if x[0] in '+-']
+    [only] = shown['files']
+    assert shown['direct'] is False and only['path'] == PATH and only['chosen']
+    assert (only['added'], only['removed'], only['moved'], only['whole']) == (1, 0, False, False)
+    changed = [x for x in only['diff'].splitlines()[2:] if x[0] in '+-']
     assert changed == ['-    rdfs:label "Vessel"@en .', '+    rdfs:label "Vessel"@en ;', '+    rdfs:label "Craft"@en .']
     assert hub.writes() == []                               # looking sends nothing
     told = submit(session, words='Sailors say craft.')
-    assert told == {'number': 1, 'address': hub.url + '/harbour/ontology/pull/1', 'new': True}
+    assert told == {'number': 1, 'address': hub.url + '/harbour/ontology/pull/1', 'new': True, 'files': [PATH]}
     pull = hub.pulls[0]
     branch = pull['head'].removeprefix('mika:')
     assert pull['base'] == 'main' and branch.startswith('prontoview/say-what-a-vessel-is-also-called-')
@@ -202,7 +208,7 @@ def test_more_edits_join_the_open_pull_request_and_a_merged_one_is_finished(sess
     with pytest.raises(github.GitHubError, match='Nothing has changed since'):
         submit(session)
     label(session, 'Tanker', 'Oil ship')
-    assert submit(session, 'And tankers') == {'number': 1, 'address': hub.pulls[0]['html_url'], 'new': False}
+    assert submit(session, 'And tankers') == {'number': 1, 'address': hub.pulls[0]['html_url'], 'new': False, 'files': [PATH]}
     assert len(hub.pulls) == 1 and b'Oil ship' in hub.file('mika/ontology', hub.pulls[0]['head'].removeprefix('mika:'), PATH)
     # The owner takes it: opening the file again starts from what the owner now has.
     hub.repos['harbour/ontology']['branches']['main'] = hub.commit({PATH: hub.file('mika/ontology', hub.pulls[0]['head'].removeprefix('mika:'), PATH)})
@@ -238,7 +244,7 @@ def test_the_owners_newer_file_is_said_and_the_change_starts_from_the_one_read(s
     read_at = hub.repos['harbour/ontology']['branches']['main']
     label(session, 'Vessel', 'Craft')
     hub.repos['harbour/ontology']['branches']['main'] = hub.commit({PATH: TEXT.replace('Tanker"', 'Tank ship"').encode()})
-    assert session.github_read('preview', {'source': SOURCE})['moved'] is True
+    assert preview(session)['files'][0]['moved'] is True
     submit(session)
     made = next(b for m, p, b, _ in hub.log if m == 'POST' and p.endswith('/git/refs'))
     assert made['sha'] == read_at
@@ -253,15 +259,153 @@ def test_a_refusal_is_shown_in_githubs_words_and_leaves_no_empty_branch(session,
     hub.archived = True
     with pytest.raises(github.GitHubError, match='archived'):
         submit(session)
-    hub.archived, hub.refuse_put = False, True
-    with pytest.raises(github.GitHubError, match='Validation Failed. planted'):
-        submit(session)
-    assert list(hub.repos['mika/ontology']['branches']) == ['main']
-    hub.refuse_put, hub.refuse_pull = False, 'the organization has enabled OAuth App access restrictions'
+    hub.archived = False
+    for step in ('blobs', 'trees', 'commits'):
+        hub.refuse_write = (step,)
+        with pytest.raises(github.GitHubError, match='Validation Failed. planted'):
+            submit(session)
+        assert list(hub.repos['mika/ontology']['branches']) == ['main']
+    hub.refuse_write, hub.refuse_pull = (), 'the organization has enabled OAuth App access restrictions'
     with pytest.raises(github.GitHubError, match='access restrictions.*you can open the pull request') as caught:
         submit(session)
     assert caught.value.link.startswith(hub.url + '/harbour/ontology/compare/main...mika:prontoview/')
     assert hub.pulls == [] and session.describe()['sources'][0]['github']['proposal'] is None
+
+
+def three(session, hub):
+    """The ontology, its rules and its example records, each in a file of its own, opened and changed."""
+    main = hub.repos['harbour/ontology']['branches']
+    main['main'] = hub.commit({**hub.commits[main['main']], RULES: TEXT.replace('Harbour', 'Rules').encode(), SHIPS: TEXT.replace('Harbour', 'Ships').encode()})
+    for path, words in ((PATH, 'Craft'), (RULES, 'Rule'), (SHIPS, 'Ship')):
+        open_it(session, path=path)
+        label(session, 'Vessel', words, 'harbour/ontology/' + path)
+
+
+def test_every_changed_file_goes_in_one_pull_request_as_one_commit(session, hub):
+    """G-10: whichever file the person submits from, and also one kept from an earlier day and not open now."""
+    three(session, hub)
+    before = dict(hub.repos['harbour/ontology']['branches'])
+    shown = preview(session, RULES)
+    assert [(f['path'], f['chosen'], f['added']) for f in shown['files']] == [(RULES, True, 1), (SHIPS, True, 1), (PATH, True, 1)]
+    assert hub.writes() == []
+    told = submit(session, path=RULES, files={f['path']: f['blob'] for f in shown['files']})
+    assert told['number'] == 1 and sorted(told['files']) == sorted([PATH, RULES, SHIPS]) and len(hub.pulls) == 1
+    branch = hub.pulls[0]['head'].removeprefix('mika:')
+    for path, words in ((PATH, b'Craft'), (RULES, b'Rule'), (SHIPS, b'Ship')):
+        assert words in hub.file('mika/ontology', branch, path)
+    assert hub.file('mika/ontology', branch, 'README.md') == b'# Harbour'
+    assert hub.parents[hub.repos['mika/ontology']['branches'][branch]] == before['main']      # one commit, on the one read
+    assert hub.repos['harbour/ontology']['branches'] == before
+    assert 'Changes 3 files:' in hub.pulls[0]['body'] and all(f'- `{p}`: 1 statement added' in hub.pulls[0]['body'] for p in (PATH, RULES, SHIPS))
+    assert [s['github']['proposal']['number'] for s in session.describe()['sources']] == [1, 1, 1]
+    # One of them is changed again: only that one is in the next commit.
+    label(session, 'Tanker', 'Oil ship', 'harbour/ontology/' + SHIPS)
+    assert [(f['path'], f['sent']) for f in preview(session, SHIPS)['files']] == [(SHIPS, False), (PATH, True), (RULES, True)]
+    assert submit(session, path=SHIPS) == {'number': 1, 'address': hub.pulls[0]['html_url'], 'new': False, 'files': [SHIPS]}
+    assert b'Craft' in hub.file('mika/ontology', branch, PATH) and b'Oil ship' in hub.file('mika/ontology', branch, SHIPS)
+
+
+def test_a_file_left_out_stays_and_joins_the_open_pull_request_or_starts_another(session, hub):
+    """G-10."""
+    three(session, hub)
+    shown = {f['path']: f['blob'] for f in preview(session)['files']}
+    with pytest.raises(github.GitHubError, match='at least one'):
+        submit(session, files={})
+    with pytest.raises(github.GitHubError, match='changed since you looked'):
+        submit(session, files={PATH: shown[RULES]})                         # planted: not the version that was shown
+    with pytest.raises(github.GitHubError, match='changed since you looked'):
+        submit(session, files={'README.md': shown[PATH]})
+    assert hub.writes() == []
+    submit(session, files={PATH: shown[PATH]})
+    branch = hub.pulls[0]['head'].removeprefix('mika:')
+    assert b'"Rule"' not in hub.file('mika/ontology', branch, RULES)
+    told = preview(session, RULES)
+    assert told['proposal']['number'] == 1 and told['can_be_apart']
+    assert submit(session, path=RULES, files={RULES: shown[RULES]})['number'] == 1 and b'"Rule"' in hub.file('mika/ontology', branch, RULES)
+    told = preview(session, SHIPS, apart='yes')
+    assert told['proposal'] is None and [f['path'] for f in told['files']] == [SHIPS] and [e['path'] for e in told['elsewhere']] == [PATH, RULES]
+    assert submit(session, path=SHIPS, apart=True) == {'number': 2, 'address': hub.pulls[1]['html_url'], 'new': True, 'files': [SHIPS]}
+
+
+def test_files_of_other_places_and_finished_changes_are_not_sent_along(session, hub):
+    """G-10: planted changes that must stay behind: another repository, another branch, one taken and one declined."""
+    three(session, hub)
+    hub.add('harbour/other', {PATH: TEXT.encode()})
+    hub.repos['harbour/ontology']['branches']['next'] = hub.repos['harbour/ontology']['branches']['main']
+    for more in ({'repository': 'harbour/other'}, {'branch': 'next'}):
+        label(session, 'Vessel', 'Elsewhere', open_it(session, **more)['source'])
+    blobs = {f['path']: f['blob'] for f in preview(session)['files']}
+    assert set(blobs) == {PATH, RULES, SHIPS}
+    submit(session, files={PATH: blobs[PATH]})
+    submit(session, path=RULES, files={RULES: blobs[RULES]}, apart=True)
+    hub.pulls[0].update(state='closed', merged=True)
+    hub.pulls[1].update(state='closed')
+    assert [(f['path'], f['chosen']) for f in preview(session, SHIPS)['files']] == [(SHIPS, True), (RULES, False)]
+    assert submit(session, path=SHIPS)['files'] == [SHIPS]
+
+
+def test_files_read_at_different_times_start_from_a_version_that_fits_them_all(session, hub):
+    """G-10: the owner's own edits are never undone by a file read before them."""
+    three(session, hub)
+    main = hub.repos['harbour/ontology']['branches']
+    first = main['main']
+    session.github_do('discard', {'source': 'harbour/ontology/' + RULES})
+    newer = hub.commits[first][RULES].replace(b'"Tanker"', b'"Tank ship"')
+    main['main'] = later = hub.commit({**hub.commits[first], RULES: newer})
+    open_it(session, path=RULES)
+    label(session, 'Vessel', 'Rule', 'harbour/ontology/' + RULES)
+    submit(session)
+    branch = hub.pulls[0]['head'].removeprefix('mika:')
+    assert hub.parents[hub.repos['mika/ontology']['branches'][branch]] == later
+    assert b'Tank ship' in hub.file('mika/ontology', branch, RULES)
+    # Both changed between the two readings: no one version fits, so it is refused and each can still go alone.
+    hub.pulls[0].update(state='closed')
+    about = github.WorkingCopies._about(Path(session.paths[SOURCE]).parent)
+    odd = hub.commit({**hub.commits[first], RULES: newer, PATH: b''})
+    github.WorkingCopies._keep(Path(session.paths['harbour/ontology/' + RULES]).parent,
+                               {**github.WorkingCopies._about(Path(session.paths['harbour/ontology/' + RULES]).parent), 'commit': odd})
+    assert about['commit'] == first
+    blobs = {f['path']: f['blob'] for f in preview(session)['files']}
+    writes = len(hub.writes())
+    with pytest.raises(github.GitHubError, match='one at a time'):
+        submit(session, files={p: blobs[p] for p in (PATH, RULES)})
+    assert len([w for w in hub.writes()[writes:] if not w[1].endswith('/forks')]) == 0
+    assert submit(session, files={PATH: blobs[PATH]})['number'] == 2
+
+
+def test_somebody_elses_commit_on_the_pull_request_is_never_undone(session, hub):
+    """G-08, G-10: a planted commit by the owner on the person's branch, on the file and beside it."""
+    open_it(session)
+    label(session, 'Vessel', 'Craft')
+    submit(session)
+    branch = hub.pulls[0]['head'].removeprefix('mika:')
+    branches = hub.repos['mika/ontology']['branches']
+    branches[branch] = hub.commit({**hub.commits[branches[branch]], 'README.md': b'The owner was here'})
+    label(session, 'Tanker', 'Oil ship')
+    submit(session)
+    assert hub.file('mika/ontology', branch, 'README.md') == b'The owner was here'
+    branches[branch] = hub.commit({**hub.commits[branches[branch]], PATH: b'# The owner was here'})
+    label(session, 'Tanker', 'Tank ship')
+    with pytest.raises(github.GitHubError, match='undo somebody else'):
+        submit(session)
+    assert hub.file('mika/ontology', branch, PATH) == b'# The owner was here'
+
+
+def test_a_file_that_cannot_be_sent_holds_up_no_other_and_a_mode_is_kept(session, hub, monkeypatch):
+    """G-10."""
+    three(session, hub)
+    hub.modes['harbour.ttl'] = '100755'
+    real = github.patch.between
+
+    def planted(original, edited):
+        if Path(edited).name == 'shapes.ttl':
+            raise editing.EditError('Planted trouble')
+        return real(original, edited)
+    monkeypatch.setattr(github.patch, 'between', planted)
+    assert preview(session)['stuck'] == [{'path': RULES, 'why': 'Planted trouble'}]
+    assert submit(session)['files'] == [PATH, SHIPS]
+    tree = next(b for m, p, b, _ in hub.log if m == 'POST' and p.endswith('/git/trees'))['tree']
+    assert {e['path']: e['mode'] for e in tree} == {PATH: '100755', SHIPS: '100644'}
 
 
 def test_a_redirect_never_carries_the_token_elsewhere():
@@ -305,7 +449,8 @@ def test_a_read_only_view_has_no_github_and_a_change_needs_the_pages_token(hub, 
 
 @pytest.mark.skipif(node_playwright() is None, reason='needs Node with Playwright')
 def test_a_person_signs_in_edits_and_submits_in_the_page(hub, pinned, tmp_path):
-    """G-01 to G-08 in a real browser, by keyboard where a person would type."""
+    """G-01 to G-08 and G-10 in a real browser, by keyboard where a person would type."""
+    hub.add('harbour/ontology', {PATH: TEXT.encode(), RULES: TEXT.replace('Harbour', 'Rules').encode(), 'README.md': b'# Harbour'})
     session = Session({}, tmp_path / 'cache', contract=pinned, github=client(hub, token=''))
     server = make_server(session)
     threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -320,9 +465,11 @@ def test_a_person_signs_in_edits_and_submits_in_the_page(hub, pinned, tmp_path):
     assert seen['errors'] == []
     assert seen['code'] == 'WDJB-MJHT' and seen['signInLink'] == hub.url + '/login/device'
     assert seen['signedIn'] == 'Signed in as mika.'
-    assert seen['files'] == [PATH, 'data/ships.nt']
+    assert seen['files'] == seen['filesAgain'] == [PATH, RULES]
     assert seen['before'] == 'No change yet.' and seen['focusAfterReview'] == 'Submit your change'
-    assert '+    rdfs:label "Craft"@en .' in seen['diff']
+    assert len(seen['diffs']) == 2 and all('+    rdfs:label "Craft"@en .' in diff for diff in seen['diffs'])
+    assert seen['parts'] == [RULES, PATH] and seen['ticked'] == [True, True]
+    assert 'one change to 2 files' in seen['done'] and all(p in hub.pulls[0]['body'] for p in (PATH, RULES))
     assert seen['link'] == hub.url + '/harbour/ontology/pull/1' and 'Pull request 1' in seen['done']
     assert seen['said'].startswith('Submitted') and seen['overflow'] is False
     assert len(hub.pulls) == 1 and hub.pulls[0]['title'] == 'A second name'

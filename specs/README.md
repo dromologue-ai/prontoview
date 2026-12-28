@@ -191,6 +191,7 @@ first written down by change 031. `SC-NN` numbers a success criterion inside one
 | G-07 | [014-github-proposals](014-github-proposals/spec.md) |
 | G-08 | [014-github-proposals](014-github-proposals/spec.md) |
 | G-09 | [014-github-proposals](014-github-proposals/spec.md) |
+| G-10 | [014-github-proposals](014-github-proposals/spec.md) |
 | MCP-01 | [010-mcp-server](010-mcp-server/spec.md) |
 | MCP-02 | [010-mcp-server](010-mcp-server/spec.md) |
 | MCP-03 | [010-mcp-server](010-mcp-server/spec.md) |

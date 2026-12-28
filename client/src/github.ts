@@ -7,7 +7,10 @@ export interface GitHubCopy { repository: string; branch: string; path: string; 
 type Copy = Pick<GitHubCopy, 'repository' | 'branch' | 'path' | 'proposal'>;
 interface Status { login: string | null; can_sign_in: boolean; copies: Copy[] }
 interface Files { repository: string; branch: string; files: { path: string; size: number }[]; complete: boolean }
-interface Preview extends GitHubCopy { added: number; removed: number; whole: boolean; diff: string; more_lines: number; login: string | null; direct?: boolean; moved?: boolean }
+interface ChangedFile { path: string; blob: string; chosen: boolean; sent: boolean; added: number; removed: number; whole: boolean; diff: string; more_lines: number; moved: boolean }
+interface Preview { repository: string; branch: string; login: string | null; direct?: boolean; proposal: GitHubCopy['proposal']; can_be_apart: boolean;
+  files: ChangedFile[]; elsewhere: { path: string; number: number; address: string }[]; stuck: { path: string; why: string }[] }
+type Place = Pick<GitHubCopy, 'repository' | 'branch'>;
 
 export interface GitHubContext {
   token: string;
@@ -53,8 +56,9 @@ async function step(button: HTMLButtonElement, where: HTMLElement, doing: string
 }
 const placeOf = (c: Copy) => `${c.path} in ${c.repository}, branch ${c.branch}`;
 
-/** The panel that opens an ontology from GitHub: signing in first, then the repository and the file. */
-export async function openFromGitHub(context: GitHubContext) {
+/** The panel that opens an ontology from GitHub: signing in first, then the repository and the file. A place given is
+ *  looked in at once, for another file of the same repository. */
+export async function openFromGitHub(context: GitHubContext, place?: Place) {
   const title = heading('Open from GitHub'), said = message();
   context.show(title, el('p', { class: 'note' }, 'Edit an ontology kept in a GitHub repository, and send your change to its owner to review. ' +
     'You edit a copy on this computer; nothing is sent until you submit it, and the owner decides whether to take it.'), said);
@@ -64,10 +68,10 @@ export async function openFromGitHub(context: GitHubContext) {
   try { status = await read<Status>('status'); } catch (error) { fail(said, error); return; }
   if (!title.isConnected) return;
   said.textContent = '';
-  if (status.login) choose(context, status, title); else signIn(context, status, title);
+  if (status.login) choose(context, status, title, place); else signIn(context, status, title, place);
 }
 
-function signIn(context: GitHubContext, status: Status, title: HTMLElement) {
+function signIn(context: GitHubContext, status: Status, title: HTMLElement, place?: Place) {
   const said = message();
   if (!status.can_sign_in) {
     title.parentElement!.append(el('p', { class: 'warning' }, 'This copy of ProntoView is not registered with GitHub, so it cannot sign you in. ' +
@@ -96,11 +100,11 @@ function signIn(context: GitHubContext, status: Status, title: HTMLElement) {
         try {
           const now = await tell<{ waiting?: boolean; interval?: number }>(context.token, 'check');
           if (now.waiting) { window.setTimeout(() => void again(), (now.interval || 5) * 1000 + 200); return; }
-          if (steps.isConnected) await openFromGitHub(context);
+          if (steps.isConnected) await openFromGitHub(context, place);
         } catch (error) {
           fail(waiting, error);
           const retry = el('button', { type: 'button', class: 'secondary' }, 'Start again');
-          retry.addEventListener('click', () => void openFromGitHub(context));
+          retry.addEventListener('click', () => void openFromGitHub(context, place));
           steps.append(retry);
         }
       };
@@ -110,7 +114,7 @@ function signIn(context: GitHubContext, status: Status, title: HTMLElement) {
   title.parentElement!.append(form);
 }
 
-function choose(context: GitHubContext, status: Status, title: HTMLElement) {
+function choose(context: GitHubContext, status: Status, title: HTMLElement, place?: Place) {
   const panel = title.parentElement!, said = message();
   const out = el('button', { type: 'button', class: 'link' }, 'Sign out');
   out.addEventListener('click', () => void step(out, said, 'Signing out…', async () => { await tell(context.token, 'sign-out'); await openFromGitHub(context); }));
@@ -158,6 +162,7 @@ function choose(context: GitHubContext, status: Status, title: HTMLElement) {
   });
   panel.append(form, said, found);
   name.focus();
+  if (place) { name.value = place.repository; branch.value = place.branch; form.requestSubmit(); }
 }
 
 /** The line above the views for a source opened from GitHub: where it is from, and the way to submit the change. */
@@ -179,36 +184,62 @@ export function githubStrip(strip: HTMLElement, name: string, copy: GitHubCopy |
     }
     void tell(context.token, 'discard', { source: name }).then(() => context.opened(name, 'Your change was thrown away')).catch(error => fail(where, error));
   });
+  const more = el('button', { type: 'button', class: 'secondary', 'data-github': 'another' }, 'Open another of its files');
+  more.addEventListener('click', () => void openFromGitHub(context, { repository: copy.repository, branch: copy.branch }));
   const where = el('p', { class: 'github-state', role: 'status' }, copy.proposal ? 'Sent to the owner as ' : copy.changed ? 'Changed on this computer, not submitted.' : 'No change yet.');
   if (copy.proposal) where.append(web(copy.proposal.address, `pull request ${copy.proposal.number}`), '.');
-  strip.append(el('p', { class: 'note' }, `A copy of ${placeOf(copy)} on GitHub.`), where, el('div', { class: 'github-buttons' }, review, back));
+  strip.append(el('p', { class: 'note' }, `A copy of ${placeOf(copy)} on GitHub.`), where, el('div', { class: 'github-buttons' }, review, more, back));
 }
 
-async function reviewChange(name: string, context: GitHubContext) {
+/** One file of the change: what differs, as the owner will see it. `pick` is the box that sends it, when there is a choice. */
+function changedFile(file: ChangedFile, pick: HTMLInputElement | null): HTMLElement {
+  const diff = el('pre', { class: 'github-diff', tabindex: '0', role: 'region', 'aria-label': `What the owner will see in ${file.path}` });
+  for (const line of file.diff.split('\n').slice(2))
+    diff.append(el('span', { class: line[0] === '+' ? 'added' : line[0] === '-' ? 'removed' : '' }, line + '\n'));
+  const part = el('section', { class: 'github-file', 'aria-label': file.path }, el('h3', {}, file.path));
+  if (file.sent) part.append(el('p', { class: 'note' }, 'Already in the pull request as it is here.'));
+  else if (pick) part.append(el('label', { class: 'check' }, pick, 'Send this file'));
+  part.append(el('p', {}, `${plural(file.added, 'statement')} added and ${file.removed.toLocaleString('en-GB')} removed.`));
+  if (file.whole) part.append(el('p', { class: 'warning' }, 'ProntoView could not follow how this file is laid out, so it is sent in a normal form: more lines differ than you changed, and comments are lost.'));
+  if (file.moved) part.append(el('p', { class: 'warning' }, 'The owner\'s file has changed since you opened it. You can still submit; GitHub will tell the owner if the two changes clash.'));
+  part.append(diff);
+  if (file.more_lines) part.append(el('p', { class: 'note' }, `${plural(file.more_lines, 'more line')} not shown.`));
+  return part;
+}
+
+async function reviewChange(name: string, context: GitHubContext, apart = false) {
   const title = heading('Submit your change'), said = message();
   context.show(title, said);
   title.focus();
   said.textContent = 'Comparing your copy with the owner\'s…';
   let told: Preview;
-  try { told = await read<Preview>('preview', { source: name }); } catch (error) { fail(said, error); return; }
+  try { told = await read<Preview>('preview', { source: name, ...(apart ? { apart: 'yes' } : {}) }); } catch (error) { fail(said, error); return; }
   if (!title.isConnected) return;
   said.textContent = '';
-  const panel = title.parentElement!, diff = el('pre', { class: 'github-diff', tabindex: '0', role: 'region', 'aria-label': 'What the owner will see' });
-  for (const line of told.diff.split('\n').slice(2))
-    diff.append(el('span', { class: line[0] === '+' ? 'added' : line[0] === '-' ? 'removed' : '' }, line + '\n'));
-  panel.append(el('p', {}, `${plural(told.added, 'statement')} added and ${told.removed.toLocaleString('en-GB')} removed in ${placeOf(told)}.`));
-  if (told.whole) panel.append(el('p', { class: 'warning' }, 'ProntoView could not follow how this file is laid out, so it is sent in a normal form: more lines differ than you changed, and comments are lost.'));
-  if (told.moved) panel.append(el('p', { class: 'warning' }, 'The owner\'s file has changed since you opened it. You can still submit; GitHub will tell the owner if the two changes clash.'));
-  panel.append(diff);
-  if (told.more_lines) panel.append(el('p', { class: 'note' }, `${plural(told.more_lines, 'more line')} not shown.`));
+  const panel = title.parentElement!, open = told.files.filter(file => !file.sent);
+  panel.append(el('p', {}, open.length ? `${plural(open.length, 'changed file')} in ${told.repository}, branch ${told.branch}` +
+    (open.length > 1 ? '. The ones you leave ticked go to the owner together, in one pull request.' : '.') : 'There is nothing new to submit.'));
+  const picks = new Map<ChangedFile, HTMLInputElement>();
+  for (const file of told.files) {
+    const pick = open.length > 1 && !file.sent ? el('input', { type: 'checkbox', name: 'file' }) : null;
+    if (pick) { pick.checked = file.chosen; picks.set(file, pick); }
+    panel.append(changedFile(file, pick));
+  }
+  for (const file of told.elsewhere) panel.append(el('p', { class: 'note' }, `${file.path} is not part of this: it is in `, web(file.address, `pull request ${file.number}`), '.'));
+  for (const file of told.stuck) panel.append(el('p', { class: 'warning' }, `${file.path} is left out. ${file.why}.`));
+  if (!open.length) return;
   if (!told.login) {
     const go = el('button', { type: 'button', class: 'action' }, 'Sign in to submit');
     go.addEventListener('click', () => void openFromGitHub(context));
     panel.append(go);
     return;
   }
+  const other = el('input', { type: 'checkbox', name: 'apart' });
+  other.checked = apart;
+  other.addEventListener('change', () => void reviewChange(name, context, other.checked));
   const send = el('button', { type: 'submit' }, told.proposal ? `Submit to pull request ${told.proposal.number}` : 'Submit to the owner');
   const form = el('form', { class: 'operation', 'aria-label': 'Submit your change' },
+    ...(told.can_be_apart ? [el('label', { class: 'check' }, other, 'Send this in a new pull request, apart from the one already open')] : []),
     el('label', {}, 'What the change does, in a few words', el('input', { name: 'title', type: 'text', required: true, maxlength: 200 })),
     el('label', {}, 'Why, for the owner to read (optional)', el('textarea', { name: 'words', rows: 4 })),
     el('p', { class: 'note' }, (told.proposal ? 'This adds to your pull request while it is open. ' : told.direct
@@ -218,13 +249,16 @@ async function reviewChange(name: string, context: GitHubContext) {
   form.addEventListener('submit', event => {
     event.preventDefault();
     const data = new FormData(form);
+    // Each file goes with the version shown here, so nothing is sent that the person has not looked at.
+    const files = Object.fromEntries(open.filter(file => picks.get(file)?.checked ?? true).map(file => [file.path, file.blob]));
     void step(send, said, 'Submitting. A first copy of a repository can take half a minute…', async () => {
-      const made = await tell<{ number: number; address: string; new: boolean }>(context.token, 'submit',
-        { source: name, title: String(data.get('title') ?? ''), words: String(data.get('words') ?? '') });
+      const made = await tell<{ number: number; address: string; new: boolean; files: string[] }>(context.token, 'submit',
+        { source: name, title: String(data.get('title') ?? ''), words: String(data.get('words') ?? ''), files, apart });
       await context.refresh();
       const done = heading('Submitted for review');
       context.show(done, el('p', { class: 'notice' }, web(made.address, `Pull request ${made.number}`, { 'data-github': 'pull' }),
         made.new ? ` is with the owner of ${told.repository}. ` : ' now has your latest change. ',
+        made.files.length > 1 ? `It was sent as one change to ${plural(made.files.length, 'file')}: ${made.files.join(', ')}. ` : '',
         'GitHub tells you when they answer. If they ask for a change, edit here and submit again: it joins the same pull request.'));
       done.focus();
       announce(`Submitted as pull request ${made.number}`);

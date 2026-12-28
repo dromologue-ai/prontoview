@@ -406,7 +406,7 @@ class Session:
         if what == 'files':
             return copies.github.files(q.get('repository', ''), q.get('branch', ''))
         if what == 'preview':
-            return copies.preview(self._copy(q.get('source')))
+            return copies.preview(self._copy(q.get('source')), q.get('apart') == 'yes')
         raise KeyError(what)
 
     def github_do(self, what: str, told: dict) -> dict:
@@ -428,7 +428,10 @@ class Session:
             self.reload(self.source_name(told.get('source')))
             return {'source': self.source_name(told.get('source'))}
         if what == 'submit':
-            return copies.submit(self._copy(told.get('source')), str(told.get('title', '')), str(told.get('words', '')))
+            chosen = told.get('files')
+            if chosen is not None and not isinstance(chosen, dict):
+                raise editing.EditError('Name the files to submit, each with the version that was shown')
+            return copies.submit(self._copy(told.get('source')), str(told.get('title', '')), str(told.get('words', '')), chosen, told.get('apart') is True)
         raise KeyError(what)
 
     # Items of data edited as items, through their owner (spec 002 I-01 to I-09). The page and MCP both call these.

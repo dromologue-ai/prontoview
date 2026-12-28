@@ -20,10 +20,14 @@ class StandIn:
         self.login, self.owner = login, owner
         self.repos: dict[str, dict] = {}
         self.commits: dict[str, dict[str, bytes]] = {}
+        self.parents: dict[str, str] = {}
         self.pulls: list[dict] = []
+        self.blobs: dict[str, bytes] = {}
+        self.trees: dict[str, dict[str, bytes]] = {}
+        self.modes: dict[str, str] = {}
         self.log: list[tuple[str, str, dict | None, str]] = []
         self.device: list[dict] = [{'error': 'authorization_pending'}, {'access_token': TOKEN}]
-        self.push, self.refuse_pull, self.refuse_put, self.fork_delay, self.archived = False, None, False, 2, False
+        self.push, self.refuse_pull, self.refuse_write, self.fork_delay, self.archived = False, None, (), 2, False
         self.add(owner, files)
         outer = self
 
@@ -46,7 +50,7 @@ class StandIn:
                 self.send_header('Content-Length', str(len(data)))
                 self.end_headers()
                 self.wfile.write(data)
-            do_GET = do_POST = do_PUT = do_DELETE = handle_any
+            do_GET = do_POST = do_PUT = do_PATCH = do_DELETE = handle_any
 
         self.server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
         self.url = f'http://127.0.0.1:{self.server.server_port}'
@@ -63,6 +67,11 @@ class StandIn:
     def commit(self, files: dict[str, bytes]) -> str:
         sha = f'{len(self.commits) + 1:040x}'
         self.commits[sha] = dict(files)
+        return sha
+
+    def tree(self, files: dict[str, bytes]) -> str:
+        sha = f'{len(self.trees) + 1:036x}7ee0'
+        self.trees[sha] = dict(files)
         return sha
 
     def file(self, repo: str, branch: str, path: str) -> bytes:
@@ -98,9 +107,37 @@ class StandIn:
             return 202, self.told(fork)
         if rest[:2] == ['git', 'ref']:
             return 200, {'object': {'sha': repo['branches']['/'.join(rest[3:])]}}
+        if rest[:2] == ['git', 'trees'] and method == 'GET' and 'recursive' not in query:
+            files, inside = self.commits.get(rest[2]) or self.trees[rest[2]], {}
+            for path, data in files.items():
+                first, _, more = path.partition('/')
+                inside.setdefault(first, {})[more] = data
+            return 200, {'truncated': False, 'tree': [
+                {'path': p, 'type': 'blob', 'mode': self.modes.get(p, '100644'), 'sha': blob_sha(held[''])} if '' in held
+                else {'path': p, 'type': 'tree', 'mode': '040000', 'sha': self.tree(held)} for p, held in inside.items()]}
+        if rest[:2] == ['git', 'commits'] and method == 'GET':
+            return 200, {'sha': rest[2], 'tree': {'sha': self.tree(self.commits[rest[2]])}}
+        if method == 'POST' and rest[0] == 'git' and rest[1] in self.refuse_write:
+            return 422, {'message': 'Validation Failed', 'errors': [{'message': 'planted'}]}
+        if rest == ['git', 'blobs']:
+            data = base64.b64decode(body['content'])
+            self.blobs[blob_sha(data)] = data
+            return 201, {'sha': blob_sha(data)}
+        if rest == ['git', 'trees'] and method == 'POST':
+            return 201, {'sha': self.tree({**self.trees[body['base_tree']], **{e['path']: self.blobs[e['sha']] for e in body['tree']}})}
+        if rest == ['git', 'commits']:
+            sha = self.commit(self.trees[body['tree']])
+            self.parents[sha] = body['parents'][0]
+            return 201, {'sha': sha}
         if rest[:2] == ['git', 'trees']:
             return 200, {'truncated': False, 'tree': [{'path': p, 'type': 'blob', 'size': len(d)} for p, d in self.commits[rest[2]].items()]}
         if rest[:2] == ['git', 'refs']:
+            if method == 'PATCH':
+                name = '/'.join(rest[3:])
+                if self.parents[body['sha']] != repo['branches'][name] and not body['force']:
+                    return 422, {'message': 'Update is not a fast forward'}
+                repo['branches'][name] = body['sha']
+                return 200, {}
             if method == 'DELETE':
                 del repo['branches']['/'.join(rest[3:])]
                 return 204, b''
@@ -111,16 +148,8 @@ class StandIn:
             return 201, {}
         if rest[0] == 'contents':
             file = '/'.join(rest[1:])
-            if method == 'GET':
-                ref = query['ref'][0]
-                return 200, self.commits[repo['branches'].get(ref, ref)][file]
-            if self.refuse_put:
-                return 422, {'message': 'Validation Failed', 'errors': [{'message': 'planted'}]}
-            now = self.commits[repo['branches'][body['branch']]]
-            if body['sha'] != blob_sha(now[file]):
-                return 409, {'message': f'{file} does not match {body["sha"]}'}
-            repo['branches'][body['branch']] = self.commit({**now, file: base64.b64decode(body['content'])})
-            return 200, {}
+            ref = query['ref'][0]
+            return 200, self.commits[repo['branches'].get(ref, ref)][file]
         if rest[0] == 'pulls' and method == 'POST':
             if self.refuse_pull:
                 return 403, {'message': self.refuse_pull}

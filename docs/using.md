@@ -89,10 +89,12 @@ You can change an ontology that belongs to somebody else and send the change to 
 
 1. Open **Menu** and choose **Open from GitHub**. Press **Sign in with GitHub**, type the code it shows into GitHub's own page, and come back.
 2. Choose one of your repositories, or give the name or address of any public one, and press **Find its ontologies**. Choose a Turtle or N-Triples file.
-3. Edit it as you would a file of your own. You are changing a copy on your computer, which is still there if you stop and come back.
-4. Press **Review and submit**. You see the lines the owner will see. Say what the change does and press **Submit to the owner**.
+3. Edit it as you would a file of your own. You are changing a copy on your computer, which is still there if you stop and come back. If the rules or the example records are in files of their own, press **Open another of its files** and change those too.
+4. Press **Review and submit** on any of them. You see every file you changed in that repository and branch, with the lines the owner will see. Untick a file to keep it back. Say what the change does and press **Submit to the owner**.
 
 The change arrives as a **pull request**, GitHub's way of asking an owner to take a change. If you may not write to the repository, ProntoView first makes a copy of it in your GitHub account, called a fork, and sends the change from there. The owner decides; ProntoView never merges anything. If they ask for something more, edit again and submit again, and it joins the same pull request.
+
+All the files you send go in one pull request, as one change. A file you change later joins that pull request while it is open, unless you tick **Send this in a new pull request**. One pull request covers one branch of one repository. ProntoView changes files that are already there; it does not add, rename or delete files in the repository. It refuses to send a file where that would undo a change somebody else has made to it, and says so.
 
 Only the statements you changed are different in what the owner sees: comments and layout stay as they were. If ProntoView cannot follow how a file is laid out, it says so before you submit.
 
