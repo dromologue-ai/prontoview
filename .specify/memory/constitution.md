@@ -1,5 +1,8 @@
 <!--
 Sync impact report
+Version: 2.4.0. 28 December 2026, change 090, on the owner's request of that day that people be able to save their
+ontologies, come back to them and sign in with accounts they already have. Principle VII gains one exception (a minor
+change): a hosted or published page may save a person's own drafts to a service its host names, once the person signs in.
 Version: 2.3.0. 27 December 2026, change 083, on the owner's request of that day for signing in with GitHub. Principle III
 gains one sentence (a minor change): a person may sign in to a remote source from the page, and the token is held in the
 local server's memory alone.
@@ -108,7 +111,9 @@ statements; draw 50,000 map tiles with the frame rate measured on every run.
 The web build that hosts serve lists only read-only API paths, carries no token and is answered by
 `prontoview.hosted.ReadOnlyViewer`, which offers no edit. A static view written by `prontoview publish` is read-only:
 its sources are never stored in the browser, changed or deleted. On any read-only host, a visitor's own drafts live only
-in the visitor's browser, and the host receives no request but GETs. The hosted viewer on Dromopronto is ProntoView's
+in the visitor's browser, and the host receives no request but GETs. One exception: where the host names a service that
+keeps what people make, a visitor may sign in to it and save their own drafts there (spec 016). Nothing is sent before
+they do, the key they are given opens those drafts and nothing else, and the host still receives only GETs. The hosted viewer on Dromopronto is ProntoView's
 acceptance test and is checked daily against the release it serves.
 
 ### VIII. Three site addresses and no others
@@ -167,4 +172,4 @@ names each principle the change touches and how it is kept; a principle that mus
 Tracking with the simpler way that was refused. `AGENTS.md` and `CLAUDE.md` give the short form of these rules for coding
 agents and must not contradict them.
 
-**Version**: 2.3.0 | **Ratified**: 2026-12-13 | **Last amended**: 2026-12-27
+**Version**: 2.4.0 | **Ratified**: 2026-12-13 | **Last amended**: 2026-12-28

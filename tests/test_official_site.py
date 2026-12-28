@@ -526,3 +526,15 @@ def test_a_visitor_creates_opens_copies_and_comes_back(site, tmp_path):
     assert max(seen['phone']) <= 0
     assert seen['plain'] == {'ways': ['editor/#new', 'editor/', 'viewer/'], 'drop': False}
     assert seen['asked'] == [] and seen['errors'] == []
+
+
+def test_the_site_tells_the_service_who_is_asking(site):
+    """R-19 and A-01, change 090: the editor alone names the service, and the client document names the editor's own address."""
+    folder, record = site
+    client, told = json.loads((folder / 'client.json').read_text()), json.loads((folder / 'editor/sources.json').read_text())['saving']
+    assert client['client_id'] == told['client'] == official_site.SITE + 'client.json' and client['redirect_uris'] == [official_site.SITE + 'editor/']
+    assert client['token_endpoint_auth_method'] == 'none' and told['resource'].startswith('https://') and told['label'] and told['ways']
+    assert record['site']['client.json'] == hashlib.sha256((folder / 'client.json').read_bytes()).hexdigest()
+    assert 'saving' not in json.loads((folder / 'viewer/sources.json').read_text())
+    page = (folder / 'index.html').read_text()
+    assert 'href="editor/#account"' in page and 'unless you sign in and save it' in page

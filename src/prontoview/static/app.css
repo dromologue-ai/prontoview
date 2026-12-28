@@ -637,3 +637,8 @@ body.data-reading .layers, body.data-reading .workbench .eyebrow { display: none
 .start-list strong { display: block; font-weight: 500; }
 .dropping { outline: 3px dashed var(--gold); outline-offset: -3px; }
 @media (max-width: 600px) { .start-pane { padding: 24px 20px 48px; } }
+
+/* Saving in an account (change 090). */
+.saving-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; } .saving-line p { margin: 0; }
+.saving-line:focus, .start-saved:focus { outline: none; } .saving-line:focus-visible, .start-saved:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 4px; }
+.start-saved > button { margin-top: 12px; }

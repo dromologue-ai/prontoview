@@ -1,6 +1,7 @@
 import type { Rules, RuleStatement } from './rules';
 import type { Conformance } from './conform';
 import type { GitHubCopy } from './github';
+import type { Saving } from './account';
 import * as drafts from './local';
 
 // The server's answers, as the client reads them. Every string here is source text: it is only ever put on the page
@@ -130,7 +131,7 @@ export interface FrameGroup { label: string; links: FrameLink[] }
 export interface Frame { brand: string; product?: string; href?: string; logo?: string; nav?: FrameLink[]; groups?: FrameGroup[];
   section?: FrameLink[]; section_label?: string }
 export interface SessionInfo { contract: { version: string; vocabulary: { version: string } }; sources: SourceInfo[]; read_only: boolean;
-  home?: { href: string; label: string } | null; workspace?: boolean; frame?: Frame | null; github?: boolean }
+  home?: { href: string; label: string } | null; workspace?: boolean; frame?: Frame | null; github?: boolean; saving?: Saving | null }
 export interface Row { iri: string; label: string; kind?: string | null; definition?: string | null; synonyms: string[]; deprecated: boolean;
   layer?: Layer; kind_label?: string | null }
 
@@ -182,7 +183,7 @@ export const api = {
   session: async () => {
     const site = await publishedSite();
     await drafts.refresh();
-    if (site) return { contract: site.contract, sources: drafts.sources(), read_only: true, home: site.home || null, frame: null } as SessionInfo;
+    if (site) return { contract: site.contract, sources: drafts.sources(), read_only: true, home: site.home || null, saving: site.saving || null, frame: null } as SessionInfo;
     const kept = source; source = '';
     try {
       const told = await get<SessionInfo>('session');

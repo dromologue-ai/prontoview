@@ -1,7 +1,7 @@
 // Drafts: vocabularies, taxonomies and ontologies a person makes or opens in the page itself, kept in this browser.
 // A draft answers the same questions as a source on the server (overview, search, table, tree, focus, term, map,
 // changes) in the same shapes, so every view and every form works on it alike, on the hosted site as well as locally.
-// Nothing about a draft is sent anywhere: it lives in the browser's own database (keep.ts) until the person downloads it.
+// A draft lives in the browser's own database (keep.ts). It is sent nowhere unless the person signs in and saves it (saving.ts).
 // Drafts are meant to be small (thousands of statements, not millions), so each answer is worked out afresh.
 
 import N3Parser from 'n3/src/N3Parser';
@@ -12,6 +12,7 @@ import type { Brief, ClassGroup, Diagram, DiagramEdge, DiagramNode, Element, End
 import { Checker, Conformance, FAILED } from './conform';
 import * as tabular from './tabular';
 import * as keep from './keep';
+import { link as linkSaved, type Saving } from './account';
 
 export type Kind = 'ontology' | 'vocabulary' | 'taxonomy' | 'data';
 // What one change did, enough to undo it: how many statements it added at the end, and each one it removed with its place.
@@ -127,6 +128,8 @@ function find(source: string): Draft {
 // Keep a new draft, or the next revision of one. The page's own copy changes only once the browser has kept it.
 type Answer = { accepted: boolean; refusal?: string; source?: string; revision?: string; number?: number };
 async function store(draft: Draft, before: number | null): Promise<string | null> {
+  // A new draft may take the name of one deleted, and is never taken for what that one was saved as.
+  if (before === null) linkSaved(draft.id, null);
   try { await keep.put(draft, before); }
   catch (error) { if ((error as Error).message === keep.CHANGED) await refresh(); return (error as Error).message; }
   held = before === null ? [...held, draft] : held.map(d => (d.id === draft.id ? draft : d));
@@ -366,6 +369,20 @@ export function turtle(source: string): Promise<{ name: string; text: string }> 
   return new Promise((resolve, reject) => writer.end((error, text) => (error ? reject(error) : resolve({ name: draft.id, text }))));
 }
 
+// What saving in an account needs (saving.ts): a draft whole, opening one that was saved, and word of each change.
+export const isHeld = (source: string) => load().some(d => DRAFT + d.id === source && !isPublished(d.id));
+export async function whole(source: string): Promise<{ title: string; kind: Kind; revision: number; text: string }> {
+  const { title, kind, revision } = find(source);
+  return { title: title.slice(0, 200), kind, revision, text: (await turtle(source)).text };
+}
+let told: (source: string) => void = () => undefined;
+export function whenChanged(tell: (source: string) => void) { told = tell; }
+/** Open what an account holds, as a new draft, or in place of what `into` holds. */
+export async function openSaved(item: { title: string; kind: string; text: string }, into: string | null): Promise<Answer> {
+  const answer = await open(`${item.title}.ttl`, item.text, '', into);
+  return answer.accepted ? { ...answer, revision: String(find(answer.source!).revision) } : answer;
+}
+
 // The drafts as sources, for the source picker.
 export function sources(): SourceInfo[] {
   return load().map(d => {
@@ -405,7 +422,7 @@ export async function create(body: Record<string, unknown>): Promise<Answer> {
 
 // A file the person opens from their own computer becomes a draft. Its kind is read from it as the server reads one.
 // With `ontology`, the file is data mapped onto that source: a draft, or a source on the server.
-export async function open(name: string, text: string, ontology = ''): Promise<Answer> {
+export async function open(name: string, text: string, ontology = '', into: string | null = null): Promise<Answer> {
   let statements: RuleStatement[];
   try { statements = await parse(text, `file:///${encodeURIComponent(name)}`, name); }
   catch (error) { return { accepted: false, refusal: `It could not be read as ${formatOf(name, text)}: ${(error as Error).message}` }; }
@@ -426,7 +443,9 @@ export async function open(name: string, text: string, ontology = ''): Promise<A
   const title = titled?.labelled ? titled.label : name.replace(/\.[^.]+$/, '');
   const draft: Draft = { id: id(title), title, kind: ontology ? 'data' : kind, namespace, description: titled?.definition || '', statements,
                          revision: 1, history: [], made: Date.now(), ...(ontology ? { ontology } : {}) };
-  const refusal = await store(draft, null);
+  const was = into ? find(into) : null;
+  if (was) Object.assign(draft, { id: was.id, made: was.made, revision: was.revision + 1 });
+  const refusal = await store(draft, was ? was.revision : null);
   if (refusal) return { accepted: false, refusal };
   return { accepted: true, source: DRAFT + draft.id };
 }
@@ -443,6 +462,7 @@ export async function remove(source: string): Promise<Answer> {
   const gone = find(source);
   try { await keep.drop(gone.id); } catch (error) { return { accepted: false, refusal: (error as Error).message }; }
   held = held.filter(d => d.id !== gone.id);
+  linkSaved(gone.id, null);
   cache.delete(gone.id);
   return { accepted: true };
 }
@@ -450,7 +470,7 @@ export async function remove(source: string): Promise<Answer> {
 // What a static site publishes beside the page: `sources.json`, written by `prontoview publish`, names each source's
 // file, title, description and kind, and for data the source it is mapped onto. Absent, the page reads its server.
 export interface Published { contract: { version: string; vocabulary: { version: string } }; home?: { href: string; label: string } | null;
-  kit?: unknown; sources: { name: string; file: string; title: string; description?: string; kind: Kind; ontology?: string; readings?: string; open?: string }[] }
+  kit?: unknown; saving?: Saving | null; sources: { name: string; file: string; title: string; description?: string; kind: Kind; ontology?: string; readings?: string; open?: string }[] }
 // What `prontoview publish` worked out with ProntoView's reading code for each source and wrote beside it, since the
 // page cannot run a question itself: the questions and their answers, the facets and start points, and each term's
 // pictures and documents, copied beside the site (changes 040 to 043).
@@ -522,6 +542,7 @@ export async function change(source: string, path: string, body: Record<string, 
   if (top) { const g = new Graph(draft.statements), t = g.terms.get(top); if (t?.labelled) draft.title = t.label; draft.description = t?.definition || draft.description; }
   const refusal = await store(draft, was.revision);
   if (refusal) return { accepted: false, refusal };
+  told(source);
   return { accepted: true, revision: String(draft.revision), number: draft.history.length };
 }
 

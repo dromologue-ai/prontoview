@@ -48,6 +48,10 @@ TOOL_LIBRARY = [KIT / name for name in ('example-ontology.ttl', 'example-shapes.
 # ProntoView's own skills, each a zip the site serves. The ontology skills are not among them: the ontology site
 # publishes those, and this site links there rather than serve a second copy (change 078).
 SKILLS = [('prontoview-ontology-wizard', "Run ProntoView's wizard with you and show you the result, where an AI app can run ProntoView.")]
+# Where a person who signs in saves their ontologies (spec 016, change 090), and what this site tells that service of itself.
+SAVING = {'to': 'https://dromopronto.ai/api/saved', 'label': 'Dromopronto', 'ways': 'Claude, Google or GitHub'}
+CLIENT = {'client_id': f'{SITE}client.json', 'client_name': 'ProntoView', 'client_uri': SITE, 'redirect_uris': [f'{SITE}editor/'],
+          'grant_types': ['authorization_code', 'refresh_token'], 'response_types': ['code'], 'token_endpoint_auth_method': 'none'}
 ONTOLOGY_SKILLS = 'https://ontology.dromologue.ai/downloads/'
 # Each guide the site shows as a page, in the order the front page lists them. A guide's page is guides/NAME.html, where
 # NAME is its file's name, or its folder's for a skill's SKILL.md (see page_name).
@@ -228,7 +232,7 @@ def front_page(version: str) -> str:
     skills = '\n'.join(f'<li><a href="skills/{e(name)}.zip" data-skill="{e(name)}">{e(name)}.zip</a>: {e(words)}</li>'
                        for name, words in SKILLS)
     head = _head('', 'Online ontology editor and viewer | ProntoView', version, 'overview', description=(
-        'Create, open, edit and view ontologies in your browser, free and with no account, then download them. ProntoView is '
+        'Create, open, edit and view ontologies in your browser, free. Download them, or sign in to save them. ProntoView is '
         'open source and works with OWL, RDF, SKOS and SHACL.'))
     return f"""{head}
 <main id="main">
@@ -242,7 +246,8 @@ def front_page(version: str) -> str:
 <a class="button" href="viewer/" data-start="example">Try an example</a></p>
 <p class="drop" data-drop hidden>Or drop a file on this page: Turtle, RDF/XML (.owl), JSON-LD or N-Triples</p>
 <p class="said" role="status" data-said></p>
-<p class="small">Free, with no account. Your file stays in your browser and is not sent to this site.</p>
+<p class="small">Free, and you need no account. Your file stays in your browser unless you sign in and save it.
+<a href="editor/#account" data-start="account">Sign in, or open what you saved</a></p>
 </div>
 <picture class="shot"><source srcset="editor-dark.png" media="(prefers-color-scheme: dark)"><img src="editor.png" width="1400" height="1260" alt="The editor showing a small ontology: a diagram of the class Shift and what it links to, with its details beside it"></picture>
 </div>
@@ -250,7 +255,7 @@ def front_page(version: str) -> str:
 <div class="three">
 <div><h3>Start or open</h3><p>Begin a vocabulary, a taxonomy or an ontology, or open one made in Protégé or another tool.</p></div>
 <div><h3>Edit and check</h3><p>Add classes, links, details and rules in plain words. Undo any change. Check records against the rules.</p></div>
-<div><h3>Keep it</h3><p>Your work is there when you come back in the same browser. Download it as Turtle at any time to use it anywhere.</p></div>
+<div><h3>Keep it</h3><p>Your work is there when you come back in the same browser. Sign in with {e(SAVING['ways'])} to save it in a {e(SAVING['label'])} account and open it on any computer. Download it as Turtle at any time.</p></div>
 </div>
 <div class="two">
 <section><h2>Use it on your own computer</h2>
@@ -490,7 +495,8 @@ def write(out: Path, skills: Path) -> dict:
                 (viewer, 'Two example ontologies to look round, as a diagram, a table, a tree and text: the Dromologue practices and a small tool library.',
                  ['--page-title', 'Example ontologies | ProntoView']),
                 (out / 'editor', 'Create an ontology, a taxonomy or a vocabulary in your browser, or open an OWL, Turtle or JSON-LD file, edit it and download it.',
-                 ['--page-title', 'Ontology editor | ProntoView', '--start'])):
+                 ['--page-title', 'Ontology editor | ProntoView', '--start', '--save-to', SAVING['to'], '--save-label', SAVING['label'],
+                  '--save-client', CLIENT['client_id'], '--save-ways', SAVING['ways']])):
             if code := prontoview(['publish', str(place), *shown, *more]):
                 raise SystemExit(f'publishing the {place.name} failed ({code})')
             page = (place / 'index.html').read_text(encoding='utf-8')
@@ -521,11 +527,12 @@ def write(out: Path, skills: Path) -> dict:
     # The front page shows the editor as the README does, in light and dark, from the pictures held to the look (R-17).
     for name, taken in PICTURES.items():
         shutil.copyfile(ROOT / 'docs/images' / taken, out / name)
+    (out / 'client.json').write_text(json.dumps(CLIENT, indent=2) + '\n')
     (out / '.nojekyll').write_text('')
     record = {'release': __version__, 'app.js': _sha((viewer / 'static/app.js').read_bytes()),
               'skills': {name: _sha((out / 'skills' / f'{name}.zip').read_bytes()) for name, _ in SKILLS},
               'guides': guides,
-              'site': {name: _sha((out / name).read_bytes()) for name in ('analytics.js', 'start.js', 'share.png', 'sitemap.xml', *PICTURES, 'viewer/static/formats.js',
+              'site': {name: _sha((out / name).read_bytes()) for name in ('analytics.js', 'start.js', 'share.png', 'sitemap.xml', 'client.json', *PICTURES, 'viewer/static/formats.js',
                                                                           'editor/index.html', 'editor/static/app.js', 'editor/static/formats.js')},
               'downloads': {name: _sha((downloads / name).read_bytes()) for name in sorted(p.name for p in downloads.iterdir())}}
     (out / 'release.json').write_text(json.dumps(record, indent=2, sort_keys=True) + '\n')

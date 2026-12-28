@@ -9,6 +9,7 @@ import { MapView, Tile } from './map';
 import * as drafts from './local';
 import { handedOver } from './keep';
 import { startPage } from './start';
+import * as saving from './saving';
 import { RuleReader, RuleStatement, RuleView, ShapeView, Words, SH } from './rules';
 import { itemPanel, addItemPanel, ItemContext } from './items';
 import { DataReading } from './data';
@@ -1817,7 +1818,8 @@ function showStart(creating = false, push = false) {
   startPane.hidden = false;
   skipTo('#start', 'Skip to the content');
   startPane.replaceChildren(...startPage(state.session!.sources, { create: () => createPanel('ontology'), choose: () => filePicker.click(),
-    show: source => void showFromStart(source), copy: source => void copySource(source), lasting: drafts.lasting() }, creating));
+    show: source => void showFromStart(source), copy: source => void copySource(source), lasting: drafts.lasting(),
+    saved: saving.savedSection, saves: !!state.session!.saving }, creating));
   if (push && location.hash !== '#start') history.pushState(null, '', '#start');
   if (creating) startPane.querySelector<HTMLElement>('.card')!.focus();
   else if (push) startPane.querySelector<HTMLElement>('h1')!.focus();
@@ -1940,11 +1942,11 @@ deleteButton.addEventListener('click', async () => {
   window.clearTimeout(deleteTimer);
   deleteButton.dataset.armed = ''; deleteButton.textContent = 'Delete this draft';
   const gone = pickedSource();
-  const answer = await drafts.remove(gone);
+  const kept = saving.isSaved(gone), answer = await drafts.remove(gone);
   if (!answer.accepted) { status.textContent = `Not deleted: ${answer.refusal}`; announce(status.textContent); return; }
   state.session = await api.session();
   fillPicker();
-  announce('Draft deleted');
+  announce(kept ? 'Deleted from this browser. It is still in your account' : 'Draft deleted');
   if (startsHere()) showStart(false, true);
   else if (state.session.sources.length) await openSource(state.session.sources[0].name); else { showBanner(); newButton.click(); }
 });
@@ -1992,9 +1994,7 @@ function showBanner(source?: SourceInfo) {
                 el('div', { class: 'title-row' }, bannerTitle, actions));
   if (source?.description) banner.append(el('p', { class: 'lead' }, source.description));
   banner.append(readingButton);
-  if (source?.draft) banner.append(el('p', { class: 'note draft-note' }, drafts.lasting()
-    ? 'Kept only in this browser. Download it as Turtle to keep it safe.'
-    : 'This browser does not keep it: it is lost when you close the page. Download it as Turtle to keep it.'));
+  if (source?.draft) banner.append(saving.savingLine(source.name, !!source.ontology, drafts.lasting()));
   downloadButton.hidden = deleteButton.hidden = !source?.draft;
   copyButton.hidden = !source || !drafts.isPublishedSource(source.name) || readAsData(source);
   mapButton.hidden = !source || source.kind === 'data';
@@ -2039,6 +2039,7 @@ async function start() {
   kit = await api.kit().catch(() => null);
   if (kit) drafts.useKit(kit.statements);
   state.session = await api.session();
+  saving.prepare(state.session.saving, { opened, say, shown: () => (startPane.hidden && currentSource()?.draft ? pickedSource() : null) });
   // The host names its own site; only a relative address or an http(s) one becomes a link.
   const back = state.session.home, href = safe(back?.href);
   githubButton.hidden = !state.session.github;
@@ -2049,10 +2050,14 @@ async function start() {
   sourcePicker.addEventListener('change', () => { taxonomyChosen = false; taxonomyLetter = ''; void openSource(sourcePicker.value); });
   const guideAsked = location.hash === '#build';
   startButton.hidden = !startsHere();
-  if (startsHere() && ['', '#start', '#new', '#open'].includes(location.hash)) {
+  const signed = await saving.returned();
+  if (signed?.opened) return;
+  if (startsHere() && ['', '#start', '#new', '#open', '#account'].includes(location.hash)) {
     const file = location.hash === '#open' ? await handedOver() : null;
     if (location.hash === '#open') history.replaceState(null, '', '#start');
     showStart(location.hash === '#new');
+    if (location.hash === '#account') { const mine = startPane.querySelector<HTMLElement>('#account'); mine?.scrollIntoView(); mine?.focus(); }
+    if (signed) say(signed.words);
     if (file) await openFile(file);
     return;
   }
@@ -2093,6 +2098,7 @@ async function openSourceNow(name: string, wanted?: address.Address) {
   dataView.reset();
   showStatus(source);
   showBanner(source);
+  if (source.draft) void saving.onOpened(source.name);
   setReading(readAsData(source, wanted), source);
   const [overview] = await Promise.all([api.overview(),
     personalStore.open(name, state.token, !state.session!.read_only && !source.draft).then(showYourTags)]);
