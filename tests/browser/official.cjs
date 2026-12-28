@@ -1,4 +1,4 @@
-// Opens ProntoView's own site as a visitor would (change 066): the viewer opens Calderbank first, the list names each
+// Opens ProntoView's own site as a visitor would (change 066): the viewer opens the Dromologue practices first, the list names each
 // example once, and the example's Data switch opens its records (issue #52). The hierarchy map of the whole source shows
 // its clusters, not one (issue #51). Prints one JSON line of what it saw, with the time each step took.
 const { chromium } = require('playwright');
@@ -14,6 +14,7 @@ const { chromium } = require('playwright');
   seen.first = Date.now() - start;
   seen.banner = await page.textContent('.banner h1');
   seen.options = await page.$$eval('#source option', o => o.map(x => x.textContent));
+  seen.focus = await page.textContent('.detail h2');
   seen.groups = await page.$$eval('#source optgroup', g => g.map(x => x.label));
   seen.layers = await page.$$eval('.layer', b => b.map(x => x.textContent));
   // The whole source's hierarchy map: one tile for each cluster.
