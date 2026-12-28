@@ -54,5 +54,8 @@ Lessons, each now held by a test:
 - **A library's silence is not agreement.** The Turtle writer was given the file's own address to write short, and it passes
   over `file:` addresses without saying so, so a download named the file it came from. The addresses are now made
   short before the writer sees them, and a test reads each download from another place.
+- **Passing over is safer than cutting out.** The code scanner in CI found that remarks were cut from an RDF/XML file's text before
+  its first tag was looked for, and a cut can join two pieces into a remark that was never there. Only short names were read from
+  the result, so no page could be harmed, but it could have read a wrong one. The reader now steps over what comes before the tag.
 - **Data with no ontology open was told that every property it uses is not defined.** Nothing is said to be undefined until
   there is an ontology to define it.

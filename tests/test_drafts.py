@@ -122,7 +122,7 @@ def test_owl_and_json_ld_files_open_whole_and_a_file_not_read_is_refused_in_word
     files['many.jsonld'] = many.encode()
     files['long.jsonld'] = json.dumps([{'@id': f'https://example.org/zoo#C{n}', '@type': ['http://www.w3.org/2002/07/owl#Class'],
                                         'http://www.w3.org/2000/01/rdf-schema#label': [{'@value': f'Class {n}'}]} for n in range(10_000)]).encode()
-    files['short.owl'] = ('<?xml version="1.0"?>\n<!DOCTYPE rdf:RDF [ <!ENTITY owl "http://www.w3.org/2002/07/owl#" > ]>\n<!-- a note -->\n' + XML
+    files['short.owl'] = ('<?xml version="1.0"?>\n<!DOCTYPE rdf:RDF [ <!ENTITY owl "http://www.w3.org/2002/07/owl#" > ]>\n<!-- a note <a xmlns:stray="https://example.org/zoo#"> -->\n' + XML
                           + '<rdf:Description rdf:about="#Lion"><rdf:type rdf:resource="&owl;Class"/></rdf:Description></rdf:RDF>\n<!-- end -->\n').encode()
     files['latin.owl'] = ('<?xml version="1.0" encoding="ISO-8859-1"?>\n' + XML + named.replace('>Lion<', '>Caf\u00e9<') + '</rdf:RDF>').encode('latin-1')
     refused = {
@@ -152,6 +152,8 @@ def test_owl_and_json_ld_files_open_whole_and_a_file_not_read_is_refused_in_word
     assert isomorphic(Graph().parse(data=seen['files']['many.jsonld']['text'], format='turtle'), Graph().parse(data=many, format='json-ld'))
     assert sum(1 for _ in ox.parse(seen['files']['long.jsonld']['text'].encode(), format=ox.RdfFormat.TURTLE)) == 20_000
     assert (':Lion a owl:Class' in seen['files']['short.owl']['text']) and 'Caf\u00e9' in seen['files']['latin.owl']['text']
+    # A short name that only a remark declares is not one of the file's.
+    assert 'stray' not in seen['files']['short.owl']['text']
     for name, (_, why) in refused.items():
         assert why in seen['files'][name].get('refused', ''), (name, seen['files'][name])
     assert 'could not be loaded' in seen['unloaded']['refused']

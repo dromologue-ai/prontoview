@@ -408,7 +408,13 @@ async function parse(text: string, base: string, name: string): Promise<Read> {
 }
 // The short names a file declares for the starts of its addresses, kept so a file written from the draft reads as its own did.
 function declared(xml: string): Record<string, string> {
-  const root = /<(?![?!])[^>]*>/.exec(xml.replace(/<!--[\s\S]*?-->/g, ''))?.[0] || '';
+  // The first tag that is a tag: remarks, instructions and the document type before it are passed over where they stand.
+  let at = xml.indexOf('<');
+  while (at >= 0 && /[?!]/.test(xml[at + 1] || '')) {
+    const end = xml.startsWith('<!--', at) ? xml.indexOf('-->', at + 4) : xml.indexOf('>', at);
+    at = end < 0 ? -1 : xml.indexOf('<', end + 1);
+  }
+  const root = at < 0 ? '' : xml.slice(at, xml.indexOf('>', at) + 1);
   return Object.fromEntries([...root.matchAll(/\sxmlns:([\w.-]+)\s*=\s*["']([^"'&<]+)["']/g)].map(([, prefix, iri]) => [prefix, iri]));
 }
 function shortNames(json: string): Record<string, string> {
