@@ -73,6 +73,12 @@ its own owner: a data authoring service the person or host names, or, with none,
   itself where its name does not settle it. The reader of RDF/XML and JSON-LD is a script of its own on the page's host,
   asked for only when such a file is opened. Nothing a file names is fetched, and an XML short name made from others is
   refused. A file that is not read, or is cut short, is refused whole, in words that say why.
+- V-57 (added by change 089): Where its host asks for one (`prontoview publish --start`), the page opens on a start page
+  and not on a source: make a new one, open a file by choosing it or dropping it, carry on with any draft kept in this
+  browser, or view an example or take a copy of it to change. A source opened from there has its own place in the
+  browser's history, so Back returns to the start page, and **Start page** in the menu does too. A file that is not read
+  is refused there, in words. On every page, a file dropped on it opens as one chosen does, a published source offers
+  **Edit a copy**, which leaves the original as it was, and a draft's **Download as Turtle** stands beside the menu.
 
 ### Key entities
 
@@ -232,6 +238,7 @@ Acceptance scenarios:
 | V-43 | `tests/test_guide.py::test_a_visitor_finds_the_guide_and_builds_an_ontology_in_words` (a class linked to a class it names, made once and found again by name in another case, and given a date detail, all read back from the downloaded Turtle) |
 | V-55 | `tests/test_drafts.py::test_every_edit_is_kept_whatever_the_size_and_a_failure_is_said` (3,000 classes edited twelve times, reloaded, edited in two tabs and undone; 10,000 classes opened; planted: a draft of the store before, a browser with no room, a browser with no store) |
 | V-56 | `tests/test_drafts.py::test_owl_and_json_ld_files_open_whole_and_a_file_not_read_is_refused_in_words` (each form opened and its download compared, statement for statement, with the file; 10,000 classes in JSON-LD; planted: files cut short, broken, with nested or outside short names, with a context elsewhere, OWL/XML, a web page, and a reader that cannot be loaded) |
+| V-57 | `tests/test_official_site.py::test_a_visitor_creates_opens_copies_and_comes_back` (a real browser: made, opened by choosing and by dropping, copied, left and carried on, deleted; planted: a file that is no ontology; at 360 pixels wide) |
 | I-01 | `tests/test_items.py::test_the_form_has_exactly_the_fields_the_shapes_state`, `::test_a_field_the_shapes_do_not_state_is_refused` and `::test_the_page_edits_an_item_through_its_owner` (a real browser, by keyboard alone) |
 | I-02 | `tests/test_items.py::test_a_change_that_breaks_a_rule_is_blocked_in_the_page_and_over_mcp_and_never_sent` (four planted breaches, the service receives nothing) and `::test_a_warning_is_shown_and_does_not_block` |
 | I-03 | `tests/test_items.py::test_the_page_and_mcp_send_the_same_bytes_and_they_meet_the_schema` (a planted bad request fails the schema) |

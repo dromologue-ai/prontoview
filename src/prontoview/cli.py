@@ -108,6 +108,7 @@ def main(argv=None) -> int:
     pub.add_argument('--open', action='append', default=[], metavar='NAME=data', help='Open a source as data, its ontology one link away')
     pub.add_argument('--home', help='The address of the site the page belongs to, shown as a link back')
     pub.add_argument('--home-label', default='Back to the site')
+    pub.add_argument('--start', action='store_true', help='Open at a start page: create, open a file, carry on, or copy a source')
     pub.add_argument('--page-title', default='ProntoView', help='The title of the page itself')
     wiz = sub.add_parser('wizard', help='Build an ontology step by step, by modelling in colour, then open it')
     wiz.add_argument('name', help='The wizard\'s name: lower-case letters, digits and -, such as pantry-rota')
@@ -164,7 +165,7 @@ def main(argv=None) -> int:
         from .publish import PublishError, publish
         try:
             told = publish(args.out, args.source, args.about, args.title, args.description, args.map, args.home, args.home_label, args.page_title,
-                           opens=args.open)
+                           opens=args.open, start=args.start)
         except PublishError as exc:
             parser.error(str(exc))
         print(f"Published {len(told['sources'])} source(s) to {args.out}. Serve the folder from any static host.")

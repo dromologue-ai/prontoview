@@ -41,9 +41,10 @@ def _pairs(values: list[str], what: str) -> dict[str, str]:
 
 def publish(out: Path, sources: list[str], about: list[str] = (), titles: list[str] = (), descriptions: list[str] = (),
             maps: list[str] = (), home: str | None = None, home_label: str = 'Back to the site', title: str = 'ProntoView',
-            opens: list[str] = ()) -> dict:
+            opens: list[str] = (), start: bool = False) -> dict:
     """Write the static site into `out` and return what `sources.json` says. Each source is NAME=FILE; a name given
-    more than once merges its files into one source, in the order given."""
+    more than once merges its files into one source, in the order given. With `start`, the page opens at its start page
+    (create, open a file, carry on, or take a copy of a source) and not at the first source (V-57)."""
     files: dict[str, list[Path]] = {}
     for value in sources:
         name, sep, path = value.partition('=')
@@ -115,7 +116,8 @@ def publish(out: Path, sources: list[str], about: list[str] = (), titles: list[s
 
     page = (STATIC / 'index.html').read_text(encoding='utf-8').replace('{{token}}', '')
     page = page.replace('<meta name="prontoview-token" content="">',
-                        f'<meta name="prontoview-token" content="">\n<meta name="prontoview-published" content="{PUBLISHED}">')
+                        f'<meta name="prontoview-token" content="">\n<meta name="prontoview-published" content="{PUBLISHED}">'
+                        + ('\n<meta name="prontoview-start" content="yes">' if start else ''))
     page = page.replace('<title>ProntoView</title>', f'<title>{_escape(title)}</title>')
     (out / 'index.html').write_text(page, encoding='utf-8')
     (out / 'static').mkdir(exist_ok=True)

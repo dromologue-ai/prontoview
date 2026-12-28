@@ -122,6 +122,7 @@ first written down by change 031. `SC-NN` numbers a success criterion inside one
 | V-54 | [005-views-and-layout](005-views-and-layout/spec.md) |
 | V-55 | [008-editing](008-editing/spec.md) |
 | V-56 | [008-editing](008-editing/spec.md) |
+| V-57 | [008-editing](008-editing/spec.md) |
 | P-01 | [005-views-and-layout](005-views-and-layout/spec.md) |
 | P-02 | [005-views-and-layout](005-views-and-layout/spec.md) |
 | P-03 | [005-views-and-layout](005-views-and-layout/spec.md) |
@@ -222,6 +223,7 @@ first written down by change 031. `SC-NN` numbers a success criterion inside one
 | R-16 | [012-releases-and-ci](012-releases-and-ci/spec.md) |
 | R-17 | [012-releases-and-ci](012-releases-and-ci/spec.md) |
 | R-18 | [012-releases-and-ci](012-releases-and-ci/spec.md) |
+| R-19 | [012-releases-and-ci](012-releases-and-ci/spec.md) |
 | D-01 | [015-data-reading](015-data-reading/spec.md) |
 | D-02 | [015-data-reading](015-data-reading/spec.md) |
 | D-03 | [015-data-reading](015-data-reading/spec.md) |

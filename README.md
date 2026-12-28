@@ -11,7 +11,7 @@ ProntoView is an open-source ontology viewer, ontology editor and SHACL validato
   <img src="docs/images/pantry-focus.png" alt="A shift in the Riverside Community Pantry rota, built with the wizard: its archetype, its links and its definition">
 </picture>
 
-ProntoView's own site, published by each release and so always this repository's latest release, is at [dromologue.ai/prontoview](https://dromologue.ai/prontoview/): open the viewer, build your own ontology and download the viewer there. The six ontology skills are downloaded from the [ontology site](https://ontology.dromologue.ai/downloads/), which publishes them; ProntoView links there rather than offering a second copy.
+ProntoView's own site, published by each release and so always this repository's latest release, is at [dromologue.ai/prontoview](https://dromologue.ai/prontoview/): create, open and edit ontologies in the [online editor](https://dromologue.ai/prontoview/editor/), and download the viewer to run it on your own computer. The six ontology skills are downloaded from the [ontology site](https://ontology.dromologue.ai/downloads/), which publishes them; ProntoView links there rather than offering a second copy.
 
 ## What you get
 

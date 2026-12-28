@@ -76,6 +76,10 @@ Every task here was done in change 030; the IDs T101 to T120 are its own.
 
 - [x] T127 `client/src/formats.ts`: RDF/XML and JSON-LD read in the browser by a script loaded when needed (V-56), tested in `tests/test_drafts.py`
 
+## Change 089: a start page
+
+- [x] T128 `client/src/start.ts`: the start page, files dropped, and Edit a copy (V-57), tested in `tests/test_official_site.py`
+
 ## Open
 
 - [ ] Create new Pronto records from the page (forms edit existing ones today).

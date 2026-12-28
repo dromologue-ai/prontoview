@@ -1,6 +1,6 @@
 # 088 OWL files in the browser; release 0.38.0
 
-Tier: medium. 28 December 2026. Spec 008-editing (V-56 added, V-12 amended). Releases change 087 with it.
+Tier: medium. 28 December 2026. Spec 008-editing (V-56 added, V-12 amended). Releases changes 087 and 089 with it.
 
 ## Scope
 

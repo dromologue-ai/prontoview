@@ -68,7 +68,7 @@ export function guidePanel(actions: GuideActions): HTMLElement[] {
         ['Add terms, or classes for an ontology, with the form in this panel. Each class has forms to add a subclass, ',
          el('strong', {}, 'link it to another class'), ' and ', el('strong', {}, 'give it a detail'), ', such as a date or a number.'],
         ['Add rules a record must meet, such as a detail that is required, from the class\'s rules form.'],
-        ['Open ', el('strong', {}, 'Menu'), ' and choose ', el('strong', {}, 'Download as Turtle'), ' to keep it. Next time, ',
+        ['Choose ', el('strong', {}, 'Download as Turtle'), ', beside the menu, to keep it. Next time, ',
          el('strong', {}, 'Open a file'), ' brings it back. It also opens OWL files in RDF/XML (.owl, .rdf), JSON-LD and N-Triples.'])),
     el('section', { class: 'guide-way', 'aria-label': 'With an AI app' },
       el('h3', {}, '2. With an AI app'),

@@ -69,3 +69,21 @@ export function put<T extends Kept>(draft: T, revision: number | null): Promise<
 export function drop(id: string): Promise<void> {
   return within<void>('readwrite', table => { table.delete(id); }, undefined);
 }
+
+/** A file chosen or dropped on the site's front page (tools/site/start.js), which leaves it here for this page to open
+ *  once. Kept apart from the drafts, and null where there is none. */
+export function handedOver(): Promise<File | null> {
+  return new Promise(resolve => {
+    try {
+      const request = indexedDB.open('prontoview-handover', 1);
+      request.onupgradeneeded = () => request.result.createObjectStore('files');
+      request.onerror = request.onblocked = () => resolve(null);
+      request.onsuccess = () => {
+        const table = request.result.transaction('files', 'readwrite').objectStore('files');
+        const found = table.get('file');
+        found.onsuccess = () => { table.delete('file'); request.result.close(); resolve(found.result instanceof File ? found.result : null); };
+        found.onerror = () => resolve(null);
+      };
+    } catch { resolve(null); }
+  });
+}

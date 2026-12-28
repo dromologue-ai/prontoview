@@ -40,7 +40,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   seen.accepted = { kept: await site.page.evaluate(() => localStorage.getItem('dromologue_consent')), last: (await layer(site.page)).pop() };
   await site.at('');
   await site.page.evaluate(() => document.addEventListener('click', e => e.preventDefault()));
-  await site.page.click('a[data-start="build"]');
+  await site.page.click('a[data-start="create"]');
   seen.start = (await layer(site.page)).pop();
 
   const before = site.google.length;

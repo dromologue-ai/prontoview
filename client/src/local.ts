@@ -431,6 +431,14 @@ export async function open(name: string, text: string, ontology = ''): Promise<A
   return { accepted: true, source: DRAFT + draft.id };
 }
 
+// A copy of a source that is shown but not one's own, to change as one likes.
+export async function copy(source: string): Promise<Answer> {
+  const from = find(source), title = `${from.title}, my copy`;
+  const draft: Draft = { ...from, id: id(title), title, revision: 1, history: [], made: Date.now(), open: undefined };
+  const refusal = await store(draft, null);
+  return refusal ? { accepted: false, refusal } : { accepted: true, source: DRAFT + draft.id };
+}
+
 export async function remove(source: string): Promise<Answer> {
   const gone = find(source);
   try { await keep.drop(gone.id); } catch (error) { return { accepted: false, refusal: (error as Error).message }; }
