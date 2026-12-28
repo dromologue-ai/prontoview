@@ -180,7 +180,8 @@ def test_the_release_publishes_and_checks_the_site():
     assert [str(step['uses']).split('@')[0] for step in jobs['site']['steps']] == ['actions/deploy-pages']
     assert jobs['site-check']['permissions'] == {'contents': 'read'} and 'site' in jobs['site-check']['needs']
     check = next(step['run'] for step in jobs['site-check']['steps'] if 'official_site.py check' in step.get('run', ''))
-    assert 'set -o pipefail' in check and '"$PAGES"' in check and 'https://prontoview.dromologue.ai/' in check
+    assert 'set -o pipefail' in check
+    assert re.findall(r'official_site\.py check (\S+) ', check) == ['"$PAGES"', official_site.SITE]
     assert 'schedule' not in flow[True]  # the site is published by releases alone, never by a timer
 
 

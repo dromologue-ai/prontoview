@@ -36,6 +36,7 @@ addresses are parts of one site to a browser, so it lets the old one read its ow
 The old address keeps serving its copy until this release is out, then forwards everything but `handover/`. Until it does,
 work made there is still brought across on the first visit to the new address.
 
-Lesson: the browser test read the page as soon as the move was recorded, while the page was still about to load again to
+Lessons: a test that looks for an address anywhere in a text would also pass on a longer, wrong one (CodeQL found it), so the
+release test now compares the whole list of addresses that the release checks. And the browser test read the page as soon as the move was recorded, while the page was still about to load again to
 show what it brought, and failed now and then. A test of something that ends in a reload waits for a load that began after
 it. It then passed twenty runs of twenty.
