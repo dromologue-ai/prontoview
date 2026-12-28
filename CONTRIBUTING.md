@@ -10,7 +10,7 @@ Read [AGENTS.md](AGENTS.md). It holds the project's working rules, for people an
 
 ## Set up
 
-You need Python 3.11 or later, [uv](https://docs.astral.sh/uv/), and Node 22.
+You need Python 3.11 or later, [uv](https://docs.astral.sh/uv/), and Node 26.
 
 ```sh
 uv sync --frozen --extra dev
