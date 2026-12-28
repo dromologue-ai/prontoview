@@ -1790,7 +1790,7 @@ function createPanel(): HTMLElement[] {
     const body = { kind, title: String(data.get('title') ?? ''), namespace: String(data.get('namespace') ?? ''), description: String(data.get('description') ?? '') };
     const answer = data.get('where') === 'file'
       ? await change(state.token, 'new', { ...body, name: slugOf(body.title).slice(0, 64) })
-      : drafts.create(body);
+      : await drafts.create(body);
     if (!answer.accepted) { message.textContent = `Not created: ${answer.refusal}`; announce(message.textContent); return; }
     await opened(answer.source!, `Created ${body.title}`);
   });
@@ -1833,12 +1833,17 @@ function showGuide() {
 guideButton.addEventListener('click', showGuide);
 // Mapping a data file onto the open ontology: the file becomes a draft of data in this browser, read against that
 // ontology's classes, properties and rules. Nothing is sent anywhere.
+async function read(file: File, onto = '') {
+  status.textContent = `Opening ${file.name}`;
+  try { return await drafts.open(file.name, await file.text(), onto); }
+  catch (error) { return { accepted: false, refusal: (error as Error).message, source: undefined }; }
+}
 mapButton.addEventListener('click', () => dataPicker.click());
 dataPicker.addEventListener('change', async () => {
   const file = dataPicker.files?.[0], onto = pickedSource();
   dataPicker.value = '';
   if (!file) return;
-  const answer = drafts.open(file.name, await file.text(), onto);
+  const answer = await read(file, onto);
   if (!answer.accepted) { status.textContent = `Not mapped: ${answer.refusal}`; announce(status.textContent); return; }
   await opened(answer.source!, `Mapped ${file.name} onto ${currentSource()?.title || onto}`);
 });
@@ -1846,7 +1851,7 @@ filePicker.addEventListener('change', async () => {
   const file = filePicker.files?.[0];
   filePicker.value = '';
   if (!file) return;
-  const answer = drafts.open(file.name, await file.text());
+  const answer = await read(file);
   if (!answer.accepted) { status.textContent = `Not opened: ${answer.refusal}`; announce(status.textContent); return; }
   await opened(answer.source!, `Opened ${file.name} as a draft`);
 });
@@ -1869,7 +1874,8 @@ deleteButton.addEventListener('click', async () => {
   window.clearTimeout(deleteTimer);
   deleteButton.dataset.armed = ''; deleteButton.textContent = 'Delete this draft';
   const gone = pickedSource();
-  drafts.remove(gone);
+  const answer = await drafts.remove(gone);
+  if (!answer.accepted) { status.textContent = `Not deleted: ${answer.refusal}`; announce(status.textContent); return; }
   state.session = await api.session();
   fillPicker();
   announce('Draft deleted');
@@ -1919,7 +1925,9 @@ function showBanner(source?: SourceInfo) {
                 el('div', { class: 'title-row' }, bannerTitle, actions));
   if (source?.description) banner.append(el('p', { class: 'lead' }, source.description));
   banner.append(readingButton);
-  if (source?.draft) banner.append(el('p', { class: 'note draft-note' }, 'Kept only in this browser. Download it as Turtle to keep it safe.'));
+  if (source?.draft) banner.append(el('p', { class: 'note draft-note' }, drafts.lasting()
+    ? 'Kept only in this browser. Download it as Turtle to keep it safe.'
+    : 'This browser does not keep it: it is lost when you close the page. Download it as Turtle to keep it.'));
   downloadButton.hidden = deleteButton.hidden = !source?.draft;
   mapButton.hidden = !source || source.kind === 'data';
   const layers = source?.layers;

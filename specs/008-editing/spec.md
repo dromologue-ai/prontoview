@@ -62,6 +62,12 @@ its own owner: a data authoring service the person or host names, or, with none,
 - V-06: In an editable file, the table and an empty source offer a form to add a term with its name, definition, synonyms and broader term or superclass: a SKOS concept in the vocabulary's scheme, or an OWL class.
 - V-12 (added by change 016): The page offers Create everywhere, on a hosted site as well as locally: a vocabulary, a taxonomy or an ontology, with its title, namespace and description. With a workspace it is a file there by default; otherwise it is a draft kept in the browser's own storage, listed with the sources, answering every view and form as a source does (table, picture, tree, map, text, rules, Add a term, Add a rule, undo) and never sent to the server or the host. Open a file reads a Turtle or N-Triples file from the person's computer into a draft. A draft can be downloaded as Turtle and deleted, after a second press. On a read-only host, creating, editing, downloading and deleting send the host no request but GETs.
 - V-43 (added by change 059): A class of an ontology that the person can change (a draft, or a file opened with editing) offers two forms in words, without identifiers: **Link it to another class**, which takes what the link says and the class it leads to, and adds an `owl:ObjectProperty` with that label, this class as its `rdfs:domain` and that class as its `rdfs:range`, making the class too when the ontology has none of that name (matched without regard to case); and **Give it a detail**, which takes a name and a kind (text, a number, a whole number, a date, yes or no, a web address) and adds an `owl:DatatypeProperty` with this class as its domain and the matching XML Schema datatype as its range. Identifiers are made from the names in the ontology's namespace. Each is one change, undone as any other.
+- V-55 (added by change 087): A draft is kept in a database in the browser, whole, with what each of its last 50 changes
+  did, so its size and the number of edits are bounded by the browser's own allowance and not by a store of 5 MB. The page
+  says that a file is opened, a draft made or a change saved only once the browser has kept it; when it could not, the
+  page says so and why, and what was kept before stays as it was. A change made against a draft that another tab has
+  changed is refused, never written over it. Drafts kept by an earlier release are moved, with their history. Where the
+  browser offers no such store, drafts work until the page closes and the page says that they are not kept.
 
 ### Key entities
 
@@ -219,6 +225,7 @@ Acceptance scenarios:
 | V-06 | `tests/test_page.py::test_a_vocabulary_is_made_in_the_page_and_filled_from_its_table` |
 | V-12 | `tests/test_drafts.py::test_a_visitor_creates_edits_keeps_and_downloads_drafts_and_the_host_receives_no_write` (no request but GETs reaches the host); `tests/test_site.py::test_the_site_check_passes_on_a_good_host_and_catches_planted_defects` |
 | V-43 | `tests/test_guide.py::test_a_visitor_finds_the_guide_and_builds_an_ontology_in_words` (a class linked to a class it names, made once and found again by name in another case, and given a date detail, all read back from the downloaded Turtle) |
+| V-55 | `tests/test_drafts.py::test_every_edit_is_kept_whatever_the_size_and_a_failure_is_said` (3,000 classes edited twelve times, reloaded, edited in two tabs and undone; 10,000 classes opened; planted: a draft of the store before, a browser with no room, a browser with no store) |
 | I-01 | `tests/test_items.py::test_the_form_has_exactly_the_fields_the_shapes_state`, `::test_a_field_the_shapes_do_not_state_is_refused` and `::test_the_page_edits_an_item_through_its_owner` (a real browser, by keyboard alone) |
 | I-02 | `tests/test_items.py::test_a_change_that_breaks_a_rule_is_blocked_in_the_page_and_over_mcp_and_never_sent` (four planted breaches, the service receives nothing) and `::test_a_warning_is_shown_and_does_not_block` |
 | I-03 | `tests/test_items.py::test_the_page_and_mcp_send_the_same_bytes_and_they_meet_the_schema` (a planted bad request fails the schema) |

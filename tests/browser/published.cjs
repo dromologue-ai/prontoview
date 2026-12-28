@@ -25,7 +25,11 @@ const { chromium } = require('playwright');
   seen.summary = (text.match(/\d+ of \d+ items checked[^\n]*/) || [''])[0];
   seen.problems = ['An action has at most one owner.', 'An action is open, done or dropped.'].filter(m => text.includes(m));
   seen.downloadHidden = await page.$eval('body', () => [...document.querySelectorAll('button')].filter(b => !b.hidden && /Delete this draft/.test(b.textContent)).length === 0);
-  seen.stored = await page.evaluate(() => localStorage.getItem('prontoview.drafts.v1'));
+  // Nothing of a published source is kept: neither in the database of drafts (change 087) nor in the store before it.
+  seen.stored = await page.evaluate(() => localStorage.getItem('prontoview.drafts.v1') || new Promise((resolve, reject) => {
+    const r = indexedDB.open('prontoview'); r.onerror = () => reject(r.error);
+    r.onsuccess = () => { const all = r.result.transaction('drafts').objectStore('drafts').getAll(); all.onsuccess = () => resolve(all.result.length ? all.result : null); };
+  }));
   if (shot) await page.screenshot({ path: shot });
   seen.errors = errors;
   seen.asked = asked.filter(a => !a.includes('/static/'));
