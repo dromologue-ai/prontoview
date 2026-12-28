@@ -4,6 +4,7 @@
 // release this page was built from; the ontology skills are offered once, by the ontology site that publishes them,
 // and the page links there rather than offering a second copy (change 078). Each guide opens as a page of ProntoView's own site, which the
 // latest release publishes (change 068), rather than as a Markdown file on GitHub.
+import { offered } from './account';
 import { el } from './dom';
 
 // The release this page belongs to. A release raises it with the package's version, and a test fails when they differ.
@@ -61,6 +62,7 @@ export function guidePanel(actions: GuideActions): HTMLElement[] {
       el('h3', {}, '1. In this browser'),
       el('p', {}, actions.local
         ? 'Start here and now. With a workspace it is a file there; otherwise it is kept in this browser until you download it.'
+        : offered() ? `Start here and now. What you make is kept in this browser. If you sign in and save it, a copy is stored in your ${offered()!.label} account, to open on any computer.`
         : 'Start here and now. Nothing you make is sent to this site: it is kept in this browser until you download it.'),
       el('div', { class: 'guide-buttons' }, create, open),
       steps(

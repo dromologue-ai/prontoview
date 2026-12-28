@@ -58,6 +58,9 @@ the first.
   own takes in what was saved from elsewhere when it is opened.
 - A-06: A page that can hold a key carries its own Content Security Policy: it runs no script but its host's and speaks to
   no address but its host's and the service's.
+- A-07: Where saving is offered, the page and ProntoView's own site say what is stored: a copy of what a signed-in person
+  saves, in their account at the named service, until they delete it. They say that work not saved there is kept only in the
+  browser. Nowhere do they say that a person's work never leaves it.
 
 ## Success criteria
 
@@ -75,3 +78,4 @@ the first.
 | A-04 | `tests/test_saving.py::test_what_is_saved_is_kept_up_to_date_and_opens_elsewhere`, `::test_deleting_and_signing_out_leave_the_drafts_in_the_browser` |
 | A-05 | `tests/test_saving.py::test_a_change_made_elsewhere_is_never_written_over`, `::test_a_save_that_fails_says_so_and_loses_nothing` (planted: the service down, the key ended elsewhere) |
 | A-06 | `tests/test_saving.py::test_the_page_can_speak_to_nobody_else` (planted: a request to a third address) |
+| A-07 | `tests/test_saving.py::test_the_page_says_what_is_stored_and_where`, `tests/test_official_site.py::test_the_site_says_what_it_stores` (planted: the two sentences it replaced) |

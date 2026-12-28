@@ -537,4 +537,22 @@ def test_the_site_tells_the_service_who_is_asking(site):
     assert record['site']['client.json'] == hashlib.sha256((folder / 'client.json').read_bytes()).hexdigest()
     assert 'saving' not in json.loads((folder / 'viewer/sources.json').read_text())
     page = (folder / 'index.html').read_text()
-    assert 'href="editor/#account"' in page and 'unless you sign in and save it' in page
+    assert 'href="editor/#account"' in page
+
+
+# Words that say a person's work never leaves the browser, which is untrue where they can sign in and save it (A-07).
+NEVER_LEAVES = re.compile(r'stays in your browser|never sent to|not sent to this site|sent nowhere|need no account', re.I)
+
+
+def test_the_site_says_what_it_stores(site):
+    """A-07, change 090: the front page says what is stored, where and until when, and no page says that nothing ever is."""
+    folder, _ = site
+    page = ' '.join((folder / 'index.html').read_text().split())
+    assert 'We store what you save in your Dromopronto account until you delete it' in page
+    assert 'href="https://dromopronto.ai/privacy"' in page
+    assert 'If you do not sign in, your work is kept only in this browser and we store none of it' in page
+    for file in [folder / 'index.html', folder / 'guides/build-your-own.html']:
+        assert not NEVER_LEAVES.search(' '.join(file.read_text().split())), file.name
+    # Planted: the two sentences that this change corrected.
+    assert NEVER_LEAVES.search('Your file stays in your browser and is not sent to this site.')
+    assert NEVER_LEAVES.search('It is never sent to the site you are on, so download it to keep it.')

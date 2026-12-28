@@ -7,6 +7,7 @@
 - [x] T003 [US1] [US2] `client/src/saving.ts`: the line under a draft's title and the start page's list (A-04, A-05) (change 090)
 - [x] T004 `prontoview publish --save-to`, and the page's own policy (A-01, A-06) (change 090)
 - [x] T005 `docs/saving.md`, the constitution's principle VII, and the site (change 090)
+- [x] T008 The site, the page and the guide say what is stored and where (A-07) (change 090)
 
 ## Open
 

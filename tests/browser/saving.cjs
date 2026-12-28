@@ -39,8 +39,12 @@ const ask = async (what, more = {}) => { console.log(JSON.stringify({ ask: what,
   const page = watch(await context.newPage());
   page.on('request', r => { if (!r.url().startsWith(url) && !/^(blob|data):/.test(r.url())) seen.elsewhere.push(r.url()); });
   await page.goto(url); await page.waitForSelector('.start-saved'); await shot(page, 'signed-out');
+  // What the page says is stored, and where (A-07): the start page, and below, Build your own.
+  seen.stored = [await page.textContent('p.note:has-text("What you make is kept")')];
   await create(page, 'Garden');
   seen.before = await line(page);
+  await page.click('.build-own'); await page.waitForSelector('.guide-way');
+  seen.stored.push(await page.textContent('.guide-way'));
   seen.quiet = seen.elsewhere.length;  // nothing was asked of the service, or anybody else, before signing in
   // Sign in from the draft: it is opened again and saved.
   await page.click('.saving-line [data-saving="sign-in"]');

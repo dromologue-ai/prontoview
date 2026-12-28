@@ -49,7 +49,8 @@ TOOL_LIBRARY = [KIT / name for name in ('example-ontology.ttl', 'example-shapes.
 # publishes those, and this site links there rather than serve a second copy (change 078).
 SKILLS = [('prontoview-ontology-wizard', "Run ProntoView's wizard with you and show you the result, where an AI app can run ProntoView.")]
 # Where a person who signs in saves their ontologies (spec 016, change 090), and what this site tells that service of itself.
-SAVING = {'to': 'https://dromopronto.ai/api/saved', 'label': 'Dromopronto', 'ways': 'Claude, Google or GitHub'}
+SAVING = {'to': 'https://dromopronto.ai/api/saved', 'label': 'Dromopronto', 'ways': 'Claude, Google or GitHub',
+          'privacy': 'https://dromopronto.ai/privacy'}
 CLIENT = {'client_id': f'{SITE}client.json', 'client_name': 'ProntoView', 'client_uri': SITE, 'redirect_uris': [f'{SITE}editor/'],
           'grant_types': ['authorization_code', 'refresh_token'], 'response_types': ['code'], 'token_endpoint_auth_method': 'none'}
 ONTOLOGY_SKILLS = 'https://ontology.dromologue.ai/downloads/'
@@ -246,8 +247,9 @@ def front_page(version: str) -> str:
 <a class="button" href="viewer/" data-start="example">Try an example</a></p>
 <p class="drop" data-drop hidden>Or drop a file on this page: Turtle, RDF/XML (.owl), JSON-LD or N-Triples</p>
 <p class="said" role="status" data-said></p>
-<p class="small">Free, and you need no account. Your file stays in your browser unless you sign in and save it.
-<a href="editor/#account" data-start="account">Sign in, or open what you saved</a></p>
+<p class="small">Free. <a href="editor/#account" data-start="account">Sign in</a> with {e(SAVING['ways'])} to save your ontologies and come back to them on any
+computer. We store what you save in your {e(SAVING['label'])} account until you delete it (<a href="{e(SAVING['privacy'])}">privacy</a>). If you do not sign in,
+your work is kept only in this browser and we store none of it.</p>
 </div>
 <picture class="shot"><source srcset="editor-dark.png" media="(prefers-color-scheme: dark)"><img src="editor.png" width="1400" height="1260" alt="The editor showing a small ontology: a diagram of the class Shift and what it links to, with its details beside it"></picture>
 </div>

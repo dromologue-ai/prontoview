@@ -1872,8 +1872,9 @@ newButton.addEventListener('click', () => {
   clear(detail);
   detail.append(el('h2', {}, 'Create'), el('p', { class: 'note' },
     'Make your own vocabulary, taxonomy or ontology. Add terms from the table or the detail panel, set rules on classes, ' +
-    'and undo any change. ' + (state.session?.workspace ? '' : 'It is kept in this browser only: download it as Turtle to keep it, ' +
-    'or to open it with ProntoView on your computer.')), ...createPanel());
+    'and undo any change. ' + (state.session?.workspace ? '' : state.session?.saving
+      ? `It is kept in this browser. If you sign in and save it, a copy is stored in your ${state.session.saving.label} account. You can also download it as Turtle.`
+      : 'It is kept in this browser only: download it as Turtle to keep it, or to open it with ProntoView on your computer.')), ...createPanel());
   detail.focus();
 });
 openButton.addEventListener('click', () => filePicker.click());

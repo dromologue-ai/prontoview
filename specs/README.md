@@ -48,6 +48,7 @@ first written down by change 031. `SC-NN` numbers a success criterion inside one
 | A-04 | [016-saving](016-saving/spec.md) |
 | A-05 | [016-saving](016-saving/spec.md) |
 | A-06 | [016-saving](016-saving/spec.md) |
+| A-07 | [016-saving](016-saving/spec.md) |
 | C-01 | [003-contract-and-conformance](003-contract-and-conformance/spec.md) |
 | C-02 | [003-contract-and-conformance](003-contract-and-conformance/spec.md) |
 | C-03 | [003-contract-and-conformance](003-contract-and-conformance/spec.md) |

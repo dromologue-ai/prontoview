@@ -85,6 +85,14 @@ def test_nothing_is_asked_of_the_service_before_the_person_signs_in(seen):
     assert found['elsewhere'] == [service.url] and found['errors'] == []
 
 
+def test_the_page_says_what_is_stored_and_where(seen):
+    """A-07: with saving offered, no words claim that a person's work never leaves the browser."""
+    found, _ = seen
+    for words in found['stored']:
+        assert 'kept in this browser' in words and 'If you sign in and save it, a copy is stored in your' in words, words
+        assert 'sent nowhere' not in words and 'Nothing you make is sent' not in words, words
+
+
 def test_signing_in_is_held_to_the_standard_and_leaves_no_code_behind(seen):
     """A-03: the stand-in checks each part of the request; a refusal, another issuer and a planted answer sign nobody in."""
     found, service = seen

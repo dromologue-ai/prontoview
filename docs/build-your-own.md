@@ -22,7 +22,8 @@ the viewer's address.
 
 ## 1. In the browser
 
-What you make here stays in your browser. It is never sent to the site you are on, so download it to keep it.
+What you make here is kept in your browser. If you sign in and save it, a copy is also stored in your Dromopronto account,
+so that you can come back to it on any computer. If you do not, it is stored nowhere else, so download it to keep it.
 
 1. Open the [editor](https://dromologue.ai/prontoview/editor/) and choose **Create new**, or on any other ProntoView
    page choose **Build your own**, then **Create one now**. Pick **Ontology** (or a vocabulary or a taxonomy), give it a

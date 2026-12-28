@@ -44,7 +44,7 @@ export function startPage(sources: SourceInfo[], actions: StartActions, creating
       el('ul', { class: 'start-list' }, ...examples.map(s => row(s, button('View', s.title || s.name, () => actions.show(s.name), 'example'),
         button('Edit a copy', s.title || s.name, () => actions.copy(s.name), 'copy')))))] : []),
     el('p', { class: 'note' }, actions.lasting
-      ? actions.saves ? 'What you make is kept in this browser, and sent nowhere unless you sign in and save it. You can download it at any time.'
+      ? actions.saves ? 'What you make is kept in this browser. If you sign in and save it, a copy is stored in your account until you delete it. You can download it at any time.'
         : 'What you make is kept in this browser and sent nowhere. Download it to keep it safe or to use it elsewhere.'
       : 'This browser does not keep what you make: download it before you close the page.')];
 }
