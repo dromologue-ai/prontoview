@@ -1,7 +1,8 @@
 # 098 New graphs, parts of a graph, and a graph kept in a database
 
 Tier: large. 28 December 2026. Specs 017-graph-files (GF-13 to GF-19 new, GF-02 reworded), 005-views-and-layout (V-49 extended),
-008-editing (V-12 reworded), 010-mcp-server (MCP-02 and MCP-04 extended). Constitution 2.5.0. Released as 0.45.0.
+008-editing (V-12 reworded), 010-mcp-server (MCP-02 and MCP-04 extended),
+011-hosted-and-published-views (R-06 extended). Constitution 2.5.0. Released as 0.45.0.
 
 ## Scope
 
@@ -55,3 +56,6 @@ Lessons, each now held by a test:
   a part.
 - **A graph drew the ontology it names as one of its own things.** In a draft, the ontology's address stood among the people
   and ships. The page now asks the ontology's source what it is.
+- **A check can outlive what it checks.** The daily check of the hosted page asked which release was served, and then took
+  sixteen minutes to install its browser. The host took a new release meanwhile, so the page was held to the wrong one and failed. The
+  release is now found just before the check and again after a failure, and the check runs again only if the release moved.

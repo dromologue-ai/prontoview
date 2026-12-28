@@ -4,7 +4,12 @@ A release reaches the Pronto site only at Pronto's next deploy, so straight afte
 before. The served app.js is compared, as a git blob, with the app.js committed at HEAD and at each release tag; the
 answer is the newest that matches, HEAD first. Prints one JSON line: {"ref": "HEAD" | "vX.Y.Z" | null}.
 
+    python tools/served_release.py URL -- COMMAND ...      # run COMMAND with SERVED set to that release
     python tools/served_release.py URL      # the preview password, while the site has one, from PRONTO_PREVIEW_PASSWORD
+
+The host can take a new release while COMMAND, the check of its page, is under way: the page is then held to the wrong
+release and fails (change 098). So after a failure the served release is found again, and the check is run again when, and
+only when, it is another one. A page that fails and is the same release has failed.
 
 A release also tells Pronto, which deploys at once, so the check can reach the host while it is being replaced and
 answers 502, 503 or 504 (change 080). Those answers, and a host that does not answer at all, are waited through for up to
@@ -78,5 +83,25 @@ def fetch(url: str, wait: float = 600.0, sleep=time.sleep, clock=time.monotonic)
         sleep(delay)
 
 
+def check(command: list[str], find, run=subprocess.run, most: int = 3) -> int:
+    """Run the check of the page as the release `find` says is served, and again only where another is served afterwards."""
+    ref = find()
+    for turn in range(most):
+        if ref is None:
+            print('::warning::The site serves a build that matches no release; holding it to main\'s checks.', file=sys.stderr)
+        print(f'The site serves {ref or "a build of no release"}; it is held to that release\'s checks.', file=sys.stderr)
+        code = run(command, env=dict(os.environ, SERVED=ref or 'HEAD')).returncode
+        if code == 0:
+            return 0
+        now = find()
+        if now == ref or turn == most - 1:
+            return code
+        print(f'The host moved from {ref} to {now} during the check.', file=sys.stderr)
+        ref = now
+    return 1
+
+
 if __name__ == '__main__':
+    if sys.argv[2:3] == ['--'] and sys.argv[3:]:
+        sys.exit(check(sys.argv[3:], lambda: choose(fetch(sys.argv[1]))))
     print(json.dumps({'ref': choose(fetch(sys.argv[1]))}))

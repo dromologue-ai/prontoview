@@ -2,7 +2,8 @@
 # A release reaches the site only at Pronto's next deploy, so the run first finds the release the site serves (change
 # 019) and passes it to main's check, which holds the page only to the checks that release already had (change 054):
 # a fix to how the check drives the page then reaches the site at once, whichever release it serves. A build that
-# matches no release is held to every check. The preview password, while the site has one, is the
+# matches no release is held to every check. A host that takes a new release during the check is checked again as that
+# release (change 098). The preview password, while the site has one, is the
 # PRONTO_PREVIEW_PASSWORD secret, sent as the X-Pronto-Preview header.
 name: site
 on:
@@ -24,17 +25,6 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Find the release the site serves
-        env:
-          PRONTO_PREVIEW_PASSWORD: ${{ secrets.PRONTO_PREVIEW_PASSWORD }}
-        run: |
-          ref="$(python3 tools/served_release.py "$SITE" | python3 -c 'import json, sys; print(json.load(sys.stdin)["ref"] or "")')"
-          if [ -z "$ref" ]; then
-            echo "::warning::The site serves a build that matches no release; holding it to main's checks."
-            ref=HEAD
-          fi
-          echo "The site serves $ref; it is held to that release's checks." >> "$GITHUB_STEP_SUMMARY"
-          echo "SERVED=$ref" >> "$GITHUB_ENV"
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "26"
@@ -45,7 +35,9 @@ jobs:
       - name: Check the hosted viewer
         env:
           PRONTO_PREVIEW_PASSWORD: ${{ secrets.PRONTO_PREVIEW_PASSWORD }}
-        run: set -o pipefail; NODE_PATH="$PWD/tests/browser/node_modules" node tests/site/site.cjs "$SITE" site.png | tee site.json
+        run: |
+          set -o pipefail
+          NODE_PATH="$PWD/tests/browser/node_modules" python3 tools/served_release.py "$SITE" -- node tests/site/site.cjs "$SITE" site.png | tee site.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

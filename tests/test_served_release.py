@@ -42,7 +42,7 @@ def test_a_build_from_no_release_is_named_as_none(tmp_path):
 def test_the_site_workflow_checks_with_the_served_release():
     text = (ROOT / '.github/workflows/site.yml').read_text()
     # Change 054: main's check runs, told which release is served, so a fix to how it drives the page reaches the site.
-    assert 'tools/served_release.py' in text and 'echo "SERVED=$ref" >> "$GITHUB_ENV"' in text and 'fetch-depth: 0' in text
+    assert 'tools/served_release.py "$SITE" -- node tests/site/site.cjs' in text and 'fetch-depth: 0' in text
     assert 'git checkout' not in text
 
 
@@ -102,3 +102,21 @@ def test_the_pause_is_the_hosts_and_bounded():
     assert served_release.pause(None) == 15.0 and served_release.pause('2') == 2.0
     assert served_release.pause('3600') == 60.0 and served_release.pause('-1') == 0.0
     assert served_release.pause('Wed, 21 Oct 2026 07:28:00 GMT') == 15.0  # a date is not read; the default holds
+
+
+def checked(served, codes):
+    """Run the check on a host that serves these releases in turn, with a page check that ends in these codes; what each run was told."""
+    served, codes, told = iter(served), iter(codes), []
+
+    def run(command, env):
+        told.append(env['SERVED'])
+        return subprocess.CompletedProcess(command, next(codes))
+    return served_release.check(['page'], lambda: next(served), run), told
+
+
+def test_a_host_that_takes_a_release_during_the_check_is_checked_as_that_release():
+    assert checked(['v0.42.0', 'v0.43.0'], [1, 0]) == (0, ['v0.42.0', 'v0.43.0'])
+    # Planted: a page that is wrong is never run again until it passes, and one that is wrong in the new release fails.
+    assert checked(['v0.43.0', 'v0.43.0'], [1, 0]) == (1, ['v0.43.0'])
+    assert checked(['v0.42.0', 'v0.43.0', 'v0.43.0'], [1, 1, 0]) == (1, ['v0.42.0', 'v0.43.0'])
+    assert checked([None], [0]) == (0, ['HEAD'])
