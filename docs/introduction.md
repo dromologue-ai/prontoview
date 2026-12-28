@@ -85,8 +85,8 @@ database need a standard route from their tables to an ontology.
 
 ## Where next
 
-- See a working example: the viewer opens Calderbank, a fictional firm's ontology of some 3,800 terms with its records
-  mapped onto it.
+- See a working example: the viewer opens the Dromologue practices, a small ontology with the nine disciplines and 111
+  practices it ties together as its records.
 - Build one of your own with the [step-by-step guide](build-your-own.md), which offers three ways: in the browser, with
   an AI app, or on your computer.
 - Read the [create-an-ontology method](../skills/create-an-ontology/SKILL.md) in full: the seven tasks an AI app follows

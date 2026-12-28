@@ -2,9 +2,9 @@
 
 The site is built only from the release being made, so it cannot drift from the repository: its front page names that
 release, offers the skills that release carries, shows its guides as pages of the site (change 068), and opens the viewer, a
-published view (`prontoview publish`) of two fictional examples with that release's page: Calderbank, a made-up firm's
-ontology and records (`examples/calderbank/`, change 066), and the builder kit's small tool library, each one source
-with its records in it (issue #52). A file, `release.json`, names the release and the SHA-256 of the viewer's script and of each guide's page, so the check that ends
+published view (`prontoview publish`) of two examples with that release's page: the Dromologue practices, the ontology
+that ties the published practices together (`examples/practices/`, change 085), and the builder kit's small, fictional
+tool library, each one source with its records in it (issue #52). A file, `release.json`, names the release and the SHA-256 of the viewer's script and of each guide's page, so the check that ends
 each release can tell that the live site serves exactly what was built.
 
 Every page carries the mark and name, a menu of the site's pages and the mark as the tab's icon (issue #54,
@@ -39,8 +39,9 @@ sys.path.insert(0, str(ROOT / 'src'))
 
 REPOSITORY = 'https://github.com/dromologue-ai/prontoview'
 KIT = ROOT / 'builder/kit'
-CALDERBANK = ROOT / 'examples/calderbank'
-CALDERBANK_ONTOLOGY = ('vocabulary.ttl.gz', 'graph.ttl.gz', 'shapes.ttl.gz')
+# Each example the viewer shows, in the order it lists them, with the Turtle files that are joined to make its one source.
+PRACTICES = [KIT / 'archetypes.ttl'] + [ROOT / 'examples/practices' / name for name in ('ontology.ttl', 'shapes.ttl', 'practices.ttl')]
+TOOL_LIBRARY = [KIT / name for name in ('example-ontology.ttl', 'example-shapes.ttl', 'example-data.ttl')]
 # ProntoView's own skills, each a zip the site serves. The ontology skills are not among them: the ontology site
 # publishes those, and this site links there rather than serve a second copy (change 078).
 SKILLS = [('prontoview-ontology-wizard', "Run ProntoView's wizard with you and show you the result, where an AI app can run ProntoView.")]
@@ -178,7 +179,7 @@ def _masthead(up: str, current: str = '') -> str:
 def _footer(up: str) -> str:
     """The footer every page shares, as the sibling writes its own: who publishes it, its licence, and where every file is."""
     return ('<footer class="site-footer"><p>Published by <a href="https://dromologue.ai/">Dromologue</a> under the '
-            '<a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License 2.0</a>. The examples are fictional. Every '
+            '<a href="https://www.apache.org/licenses/LICENSE-2.0">Apache License 2.0</a>. The examples are under CC BY 4.0. Every '
             f'file is on the <a href="{up}downloads/">Downloads</a> page.</p></footer>')
 
 
@@ -200,7 +201,7 @@ def front_page(version: str) -> str:
 ontology in the VOWL 2 notation, browses SKOS taxonomies and checks records against SHACL rules. Every picture has a text
 view usable by keyboard and screen reader.</p>
 <ul class="concepts">
-<li class="concept"><a href="viewer/">Open the viewer</a><span class="code">VIEW</span><p>Two fictional examples, Calderbank and a tool library, drawn as a picture, a table, a tree and text.</p></li>
+<li class="concept"><a href="viewer/">Open the viewer</a><span class="code">VIEW</span><p>Two examples, the Dromologue practices and a small tool library, drawn as a picture, a table, a tree and text.</p></li>
 <li class="concept"><a href="viewer/#build">Build your own</a><span class="code">BUILD</span><p>Make a vocabulary, a taxonomy or an ontology in the browser. It stays there until you download it.</p></li>
 <li class="concept"><a href="guides/introduction.html">An introduction to ontologies</a><span class="code">LEARN</span><p>What they are, why an agent needs one, and which open standards they are written in.</p></li>
 <li class="concept"><a href="downloads/">Downloads</a><span class="code">GET</span><p>The viewer, its own skill and both examples, each with its size and its SHA-256.</p></li>
@@ -346,26 +347,9 @@ def write_guides(out: Path, version: str) -> dict[str, str]:
     return digests
 
 
-def _calderbank(work: Path) -> Path:
-    """Calderbank as one Turtle file, the form `prontoview publish` reads: its three ontology files joined as written, then
-    its records, taken out of their named graphs and written as Turtle with the same prefixes. The page tells the two
-    apart by its layers, so the records are what the example's Data switch shows (issue #52). The ontology files name
-    no blank node, so the records' own cannot meet one of theirs. The statements are the files' own, unchanged."""
-    import gzip
-    import pyoxigraph as ox
-    texts = [gzip.decompress((CALDERBANK / name).read_bytes()).decode('utf-8') for name in CALDERBANK_ONTOLOGY]
-    prefixes = dict(re.findall(r'^@prefix ([\w-]*): <([^>]*)> \.$', texts[0], re.M))
-    triples = sorted({ox.Triple(q.subject, q.predicate, q.object) for q in
-                      ox.parse(gzip.decompress((CALDERBANK / 'records.nq.gz').read_bytes()), ox.RdfFormat.N_QUADS)}, key=str)
-    records = ox.serialize(triples, format=ox.RdfFormat.TURTLE, prefixes=prefixes).decode('utf-8')
-    merged = work / 'calderbank.ttl'
-    merged.write_text('\n'.join([*texts, records]), encoding='utf-8')
-    return merged
-
-
 # The examples the viewer shows, offered as Turtle on the Downloads page: the file's name, then what it is.
-EXAMPLES = [('calderbank.ttl', "Calderbank, a made-up firm: its ontology, its rules and its records, in one file"),
-            ('tool-library.ttl', "A small lending library, the builder kit's example: its ontology, its rules and its records")]
+EXAMPLES = [('practices.ttl', "The Dromologue practices: the ontology that ties them together, its rules, and the nine disciplines and 111 practices as records"),
+            ('tool-library.ttl', "A small, made-up lending library, the builder kit's example: its ontology, its rules and its records")]
 
 
 def _size(n: int) -> str:
@@ -407,7 +391,7 @@ with you:</p>
 <a href="{e(ONTOLOGY_SKILLS)}" data-skills-site>the ontology site</a>. Download them there: ProntoView does not offer a
 second copy.</p>
 <h2>Examples and digests</h2>
-<p>The two examples the viewer shows. Both are made up. Open either in ProntoView, or in any tool that reads Turtle.</p>
+<p>The two examples the viewer shows, both under CC BY 4.0. Open either in ProntoView, or in any tool that reads Turtle.</p>
 <div class="table"><table>{head}<tbody>
 {chr(10).join(examples)}
 </tbody></table></div>
@@ -428,21 +412,21 @@ def write(out: Path, skills: Path) -> dict:
     work.mkdir(parents=True, exist_ok=True)
     downloads = out / 'downloads'
     try:
-        calderbank = _calderbank(work)
-        tools = work / 'tool-library.ttl'
-        tools.write_text('\n'.join((KIT / name).read_text() for name in ('example-ontology.ttl', 'example-shapes.ttl', 'example-data.ttl')))
+        practices, tools = work / 'practices.ttl', work / 'tool-library.ttl'
+        for joined, files in ((practices, PRACTICES), (tools, TOOL_LIBRARY)):
+            joined.write_text('\n'.join(f.read_text(encoding='utf-8') for f in files), encoding='utf-8')
         from prontoview.cli import main as prontoview
         # One source for each example, its records in it: the page's Data switch shows them (issue #52).
-        code = prontoview(['publish', str(viewer), '--source', f'calderbank={calderbank}', '--source', f'tool-library={tools}',
-                           '--title', 'calderbank=Calderbank, a fictional example',
-                           '--description', 'calderbank=A made-up firm: its ontology, its rules and its records, checked against them.',
+        code = prontoview(['publish', str(viewer), '--source', f'practices={practices}', '--source', f'tool-library={tools}',
+                           '--title', 'practices=The Dromologue practices',
+                           '--description', 'practices=Nine disciplines and the 111 practices they state, tied together by one ontology.',
                            '--title', 'tool-library=A tool library, a fictional example',
                            '--description', 'tool-library=A small lending library: its ontology, its rules and its records.',
                            '--home', '../', '--home-label', 'ProntoView', '--page-title', 'ProntoView viewer'])
         if code:
             raise SystemExit(f'publishing the viewer failed ({code})')
         downloads.mkdir()
-        shutil.copyfile(calderbank, downloads / 'calderbank.ttl')
+        shutil.copyfile(practices, downloads / 'practices.ttl')
         shutil.copyfile(tools, downloads / 'tool-library.ttl')
     finally:
         shutil.rmtree(work, ignore_errors=True)

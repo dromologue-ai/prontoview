@@ -39,8 +39,8 @@ The host may also say what each source is and give the page a way home. `about` 
 
 ```python
 viewer = ReadOnlyViewer({'demo': demo_path, 'demo-data': demo_data_path, 'terms': vocabulary_path},
-                        about={'demo': {'title': 'Calderbank, a fictional example', 'kind': 'ontology'},
-                               'demo-data': {'title': 'Calderbank records', 'ontology': 'demo'},
+                        about={'demo': {'title': 'Our ontology', 'kind': 'ontology'},
+                               'demo-data': {'title': 'Our records', 'ontology': 'demo'},
                                'terms': {'title': 'Our vocabulary', 'kind': 'vocabulary'}},
                         home='../', home_label='Back to our site')
 ```
@@ -57,7 +57,7 @@ A release tells no host about itself (change 034). Each release carries the web 
 
 ## The site as ProntoView's acceptance test
 
-The Pronto site's viewer, at https://dromologue.ai/pronto/viewer/, is checked by `.github/workflows/site.yml` every day, by hand and after each release, with `tests/site/site.cjs`: the page answers, scripts come only from the site, every source is read-only and no edit path or form exists, the Calderbank demo is offered, a search opens a term whose picture and text twin agree, no source text becomes markup, and the console shows no errors. While the site has a preview password, the `PRONTO_PREVIEW_PASSWORD` secret is sent as the `X-Pronto-Preview` header. Any host can run the same script against its own address.
+The Pronto site's viewer, at https://dromologue.ai/pronto/viewer/, is checked by `.github/workflows/site.yml` every day, by hand and after each release, with `tests/site/site.cjs`: the page answers, scripts come only from the site, every source is read-only and no edit path or form exists, the demo ontology is offered, a search opens a term whose picture and text twin agree, no source text becomes markup, and the console shows no errors. While the site has a preview password, the `PRONTO_PREVIEW_PASSWORD` secret is sent as the `X-Pronto-Preview` header. Any host can run the same script against its own address.
 
 ## Publishing a static view
 

@@ -37,6 +37,10 @@
 
 - [x] T020 `dependabot-merge` names the setting a refused approval needs; `tests/test_workflows.py` (R-12) (change 080)
 
+## Change 085: a simpler example
+
+- [x] T021 The site's viewer opens the Dromologue practices in place of Calderbank (R-14) (change 085)
+
 ## Open
 
 - [ ] Publish to PyPI (today the install is from Git).
