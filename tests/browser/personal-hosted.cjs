@@ -1,6 +1,7 @@
 // On a read-only host (spec 005 V-38, change 053) a visitor's marks are kept in their browser, outlive a reload, and
 // download as the same file the local server keeps; the host receives nothing but GET requests. Prints one JSON line.
 const fs = require('fs');
+const { details } = require('./bar.cjs');
 const { chromium } = require('playwright');
 (async () => {
   const [url, password] = process.argv.slice(2);
@@ -13,6 +14,7 @@ const { chromium } = require('playwright');
   await page.goto(url);
   await page.waitForFunction(() => document.querySelector('.detail h2') && document.querySelector('.detail h2'));
   const term = await page.textContent('.detail h2');
+  await details(page);
   await page.click('.detail .personalise summary');
   seen.where = await page.textContent('.personal-form [role="status"]');
   await page.fill('.personal-form input[name="tags"]', 'mine');
@@ -21,6 +23,7 @@ const { chromium } = require('playwright');
   await page.waitForSelector('.detail .marks');
   await page.reload();
   await page.waitForFunction(t => document.querySelector('.detail h2')?.textContent === t, term);
+  await details(page);
   await page.waitForSelector('.detail .marks');
   seen.kept = await page.textContent('.detail .marks');
   await page.click('.actions-toggle');

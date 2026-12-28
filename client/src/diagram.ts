@@ -4,6 +4,7 @@
 
 import type { Diagram, DiagramEdge, DiagramNode, Element } from './api';
 import { el, clear } from './dom';
+import { gestures, pinching, ScrollBars } from './gestures';
 import { ELEMENT_WORDS } from './ring';
 
 export type Notation = 'vowl' | 'uml';
@@ -18,7 +19,7 @@ const TREE_GAP = 40;           // the space between two subtrees side by side
 const WRAP = 96;               // the widest line of a name inside a VOWL circle
 const READABLE = 0.9;           // the smallest a picture is first drawn, against life size, so its names can be read
 const MAX_TEXT = 150;
-const ZOOM = 1.5;               // how much one press of zoom, or one turn of the wheel, enlarges or shrinks the picture
+const ZOOM = 1.5;               // how much one press of zoom enlarges or shrinks the picture
 /** The lines that make one term the child of another: these fold away under their parent. */
 const HIERARCHY = new Set<DiagramEdge['kind']>(['subclass', 'parent', 'broader', 'top', 'member', 'in-concept']);
 /** The perspectives that are trees, drawn a level at a time from the top down. */
@@ -102,15 +103,29 @@ export class DiagramView {
   private svg: SVGSVGElement;
   private bodies: Body[] = [];
   private view = { x: 0, y: 0, w: 800, h: 560 };
+  private bars: ScrollBars;
+  private box = { width: 0, height: 0 };
 
   constructor(private host: HTMLElement, private twin: HTMLElement) {
     this.svg = document.createElementNS(SVG, 'svg');
     this.svg.setAttribute('class', 'diagram-svg');
     this.svg.setAttribute('role', 'group');
     host.append(this.svg);
+    this.bars = new ScrollBars(host, (dx, dy) => this.pan(dx, dy));
     this.wirePanZoom();
     // The pane can settle to its size after the first drawing; until the person moves the view, it is fitted again.
-    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => { if (this.untouched) this.fitView(this.fittedWhole); }).observe(this.svg);
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => this.resized()).observe(this.svg);
+  }
+
+  // A view the person moved keeps its size and its middle when the pane changes, as when the details open beside it.
+  private resized() {
+    const { width, height } = this.svg.getBoundingClientRect(), before = this.box;
+    if (!width || !height) return;
+    if (this.untouched || !before.width) { this.fitView(this.fittedWhole); return; }
+    const scale = Math.max(this.view.w / before.width, this.view.h / before.height);
+    const cx = this.view.x + this.view.w / 2, cy = this.view.y + this.view.h / 2, w = width * scale, h = height * scale;
+    this.view = { x: cx - w / 2, y: cy - h / 2, w, h };
+    this.applyView();
   }
 
   /** Draw a perspective's graph in a notation, and write its text twin. A parent's children are folded away until the person
@@ -646,6 +661,7 @@ export class DiagramView {
       const start = this.toPicture(down.clientX, down.clientY), from = [b.x, b.y];
       let moved = false;
       const move = (event: PointerEvent) => {
+        if (event.pointerId !== down.pointerId || pinching(this.host)) return;
         const at = this.toPicture(event.clientX, event.clientY);
         if (!moved && Math.hypot(at[0] - start[0], at[1] - start[1]) < 4) return;
         moved = true; this.dragging = true;
@@ -655,11 +671,11 @@ export class DiagramView {
         if (sign && this.last) { const [dx, dy] = signPlace(b, this.last.notation); sign.setAttribute('transform', `translate(${b.x + dx} ${b.y + dy})`); }
       };
       const up = () => {
-        window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up);
+        window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
         if (moved) this.dropped(b, options);
         setTimeout(() => { this.dragging = false; }, 0);
       };
-      window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
+      window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
     });
     group.addEventListener('focus', () => { this.selected = b.id; });
     // Alt and an arrow key move a shape a step, as a drag does, so the keyboard can arrange the picture too.
@@ -718,10 +734,33 @@ export class DiagramView {
         }
       }
     }
+    // A picture larger than the pane fills it, and one that is smaller stands in its middle.
+    cx = w < right - left ? clamp(cx, left + w / 2, right - w / 2) : (left + right) / 2;
+    cy = h < bottom - top ? clamp(cy, top + h / 2, bottom - h / 2) : (top + bottom) / 2;
     this.view = { x: cx - w / 2, y: cy - h / 2, w, h };
     this.applyView();
   }
-  private applyView() { this.svg.setAttribute('viewBox', `${this.view.x} ${this.view.y} ${this.view.w} ${this.view.h}`); }
+  private applyView() {
+    this.svg.setAttribute('viewBox', `${this.view.x} ${this.view.y} ${this.view.w} ${this.view.h}`);
+    const { width, height } = this.svg.getBoundingClientRect();
+    if (!width || !height || !this.extent) return;
+    this.box = { width, height };
+    const scale = this.scale(), px = (v: number) => v / scale, { left, right, top, bottom } = this.extent;
+    const cx = this.view.x + this.view.w / 2, cy = this.view.y + this.view.h / 2;
+    this.bars.show({ left: px(left), right: px(right), top: px(top), bottom: px(bottom) },
+                   { left: px(cx) - width / 2, right: px(cx) + width / 2, top: px(cy) - height / 2, bottom: px(cy) + height / 2 });
+  }
+  /** Move the window over the picture by so many screen pixels; its middle never leaves the picture, so it is never lost. */
+  pan(dx: number, dy: number) {
+    const scale = this.scale(), { w, h } = this.view, e = this.extent;
+    let cx = this.view.x + w / 2, cy = this.view.y + h / 2;
+    const within = (v: number, by: number, low: number, high: number) => clamp(v + by, Math.min(low, v), Math.max(high, v));
+    cx = e ? within(cx, dx * scale, e.left, e.right) : cx + dx * scale;
+    cy = e ? within(cy, dy * scale, e.top, e.bottom) : cy + dy * scale;
+    this.untouched = false;
+    this.view = { x: cx - w / 2, y: cy - h / 2, w, h };
+    this.applyView();
+  }
   private toPicture(cx: number, cy: number): [number, number] {
     const box = this.svg.getBoundingClientRect();
     const scale = Math.max(this.view.w / Math.max(box.width, 1), this.view.h / Math.max(box.height, 1));
@@ -729,31 +768,21 @@ export class DiagramView {
     return [ox + (cx - box.left) * scale, oy + (cy - box.top) * scale];
   }
 
-  // The wheel zooms round the pointer, + and − round the shape last pointed at, and a drag on the background moves the picture; Fit draws it whole again.
+  // Scrolling moves the picture and a pinch zooms round the pointer (gestures.ts); + and − zoom round the shape last pointed at.
   private wirePanZoom() {
-    this.svg.addEventListener('wheel', event => {
-      event.preventDefault();
-      // A notch of a mouse wheel zooms by ZOOM; a touchpad's many small turns add up to the same.
-      const notches = clamp(event.deltaY * (event.deltaMode === 1 ? 33 : 1) / 100, -3, 3);
-      const [px, py] = this.toPicture(event.clientX, event.clientY), k = Math.pow(ZOOM, notches);
-      this.untouched = false;
-      this.view = { x: px - (px - this.view.x) * k, y: py - (py - this.view.y) * k, w: this.view.w * k, h: this.view.h * k };
-      this.applyView();
-    }, { passive: false });
-    this.svg.addEventListener('keydown', event => {
-      const key = (event as KeyboardEvent).key;
-      if (key === '+' || key === '=') { event.preventDefault(); this.zoom(1 / ZOOM); }
-      else if (key === '-' || key === '_') { event.preventDefault(); this.zoom(ZOOM); }
-    });
-    this.svg.addEventListener('pointerdown', down => {
-      const start = this.toPicture(down.clientX, down.clientY);
-      const move = (event: PointerEvent) => {
-        const at = this.toPicture(event.clientX, event.clientY);
+    gestures(this.host, {
+      pan: (dx, dy) => this.pan(dx, dy),
+      zoomAt: (times, clientX, clientY) => {
+        const [px, py] = this.toPicture(clientX, clientY), k = 1 / times;
         this.untouched = false;
-        this.view.x -= at[0] - start[0]; this.view.y -= at[1] - start[1]; this.applyView();
-      };
-      const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); };
-      window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
+        this.view = { x: px - (px - this.view.x) * k, y: py - (py - this.view.y) * k, w: this.view.w * k, h: this.view.h * k };
+        this.applyView();
+      },
+    }, target => !this.svg.contains(target));
+    this.host.addEventListener('keydown', event => {
+      if (event.ctrlKey || event.metaKey) return;
+      if (event.key === '+' || event.key === '=') { event.preventDefault(); this.zoom(1 / ZOOM); }
+      else if (event.key === '-' || event.key === '_') { event.preventDefault(); this.zoom(ZOOM); }
     });
   }
 

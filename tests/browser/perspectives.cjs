@@ -1,6 +1,7 @@
 // Every perspective drawn every way (change 060): the vocabulary, the hierarchy, the links and the rules, each as a VOWL
 // diagram, a UML class diagram, a map and an outline, read once from the server and once from the same file opened as a
 // draft, so the page is shown to draw both alike. Prints one JSON line; the Python test judges it.
+const { press } = require('./bar.cjs');
 const { chromium } = require('playwright');
 (async () => {
   const [url, file, shot] = process.argv.slice(2);
@@ -33,9 +34,9 @@ const { chromium } = require('playwright');
   const read = async () => {
     const told = { drawn: {}, outline: {} };
     for (const perspective of ['vocabulary', 'hierarchy', 'links', 'rules']) {
-      await page.click(`[data-perspective="${perspective}"]`);
+      await press(page, 'view', `[data-perspective="${perspective}"]`);
       for (const visual of ['picture', 'uml', 'map', 'outline']) {
-        await page.click(`.view[data-view="${visual}"]`);
+        await press(page, 'view', `.view[data-view="${visual}"]`);
         const key = `${perspective} ${visual}`;
         if (visual === 'picture' || visual === 'uml') {
           const want = `${NAMES[perspective]} in ${visual === 'uml' ? 'UML' : 'VOWL'}`;
@@ -57,25 +58,25 @@ const { chromium } = require('playwright');
     }
     told.address = await page.evaluate(() => location.hash);
     // The keyboard reaches every term of the diagram, and Enter opens it.
-    await page.click('[data-perspective="hierarchy"]'); await page.click('.view[data-view="picture"]');
+    await press(page, 'view', '[data-perspective="hierarchy"]'); await press(page, 'view', '.view[data-view="picture"]');
     await page.waitForFunction(() => document.querySelector('.diagram-note')?.textContent.startsWith('Hierarchy in VOWL'));
     await page.focus('#diagram .dg-node[data-id$="#Book"]');
     await page.keyboard.press('Enter');
     await page.waitForFunction(() => document.querySelector('.detail h2')?.textContent === 'Book');
     told.keyboard = await page.textContent('.detail h2');
     // Back to the start for the next reading.
-    await page.click('[data-perspective="hierarchy"]');
+    await press(page, 'view', '[data-perspective="hierarchy"]');
     return told;
   };
   await page.goto(url);
   await page.waitForSelector('#diagram .dg-node');
   // Folding and zoom (change 062): a parent's + or − shows or folds away its children, in the picture and the text twin
   // alike, and zoom steps by half again about the term last chosen.
-  await page.click('[data-perspective="hierarchy"]'); await page.click('.view[data-view="picture"]');
+  await press(page, 'view', '[data-perspective="hierarchy"]'); await press(page, 'view', '.view[data-view="picture"]');
   await page.waitForFunction(() => document.querySelector('.diagram-note')?.textContent.startsWith('Hierarchy in VOWL'));
   // The first focus may still be arriving: act only once the detail and the diagram are both drawn (change 061's signal),
   // or a late redraw round a new focus starts the folds afresh under the test (change 064).
-  await page.waitForSelector('.detail:not([aria-busy]) h2');
+  await page.waitForSelector('.detail:not([aria-busy]) h2', { state: 'attached' });
   await page.waitForSelector('#diagram:not([aria-busy]) .dg-node');
   const count = () => page.evaluate(() => ({ nodes: document.querySelectorAll('#diagram .dg-node').length,
     twin: document.querySelectorAll('#diagram-twin .dg-terms > li').length,
@@ -97,7 +98,7 @@ const { chromium } = require('playwright');
     await state('true');
     fold.opened = await count();
   }
-  await page.click('.diagram-unfold');
+  await press(page, 'view', '.diagram-unfold');
   await page.waitForFunction(() => document.querySelector('.diagram-unfold')?.getAttribute('aria-pressed') === 'true');
   fold.all = await count();
   // Zoom: choose a term by the keyboard, then + twice and − once; the view narrows by 1.5 each time about that term.

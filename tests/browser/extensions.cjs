@@ -3,6 +3,7 @@
 // document beside the source and a link to the web; a crowded relation grouped by class; two data sources compared,
 // one with its note; and a reference field that also allows "unknown". Then the same questions and picture on a
 // published site. Prints one JSON line; the Python test judges it.
+const { opened, details } = require('./bar.cjs');
 const { chromium } = require('playwright');
 (async () => {
   const [base, token, site, O, D] = process.argv.slice(2);
@@ -46,9 +47,10 @@ const { chromium } = require('playwright');
   seen.refused = await page.textContent('.answer .warning');
 
   // Facets and start points; a class under a facet opens the table of its items, and the address says so.
+  await opened(page, 'view');
   await page.getByRole('button', { name: 'Picture', exact: true }).click();
   await page.waitForFunction(() => document.querySelector('.facets-pane h2'));
-  // Start points and facets are folded away beside the switches (change 060) until opened.
+  // Start points and facets are folded away in the View menu (changes 060 and 093) until opened.
   if (!(await page.$('.side-extras[open]'))) await page.click('.side-extras > summary');
   seen.start = await page.$$eval('.start-points button', b => b.map(x => x.textContent));
   seen.facets = await page.$$eval('.facet summary', s => s.map(x => x.textContent));
@@ -65,6 +67,7 @@ const { chromium } = require('playwright');
     web: [...document.querySelectorAll('.linked a')].map(a => [a.getAttribute('href'), a.getAttribute('rel')]),
     unavailable: [...document.querySelectorAll('.linked .note')].map(n => n.textContent),
     questions: [...document.querySelectorAll('.detail h3 + ul button')].map(b => b.textContent) }));
+  await details(page);
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Open charter.pdf' }).click();
   seen.download = (await download).suggestedFilename();
@@ -100,6 +103,7 @@ const { chromium } = require('playwright');
   await page.waitForFunction(i => !document.querySelector('.detail[aria-busy]') && document.querySelector('.detail .iri')?.textContent === i, D + 'change-portfolio');
   slow = false;
   await page.waitForFunction(() => document.querySelector('.item-edit summary'));
+  await details(page);
   await page.click('.item-edit summary');
   await page.waitForFunction(() => document.querySelector('.field[data-path$="owner"] datalist option'));
   seen.reference = await page.evaluate(() => {

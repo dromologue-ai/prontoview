@@ -60,7 +60,7 @@ def test_the_page_follows_a_dark_device_and_every_text_meets_aa(seen):
 
 def test_the_scan_names_a_planted_dark_on_dark_heading(seen):
     """Planted defect: one heading in a grey too dark for the dark ground. The scan that passes the page must name it."""
-    assert [f for f in seen['dark']['planted'] if f['element'].startswith('h1')], seen['dark']['planted']
+    assert [f for f in seen['dark']['planted'] if f['element'].startswith('h2')], seen['dark']['planted']
 
 
 def test_the_diagrams_keep_their_light_sheet_in_dark(seen):

@@ -10,6 +10,8 @@ export interface SavingContext {
   opened: (source: string, note: string) => Promise<void>;
   /** The draft in view, or null where none is. */
   shown: () => string | null;
+  /** Whether the account's copy of the draft in view could not be kept in step, so the page can say so in sight. */
+  unsaved: (is: boolean) => void;
   /** Say something where the person is looking. */
   say: (words: string) => void;
 }
@@ -55,7 +57,7 @@ function flush() {
 function set(source: string, state: State & { at?: Date }) {
   const before = states.get(source);
   states.set(source, state);
-  if (context.shown() === source) draw(source);
+  if (context.shown() === source) { draw(source); context.unsaved(state.is === 'failed' || state.is === 'conflict'); }
   if (state.is === 'failed' && !(before?.is === 'failed' && before.why === state.why)) announce(`Not saved in your account: ${state.why}`);
   if (state.is === 'conflict' && before?.is !== 'conflict') announce('Not saved in your account: it was changed somewhere else');
 }
@@ -96,6 +98,7 @@ export function savingLine(source: string, mapped: boolean, lasting: boolean): H
     : 'This browser does not keep it: it is lost when you close the page. Download it as Turtle to keep it.';
   if (!account.offered() || mapped) return el('p', { class: 'note draft-note' }, alone, account.offered() ? ' Data mapped onto an ontology is not saved in an account.' : '');
   draw(source);
+  context.unsaved(['failed', 'conflict'].includes(states.get(source)?.is ?? ''));
   return line;
 }
 function draw(source: string) {

@@ -1,3 +1,4 @@
+const { opened, closed, press, details } = require('./bar.cjs');
 // The contrast scan shared by the theme tests (change 069): every visible piece of text, measured against the ground
 // composed from its ancestors, and the same scan run on every view and panel the page offers.
 // Every visible piece of text in the page, with the colour it is drawn in and the ground under it, composed from the
@@ -53,17 +54,21 @@ function scan() {
 async function everyView(page) {
   const seen = {};
   seen.first = await page.evaluate(scan);
-  await page.click('.actions-toggle');
-  seen.menu = await page.evaluate(scan);
-  await page.keyboard.press('Escape');
+  for (const [name, panel] of [['menu', 'actions'], ['about', 'about'], ['choices', 'view']]) {
+    await opened(page, panel);
+    seen[name] = await page.evaluate(scan);
+    await closed(page, panel);
+  }
+  await details(page);
+  seen.details = await page.evaluate(scan);
   const views = await page.$$eval('.view[data-view]:not([hidden])', b => b.map(x => x.dataset.view));
   for (const view of [...views.filter(v => v !== 'picture'), 'picture']) {
-    await page.click(`.view[data-view="${view}"]`);
+    await press(page, 'view', `.view[data-view="${view}"]`);
     await page.waitForTimeout(400);
     seen[view] = await page.evaluate(scan);
   }
   if (await page.$('.build-own')) {
-    await page.click('.build-own');
+    await press(page, 'actions', '.build-own');
     await page.waitForTimeout(200);
     seen.guide = await page.evaluate(scan);
     await page.keyboard.press('Escape');

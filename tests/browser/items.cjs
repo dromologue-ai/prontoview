@@ -43,7 +43,7 @@ const { chromium } = require('playwright');
   await page.goto(url);
   await page.waitForSelector('#source option[value="people"]', { state: 'attached' });
   await page.selectOption('#source', 'people');
-  await page.waitForSelector('.layer-line');
+  await page.waitForSelector('.layer-line', { state: 'attached' });
   await open(page, 'Ada', 'https://example.org/data/ada');
   await openEdit();
   seen.fields = await page.$$eval(`${edit} .field`, fs => fs.map(f => (f.querySelector(':scope > label, fieldset > legend')?.textContent || '').trim()));
@@ -112,7 +112,7 @@ const { chromium } = require('playwright');
     // A published source's name carries the drafts' prefix; its value still ends with the source's own name.
     await p.waitForSelector('#source option[value$="people"]', { state: 'attached' });
     await p.selectOption('#source', await p.$eval('#source option[value$="people"]', o => o.value));
-    await p.waitForSelector('.layer-line');
+    await p.waitForSelector('.layer-line', { state: 'attached' });
     await open(p, 'Ada', 'https://example.org/data/ada');
     const item = await p.evaluate(() => ({ edit: [...document.querySelectorAll('summary')].filter(s => s.textContent === 'Edit this item').length,
                                            forms: document.querySelectorAll('.item-form').length }));

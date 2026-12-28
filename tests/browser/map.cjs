@@ -1,5 +1,6 @@
 // The map in a real browser: open it, open a cluster, then draw 50,000 tiles and pan for 120 frames, reporting the
 // frame rate. Prints one JSON line; the Python test judges it.
+const { press } = require('./bar.cjs');
 const { chromium } = require('playwright');
 (async () => {
   const [url, shot] = process.argv.slice(2);
@@ -8,8 +9,8 @@ const { chromium } = require('playwright');
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));
   await page.goto(url);
-  await page.waitForSelector('.detail h2');
-  await page.click('.view[data-view="map"]');
+  await page.waitForSelector('.detail h2', { state: 'attached' });
+  await press(page, 'view', '.view[data-view="map"]');
   await page.waitForSelector('.map-label');
   const seen = { renderer: await page.getAttribute('#map', 'data-renderer'), labels: await page.locator('.map-label').count(),
                  twin: await page.locator('#map-twin button').count() };

@@ -16,7 +16,7 @@ There are three ways to build one. Each ends with Turtle files you keep.
 | [With an AI app](#2-with-an-ai-app) | An AI app that takes Agent Skills, such as Claude | Building from a conversation or from your own documents |
 | [On your computer](#3-on-your-computer) | Python 3.11 or later and uv | The wizard, the full set of checks, and files kept in a folder |
 
-On any ProntoView page, **Build your own** beside the menu opens these three ways, with ProntoView's own skill to
+On any ProntoView page, **Build your own** in the **Menu** opens these three ways, with ProntoView's own skill to
 download and a link to the ontology site for the ontology skills. A site can link straight to it by adding `#build` to
 the viewer's address.
 
@@ -26,7 +26,7 @@ What you make here is kept in your browser. If you sign in and save it, a copy i
 so that you can come back to it on any computer. If you do not, it is stored nowhere else, so download it to keep it.
 
 1. Open the [editor](https://prontoview.dromologue.ai/editor/) and choose **Create new**, or on any other ProntoView
-   page choose **Build your own**, then **Create one now**. Pick **Ontology** (or a vocabulary or a taxonomy), give it a
+   page choose **Build your own** in the **Menu**, then **Create one now**. Pick **Ontology** (or a vocabulary or a taxonomy), give it a
    title, and choose **Create it**. The namespace is the web address every term's identifier starts with. Keep
    `https://example.org/...` while you try things out, and change it to an address your organisation controls before
    you share the file.
@@ -41,13 +41,13 @@ so that you can come back to it on any computer. If you do not, it is stored now
    - **Add a rule**: what a record must meet, such as a detail that is required, or at most one value.
 4. Look at it from every side: the picture, the table, the taxonomy, the text view and the rules. Every change can be
    undone with **Undo the last change**.
-5. Choose **Download as Turtle**, beside the menu. Keep the file somewhere safe.
+5. Choose **Download as Turtle** in the **Menu**. Keep the file somewhere safe.
 6. Next time, the editor's start page lists your work: choose **Carry on**. On another computer, choose **Open a file**
    and pick the file, or drop it on the page. It also opens OWL files
    saved as RDF/XML (`.owl`, `.rdf`), JSON-LD and N-Triples.
 
 Your drafts stay in this browser between visits, but clearing the browser's data removes them. To keep one safe, download
-it, or choose **Sign in to save it** under its title: you sign in with Claude, Google or GitHub, and it is saved in a
+it, or choose **Sign in to save it** under **About**: you sign in with Claude, Google or GitHub, and it is saved in a
 Dromopronto account, which is free. Each later change is saved too. On another computer, sign in on the start page and open it
 from the list.
 
@@ -97,7 +97,7 @@ Install [uv](https://docs.astral.sh/uv/getting-started/installation/), a small i
 ProntoView:
 
 ```sh
-uv tool install 'prontoview[validate] @ git+https://github.com/dromologue-ai/prontoview@v0.40.0'
+uv tool install 'prontoview[validate] @ git+https://github.com/dromologue-ai/prontoview@v0.41.0'
 ```
 
 Run the wizard. It asks one question at a time, writes the ontology and sample records as you answer, checks them, and

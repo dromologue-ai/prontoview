@@ -1,6 +1,7 @@
 // A person's own marks in the page (spec 005 V-36 to V-39, change 053): a colour, tags and a note set on a term, said in
 // words, kept beside the source; a term moved in the picture stays put when the page opens again; the actions sit in
 // one menu. Prints one JSON line.
+const { press, details } = require('./bar.cjs');
 const { chromium } = require('playwright');
 (async () => {
   const [base, token, iri, shot] = process.argv.slice(2);
@@ -48,7 +49,7 @@ const { chromium } = require('playwright');
   // be taken for the new one, so the page says it is busy until the new picture is drawn.
   let slow = true;
   await page.route(/\/api\/diagram\?/, async route => { if (slow) await new Promise(r => setTimeout(r, 800)); await route.continue(); });
-  await page.click('[data-view="table"]'); await page.click('[data-view="picture"]');
+  await press(page, 'view', '[data-view="table"]'); await press(page, 'view', '[data-view="picture"]');
   seen.busyWhileDrawing = await page.$eval('#diagram', d => d.getAttribute('aria-busy'));
   await page.waitForSelector('#diagram:not([aria-busy])');
   slow = false;
@@ -67,6 +68,7 @@ const { chromium } = require('playwright');
   await page.reload();
   await page.waitForFunction(() => document.querySelector('#diagram .dg-focus'));
   if (!(await page.textContent('.detail h2')).startsWith('Room')) await open('Room');
+  await details(page);
   await page.waitForTimeout(300);
   await page.$eval('#diagram', n => n.scrollIntoView({ block: 'end' }));
   const after = await place();

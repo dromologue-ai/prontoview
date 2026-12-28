@@ -46,7 +46,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 
   const before = site.google.length;
   await site.at('viewer/');
-  await site.page.waitForSelector('.detail:not([aria-busy]) h2', { timeout: 60000 });
+  await site.page.waitForSelector('.detail:not([aria-busy]) h2', { state: 'attached', timeout: 60000 });
   seen.viewer = { google: site.google.slice(before), layer: await layer(site.page), banner: await site.page.$$eval('.consent', b => b.length) };
   seen.errors = [...other.errors, ...site.errors];
   console.log(JSON.stringify(seen));

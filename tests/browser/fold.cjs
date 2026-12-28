@@ -1,6 +1,7 @@
 // Folding (change 062): a three-level tree opens with the children of the focus in sight and every lower parent folded
 // under its +, in VOWL and in UML; + shows a parent's children, drawn below it. Prints one
 // JSON line; the Python test judges it.
+const { press } = require('./bar.cjs');
 const { chromium } = require('playwright');
 (async () => {
   const [url] = process.argv.slice(2);
@@ -12,16 +13,16 @@ const { chromium } = require('playwright');
   const names = () => page.$$eval('#diagram .dg-node', n => n.map(x => x.getAttribute('aria-label').split(',')[0]).sort());
   const signs = () => page.$$eval('#diagram .dg-fold', n => Object.fromEntries(n.map(x => [x.getAttribute('aria-label'), x.textContent.trim().slice(0, 1)])));
   await page.goto(url);
-  await page.waitForSelector('[data-perspective]');
+  await page.waitForSelector('[data-perspective]', { state: 'attached' });
   for (const view of ['picture', 'uml']) {
-    await page.click('[data-perspective="hierarchy"]');
-    await page.click(`.view[data-view="${view}"]`);
+    await press(page, 'view', '[data-perspective="hierarchy"]');
+    await press(page, 'view', `.view[data-view="${view}"]`);
     await page.waitForFunction(v => document.querySelector('.diagram-note')?.textContent.includes(v), view === 'uml' ? 'UML' : 'VOWL');
-    await page.waitForSelector('.detail:not([aria-busy]) h2');
+    await page.waitForSelector('.detail:not([aria-busy]) h2', { state: 'attached' });
     await page.waitForSelector('#diagram:not([aria-busy]) .dg-fold');
     // What was opened in one notation stays open in the other; Unfold all and Fold all start again from the focus.
     if (view === 'uml') {
-      await page.click('.diagram-unfold'); await page.click('.diagram-unfold');
+      await press(page, 'view', '.diagram-unfold'); await press(page, 'view', '.diagram-unfold');
       await page.waitForFunction(() => document.querySelectorAll('#diagram .dg-node').length === 4);
     }
     // The zoom buttons sit on the picture's corner, in sight (change 064).

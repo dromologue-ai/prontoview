@@ -14,7 +14,7 @@ const { chromium } = require('playwright');
     return page.$$eval('.notice, .warning[role="alert"]', (nodes, w) => nodes.map(n => n.textContent).find(t => t.includes(w)), words);
   };
   await page.goto(url);
-  await page.waitForSelector('.detail h2');
+  await page.waitForSelector('.detail h2', { state: 'attached' });
   await page.focus('#search');
   await page.keyboard.type('Vessel');
   await page.waitForSelector('#results li');

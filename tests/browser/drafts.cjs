@@ -3,6 +3,7 @@
 // opened from the computer, a change undone and a draft deleted. Every write stays in the browser: the host must see
 // only GET requests. Prints one JSON line; the Python test judges it.
 const fs = require('fs');
+const { press } = require('./bar.cjs');
 const { chromium } = require('playwright');
 (async () => {
   const [url, password, upload, shot] = process.argv.slice(2);
@@ -28,7 +29,7 @@ const { chromium } = require('playwright');
     await page.waitForFunction(n => document.querySelector('.banner h1')?.textContent === n, name);
   };
   await page.goto(url);
-  await page.waitForSelector('.detail h2');
+  await page.waitForSelector('.detail h2', { state: 'attached' });
   seen.firstForms = await page.$$eval('form:not(.personal-form)', f => f.length);
   // A taxonomy: two terms, the second narrower than the first.
   await create('taxonomy', 'Fleet kinds', 'https://example.org/fleet-kinds#');
@@ -74,13 +75,12 @@ const { chromium } = require('playwright');
   await notice('Add a rule to Ship');
   await page.waitForSelector('.detail .shape li');
   seen.rule = await page.$eval('.detail .shape li', li => [...li.childNodes].filter(n => !(n.matches && n.matches('button'))).map(n => n.textContent).join('').trim());
-  await page.click('[data-perspective="rules"]'); await page.click('[data-view="outline"]');
+  await press(page, 'view', '[data-perspective="rules"]'); await press(page, 'view', '[data-view="outline"]');
   await page.waitForSelector('.shape-entry');
   seen.shapes = await page.$$eval('.shape-entry > summary .rule-path', s => s.map(x => x.textContent));
-  await page.click('[data-perspective="hierarchy"]'); await page.click('[data-view="picture"]');
+  await press(page, 'view', '[data-perspective="hierarchy"]'); await press(page, 'view', '[data-view="picture"]');
   if (shot) await page.screenshot({ path: shot });
-  await page.click('.actions-toggle');
-  const [download] = await Promise.all([page.waitForEvent('download'), page.click('text=Download as Turtle')]);
+  const [download] = await Promise.all([page.waitForEvent('download'), press(page, 'actions', 'text=Download as Turtle')]);
   seen.download = { name: download.suggestedFilename(), text: fs.readFileSync(await download.path(), 'utf8') };
   // The drafts outlive a reload.
   await page.reload();

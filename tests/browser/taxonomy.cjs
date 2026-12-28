@@ -2,6 +2,7 @@
 // two synonyms, which are written to the file. Then a file with concepts is opened as a draft, so the taxonomy is read in
 // the browser, and its concepts, the classes in them and the classes in no concept are read off the page. Prints one
 // JSON line; the Python test judges it.
+const { press } = require('./bar.cjs');
 const { chromium } = require('playwright');
 (async () => {
   const [url, clinic, shot] = process.argv.slice(2);
@@ -11,8 +12,8 @@ const { chromium } = require('playwright');
   page.on('pageerror', e => errors.push(String(e)));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   await page.goto(url);
-  await page.waitForSelector('.detail h2');
-  await page.click('[data-perspective="vocabulary"]'); await page.click('.view[data-view="outline"]');
+  await page.waitForSelector('.detail h2', { state: 'attached' });
+  await press(page, 'view', '[data-perspective="vocabulary"]'); await press(page, 'view', '.view[data-view="outline"]');
   await page.waitForSelector('.taxonomy-terms tbody tr');
   seen.terms = await page.$$eval('.taxonomy-terms tbody tr[data-key] th', t => t.map(x => x.textContent));
   seen.serverLinks = await page.$$eval('.taxonomy-terms tr[data-key="booking"] .term-links li', l => l.map(x => { const c = x.cloneNode(true); c.querySelector('.name-link')?.remove(); return c.textContent; }));
@@ -34,7 +35,7 @@ const { chromium } = require('playwright');
   // A file with concepts, opened as a draft: its taxonomy is worked out in the browser.
   await page.setInputFiles('.title-row input[type="file"]', clinic);
   await page.waitForFunction(() => document.querySelector('.banner h1')?.textContent === 'Example clinic');
-  await page.click('[data-perspective="vocabulary"]'); await page.click('.view[data-view="outline"]');
+  await press(page, 'view', '[data-perspective="vocabulary"]'); await press(page, 'view', '.view[data-view="outline"]');
   await page.waitForSelector('.taxonomy-concepts tbody tr');
   seen.draftConcepts = await page.$$eval('.taxonomy-concepts tbody tr:not(.letter-row)', rows => rows.map(r => [...r.children].map((c, i) => i < 3 ? c.textContent
     : [...c.querySelectorAll('.taxonomy-classes > li > button')].map(b => b.textContent).join(', ') + (c.lastChild?.nodeType === 3 ? c.lastChild.textContent : ''))));
@@ -49,7 +50,7 @@ const { chromium } = require('playwright');
   // concepts or only its classes, and the Vocabulary perspective's outline its taxonomy.
   const value = await page.$eval('#source', s => s.value);
   seen.parts = await page.$$eval('#source option', (o, v) => o.filter(x => x.value === v || x.textContent.startsWith('Example clinic')).map(x => x.textContent), value);
-  await page.click('.view[data-view="table"]');
+  await press(page, 'view', '.view[data-view="table"]');
   await page.waitForSelector('#class-filter:not([hidden])');
   seen.filter = await page.$$eval('#class-filter option', o => o.map(x => x.textContent));
   await page.selectOption('#class-filter', 'http://www.w3.org/2004/02/skos/core#Concept');
@@ -60,7 +61,7 @@ const { chromium } = require('playwright');
   await page.waitForFunction(() => /class/.test(document.querySelector('.table-count')?.textContent || ''));
   seen.classes = (await page.$$('#table tbody tr')).length;
   seen.classCount = await page.textContent('.table-count');
-  await page.click('[data-perspective="vocabulary"]'); await page.click('.view[data-view="outline"]');
+  await press(page, 'view', '[data-perspective="vocabulary"]'); await press(page, 'view', '.view[data-view="outline"]');
   await page.waitForFunction(() => document.body.classList.contains('taxonomy-view'));
   seen.backToTaxonomy = await page.$eval('#source', (s, v) => s.value === v, value);
   await page.click('.letter-index .letter:text-is("All")');

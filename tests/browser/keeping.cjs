@@ -1,6 +1,7 @@
 // Keeping what a person makes in the browser (change 087): a large ontology opened and edited many times, every edit
 // still there after a reload and each undone in turn; drafts of the store used before moved across; an edit in one tab
 // seen in another; and, planted, a browser with no room or no store at all, which must say so. Prints one JSON line.
+const { details } = require('./bar.cjs');
 const { chromium } = require('playwright');
 const STORE = 'prontoview.drafts.v1';
 (async () => {
@@ -11,15 +12,15 @@ const STORE = 'prontoview.drafts.v1';
     const page = await context.newPage(); await context.setExtraHTTPHeaders({ 'X-Pronto-Preview': process.env.PREVIEW || '' });
     page.setDefaultTimeout(15000); page.on('pageerror', e => errors.push(String(e)));
     if (before) await page.addInitScript(before);
-    await page.goto(url); await page.waitForSelector('.detail:not([aria-busy]) h2');
+    await page.goto(url); await page.waitForSelector('.detail:not([aria-busy]) h2', { state: 'attached' });
     return page;
   };
   const words = page => page.$$eval('.statusline, .status, .notice, .warning[role="alert"]', n => n.map(x => x.textContent).join(' | '));
   const load = async (page, file) => { await page.setInputFiles('input[aria-label="Choose a file to open"]', file); };
   const named = (page, title) => page.waitForFunction(t => document.querySelector('.banner h1')?.textContent === t, title, { timeout: 20000 });
-  const settled = page => page.waitForSelector('.detail:not([aria-busy]) h2');
+  const settled = page => page.waitForSelector('.detail:not([aria-busy]) h2', { state: 'attached' });
   const add = async (page, name) => {
-    await settled(page);
+    await settled(page); await details(page);
     await page.evaluate(() => { for (const d of document.querySelectorAll('.detail details')) d.open = true; });
     const form = page.locator('.detail details.add-term', { has: page.locator('summary:text-is("Add a subclass")') }).locator('form');
     await form.locator('input[name="label"]').fill(name);
@@ -45,7 +46,7 @@ const STORE = 'prontoview.drafts.v1';
   await page.reload(); await named(page, 'Large'); await settled(page);
   for (let n = 1; n <= 14; n++) {
     const now = await count(page);
-    await page.click('button:text("Undo the last change")');
+    await details(page); await page.click('button:text("Undo the last change")');
     await page.waitForFunction(was => Number(document.body.textContent.match(/([\d,]+) statements/)[1].replace(/,/g, '')) < was, now, { timeout: 12000 });
     await settled(page);
   }
@@ -64,7 +65,7 @@ const STORE = 'prontoview.drafts.v1';
   page = await visit(old, `if (!localStorage.getItem('planted')) { localStorage.setItem('planted', '1'); localStorage.setItem('${STORE}', ${JSON.stringify(JSON.stringify(draft))}); }`);
   await page.selectOption('#source', 'draft:old-draft'); await named(page, 'Old draft'); await settled(page);
   seen.moved = { text: await page.textContent('.detail'), old: await page.evaluate(k => localStorage.getItem(k), STORE) };
-  await page.click('button:text("Undo the last change")');
+  await details(page); await page.click('button:text("Undo the last change")');
   await page.waitForFunction(() => /\bA\b/.test(document.querySelector('.detail')?.textContent || '') && !/Renamed/.test(document.querySelector('.detail').textContent));
   await page.reload(); await settled(page); await named(page, 'Old draft').catch(() => null);
   seen.movedOnce = await page.$$eval('#source option', l => l.filter(x => x.textContent.includes('Old draft')).length);

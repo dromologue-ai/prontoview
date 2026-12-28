@@ -5,6 +5,7 @@
 // Change 054: main's check runs whichever release is served, so a check added after v0.16.0 must say the release it
 // starts at, as `if (since('v0.21.0')) check(...)`, and the page is held only to the checks its release already had.
 const { chromium } = require('playwright');
+const bar = require('../browser/bar.cjs');
 // From v0.24.0 an ontology is drawn as a VOWL diagram of one perspective (change 060); before, as a ring round the focus.
 // The page says which it has by offering perspectives.
 const ITEMS = { ring: { all: '.ring-node', shapes: '.ring-node', other: '.ring-node:not(.ring-focus)', area: '.picture', twin: '#twin button' },
@@ -74,7 +75,19 @@ const overlaps = page => page.$$eval(drawing.shapes, nodes => {
     if (seen.status !== 200) throw new Error(`The page answered ${seen.status}`);
     check(/script-src[^;]*'self'/.test(seen.csp) && !/unsafe-inline|unsafe-eval/.test(seen.csp.split(';').find(d => d.trim().startsWith('script-src')) || ''),
           'scripts only from the site itself');
-    await page.waitForSelector('.detail h2', { timeout: 60000 });
+    // From v0.41.0 (change 093) the view has the window: what to look at, what is said of the source and the actions are in
+    // panels of the bar, and the details are beside the view only once asked for. An earlier release shows them at once,
+    // so which it is is read from the page itself.
+    const press = (menu, selector) => barred ? bar.press(page, menu, selector) : page.click(selector);
+    await page.waitForSelector('.detail h2', { state: 'attached', timeout: 60000 });
+    const barred = !!(await page.$('[data-menu="view"]'));
+    if (since('v0.41.0')) {
+      seen.space = await page.evaluate(() => {
+        const r = document.querySelector('#diagram').getBoundingClientRect();
+        return Math.round(100 * r.width * (Math.min(r.bottom, innerHeight) - r.top) / (innerWidth * innerHeight));
+      });
+      check(seen.space >= 90, 'the view has at least nine tenths of the window (change 093)');
+    }
     // Which drawing the page has is read from the page itself, so the check holds whichever release is served.
     const perspectives = !!(await page.$('[data-perspective]'));
     if (perspectives) drawing = ITEMS.vowl;
@@ -132,7 +145,7 @@ const overlaps = page => page.$$eval(drawing.shapes, nodes => {
       await page.mouse.up();
       seen.dragOverlaps = await overlaps(page);
       check(seen.dragOverlaps.length === 0, 'a dragged term leaves no overlap');
-      await page.click('text=Reset layout');
+      await press('view', 'text=Reset layout');
     }
     await settled();
     await page.focus('#search');
@@ -163,7 +176,7 @@ const overlaps = page => page.$$eval(drawing.shapes, nodes => {
     check(seen.injected === 0, 'source text is never markup');
     // The demo's rules, its SHACL shapes, are listed and said in words.
     // From v0.24.0 the rules are a perspective, and their list is its outline (change 060).
-    if (perspectives) { await page.click('[data-perspective="rules"]'); await page.click('[data-view="outline"]'); }
+    if (perspectives) { await press('view', '[data-perspective="rules"]'); await press('view', '[data-view="outline"]'); }
     else await page.click('[data-view="rules"]');
     await page.waitForSelector('.rules-pane .note[role="status"]');
     const entry = await page.$('.shape-entry > summary');
@@ -171,8 +184,8 @@ const overlaps = page => page.$$eval(drawing.shapes, nodes => {
     seen.rules = { shapes: await page.$$eval('.shape-entry', e => e.length),
                    first: await page.$$eval('.shape-entry .shape li', items => items.slice(0, 3).map(i => i.textContent)) };
     check(seen.rules.shapes > 0 && seen.rules.first.length > 0, 'the demo\'s rules are shown in words');
-    if (perspectives) await page.click('[data-perspective="hierarchy"]');
-    await page.click('[data-view="picture"]');
+    if (perspectives) await press('view', '[data-perspective="hierarchy"]');
+    await press('view', '[data-view="picture"]');
     // The ontology and its data apart: the demo's starting term is part of its ontology, and the demo's own records
     // are offered as data mapped onto it, counted by class and checked against its rules.
     seen.startLayer = await page.$eval('.detail .layer-line', n => n.dataset.layer).catch(() => null);
@@ -181,13 +194,13 @@ const overlaps = page => page.$$eval(drawing.shapes, nodes => {
     if (mapped) {
       await page.selectOption('#source', mapped.name);
       await settled();
-      await page.waitForSelector('.layer[data-layer="data"][aria-pressed="true"]', { timeout: 30000 });
-      await page.waitForSelector('.data-panel:not([hidden]) .class-counts li', { timeout: 30000 });
+      await page.waitForSelector('.layer[data-layer="data"][aria-pressed="true"]', { state: 'attached', timeout: 30000 });
+      await page.waitForSelector('.data-panel:not([hidden]) .class-counts li', { state: 'attached', timeout: 30000 });
       seen.data = { name: mapped.name, title: mapped.title, layers: await page.$$eval('.layers .layer', b => b.map(x => x.textContent)),
                     classes: await page.$$eval('.class-counts li', l => l.slice(0, 5).map(x => x.textContent)),
-                    focusLayer: await page.waitForSelector('.detail .layer-line[data-layer="data"]', { timeout: 30000 })
+                    focusLayer: await page.waitForSelector('.detail .layer-line[data-layer="data"]', { state: 'attached', timeout: 30000 })
                       .then(n => n.getAttribute('data-layer')).catch(() => null) };
-      await page.click('.data-panel button:text("Check the data against the rules")');
+      await press('about', '.data-panel button:text("Check the data against the rules")');
       await page.waitForFunction(() => /meet every rule/.test(document.querySelector('.check-result')?.textContent || ''), null, { timeout: 60000 });
       seen.data.check = await page.textContent('.check-result > p');
       check(seen.data.classes.length > 0 && seen.data.focusLayer === 'data', 'the data is shown by class, each item marked as data');
@@ -208,11 +221,11 @@ const overlaps = page => page.$$eval(drawing.shapes, nodes => {
       seen.vocabularies[source.name] = shown;
       check(shown.view === 'table' && shown.rows > 0 && shown.defined > 0, `the ${source.name} vocabulary is a table of terms and definitions`);
     }
-    // From 0.24.0 (change 059): Build your own is in sight beside the menu, and offers the skills of the release the site
+    // From 0.24.0 (change 059): the page offers Build your own, in its menu from v0.41.0, with the skills of the release the site
     // serves, each one there to download.
     if (since('v0.24.0')) {
       await settled();
-      await page.click('.title-row .build-own');
+      await press('actions', '.title-row .build-own');
       await page.waitForSelector('.detail h2:text("Build your own")', { timeout: 30000 });
       seen.skills = await page.$$eval('.detail [data-skill]', a => a.map(x => x.getAttribute('href')));
       const asset = /^https:\/\/github\.com\/dromologue-ai\/prontoview\/releases\/download\/(v[\d.]+)\/[\w-]+\.zip$/;
@@ -242,6 +255,7 @@ const overlaps = page => page.$$eval(drawing.shapes, nodes => {
     await page.fill('form[aria-label="Create"] input[name="title"]', 'Site check terms');
     await page.click('form[aria-label="Create"] button[type="submit"]');
     await page.waitForFunction(() => document.querySelector('.banner h1')?.textContent === 'Site check terms', null, { timeout: 30000 });
+    if (barred) await bar.details(page);
     const add = page.locator('.detail form[aria-label="Add a term to the vocabulary"]');
     await add.locator('input[name="label"]').fill('Retention');
     await add.locator('textarea[name="definition"]').fill('How long records are kept.');

@@ -1,6 +1,7 @@
 // Reads a class's rules in words, lists the shapes in the Rules view, defines a rule on a class that has a shape and on
 // one that has none, removes the first rule again, and looks for any rule form on a read-only source. Prints one JSON
 // line of what it saw; the Python test reads the file and judges.
+const { press } = require('./bar.cjs');
 const { chromium } = require('playwright');
 (async () => {
   const [url, shot] = process.argv.slice(2);
@@ -22,14 +23,14 @@ const { chromium } = require('playwright');
   const rules = () => page.$$eval('.detail .shape > ul.rules > li', items => items.map(li =>
     [...li.childNodes].filter(n => !(n.matches && n.matches('ul, .rule-message, button, details'))).map(n => n.textContent).join('').trim()));
   const listed = async () => {
-    await page.click('[data-perspective="rules"]'); await page.click('[data-view="outline"]');
+    await press(page, 'view', '[data-perspective="rules"]'); await press(page, 'view', '[data-view="outline"]');
     await page.waitForSelector('.rules-pane .note[role="status"]');
     const names = await page.$$eval('.shape-entry > summary .rule-path', s => s.map(x => x.textContent));
-    await page.click('[data-perspective="hierarchy"]'); await page.click('[data-view="picture"]');
+    await press(page, 'view', '[data-perspective="hierarchy"]'); await press(page, 'view', '[data-view="picture"]');
     return names;
   };
   await page.goto(url);
-  await page.waitForSelector('.detail h2');
+  await page.waitForSelector('.detail h2', { state: 'attached' });
   await open('Vessel', 'https://example.org/fleet#Vessel');
   await page.waitForSelector('.detail .shape');
   seen.before = await rules();

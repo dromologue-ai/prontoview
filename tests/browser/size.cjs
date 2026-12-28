@@ -1,6 +1,7 @@
 // A published site at the largest size `prontoview publish` allows (spec 011 V-17, change 045), opened in a real browser:
 // how long the first view, a search, a new focus, the table and the check against the rules take. Prints one JSON line;
 // the Python test holds each to its budget.
+const { opened } = require('./bar.cjs');
 const { chromium } = require('playwright');
 (async () => {
   const [url] = process.argv.slice(2);
@@ -21,10 +22,12 @@ const { chromium } = require('playwright');
   await page.waitForFunction(() => document.querySelector('.detail h2')?.textContent?.includes('1234'), null, { timeout: 120000 });
   const focus = Date.now() - t2;
   const t3 = Date.now();
+  await opened(page, 'view');
   await page.getByRole('button', { name: 'Table', exact: true }).click();
   await page.waitForFunction(() => document.querySelectorAll('#table tbody tr').length > 10, null, { timeout: 120000 });
   const table = Date.now() - t3;
   const t4 = Date.now();
+  await opened(page, 'about');
   await page.getByRole('button', { name: 'Check the data against the rules' }).click();
   await page.waitForFunction(() => /items checked/.test(document.body.innerText), null, { timeout: 120000 });
   const check = Date.now() - t4;

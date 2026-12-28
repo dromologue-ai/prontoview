@@ -10,7 +10,7 @@ const { chromium } = require('playwright');
   await page.waitForFunction(() => document.querySelector('.detail h2'));
   await page.waitForSelector('#source option[value="records"]', { state: 'attached' });
   await page.selectOption('#source', 'records');
-  await page.waitForSelector('.layer-line');
+  await page.waitForSelector('.layer-line', { state: 'attached' });
   await page.focus('#search'); await page.keyboard.type('Bea');
   await page.waitForSelector('#results li'); await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter');
   await page.waitForFunction(i => document.querySelector('.detail .iri')?.textContent === i, iri);

@@ -1,8 +1,9 @@
 // The map: one level of the hierarchy as a squarified treemap, each tile sized by how many terms lie under it, drawn on
-// the GPU. Dragging pans and the wheel zooms; opening a tile shows the level inside it (semantic zoom). Only tiles
+// the GPU. Dragging or scrolling pans and a pinch zooms; opening a tile shows the level inside it (semantic zoom). Only tiles
 // large enough to read get a label button; every tile is listed in the text twin, which is built from the same layout.
 
 import { el, clear } from './dom';
+import { gestures, ScrollBars } from './gestures';
 import { isDark, THEME_CHANGED } from './theme';
 
 export interface Tile { iri: string; label: string; size: number; children: number }
@@ -55,7 +56,7 @@ export class MapView {
   private program: WebGLProgram | null = null;
   private placed: Placed[] = [];
   private zoom = 1; private panX = 0; private panY = 0;
-  private dragging: { x: number; y: number; px: number; py: number } | null = null;
+  private bars: ScrollBars;
   frames = 0;
 
   constructor(private host: HTMLElement, private twin: HTMLElement, private open: (tile: Tile) => void,
@@ -68,24 +69,33 @@ export class MapView {
     host.dataset.renderer = this.gl ? 'webgl' : '2d';
     document.addEventListener(THEME_CHANGED, () => { if (this.placed.length) { this.upload(); this.draw(); } });
     new ResizeObserver(() => this.layout()).observe(host);
-    host.addEventListener('wheel', event => {
-      event.preventDefault();
-      const factor = Math.exp(-event.deltaY * 0.0015);
-      const rect = host.getBoundingClientRect(), mx = event.clientX - rect.left, my = event.clientY - rect.top;
-      this.panX = mx - (mx - this.panX) * factor; this.panY = my - (my - this.panY) * factor; this.zoom *= factor;
-      this.draw();
-    }, { passive: false });
-    host.addEventListener('pointerdown', event => {
-      if ((event.target as HTMLElement).tagName === 'BUTTON') return;
-      this.dragging = { x: event.clientX, y: event.clientY, px: this.panX, py: this.panY };
-      host.setPointerCapture(event.pointerId);
+    this.bars = new ScrollBars(host, (dx, dy) => this.move(dx, dy));
+    gestures(host, { pan: (dx, dy) => this.move(dx, dy), zoomAt: (times, x, y) => {
+      const box = host.getBoundingClientRect();
+      this.zoomAt(times, x - box.left, y - box.top);
+    } }, target => !!target.closest('button'));
+    host.addEventListener('keydown', event => {
+      if (event.ctrlKey || event.metaKey) return;
+      if (event.key === '+' || event.key === '=') { event.preventDefault(); this.zoomBy(1.5); }
+      else if (event.key === '-' || event.key === '_') { event.preventDefault(); this.zoomBy(1 / 1.5); }
     });
-    host.addEventListener('pointermove', event => {
-      if (!this.dragging) return;
-      this.panX = this.dragging.px + event.clientX - this.dragging.x; this.panY = this.dragging.py + event.clientY - this.dragging.y;
-      this.draw();
-    });
-    host.addEventListener('pointerup', () => { this.dragging = null; });
+  }
+
+  // The whole map fills its pane, so it is never drawn smaller than that, nor moved past its own edge.
+  private zoomAt(times: number, x: number, y: number) {
+    const zoom = Math.max(1, this.zoom * times), k = zoom / this.zoom;
+    this.panX = x - (x - this.panX) * k; this.panY = y - (y - this.panY) * k; this.zoom = zoom;
+    this.move(0, 0);
+  }
+  /** Enlarge or shrink the map round its middle. */
+  zoomBy(times: number) { this.zoomAt(times, this.host.clientWidth / 2, this.host.clientHeight / 2); }
+  /** Draw the whole map again. */
+  fit() { this.zoom = 1; this.panX = 0; this.panY = 0; this.draw(); }
+  private move(dx: number, dy: number) {
+    const w = this.host.clientWidth, h = this.host.clientHeight;
+    this.panX = Math.min(0, Math.max(w - w * this.zoom, this.panX - dx));
+    this.panY = Math.min(0, Math.max(h - h * this.zoom, this.panY - dy));
+    this.draw();
   }
 
   private items: Tile[] = [];
@@ -98,7 +108,7 @@ export class MapView {
     if (!w || !h) return;
     this.placed = squarify(this.items.filter(i => i.size > 0), 0, 0, w, h);
     this.upload();
-    this.draw();
+    this.move(0, 0);
   }
 
   private renderTwin() {
@@ -144,6 +154,7 @@ export class MapView {
       this.canvas.style.width = `${w}px`; this.canvas.style.height = `${h}px`;
     }
     const z = this.zoom;
+    this.bars.show({ left: this.panX, right: this.panX + w * z, top: this.panY, bottom: this.panY + h * z }, { left: 0, right: w, top: 0, bottom: h });
     if (this.gl && this.program) {
       const gl = this.gl;
       gl.viewport(0, 0, this.canvas.width, this.canvas.height);

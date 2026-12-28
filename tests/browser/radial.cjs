@@ -1,6 +1,7 @@
 // The VOWL diagram in a real browser (the radial picture before change 060): the starting view of a crowded source, then
 // a term dragged and a term moved with Alt and an arrow key. Shapes and labels are measured for overlap after each step.
 // Prints one JSON line; the Python test judges it.
+const { press } = require('./bar.cjs');
 const { chromium } = require('playwright');
 const overlaps = page => page.$$eval('#diagram .dg-node .dg-shape, #diagram .dg-label .dg-label-box', nodes => {
   const boxes = nodes.map(n => [n.parentNode.dataset.id, n.getBoundingClientRect()]), found = [];
@@ -48,7 +49,7 @@ const focusName = page => page.$eval('#diagram .dg-node.dg-focus', n => n.getAtt
   seen.afterKey = await overlaps(page);
   if (shot) await page.screenshot({ path: shot });
   // Reset puts it back on the circle; a plain click still opens the term.
-  await page.click('text=Reset layout');
+  await press(page, 'view', 'text=Reset layout');
   await page.waitForTimeout(300);
   await page.$eval('#diagram', n => n.scrollIntoView({ block: 'end' }));
   const [rx, ry] = await centre(page, child);

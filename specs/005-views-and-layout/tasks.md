@@ -42,6 +42,9 @@
 - [x] T027 [US5] A dark theme: tests first, `tests/test_look.py` and `tests/test_theme.py` with `tests/browser/theme.cjs`, each with a planted defect; then every colour of `app.css` a light and dark token, `client/src/theme.ts` and the Theme buttons in `main.ts` (change 069)
 - [x] T028 [US8] The page's reading starts the hierarchy from the server's tops, parents the source only names included: `client/src/local.ts`; `tests/browser/tops.cjs` (V-52, change 076)
 - [x] T029 The view ends at the foot of the window, and the start points open over the page: `client/src/main.ts`, `app.css` (V-53, V-54, change 082)
+- [x] T030 One bar above the view, with what stood round it in panels: `client/src/menus.ts`, `main.ts`, `app.css`; `tests/browser/space.cjs`, `tests/test_space.py` (V-02, V-58, change 093)
+- [x] T031 Scrolling, pinching and scroll bars on the diagram and the map: `client/src/gestures.ts`, `diagram.ts`, `map.ts` (V-59, change 093)
+- [x] T032 The details beside the view only while wanted: `client/src/main.ts` (V-60, change 093)
 
 ## Open
 
