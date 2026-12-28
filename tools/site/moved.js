@@ -1,4 +1,4 @@
-// The site moved to an address of its own (R-20, change 092), and a browser keeps what a visitor made under the address it
+// The site moved to an address of its own (R-21, change 092), and a browser keeps what a visitor made under the address it
 // was made at. On the first visit here, the editor asks the old address's handover page for the drafts and settings kept
 // there and keeps a copy here, inside the browser; nothing is sent anywhere. What is already here is never written over.
 // It is done once, and tried again on the next visit if the old address did not answer or the browser had no room.

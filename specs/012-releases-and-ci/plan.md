@@ -10,8 +10,8 @@ specifications and the code in step.
 ## Technical context
 
 **Language and version**: GitHub Actions YAML; Python 3.11+ for the tools
-**Primary dependencies**: actions/checkout v4, astral-sh/setup-uv v6 (uv 0.11.32), actions/setup-node v4 (Node 22),
-Playwright 1.55.1
+**Primary dependencies**: actions/checkout v7, astral-sh/setup-uv v10 (uv 0.14.0), actions/setup-node v7 (Node 26),
+Playwright 1.66.1
 **Storage**: GitHub releases
 **Testing**: pytest reads the workflows and runs the tools on planted repositories
 **Target platform**: GitHub-hosted Ubuntu 24.04 runners

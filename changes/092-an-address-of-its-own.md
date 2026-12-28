@@ -1,6 +1,6 @@
 # 092 An address of its own
 
-Tier: medium. 28 December 2026. Spec 012-releases-and-ci (R-20 added; R-14 and R-18 modified). Released as 0.40.0.
+Tier: medium. 28 December 2026. Spec 012-releases-and-ci (R-21 added; R-14 and R-18 modified). Released as 0.40.0.
 
 ## Scope
 
@@ -20,11 +20,11 @@ named the old address as its own.
 ## Oracle
 
 `tests/browser/moved.cjs`, judged by `tests/test_official_site.py`, with both addresses answered from the built site and
-the faults that R-20's evidence lists.
+the faults that R-21's evidence lists.
 
 ## Specify
 
-R-20, its register row and evidence. `robots.txt`, which counts only at the top of an address, now names the sitemap. R-14's check of the live site and R-18's preferred address name the new address. The
+R-21, its register row and evidence. `robots.txt`, which counts only at the top of an address, now names the sitemap. R-14's check of the live site and R-18's preferred address name the new address. The
 choice about analytics is asked again, because a browser keeps it by address.
 
 ## Ship

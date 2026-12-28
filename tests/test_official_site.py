@@ -414,7 +414,7 @@ def test_the_site_shares_its_siblings_look(site):
 
 
 def _pages(folder: Path) -> dict[str, str]:
-    """Each page of the site by its address below the site's own, the viewer, the editor and the handover page (R-20) aside."""
+    """Each page of the site by its address below the site's own, the viewer, the editor and the handover page (R-21) aside."""
     return {str(p.relative_to(folder)).removesuffix('index.html'): p.read_text()
             for p in folder.rglob('*.html') if not {'viewer', 'editor', 'handover'} & set(p.relative_to(folder).parts)}
 
@@ -563,7 +563,7 @@ def test_the_site_says_what_it_stores(site):
 
 
 def test_what_a_visitor_made_at_the_old_address_is_brought_across(site):
-    """R-20, change 092, in a real browser: drafts and settings kept at the site's former address are found in the editor
+    """R-21, change 092, in a real browser: drafts and settings kept at the site's former address are found in the editor
     at the new one, once; nothing there is written over, no key to an account is carried, and no other site is given them."""
     import os
     import subprocess
@@ -585,7 +585,7 @@ def test_what_a_visitor_made_at_the_old_address_is_brought_across(site):
 
 
 def test_only_the_handover_page_may_be_framed(site):
-    """R-20: the editor's own policy lets it open the former address's handover page and nothing else; the pages name the
+    """R-21: the editor's own policy lets it open the former address's handover page and nothing else; the pages name the
     two addresses that the site's settings name."""
     folder, record = site
     policy = re.search(r'Content-Security-Policy" content="([^"]+)"', (folder / 'editor/index.html').read_text()).group(1)

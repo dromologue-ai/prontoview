@@ -366,3 +366,26 @@ def test_a_planted_finding_outside_the_workflows_is_named():
     assert "SECURITY.md links nowhere a reporter can go" in scanner_problems(texts, {**files, "SECURITY.md": "Report it to us."})
     unwatched = files[".github/dependabot.yml"].replace("directory: /tests/browser", "directory: /elsewhere")
     assert "Dependabot does not watch the browser tests' lockfile" in scanner_problems(texts, {**files, ".github/dependabot.yml": unwatched})
+
+
+def tool_versions(texts: dict[str, str]) -> dict[str, set[str]]:
+    """The versions of uv and of Node that the workflows' steps ask for."""
+    asked = {"uv": set(), "node": set()}
+    for text in texts.values():
+        for job in (yaml.safe_load(text).get("jobs") or {}).values():
+            for step in _steps(job):
+                given = step.get("with") or {}
+                if step.get("uses", "").startswith("astral-sh/setup-uv@"):
+                    asked["uv"].add(str(given.get("version")))
+                if step.get("uses", "").startswith("actions/setup-node@"):
+                    asked["node"].add(str(given.get("node-version")))
+    return asked
+
+
+def test_the_workflows_name_one_version_of_uv_and_of_node():
+    """Change 091 (spec 012 R-20)."""
+    texts = _texts()
+    asked = tool_versions(texts)
+    assert {tool: len(versions) for tool, versions in asked.items()} == {"uv": 1, "node": 1} and "None" not in set().union(*asked.values())
+    behind = re.sub(r'(\bversion|node-version): "[\d.]+"', r'\1: "0.1"', texts["release.yml"])
+    assert {tool: len(versions) for tool, versions in tool_versions({**texts, "release.yml": behind}).items()} == {"uv": 2, "node": 2}

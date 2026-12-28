@@ -1,4 +1,4 @@
-// The move to the site's own address (R-20, change 092), with both addresses answered from the built folder, so nothing
+// The move to the site's own address (R-21, change 092), with both addresses answered from the built folder, so nothing
 // leaves the machine: the editor serves the new address, and the old one answers its handover page alone, as when it
 // forwards. A person's drafts and settings kept at the old address are found at the new one. Prints one JSON line.
 const { chromium } = require('playwright');

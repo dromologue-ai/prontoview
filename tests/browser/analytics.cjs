@@ -12,7 +12,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
     const context = await browser.newContext(); const google = [], errors = [];
     await context.route('**/*', route => {
       const url = new URL(route.request().url());
-      if (url.href === 'https://dromologue.ai/prontoview/handover/') return route.abort(); // R-20, judged by moved.cjs
+      if (url.href === 'https://dromologue.ai/prontoview/handover/') return route.abort(); // R-21, judged by moved.cjs
       if (url.hostname !== host) { google.push(url.href); return route.fulfill({ contentType: 'text/javascript', body: '' }); }
       let file = path.join(folder, decodeURIComponent(url.pathname.replace(/^\//, '')));
       if (url.pathname.endsWith('/')) file = path.join(file, 'index.html');

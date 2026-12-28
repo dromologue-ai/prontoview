@@ -505,7 +505,7 @@ def write(out: Path, skills: Path) -> dict:
             if code := prontoview(['publish', str(place), *shown, *more]):
                 raise SystemExit(f'publishing the {place.name} failed ({code})')
             page = (place / 'index.html').read_text(encoding='utf-8')
-            # What a visitor made at the site's former address is brought here (R-20); only that page may be framed.
+            # What a visitor made at the site's former address is brought here (R-21); only that page may be framed.
             page = page.replace("default-src 'none';", f"default-src 'none'; frame-src {FORMER}handover/;", 1)
             page = page.replace('</body>', '<script src="../moved.js"></script>\n</body>', 1)
             (place / 'index.html').write_text(page.replace('</title>', '</title>\n'
