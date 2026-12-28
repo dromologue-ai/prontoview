@@ -170,6 +170,26 @@ def test_the_introduction_is_a_guide_and_the_viewer_links_the_site_pages():
     assert "export const SITE = 'https://prontoview.dromologue.ai/'" in panel and '/blob/' not in panel
 
 
+def perspectives_agree(guide: str, client: str) -> bool:
+    """Whether the guide's table gives the viewer's perspectives, in its order and with its words."""
+    listed = client[client.index('const PERSPECTIVES'):client.index('const viewButtons')]
+    shown = re.findall(r"\['\w+', '(\w+)', '([^']+)'\]", listed)
+    told = re.findall(r'^\| \*\*(\w+)\*\* \| (.+?) \|$', guide, re.M)
+    return len(shown) == 5 and [n for n, _ in told] == [n for n, _ in shown] and all(
+        says.startswith(words) for (_, words), (_, says) in zip(told, shown))
+
+
+def test_the_introduction_gives_the_viewers_perspectives():
+    """The introduction names the perspectives a reader then meets in the viewer (change 096)."""
+    guide = (ROOT / 'docs/introduction.md').read_text()
+    client = (ROOT / 'client/src/main.ts').read_text()
+    assert perspectives_agree(guide, client)
+    # The planted defects: a perspective left out, and two in the wrong order.
+    concepts, vocabulary = (next(x for x in guide.splitlines() if x.startswith(f'| **{n}**')) for n in ('Concepts', 'Vocabulary'))
+    assert not perspectives_agree(guide.replace(concepts + '\n', ''), client)
+    assert not perspectives_agree(guide.replace(f'{concepts}\n{vocabulary}', f'{vocabulary}\n{concepts}'), client)
+
+
 def test_the_release_publishes_and_checks_the_site():
     flow = yaml.safe_load((ROOT / '.github/workflows/release.yml').read_text())
     jobs = flow['jobs']
