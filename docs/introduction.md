@@ -7,8 +7,10 @@ what an ontology is, why an agent needs one, and which open standards an ontolog
 ## What an ontology is
 
 An **ontology** is a written agreement about the things a business keeps records of, how they link, and the rules every
-record must meet. Four words name its parts, and ProntoView uses them throughout.
+record must meet. Five words name its parts, and ProntoView uses them throughout.
 
+- A **concept** is a heading or an area that gathers things, such as "paying suppliers", so that people can find their
+  way in, or one value of a fixed list, such as "approved". In the file it is a SKOS concept.
 - A **thing** is a kind of item the records hold, such as a supplier or an invoice. In the file it is a class.
 - A **link** joins one thing to another, such as an invoice's supplier. In the file it is an object property.
 - A **detail** is a value a thing carries, such as an invoice's due date. In the file it is a datatype property.
@@ -56,6 +58,21 @@ The method follows from the reasons above.
 - Tell a concept, which gathers things into an area, from a class, whose records are kept one by one.
 - Show that every rule can fail, by writing a sample record that breaks it on purpose.
 - Keep the whole thing in open standards, so the ontology outlives any one tool or vendor.
+
+## How ProntoView shows one
+
+ProntoView shows an ontology in five perspectives. They are in the order an ontology is built, so reading them from the
+first to the last is a way to get to know one you did not write.
+
+| Perspective | What it shows |
+| --- | --- |
+| **Concepts** | The headings, the areas beneath them, and the lists of values |
+| **Vocabulary** | The things in each area, and what each word means |
+| **Hierarchy** | Which things are kinds of another thing |
+| **Links** | How things are linked, the details kept of each, and how many |
+| **Rules** | What every record must meet |
+
+An ontology whose things are placed in areas opens on its concepts; most others open on their hierarchy.
 
 ## The standards
 
