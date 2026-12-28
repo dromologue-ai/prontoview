@@ -1,7 +1,9 @@
 """A small reference implementer of the authoring interface (contract 2), for the tests (change 036).
 
 It serves the conformance kit's example vocabulary, Shelf, for a fictional library: its declaration at
-`GET /v1/vocabulary`, the library as one resource, the inputs that keep each record as it is, and three operations.
+`GET /v1/vocabulary`, the library as one resource, the inputs that keep each record as it is, the inputs each operation
+starts from (change 097), and operations on its records, on the library as a whole, on its classes and on its subjects.
+With `starts` false it answers as an implementer of contract 2.0 does, which gives no starting inputs.
 Each accepted operation writes a new revision folder and points `current.json` at it, as the declaration's `records`
 says. It holds every rule of its own records, so the tests show ProntoView holding none of them.
 """
@@ -20,7 +22,15 @@ from urllib.parse import parse_qs, urlsplit
 BASE = 'https://example.org/riverside#'
 SHELF = 'https://example.org/ns/shelf#'
 ID = re.compile(r'^[a-z][a-z0-9-]*$')
+CLASS = re.compile(r'^[A-Z][A-Za-z0-9]*$')
+OWL, SKOS = 'http://www.w3.org/2002/07/owl#', 'http://www.w3.org/2004/02/skos/core#'
+PACKS = {'seaside': [{'id': 'seaside-01', 'section': 'fiction', 'label': 'The Tide Table', 'summary': 'A summer told tide by tide.', 'author': ['person-tom-hale']},
+                     {'id': 'seaside-02', 'section': 'science', 'label': 'Shingle and Sand', 'summary': 'How a beach is made.', 'author': ['person-rui-costa']}]}
 LIBRARY = {
+    'name': 'Riverside library', 'version': '1.0.0',
+    'classes': [{'id': 'Book', 'label': 'Book', 'definition': 'A work the library keeps.', 'parent': '', 'synonym': []},
+                {'id': 'Section', 'label': 'Section', 'definition': 'A part of the library.', 'parent': '', 'synonym': []}],
+    'subjects': [{'id': 'nature', 'label': 'Nature', 'broader': '', 'synonym': []}],
     'people': [{'id': 'person-ada-moor', 'label': 'Ada Moor'}, {'id': 'person-tom-hale', 'label': 'Tom Hale'},
                {'id': 'person-ines-vale', 'label': 'Ines Vale'}, {'id': 'person-rui-costa', 'label': 'Rui Costa'}],
     'sections': [{'id': 'fiction', 'label': 'Fiction'}, {'id': 'history', 'label': 'History'}, {'id': 'science', 'label': 'Science'}],
@@ -43,7 +53,8 @@ def _literal(text: str) -> str:
 
 
 def render(library: dict) -> str:
-    lines = [f'<{BASE}> a <http://www.w3.org/2002/07/owl#Ontology> ; <http://www.w3.org/2002/07/owl#imports> <https://example.org/ns/shelf/1.0.0> .']
+    lines = [f'<{BASE}> a <http://www.w3.org/2002/07/owl#Ontology> ; <http://www.w3.org/2002/07/owl#imports> <https://example.org/ns/shelf/1.0.0> ; '
+             f'<{OWL}versionInfo> {_literal(library["version"])} ; <http://purl.org/dc/terms/title> {_literal(library["name"])} .']
     label = '<http://www.w3.org/2000/01/rdf-schema#label>'
     for person in library['people']:
         lines.append(f'<{BASE}{person["id"]}> a <{SHELF}Person> ; {label} {_literal(person["label"])} .')
@@ -58,6 +69,32 @@ def render(library: dict) -> str:
         for author in book['author']:
             lines.append(f'<{BASE}{book["id"]}> <{SHELF}writtenBy> <{BASE}{author}> .')
     return '\n'.join(lines) + '\n'
+
+
+def render_vocabulary(library: dict) -> str:
+    lines = []
+    for kind, base, given, name, above in (('Class', SHELF, library['classes'], '<http://www.w3.org/2000/01/rdf-schema#label>', '<http://www.w3.org/2000/01/rdf-schema#subClassOf>'),
+                                           ('Concept', BASE + 'subject-', library['subjects'], f'<{SKOS}prefLabel>', f'<{SKOS}broader>')):
+        for term in given:
+            parts = [f'a <{OWL if kind == "Class" else SKOS}{kind}>', f'{name} {_literal(term["label"])}']
+            parts += [f'<{SKOS}definition> {_literal(term["definition"])}'] if term.get('definition') else []
+            parts += [f'{above} <{base}{term[k]}>' for k in ('parent', 'broader') if term.get(k)]
+            parts += [f'<{SKOS}altLabel> {_literal(s)}' for s in term['synonym']]
+            lines.append(f'<{base}{term["id"]}> ' + ' ; '.join(parts) + ' .')
+    return '\n'.join(lines) + '\n'
+
+
+def save_term(terms: list, values: dict, repeated: dict, new: bool, pattern, refusal: str, taken: str, above: str, unknown: str) -> list:
+    ident = values.get('id', '')
+    if not pattern.match(ident):
+        raise Refused(refusal)
+    if new and any(t['id'] == ident for t in terms):
+        raise Refused(taken.format(ident))
+    if values.get(above) and values[above] not in {t['id'] for t in terms}:
+        raise Refused(f'{unknown}: {values[above]}')
+    entry = {'id': ident, 'label': values.get('label', ident), 'definition': values.get('definition', ''), above: values.get(above, ''),
+             'synonym': list(repeated.get('synonym', []))}
+    return [entry if t['id'] == ident else t for t in terms] + ([] if any(t['id'] == ident for t in terms) else [entry])
 
 
 def apply(library: dict, operation: str, values: dict, repeated: dict, new: bool) -> dict:
@@ -95,6 +132,26 @@ def apply(library: dict, operation: str, values: dict, repeated: dict, new: bool
         if not any(b['id'] == ident for b in library['books']):
             raise Refused(f'Unknown book: {ident}')
         library['books'] = [b for b in library['books'] if b['id'] != ident]
+    elif operation == 'save-library':
+        if not values.get('name'):
+            raise Refused('A library needs a name')
+        if not re.match(r'^\d+\.\d+\.\d+$', values.get('version', '')):
+            raise Refused('A version is three numbers, such as 1.0.0')
+        library.update(name=values['name'], version=values['version'])
+    elif operation == 'add-pack':
+        if values.get('pack') not in PACKS:
+            raise Refused('Choose a pack')
+        held = {b['id'] for b in library['books']}
+        more = [b for b in PACKS[values['pack']] if b['id'] not in held]
+        if not more:
+            raise Refused(f'Every book of {values["pack"]} is already in the library')
+        library['books'] += copy.deepcopy(more)
+    elif operation == 'save-class':
+        library['classes'] = save_term(library['classes'], values, repeated, new, CLASS, 'A class is named in letters and digits, starting with a capital',
+                                       'The class {} already exists', 'parent', 'Unknown class')
+    elif operation == 'save-subject':
+        library['subjects'] = save_term(library['subjects'], values, repeated, new, ID, 'An identifier uses lowercase letters, digits and hyphens, starting with a letter',
+                                        'The identifier {} is already in use', 'broader', 'Unknown subject')
     else:
         raise KeyError(operation)
     return library
@@ -106,6 +163,7 @@ class ReferenceService:
     def __init__(self, root: Path, declaration: dict):
         self.root, self.declaration = Path(root), declaration
         self.token = secrets.token_urlsafe(24)
+        self.starts = True
         self.library = copy.deepcopy(LIBRARY)
         self.revision = self._publish()
         service = self
@@ -133,6 +191,10 @@ class ReferenceService:
                 if url.path == '/v1/records':
                     found = service.record(parse_qs(url.query).get('iri', [''])[0])
                     return self.answer(200, found) if found else self.answer(404, {'error': 'No record an operation edits has this IRI'})
+                if url.path.startswith('/v1/operations/') and service.starts:
+                    start = service.start(url.path.removeprefix('/v1/operations/'))
+                    if start:
+                        return self.answer(200, start)
                 return self.answer(404, {'error': 'Not found'})
 
             def do_POST(self):
@@ -158,13 +220,28 @@ class ReferenceService:
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
 
     def _publish(self) -> str:
-        text = render(self.library)
-        revision = hashlib.sha256(text.encode()).hexdigest()
+        text, vocabulary = render(self.library), render_vocabulary(self.library)
+        revision = hashlib.sha256((text + vocabulary).encode()).hexdigest()
         folder = self.root / 'revisions' / revision
         folder.mkdir(parents=True, exist_ok=True)
         (folder / 'records.ttl').write_text(text)
+        (folder / 'vocabulary.ttl').write_text(vocabulary)
         (self.root / 'current.json').write_text(json.dumps({'revision': revision}))
         return revision
+
+    def choices(self, operation: str) -> dict:
+        named = lambda items: [{'value': i['id'], 'label': i['label']} for i in items]  # noqa: E731
+        return {'save-book': {'section': named(self.library['sections']), 'author': named(self.library['people'])},
+                'add-pack': {'pack': [{'value': p, 'label': p.title()} for p in PACKS]},
+                'save-class': {'parent': named(self.library['classes'])},
+                'save-subject': {'broader': named(self.library['subjects'])}}.get(operation, {})
+
+    def start(self, operation: str) -> dict | None:
+        if operation not in ('save-book', 'save-section', 'save-library', 'add-pack', 'save-class', 'save-subject'):
+            return None
+        whole = operation in ('save-library', 'add-pack')
+        values = {k: self.library[k] for k in ('name', 'version')} if operation == 'save-library' else {}
+        return {'revision': self.revision, 'values': values, 'repeated': {}, 'new': not whole, 'choices': self.choices(operation)}
 
     def record(self, iri: str) -> dict | None:
         ident = iri.removeprefix(BASE) if iri.startswith(BASE) else None
@@ -178,6 +255,13 @@ class ReferenceService:
         if section:
             return {'kind': 'section', 'id': section['id'], 'classes': [SHELF + 'Section'], 'revision': self.revision, 'operations': {
                 'save-section': {'values': dict(section), 'repeated': {}, 'new': False}}}
+        for kind, base, terms, above, cls in (('class', SHELF, self.library['classes'], 'parent', OWL + 'Class'),
+                                              ('subject', BASE + 'subject-', self.library['subjects'], 'broader', SKOS + 'Concept')):
+            term = next((t for t in terms if iri == base + t['id']), None)
+            if term:
+                return {'kind': kind, 'id': term['id'], 'classes': [cls], 'revision': self.revision, 'operations': {'save-' + kind: {
+                    'values': {k: term[k] for k in ('id', 'label', 'definition', above) if term.get(k) and not (kind == 'subject' and k == 'definition')},
+                    'repeated': {'synonym': list(term['synonym'])}, 'new': False, 'choices': self.choices('save-' + kind)}}}
         return None
 
     def stop(self):

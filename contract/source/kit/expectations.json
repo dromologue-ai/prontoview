@@ -3,6 +3,10 @@
   "declaration": {
    "valid": true
   },
+  "declarations/adds-without-a-class": {
+   "reason": "Operation save-book adds a record and names no class of record",
+   "valid": false
+  },
   "declarations/duplicate-operation": {
    "reason": "Operation remove-book is listed twice",
    "valid": false
@@ -13,6 +17,10 @@
   },
   "declarations/no-namespace": {
    "reason": "The declaration has no namespace",
+   "valid": false
+  },
+  "declarations/part-not-one-of-the-three": {
+   "reason": "Operation save-book changes the records, the vocabulary or the taxonomy, not 'shelves'",
    "valid": false
   },
   "declarations/records-outside-the-folder": {

@@ -161,13 +161,21 @@ class Tools:
             'undo_file_change': ('Undo the last change to a file, while the file is still as that change left it.',
                                  _schema({'source': SOURCE, 'base_revision': {'type': 'string'}}, ['base_revision']),
                                  write, lambda a: s.undo(a.get('source'), a['base_revision'])),
-            'list_operations': ('The operations the implementer\'s vocabulary declaration offers on its records: name, kind, the classes of record each edits, '
+            'list_operations': ('The operations the implementer\'s vocabulary declaration offers: name, title, the part it changes (records, vocabulary or '
+                                'taxonomy), the classes of record each edits (none for the source as a whole), whether it adds a record, '
                                 'its inputs and its refusals, and whether this source can be edited.',
                                 _schema({'source': SOURCE}), read, lambda a: s.answer('operations', {'source': a.get('source')} if a.get('source') else {})),
             'record_inputs': ('The implementer\'s record an IRI names and, for each operation on it, the inputs that keep it as it is.',
                               _schema({'source': SOURCE, 'iri': {'type': 'string'}}, ['iri']), read, lambda a: s.record(a.get('source'), a['iri'])),
+            'operation_inputs': ('What an operation starts from when no record is chosen: the inputs of a new record, or, for an operation '
+                                 'that names no class, those of the source as a whole, such as its name and version; with the revision, '
+                                 'and the choices for an input where the implementer lists them. `given` is false when the implementer '
+                                 'gives no starting inputs, so what the source holds now is not known.',
+                                 _schema({'source': SOURCE, 'operation': {'type': 'string'}}, ['operation']), read,
+                                 lambda a: s.begin(a.get('source'), a['operation'])),
             'apply_operation': ('Apply one operation of the declared operation table through the implementer\'s authoring service. Start from '
-                                       'record_inputs\' answer and change only what should change.',
+                                       'record_inputs\' answer, or operation_inputs\' for a new record or the source as a whole, and '
+                                       'change only what should change.',
                                        _schema({'source': SOURCE, 'operation': {'type': 'string'},
                                                 'values': {'type': 'object', 'additionalProperties': {'type': 'string'}},
                                                 'repeated': {'type': 'object', 'additionalProperties': {'type': 'array', 'items': {'type': 'string'}}},

@@ -4,6 +4,7 @@
   "namespace": "https://example.org/ns/shelf#",
   "operations": [
     {
+      "adds": true,
       "classes": [
         "https://example.org/ns/shelf#Section"
       ],
@@ -29,9 +30,11 @@
       "refusals": [
         "The identifier {...} is already in use",
         "An identifier uses lowercase letters, digits and hyphens, starting with a letter"
-      ]
+      ],
+      "title": "Save a section"
     },
     {
+      "adds": true,
       "classes": [
         "https://example.org/ns/shelf#Book"
       ],
@@ -39,6 +42,7 @@
         "additionalProperties": false,
         "properties": {
           "author": {
+            "description": "The identifiers of the people who wrote it",
             "items": {
               "type": "string"
             },
@@ -71,9 +75,11 @@
         "Unknown section: {...}",
         "Unknown person: {...}",
         "A book needs at least one author"
-      ]
+      ],
+      "title": "Save a book"
     },
     {
+      "adds": false,
       "classes": [
         "https://example.org/ns/shelf#Book"
       ],
@@ -94,14 +100,160 @@
       "permission": "records.write",
       "refusals": [
         "Unknown book: {...}"
-      ]
+      ],
+      "title": "Remove a book"
+    },
+    {
+      "classes": [],
+      "description": "What the whole library is called, and its version.",
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "version"
+        ],
+        "type": "object"
+      },
+      "kind": "records",
+      "name": "save-library",
+      "part": "records",
+      "permission": "records.write",
+      "refusals": [
+        "A library needs a name",
+        "A version is three numbers, such as 1.0.0"
+      ],
+      "title": "Name and version"
+    },
+    {
+      "classes": [],
+      "description": "Adds every book of a pack that is not in the library yet.",
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "pack": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "pack"
+        ],
+        "type": "object"
+      },
+      "kind": "records",
+      "name": "add-pack",
+      "part": "records",
+      "permission": "records.write",
+      "refusals": [
+        "Choose a pack",
+        "Every book of {...} is already in the library"
+      ],
+      "title": "Add books from a pack"
+    },
+    {
+      "adds": true,
+      "classes": [
+        "http://www.w3.org/2002/07/owl#Class"
+      ],
+      "description": "A kind of thing the library keeps.",
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "definition": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "parent": {
+            "title": "kind of",
+            "type": "string"
+          },
+          "synonym": {
+            "items": {
+              "type": "string"
+            },
+            "title": "also called",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "label"
+        ],
+        "type": "object"
+      },
+      "kind": "vocabulary",
+      "name": "save-class",
+      "part": "vocabulary",
+      "permission": "vocabulary.write",
+      "refusals": [
+        "A class is named in letters and digits, starting with a capital",
+        "The class {...} already exists",
+        "Unknown class: {...}"
+      ],
+      "title": "Save a class"
+    },
+    {
+      "adds": true,
+      "classes": [
+        "http://www.w3.org/2004/02/skos/core#Concept"
+      ],
+      "description": "A subject that books are shelved by.",
+      "input": {
+        "additionalProperties": false,
+        "properties": {
+          "broader": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "synonym": {
+            "items": {
+              "type": "string"
+            },
+            "title": "also called",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "label"
+        ],
+        "type": "object"
+      },
+      "kind": "taxonomy",
+      "name": "save-subject",
+      "part": "taxonomy",
+      "permission": "taxonomy.write",
+      "refusals": [
+        "An identifier uses lowercase letters, digits and hyphens, starting with a letter",
+        "The identifier {...} is already in use",
+        "Unknown subject: {...}"
+      ],
+      "title": "Save a subject"
     }
   ],
   "prefix": "shelf",
   "records": {
     "current": "current.json",
     "files": [
-      "records.ttl"
+      "records.ttl",
+      "vocabulary.ttl"
     ],
     "revisions": "revisions"
   },

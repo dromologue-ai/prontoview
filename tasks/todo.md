@@ -10,7 +10,7 @@ area's own open work is also listed at the end of its `specs/NNN-name/tasks.md`.
 - [ ] Stage 2: editing through Pronto's authoring interface and the conformance kit pass (changes 002, 003); the specialised practice, measure, taxonomy, rules and provenance views remain.
 - [ ] Stage 3: the map and `prontoview bench` are done and the budgets are met on the 1.2M-statement fixture (change 004); the Gene Ontology and NCBI taxonomy runs in continuous integration remain.
 - [ ] Index building peaks near 1 GB in Oxigraph's bulk loader; load in smaller batches for small laptops.
-- [ ] Create new records from the page (the forms edit existing ones today).
+- [x] Create new records from the page, change a source as a whole, and edit an implementer's vocabulary and taxonomy (change 097).
 - [ ] Stage 4: editing general ontologies through validated RDF Patch, with history, undo, compare and changesets.
 - [ ] Stage 5: the mappings view, several open sources, and remote sources (SPARQL, TrustGraph, the Pronto hub).
 - [ ] Stage 6: parity with Pronto's built-in pages, after which Pronto retires them.

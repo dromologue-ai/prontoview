@@ -12,6 +12,28 @@
       }
     },
     "schemas": {
+      "Choices": {
+        "additionalProperties": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "value"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "description": "For an input, the values the operation takes for it now, each with the words to show. A viewer offers these and no others. An input with no list here is typed.",
+        "type": "object"
+      },
       "Error": {
         "properties": {
           "error": {
@@ -36,6 +58,45 @@
           "resource",
           "revision",
           "document"
+        ],
+        "type": "object"
+      },
+      "Start": {
+        "properties": {
+          "choices": {
+            "$ref": "#/components/schemas/Choices"
+          },
+          "new": {
+            "type": "boolean"
+          },
+          "refusal": {
+            "description": "Why the operation cannot be made as things stand, in the implementer's words",
+            "type": "string"
+          },
+          "repeated": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "type": "object"
+          },
+          "revision": {
+            "type": "string"
+          },
+          "values": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          }
+        },
+        "required": [
+          "revision",
+          "values",
+          "repeated",
+          "new"
         ],
         "type": "object"
       }
@@ -66,6 +127,41 @@
       }
     },
     "/v1/operations/{operation}": {
+      "get": {
+        "description": "What an operation starts from when no record is chosen, with the revision it was read at. For an operation that names a class, the inputs of a new record: new is true and values hold any defaults. For one that names none, the inputs that keep the source as it is, such as its present name and version, and new is false. An implementer that answers 404 leaves the viewer to start from an empty form at the revision its records were read at.",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Start"
+                }
+              }
+            },
+            "description": "The inputs the operation starts from"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "The read permission is refused"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unknown operation, or the implementer gives no starting inputs"
+          }
+        }
+      },
       "parameters": [
         {
           "in": "path",
@@ -192,7 +288,7 @@
     },
     "/v1/records": {
       "get": {
-        "description": "The record an IRI names: its kind, identifier and classes, and for each operation that edits it the values, repeated values and new flag that keep the record as it is, with the revision they were read at. A viewer fills an edit from this and changes only what the person changes. Where the record cannot be kept as it stands, refusal says why.",
+        "description": "The record an IRI names: its kind, identifier and classes, and for each operation that edits it the values, repeated values and new flag that keep the record as it is, with the revision they were read at. A viewer fills an edit from this and changes only what the person changes. Where the record cannot be kept as it stands, refusal says why. An operation's inputs may carry choices, as GET /v1/operations/{operation} gives them. A class, property or concept that an operation on the vocabulary or taxonomy edits is a record too, asked for by its own IRI.",
         "responses": {
           "200": {
             "description": "The record and the inputs of its operations, with the revision they were read at"

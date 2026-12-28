@@ -32,6 +32,7 @@ folder and its tests.
 | [015-data-reading](015-data-reading/spec.md) | A source opened as data, for a person not looking at its ontology: its facets first, tables with columns, a page for each item |
 | [016-saving](016-saving/spec.md) | Signing in to a service a host names, saving drafts there, and opening them on another computer |
 | [017-graph-files](017-graph-files/spec.md) | Files of data as graphs: things, properties and relationships drawn, followed, changed and saved in five open formats, and checked against the ontology they name |
+| [018-implementer-operations](018-implementer-operations/spec.md) | An implementer's operations with no record chosen: adding a record, changing the source as a whole, and editing its vocabulary and taxonomy |
 
 ## Register
 
@@ -58,6 +59,7 @@ first written down by change 031. `SC-NN` numbers a success criterion inside one
 | C-06 | [003-contract-and-conformance](003-contract-and-conformance/spec.md) |
 | C-07 | [003-contract-and-conformance](003-contract-and-conformance/spec.md) |
 | C-08 | [003-contract-and-conformance](003-contract-and-conformance/spec.md) |
+| C-09 | [003-contract-and-conformance](003-contract-and-conformance/spec.md) |
 | K-01 | [003-contract-and-conformance](003-contract-and-conformance/spec.md) |
 | K-02 | [003-contract-and-conformance](003-contract-and-conformance/spec.md) |
 | K-03 | [003-contract-and-conformance](003-contract-and-conformance/spec.md) |
@@ -263,3 +265,10 @@ first written down by change 031. `SC-NN` numbers a success criterion inside one
 | GF-10 | [017-graph-files](017-graph-files/spec.md) |
 | GF-11 | [017-graph-files](017-graph-files/spec.md) |
 | GF-12 | [017-graph-files](017-graph-files/spec.md) |
+| OP-01 | [018-implementer-operations](018-implementer-operations/spec.md) |
+| OP-02 | [018-implementer-operations](018-implementer-operations/spec.md) |
+| OP-03 | [018-implementer-operations](018-implementer-operations/spec.md) |
+| OP-04 | [018-implementer-operations](018-implementer-operations/spec.md) |
+| OP-05 | [018-implementer-operations](018-implementer-operations/spec.md) |
+| OP-06 | [018-implementer-operations](018-implementer-operations/spec.md) |
+| OP-07 | [018-implementer-operations](018-implementer-operations/spec.md) |

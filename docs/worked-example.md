@@ -25,7 +25,7 @@ whole source as tiles.
 
 ## Edit a book
 
-Search for a book and open it. The detail panel offers **save book** and **remove book**, the declared operations whose
+Search for a book and open it. The detail panel offers **Save a book** and **Remove a book**, the declared operations whose
 classes include `shelf:Book`, with the form filled from the inputs the service gives for that record. Inputs the
 service gives no value for are kept apart.
 
@@ -35,6 +35,38 @@ service gives no value for are kept apart.
 
 ProntoView passed both requests to the authoring interface as the operation `save-book`, and the implementer made both
 decisions.
+
+## Add a book, and change the library
+
+**Menu**, then **Change this source**, lists what can be done with no record chosen, as the implementer declares it:
+
+- **Records**: **Name and version** and **Add books from a pack** change the library as a whole. **Add: Section** and
+  **Add: Book** open an empty form for a new record. The same **Add** stands beside the class itself and above the table.
+- **Vocabulary**: **Add: Class** adds a kind of thing, with its synonyms.
+- **Taxonomy**: **Add: Concept** adds a subject.
+
+A new record comes into view as soon as the service accepts it. A class or a subject that is there is changed as a book is:
+open it, and its form is in the details.
+
+## Declare it
+
+An operation says these things in the declaration. Only `name`, `classes` and `input` are needed.
+
+| Field | What it says |
+|---|---|
+| `classes` | The classes of record it edits. For the vocabulary or the taxonomy, the class of its terms, such as `owl:Class` or `skos:Concept`. None: it changes the source as a whole |
+| `adds` | Whether it can add a record. Left out: yes when it names a class and its name does not begin with `remove` |
+| `part` | `records`, `vocabulary` or `taxonomy`. Left out: `records` |
+| `title`, `description` | What the form is called, and a line above it. An input may have both too |
+
+To start a form from something other than empty, serve `GET /v1/operations/{operation}`:
+
+```json
+{"revision": "9f2c...", "values": {"name": "Riverside library", "version": "1.0.0"}, "repeated": {}, "new": false}
+```
+
+Add `choices` to offer the values an input takes now: `{"section": [{"value": "fiction", "label": "Fiction"}]}`. They are
+read in the answer of `GET /v1/records` too. A service that answers 404 still works: the form starts empty.
 
 ## Prove it
 
