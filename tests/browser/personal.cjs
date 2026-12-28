@@ -12,6 +12,8 @@ const { chromium } = require('playwright');
   const seen = {};
   await page.goto(`${base}/?token=${token}`);
   await page.waitForFunction(() => document.querySelector('#diagram .dg-node'));
+  // The clinic opens on its concepts (change 094); the marks here are on its classes, so they are shown in the hierarchy.
+  await press(page, 'view', '[data-perspective="hierarchy"]');
   const open = async label => {
     await page.focus('#search'); await page.fill('#search', label);
     await page.waitForSelector(`#results li:has-text("${label}")`);

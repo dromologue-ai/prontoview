@@ -11,7 +11,7 @@ import re
 
 import pyoxigraph as ox
 
-from . import builder, conform, diagram, notation
+from . import builder, concepts, conform, diagram, notation
 from .index import COMMON, DCT, GROUPING, Index, OWL, PROV, PROVENANCE, RDF, RDFS, SH, SKOS, TYPE, local_name, namespace_of
 
 GROUP_LIMIT = 10      # a group larger than this opens into sub-groups
@@ -490,7 +490,7 @@ def overview(index: Index) -> dict:
     return {'triples': info['triples'], 'terms': info['terms'], 'subjects': info['subjects'], 'files': info['files'],
             'namespaces': info['namespaces'], 'kinds': kinds, 'roots': roots(index, 0, 20), 'header': about(index)['header'],
             'shapes': shape_list(index), 'layers': layers, 'ontology_files': info.get('ontology_files', []),
-            'data': mapping(index) if layers['data'] else None}
+            'data': mapping(index) if layers['data'] else None, 'areas': concepts.areas(index)}
 
 
 # Vocabularies every ontology may use without defining them: they are not missing from the person's ontology.
@@ -519,9 +519,12 @@ def map_view(index: Index, iri: str | None = None, limit: int = 2_000, layer: st
     """One level of the map of one perspective (change 060). The hierarchy and the vocabulary: the clusters inside a term
     (or the tops of the perspective), each sized by how many terms lie under it; terms outside any hierarchy are counted
     by namespace, so nothing is left out. The links: each class a link starts from, sized by how many links start there.
+    The concepts: the schemes, or the concepts under one, sized by the concepts beneath (see concepts.py).
     The rules: each class the shapes target, sized by how many property rules it has. With no perspective, every
     hierarchy edge counts, as for the data layer."""
     limit = max(1, min(int(limit), MAP_LIMIT))
+    if perspective == 'concepts':
+        return concepts.map_level(index, iri, limit)
     if perspective in ('links', 'rules'):
         return _flat_map(index, perspective, limit)
     section = 'hierarchy' if perspective is None else _section(diagram.perspective_of(perspective))
@@ -718,7 +721,8 @@ def _all_links(index: Index, iris: list[str]) -> dict[str, list[dict]]:
 
 def _with_links(index: Index, members: list[dict]) -> list[dict]:
     found = links_of(index, [m['iri'] for m in members])
-    return [{**m, 'links': found.get(m['iri'], [])} for m in members]
+    meant = dict(index.db.execute(f'SELECT iri, definition FROM terms WHERE iri IN ({_marks(members)})', [m['iri'] for m in members]).fetchall())
+    return [{**m, 'definition': meant.get(m['iri']), 'links': found.get(m['iri'], [])} for m in members]
 
 
 def loose_links(index: Index, limit: int = MEMBERS_SHOWN) -> dict:
@@ -854,7 +858,7 @@ def taxonomy(index: Index, offset: int = 0, limit: int = TAXONOMY_PAGE, letter: 
 def _concept_page(index: Index, concepts_q: str, offset: int, limit: int, letter: str | None = None, words=(),
                   told: dict | None = None) -> dict:
     db = index.db
-    every = db.execute(f'SELECT id, iri, label, definition FROM terms WHERE id IN ({concepts_q}) ORDER BY rank').fetchall()
+    every = db.execute(f'SELECT id, iri, label, definition, synonyms FROM terms WHERE id IN ({concepts_q}) ORDER BY rank').fetchall()
     if told is not None:
         told['letters'] = _letters(r[2] for r in every)
     kept = [r for r in every if _kept(r[2], letter, words)]
@@ -862,13 +866,14 @@ def _concept_page(index: Index, concepts_q: str, offset: int, limit: int, letter
     schemes = _ids(index, SKOS + 'inScheme', SKOS + 'topConceptOf')
     broader = _ids(index, SKOS + 'broader', SKOS + 'narrower')
     items = []
-    for tid, iri, label, definition in rows:
+    for tid, iri, label, definition, synonyms in rows:
         in_scheme = db.execute(f'SELECT DISTINCT t.iri, t.label FROM edges e JOIN terms t ON t.id = e.o WHERE e.s = ? AND e.p IN ({_marks(schemes)}) '
                                'ORDER BY t.rank LIMIT 5', (tid, *schemes)).fetchall() if schemes else []
         above = db.execute(f'SELECT DISTINCT t.iri, t.label FROM tree JOIN terms t ON t.id = tree.parent WHERE tree.child = ? '
                            f'AND tree.via IN ({_marks(broader)}) ORDER BY t.rank LIMIT 5', (tid, *broader)).fetchall() if broader else []
         place = taxonomy_place(index, iri)
         items.append({'iri': iri, 'label': label, 'definition': definition,
+                      'synonyms': [x for x in (synonyms or '').split('\n') if x],
                       'schemes': [{'iri': r[0], 'label': r[1]} for r in in_scheme],
                       'broader': [{'iri': r[0], 'label': r[1]} for r in above],
                       'classes': {**place['classes'], 'items': _with_links(index, place['classes']['items'])}})

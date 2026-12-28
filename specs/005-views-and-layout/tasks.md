@@ -56,3 +56,4 @@
 - [x] The rest of VOWL 2: equivalent classes, arrowheads, set operators, disjointness and cardinalities (change 060).
 - [ ] VOWL class sizes by number of members, `owl:oneOf` enumerations; ODM `«rdfsDomain»` and `«rdfsRange»` dependencies.
 - [ ] Lines routed round shapes in UML, rather than straight.
+- [x] Show the concepts of a source on their own, first in the order (change 094, V-61 to V-64).

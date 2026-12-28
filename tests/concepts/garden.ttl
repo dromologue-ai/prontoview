@@ -1,0 +1,48 @@
+@prefix : <https://example.org/garden#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix dmo: <https://ontology.dromologue.ai/method#> .
+@prefix dro: <https://ontology.dromologue.ai/scheme/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix so: <https://skill-ontology.ai/ns#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# A made-up community garden, written as the ontology skills write one: areas under a heading of another ontology that is
+# named and not described here, things placed in the areas with their colours, lists of values, a context and a rule.
+<https://example.org/garden> a owl:Ontology ; rdfs:label "Community garden"@en .
+
+:areas a skos:ConceptScheme ; skos:prefLabel "Garden areas"@en ; skos:definition "How the garden's things are gathered."@en .
+:growing a skos:Concept ; skos:prefLabel "Growing"@en ; skos:definition "What is planted, and where."@en ; skos:altLabel "Cultivation"@en ;
+  skos:inScheme :areas ; skos:broader dro:Operations .
+:beds a skos:Concept ; skos:prefLabel "Beds"@en ; skos:definition "The ground things grow in."@en ; skos:inScheme :areas ; skos:broader :growing .
+:people a skos:Concept ; skos:prefLabel "People"@en ; skos:inScheme :areas ; skos:topConceptOf :areas ; skos:related :growing .
+:tools a skos:Concept ; skos:prefLabel "Tools"@en ; skos:inScheme :areas .
+# Under two areas at once.
+:rota a skos:Concept ; skos:prefLabel "Rota"@en ; skos:inScheme :areas ; skos:broader :people , :growing .
+
+# A list of values that says only which scheme each value is in.
+:statuses a skos:ConceptScheme ; skos:prefLabel "Planting statuses"@en ; skos:definition "How far a planting has come."@en .
+:sown a skos:Concept ; skos:prefLabel "Sown"@en ; skos:definition "In the ground and not yet up."@en ; skos:inScheme :statuses .
+:harvested a skos:Concept ; skos:prefLabel "Harvested"@en ; skos:definition "Picked."@en ; skos:inScheme :statuses .
+
+# A ring of concepts with no top, in no scheme: a fault in a source, which must still be listed once each.
+:round a skos:Concept ; skos:prefLabel "Round"@en ; skos:broader :about .
+:about a skos:Concept ; skos:prefLabel "About"@en ; skos:broader :round .
+
+:Planting a owl:Class ; rdfs:label "Planting"@en ; skos:definition "One sowing of one crop."@en ; dcterms:subject :growing ; dmo:archetype dmo:MomentInterval .
+:Plot a owl:Class ; rdfs:label "Plot"@en ; dcterms:subject :beds ; dmo:archetype dmo:Thing .
+:RaisedPlot a owl:Class ; rdfs:label "Raised plot"@en ; rdfs:subClassOf :Plot .
+:Gardener a owl:Class ; rdfs:label "Gardener"@en ; dcterms:subject :people ; dmo:archetype dmo:Role .
+:Crop a owl:Class ; rdfs:label "Crop"@en ; dmo:archetype dmo:Description .
+:status a owl:ObjectProperty ; rdfs:label "status"@en ; rdfs:domain :Planting .
+
+:PlantingRules a sh:NodeShape ; sh:targetClass :Planting ;
+  sh:property [ sh:path :status ; sh:in ( :sown :harvested ) ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+:allotments a so:Context ; skos:prefLabel "Allotments"@en ; skos:definition "Where the garden's words apply."@en ;
+  dcterms:subject :growing ; so:includes :Planting , :Plot .
+
+:beans a :Planting ; rdfs:label "Beans in plot 1"@en ; :status :sown .
+:peas a :Planting ; rdfs:label "Peas in plot 2"@en ; :status :sown .

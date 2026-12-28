@@ -34,8 +34,8 @@ def test_a_visitor_creates_edits_keeps_and_downloads_drafts_and_the_host_receive
         server.shutdown(); server.server_close()
     assert seen['firstForms'] == 0  # nothing to fill in until the visitor chooses to create
     assert seen['taxonomy'] == {'eyebrow': 'Taxonomy · draft in this browser', 'view': 'picture', 'empty': 'No terms yet'}
-    assert seen['tree'] == ['Tanker broader Vessel'] and seen['taxonomyFocus'] == 'Tanker' and seen['parents'] == ['Fleet kinds', 'Vessel']
-    assert seen['undone'].startswith('Saved') and seen['afterUndo'] == []
+    assert seen['tree'] == ['Tanker broader Vessel', 'Vessel in scheme Fleet kinds'] and seen['taxonomyFocus'] == 'Tanker' and seen['parents'] == ['Fleet kinds', 'Vessel']
+    assert seen['undone'].startswith('Saved') and seen['afterUndo'] == ['Vessel in scheme Fleet kinds']
     assert seen['rule'] == 'Name: is required; is text' and seen['shapes'] == ['ShipShape']
     assert seen['download']['name'] == 'fleet.ttl'
     graph = {(str(t.subject), str(t.predicate), str(t.object)) for t in ox.parse(seen['download']['text'].encode(), format=ox.RdfFormat.TURTLE)}
