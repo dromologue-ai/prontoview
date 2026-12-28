@@ -31,7 +31,7 @@ folder and its tests.
 | [014-github-proposals](014-github-proposals/spec.md) | Signing in with GitHub, editing an ontology kept in a repository, and proposing the change to its owner |
 | [015-data-reading](015-data-reading/spec.md) | A source opened as data, for a person not looking at its ontology: its facets first, tables with columns, a page for each item |
 | [016-saving](016-saving/spec.md) | Signing in to a service a host names, saving drafts there, and opening them on another computer |
-| [017-graph-files](017-graph-files/spec.md) | Files of data as graphs: things, properties and relationships drawn, followed, changed and saved in five open formats, and checked against the ontology they name |
+| [017-graph-files](017-graph-files/spec.md) | Files of data as graphs: things, properties and relationships drawn, followed, changed and saved in five open formats, and checked against the ontology they name; new graphs; parts of a larger graph, their changes handed over as a list; a graph kept in a database |
 | [018-implementer-operations](018-implementer-operations/spec.md) | An implementer's operations with no record chosen: adding a record, changing the source as a whole, and editing its vocabulary and taxonomy |
 
 ## Register
@@ -265,6 +265,13 @@ first written down by change 031. `SC-NN` numbers a success criterion inside one
 | GF-10 | [017-graph-files](017-graph-files/spec.md) |
 | GF-11 | [017-graph-files](017-graph-files/spec.md) |
 | GF-12 | [017-graph-files](017-graph-files/spec.md) |
+| GF-13 | [017-graph-files](017-graph-files/spec.md) |
+| GF-14 | [017-graph-files](017-graph-files/spec.md) |
+| GF-15 | [017-graph-files](017-graph-files/spec.md) |
+| GF-16 | [017-graph-files](017-graph-files/spec.md) |
+| GF-17 | [017-graph-files](017-graph-files/spec.md) |
+| GF-18 | [017-graph-files](017-graph-files/spec.md) |
+| GF-19 | [017-graph-files](017-graph-files/spec.md) |
 | OP-01 | [018-implementer-operations](018-implementer-operations/spec.md) |
 | OP-02 | [018-implementer-operations](018-implementer-operations/spec.md) |
 | OP-03 | [018-implementer-operations](018-implementer-operations/spec.md) |

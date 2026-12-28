@@ -21,7 +21,8 @@ from urllib.request import Request, build_opener, HTTPRedirectHandler
 
 import pyoxigraph as ox
 
-from . import builder, concepts, conform, contract as contract_module, data, diagram, editing, github as github_module, index as index_module, items, personal, readings, rules, views
+from . import (builder, concepts, conform, contract as contract_module, data, database as database_module, diagram, editing, github as github_module,
+               handover as handover_module, index as index_module, items, personal, readings, rules, views)
 
 STATIC = Path(__file__).resolve().parent / 'static'
 MAX_BODY = 256 * 1024
@@ -40,6 +41,7 @@ class _NoRedirect(HTTPRedirectHandler):
 
 
 TOKEN_ENV = 'PRONTOVIEW_AUTHORING_TOKEN'
+DATABASE_ACTIONS = ('save', 'read')
 GITHUB_ACTIONS = ('sign-in', 'check', 'sign-out', 'open', 'discard', 'submit')
 
 
@@ -95,7 +97,7 @@ class Session:
                  records: dict[str, Path] | None = None, read_only: bool = False, contract=None, edit: bool = False,
                  about: dict[str, dict] | None = None, workspace: Path | None = None, home: dict | None = None,
                  frame: dict | None = None, vocabulary: contract_module.Vocabulary | None = None,
-                 github: 'github_module.GitHub | None' = None):
+                 github: 'github_module.GitHub | None' = None, databases: dict[str, database_module.Database] | None = None):
         self.contract = contract or contract_module.load()
         self.cache, self.authoring, self.read_only = cache, authoring, read_only
         # An implementer's records folders, read as its vocabulary declaration names them (change 036). The declaration
@@ -107,6 +109,14 @@ class Session:
             raise ValueError('A records folder is read as its vocabulary declaration says: give an authoring service or a declaration')
         self.vocabulary = vocabulary
         self.paths = dict(sources)
+        # Graphs kept in databases that whoever starts ProntoView names (spec 017 GF-17): each is read into a copy in the cache,
+        # which is a source as any file is. Nothing a source says can name a database.
+        self.history = Path(cache or index_module.default_cache()) / 'edits'
+        self.databases = database_module.Copies(databases or {}, Path(cache or index_module.default_cache()) / 'databases', self.history)
+        for name in self.databases.databases:
+            if name in self.paths:
+                raise ValueError(f'{name} is the name of a file and of a database graph; give one another name')
+            self.paths[name] = self.databases.open(name)
         # What the host or the command line says about a source: title, description and kind (ontology, taxonomy,
         # vocabulary or data), and for data, the source that is its ontology: the data is mapped onto that ontology.
         self.about = {name: {k: v for k, v in dict(given).items() if k in ('title', 'description', 'kind', 'ontology', 'note', 'open') and v}
@@ -135,10 +145,9 @@ class Session:
         self.workspace = Path(workspace).resolve() if workspace and edit and not read_only else None
         if self.workspace:
             self.workspace.mkdir(parents=True, exist_ok=True)
-            for path in sorted(self.workspace.glob('*.ttl')):
+            for path in sorted(p for ending in editing.MAKES.values() for p in self.workspace.glob('*' + ending)):
                 self.paths.setdefault(path.stem, path)
         # Files of the person's own opened for editing: only with --edit, only in the formats of editing.EDITABLE, never read-only.
-        self.history = Path(cache or index_module.default_cache()) / 'edits'
         self.files = {name: editing.EditableFile(path, self.history) for name, path in self.paths.items()
                       if edit and not read_only and editing.editable_file(path)}
         self.indexes: dict[str, index_module.Index] = {}
@@ -277,20 +286,93 @@ class Session:
                             **({'graphs': ix.info['graphs']} if ix.info.get('graphs') else {}),
                             **({'format': Path(self.paths[name]).suffix.lower().lstrip('.'), 'graphed': items.graphed(self.paths[name])}
                                if name in self.files else {}),
+                            **self.told_of_changes(name),
                             **({'open': given['open']} if given.get('open') else {})})
         return {'contract': {'version': self.contract.version},
                 'vocabulary': self.vocabulary.describe() if self.vocabulary else None,
                 'sources': sources, 'read_only': self.read_only, 'home': self.home, 'workspace': self.workspace is not None,
                 'frame': self.frame, 'github': self.github is not None}
 
-    def create(self, name: str, kind: str, title: str, namespace: str, description: str = '') -> dict:
-        """A new, empty ontology or vocabulary file in the workspace, opened for editing at once."""
+    def told_of_changes(self, name: str) -> dict:
+        """What a source's description says of handing it over (spec 017 GF-14 to GF-18): whether it is a part of a larger
+        graph, how many statements were added and removed here, and the database it is kept in."""
+        out = {}
+        own = views.dataset(self.indexes[name]) if views.about(self.indexes[name])['kind'] == 'data' else None
+        if own:
+            out['dataset'] = own[3]
+        marked = handover_module.marks_of(self.indexes[name].store)
+        if marked:
+            label = lambda t: next((q.object.value for q in self.indexes[name].store.quads_for_pattern(  # noqa: E731
+                t, ox.NamedNode(editing.RDFS_LABEL), None, None)), getattr(t, 'value', str(t)))
+            out['part'] = {'whole': getattr(marked[0]['whole'], 'value', str(marked[0]['whole'])), 'readers': [label(r) for m in marked for r in m['readers']]}
+        if name in self.files:
+            add, remove = handover_module.net(self.files[name].changes())
+            if add or remove:
+                out['unsent'] = {'added': len(add), 'removed': len(remove)}
+        if name in self.databases.databases:
+            out['database'] = self.databases.describe(name)
+        return out
+
+    def handover(self, name: str | None) -> dict:
+        """What was changed in a file here, as a list of statements added and removed, for whoever holds the graph (spec 017 GF-16)."""
+        source = self.file(name)
+        name = self.source_name(name)
+        add, remove = handover_module.net(source.changes())
+        part = self.told_of_changes(name).get('part')
+        notes = [f'Changes made to {name} in ProntoView: {len(add)} added, {len(remove)} removed.',
+                 *([f'{name} is a part of {part["whole"]}. Apply these changes to the whole; never put the part in its place.'] if part else [])]
+        touched = [p.get('iri', '') for s in add + remove for p in (s['subject'], s['object'])]
+        return {'source': name, 'revision': source.revision(), 'add': add, 'remove': remove, 'part': part,
+                'update': handover_module.update(add, remove, notes) if add or remove else '', 'checks': self.checks(name, [t for t in touched if t])}
+
+    def mark(self, name: str | None, base_revision: str, whole: str, reader: str, part: str = '') -> dict:
+        """Mark a graph as a part of a larger one, cut down to what one reader may see (spec 017 GF-14). The part is the dataset
+        the graph says it is, where it says one."""
+        ix = self.index(name)
+        own, store = views.dataset(ix), ix.store
+        made = handover_module.mark_statements(whole, reader, part or (own[3] if own else ''))
+        there = lambda s: next(iter(store.quads_for_pattern(*editing.statement(s), None)), None) is not None  # noqa: E731
+        return self.change(name, base_revision, [s for s in made if not there(s)], [], 'Mark it as a part of a larger graph')
+
+    def _database(self, name: str | None) -> str:
+        name = self.source_name(name)
+        if name not in self.databases.databases:
+            raise editing.EditError('This source is not kept in a database')
+        return name
+
+    def database_save(self, name: str | None, base_revision: str) -> dict:
+        """Save what was changed here to the graph's database (spec 017 GF-18), only where files may be changed."""
+        name = self._database(name)
+        self.file(name)         # refused unless ProntoView was started with --edit
+        done = self.databases.save(name, base_revision)
+        self.reload(name)
+        return dict(done, source=name, revision=editing.revision(self.paths[name]))
+
+    def database_read(self, name: str | None, discard: bool = False) -> dict:
+        """Read the graph again as its database has it now; changes not yet saved are dropped only when that is asked for."""
+        name = self._database(name)
+        if any(self.databases.unsaved(name)) and not discard:
+            raise editing.EditError('There are changes here that are not saved. Save them, or say that they can be dropped')
+        self.databases.read(name)
+        self.reload(name)
+        return {'source': name, 'revision': editing.revision(self.paths[name])}
+
+    def create(self, name: str, kind: str, title: str, namespace: str, description: str = '', form: str = 'Turtle', ontology: str = '') -> dict:
+        """A new, empty ontology, vocabulary or graph file in the workspace, opened for editing at once. A graph may be mapped onto
+        an open ontology, which its file then names."""
         if self.workspace is None:
             raise editing.EditError('New files can be made only when ProntoView is started with --workspace')
-        path = editing.new_file(self.workspace, name, kind, title, namespace, description)
+        if ontology and (kind != 'graph' or ontology not in self.indexes):
+            raise editing.EditError('Name an open ontology for a graph to be written to')
+        if name in self.paths:
+            raise editing.EditError(f'A source called {name} already exists; choose another name')
+        conforms = (views.about(self.indexes[ontology])['header'] or '') if ontology else ''
+        path = editing.new_file(self.workspace, name, kind, title, namespace, description, form, conforms)
         self.paths[path.stem] = path
         self.files[path.stem] = editing.EditableFile(path, self.history)
         self.reload(path.stem)
+        if ontology:
+            self.map(path.stem, ontology)
         return {'source': path.stem, 'path': str(path), 'revision': editing.revision(path)}
 
     def answer(self, name: str, q: dict):
@@ -417,8 +499,10 @@ class Session:
         return {'source': self.source_name(name), 'revision': source.revision(), 'changes': source.changes()}
 
     def change(self, name: str | None, base_revision: str, add: list, remove: list, note: str = '') -> dict:
-        result = self.file(name).apply(base_revision, add, remove, note)
-        name = self.source_name(name)
+        source, name = self.file(name), self.source_name(name)
+        if name in self.databases.databases and any(handover_module.unnamed(s) for s in [*add, *remove] if isinstance(s, dict)):
+            raise editing.EditError('A thing with no name cannot be changed in a graph from a database: the database could not tell which one is meant')
+        result = source.apply(base_revision, add, remove, note)
         self.reload(name)
         touched = [part for s in [*add, *remove] for part in (s['subject'], s['object']) if 'iri' in part or 'blank' in part]
         return dict(result, checks=self.checks(name, [result['renamed'].get(a, a) for a in (p.get('iri') or f"_:{p['blank']}" for p in touched)]))
@@ -870,6 +954,8 @@ def make_server(session: Session, host: str = '127.0.0.1', port: int = 0) -> Thr
                 return session.begin(q.get('source'), q.get('operation') or '')
             if name == 'changes':
                 return session.changes(q.get('source'))
+            if name == 'handover':
+                return session.handover(q.get('source'))
             if name == 'personal':
                 return session.personal(q.get('source'))
             if name == 'item':
@@ -897,6 +983,7 @@ def make_server(session: Session, host: str = '127.0.0.1', port: int = 0) -> Thr
             if not secrets.compare_digest(self.headers.get('X-ProntoView-Token', '').encode(), session.token.encode()):
                 return self.json(403, {'error': 'The session token is missing or wrong'})
             if url.path not in ('/api/edit', '/api/change', '/api/undo', '/api/new', '/api/item', '/api/forget', '/api/personal',
+                                *(f'/api/database/{what}' for what in DATABASE_ACTIONS),
                                 *(f'/api/github/{what}' for what in GITHUB_ACTIONS)):
                 return self.json(404, {'error': 'Not found'})
             length = int(self.headers.get('Content-Length', '0') or 0)
@@ -908,12 +995,17 @@ def make_server(session: Session, host: str = '127.0.0.1', port: int = 0) -> Thr
                     raise ValueError('Send one JSON object')
                 if url.path.startswith('/api/github/'):
                     return self.json(200, dict(session.github_do(url.path.removeprefix('/api/github/'), edit), accepted=True))
+                if url.path == '/api/database/save':
+                    return self.json(200, dict(session.database_save(edit.get('source'), str(edit.get('base_revision', ''))), accepted=True))
+                if url.path == '/api/database/read':
+                    return self.json(200, dict(session.database_read(edit.get('source'), edit.get('discard') is True), accepted=True))
                 if url.path == '/api/change':
                     return self.json(200, dict(session.change(edit.get('source'), str(edit.get('base_revision', '')),
                                                               edit.get('add', []), edit.get('remove', []), str(edit.get('note', ''))), accepted=True))
                 if url.path == '/api/new':
                     return self.json(200, dict(session.create(str(edit.get('name', '')), str(edit.get('kind', '')), str(edit.get('title', '')),
-                                                              str(edit.get('namespace', '')), str(edit.get('description', ''))), accepted=True))
+                                                              str(edit.get('namespace', '')), str(edit.get('description', '')),
+                                                              str(edit.get('format') or 'Turtle'), str(edit.get('ontology') or '')), accepted=True))
                 if url.path == '/api/item':
                     answer = session.item_change(edit.get('source'), str(edit.get('iri', '')), str(edit.get('base_revision', '')),
                                                  edit.get('values', {}), edit.get('add', []), edit.get('remove', []),

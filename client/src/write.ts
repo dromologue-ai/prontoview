@@ -56,6 +56,21 @@ export async function write(statements: RuleStatement[], format: Format, prefixe
   return new Promise((resolve, reject) => writer.end((error, text) => (error ? reject(error) : resolve(text))));
 }
 
+/** A change as SPARQL 1.1 Update, each graph's statements together, for whoever holds the graph (spec 017 GF-16). The server
+ * writes the same in src/prontoview/handover.py. */
+export async function asUpdate(add: RuleStatement[], remove: RuleStatement[], notes: string[]): Promise<string> {
+  const block = async (statements: RuleStatement[]) => {
+    const parts: string[] = [];
+    for (const { graph, about } of grouped(statements).values()) if (about.size) {
+      const lines = (await write([...about.values()].flat().map(st => ({ ...st, g: undefined })), 'N-Triples', {})).trim().split('\n');
+      parts.push(graph ? `  GRAPH <${graph.iri}> {\n${lines.map(l => `    ${l}`).join('\n')}\n  }` : lines.map(l => `  ${l}`).join('\n'));
+    }
+    return `{\n${parts.join('\n')}\n}`;
+  };
+  const parts = [...(remove.length ? [`DELETE DATA ${await block(remove)}`] : []), ...(add.length ? [`INSERT DATA ${await block(add)}`] : [])];
+  return `${notes.map(n => `# ${n.split(/\s+/).join(' ')}\n`).join('')}${parts.join(' ;\n')}\n`;
+}
+
 type Json = string | { [key: string]: Json | Json[] };
 function jsonld(statements: RuleStatement[], prefixes: Record<string, string>): string {
   // A short name is used only where it cannot be read as anything else: no address here may start with it as its scheme.

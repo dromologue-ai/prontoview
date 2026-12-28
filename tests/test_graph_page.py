@@ -64,6 +64,7 @@ def serve(session):
 def was_seen(seen: dict, graphed: bool, checked: bool):
     """What the page showed on the way, alike for a file and for a draft."""
     assert seen['view'] == 'Data · Graph'
+    assert seen['held'] == [True, True], 'a drawing made again lost the place of the keyboard'
     assert [n for n in seen['nodes'] if n.startswith(('Ada', 'Bob', 'Swan', 'Thing'))] == [
         'Ada, Person, in focus', 'Bob, Person', 'Swan, Ship', 'Thing (no name, b1), of no class']
     assert {'Ada sails Swan', 'Ada address Thing (no name, b1)', 'Bob knows Ada'} < set(seen['lines'])

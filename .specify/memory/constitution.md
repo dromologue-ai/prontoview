@@ -1,5 +1,8 @@
 <!--
 Sync impact report
+Version: 2.5.0. 28 December 2026, change 098, on the owner's request of that day that ProntoView can save to a client's
+database. Principle III gains one exception (a minor change): whoever runs ProntoView may name a database a graph is kept in,
+and the changes a person made are sent to it when they ask. Principle VII is not moved: a host has no database.
 Version: 2.4.0. 28 December 2026, change 090, on the owner's request of that day that people be able to save their
 ontologies, come back to them and sign in with accounts they already have. Principle VII gains one exception (a minor
 change): a hosted or published page may save a person's own drafts to a service its host names, once the person signs in.
@@ -81,7 +84,9 @@ whose `Host` is not the server's own is refused (S-01), and a change must also c
 token in a header (S-02). An authoring service off the user's machine must be reached over HTTPS. Credentials for remote
 sources are read from the environment or a secret store and never stored by ProntoView. A person may also sign in
 to one from the page (change 083): the token is then held in the local server's memory alone, never written to disk, never
-given to the page, and nothing is sent to that source until the person submits it. The MCP server speaks only on
+given to the page, and nothing is sent to that source until the person submits it. Whoever runs ProntoView may name a
+database that a graph is kept in (change 098): it is named when ProntoView starts and never by a source, is reached over HTTPS
+unless it is on the same machine, and is sent only the statements a person added and removed, when that person asks. The MCP server speaks only on
 standard input and output and opens no network port, except the loopback page that `view_in_browser` serves for the
 harness's own session.
 
@@ -172,4 +177,4 @@ names each principle the change touches and how it is kept; a principle that mus
 Tracking with the simpler way that was refused. `AGENTS.md` and `CLAUDE.md` give the short form of these rules for coding
 agents and must not contradict them.
 
-**Version**: 2.4.0 | **Ratified**: 2026-12-13 | **Last amended**: 2026-12-28
+**Version**: 2.5.0 | **Ratified**: 2026-12-13 | **Last amended**: 2026-12-28

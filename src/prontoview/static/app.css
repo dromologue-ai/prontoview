@@ -678,3 +678,9 @@ body:not(.diagram-view):not(.picture-view) .drawing-tools, .data-layer .ontology
 }
 /* A window too short for the bar and a view, as when a page is enlarged four times, scrolls instead (WCAG 2.2, 1.4.10). */
 @media (max-height: 340px) { body:not(.starting, .data-reading) #app { height: auto; } .site-header { position: static; } .layout { height: 100vh; min-height: 320px; } }
+
+/* Handing a graph over: what was changed, and the mark of a graph cut down for one reader (change 098). */
+.changed { list-style: none; padding: 0; margin: 6px 0; }
+.changed li { padding: 3px 0 3px 10px; margin: 3px 0; border-left: 3px solid var(--green); overflow-wrap: anywhere; }
+.changed.removed li { border-left-color: var(--red); }
+.part-of { overflow-wrap: anywhere; }

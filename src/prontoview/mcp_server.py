@@ -21,7 +21,7 @@ INSTRUCTIONS = ('ProntoView shows ontologies and vocabularies and edits them. Ea
                 'map_data, see how it lies on the ontology with data_on_ontology and check it against the rules with check_data. '
                 'Read with search, describe_term, neighbours and '
                 'vocabulary_table, and the SHACL rules with list_rules and rules. Make a new file with create_file; define a rule with add_rule. Change a file '
-                'with change_file, after reading its revision with file_history; undo with undo_file_change. Change a record '
+                'with change_file, after reading its revision with file_history; undo with undo_file_change. Hand over what you changed with graph_changes. Change a record '
                 'an implementer owns with apply_operation, after reading its inputs with record_inputs. Build an ontology with the '
                 'archetypes of modelling in colour (Coad, Lefebvre and De Luca, 1999): list them with archetypes, add a class that '
                 'follows one with add_thing, review a draft\'s proposals with review_list and review_decide, and run every check of '
@@ -142,13 +142,16 @@ class Tools:
                          write, lambda a: s.rule(a.get('source'), a['base_revision'], a['iri'], a['path'], a.get('name', ''), bool(a.get('required')),
                                                  bool(a.get('single')), a.get('kind', 'any'), a.get('of_class', ''), a.get('values', []),
                                                  a.get('pattern', ''), a.get('message', ''))),
-            'create_file': ('Make a new, empty ontology, taxonomy or vocabulary file in the workspace (ProntoView started with --workspace) and open it '
-                            'for editing. Then add terms with change_file.',
+            'create_file': ('Make a new, empty ontology, taxonomy, vocabulary or graph file in the workspace (ProntoView started with --workspace) and open it '
+                            'for editing. Then add terms, or the things of a graph, with change_file.',
                             _schema({'name': {'type': 'string', 'description': 'The file name without .ttl: letters, digits, - and _'},
-                                     'kind': {'type': 'string', 'enum': ['ontology', 'taxonomy', 'vocabulary']}, 'title': {'type': 'string'},
+                                     'kind': {'type': 'string', 'enum': ['ontology', 'taxonomy', 'vocabulary', 'graph']}, 'title': {'type': 'string'},
+                                     'format': {'type': 'string', 'enum': list(editing.MAKES), 'description': 'For a graph, what to keep it as; Turtle when left out'},
+                                     'ontology': {'type': 'string', 'description': 'For a graph, the open source that is the ontology it is written to'},
                                      'namespace': {'type': 'string', 'description': 'The IRI its terms start with, ending in # or /'},
                                      'description': {'type': 'string'}}, ['name', 'kind', 'title', 'namespace']),
-                            write, lambda a: s.create(a['name'], a['kind'], a['title'], a['namespace'], a.get('description', ''))),
+                            write, lambda a: s.create(a['name'], a['kind'], a['title'], a['namespace'], a.get('description', ''),
+                                                 a.get('format', 'Turtle'), a.get('ontology', ''))),
             'file_history': ('A file\'s current revision and its changes. A change must name this revision.',
                              _schema({'source': SOURCE}), read, lambda a: s.changes(a.get('source'))),
             'change_file': ('Add and remove whole statements in a file opened with --edit, as one change against base_revision. '
@@ -161,6 +164,24 @@ class Tools:
             'undo_file_change': ('Undo the last change to a file, while the file is still as that change left it.',
                                  _schema({'source': SOURCE, 'base_revision': {'type': 'string'}}, ['base_revision']),
                                  write, lambda a: s.undo(a.get('source'), a['base_revision'])),
+            'graph_changes': ('Everything changed in a file here since it was first opened, or since its database last took the changes: the '
+                              'statements added and removed in the end, the same as SPARQL 1.1 Update (update) for whoever holds the graph to '
+                              'apply, and the things touched that do not comply with the ontology. Hand these over, and never the graph, when '
+                              'list_sources says it is a part of a larger one.',
+                              _schema({'source': SOURCE}), read, lambda a: s.handover(a.get('source'))),
+            'mark_part': ('Mark a graph file as a part of a larger graph, cut down to what one person or agent may see. The mark is written in '
+                          'the file with open vocabularies, and no later change can take it away.',
+                          _schema({'source': SOURCE, 'base_revision': {'type': 'string'}, 'whole': {'type': 'string', 'description': 'The address of the whole graph'},
+                                   'reader': {'type': 'string', 'description': 'Whom it was cut down for: a name, or a full address'},
+                                   'part': {'type': 'string', 'description': 'The address of this part; made when left out'}}, ['base_revision', 'whole', 'reader']),
+                          write, lambda a: s.mark(a.get('source'), a['base_revision'], a['whole'], a['reader'], a.get('part', ''))),
+            'save_to_database': ('Save what was changed in a graph to the database it was opened from (ProntoView started with --database and --edit): '
+                                 'the statements added and removed, all or none. Show the person graph_changes and have their agreement first.',
+                                 _schema({'source': SOURCE, 'base_revision': {'type': 'string', 'description': 'The revision graph_changes gave'}}, ['source', 'base_revision']),
+                                 write, lambda a: s.database_save(a['source'], a['base_revision'])),
+            'read_database': ('Read a graph again as its database has it now. Changes not yet saved stop it, unless discard says to drop them.',
+                              _schema({'source': SOURCE, 'discard': {'type': 'boolean'}}, ['source']),
+                              write, lambda a: s.database_read(a['source'], bool(a.get('discard')))),
             'list_operations': ('The operations the implementer\'s vocabulary declaration offers: name, title, the part it changes (records, vocabulary or '
                                 'taxonomy), the classes of record each edits (none for the source as a whole), whether it adds a record, '
                                 'its inputs and its refusals, and whether this source can be edited.',

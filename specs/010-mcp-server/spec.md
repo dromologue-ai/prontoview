@@ -48,14 +48,14 @@ into the specification. They are written here for the first time, under the pref
 - MCP-02 (written by change 031): The server offers exactly these reading tools, each marked read-only and not
   destructive: `list_sources`, `search`, `describe_term`, `data_on_ontology`, `check_data`, `neighbours`, `children`,
   `vocabulary_table`, `list_rules`, `rules`, `file_history`, `list_operations`, `record_inputs`, `operation_inputs`, `archetypes`,
-  `review_list`, `validate`, `wizard_status`, `view_in_browser` and `item_form` (added by change 030, I-07); `operation_inputs` was added by change 097. Each gives the answer the page's matching view gives.
+  `review_list`, `validate`, `wizard_status`, `view_in_browser`, `item_form` (added by change 030, I-07) and `graph_changes` (added by change 098); `operation_inputs` was added by change 097. Each gives the answer the page's matching view gives.
 - MCP-03 (written by change 031, from change 009): Without `--edit` (or `--workspace` for a new file) no tool changes a
   file, and a change tool says why.
 - MCP-04 (written by change 031): The server offers exactly these change tools, each marked destructive: `map_data`,
   `add_rule`, `create_file`, `change_file`, `undo_file_change`, `apply_operation`, `add_thing`, `review_decide`,
   `wizard_start`, `wizard_answer`, `edit_item`, `add_item` and `forget_pending` (added by change 030, I-07), and
-  `classify_hierarchy` (added by change 049, O-13). Each makes the same statements, and meets the same refusals, as the page's matching
-  form (specs 006 to 009); a refused change alters nothing.
+  `classify_hierarchy` (added by change 049, O-13), and `mark_part`, `save_to_database` and `read_database` (added by change 098). Each makes the same statements, and meets the same refusals, as the page's matching
+  form (specs 006 to 009 and 017); a refused change alters nothing.
 - MCP-05 (written by change 031, from change 009; changed by change 036): An implementer's record is changed only by
   `apply_operation`, through its authoring service, with an operation its vocabulary declaration lists, and its refusal
   is returned in its own words.

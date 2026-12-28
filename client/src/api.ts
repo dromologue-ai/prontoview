@@ -141,6 +141,11 @@ export interface SourceInfo { name: string; authored: boolean; editable: boolean
   /** The address its header gives the ontology or scheme. */ header?: string | null;
   /** The ontologies and rules the file names, each with the open source that is it; its named graphs; how it is written. */
   names?: { iri: string; source: string | null }[]; graphs?: string[]; format?: string; graphed?: boolean;
+  /** Whether it is a part of a larger graph, cut down for a reader; how much was changed here and not handed over; and the
+   * database it is kept in (spec 017 GF-14 to GF-18). */
+  /** The address a graph gives itself, where it says it is one dataset. */ dataset?: string;
+  part?: { whole: string; readers: string[] }; unsent?: { added: number; removed: number };
+  database?: { address: string; graph: string | null; read_at: string | null };
   /** 'data' when the publisher opens the source as data (change 082). */ open?: string }
 // How a source's data lies on its ontology, and the data checked against the rules.
 export interface Mapping { items: number; untyped: number; classes: (Member & { count: number; defined: boolean })[];
@@ -176,6 +181,7 @@ async function get<T>(path: string, params: Record<string, string | number> = {}
   // source on the server first reads, from that source, what its ontology says about the classes and properties it uses.
   if (drafts.isDraft(source) && path !== 'session') {
     // A change is made against the latest revision, which another tab may have made.
+    if (path === 'handover') return await drafts.handover(source) as T;
     if (path === 'changes') await drafts.refresh();
     await drafts.prepare(source, (from, p, q) => fetchFrom(from, p, q));
     return drafts.answer(source, path, params) as T;
@@ -265,12 +271,16 @@ export const api = {
   // The items of one class whose labels match, for a field that refers to another item.
   itemsOf: (q: string, ofClass: string) => fetchFrom<{ total: number; rows: Row[] }>(source, 'search',
     { q, table: 1, offset: 0, limit: 20, layer: 'data', class: ofClass }),
+  handover: () => get<Handover>('handover'),
   changes: () => get<{ revision: string; changes: { number: number; at: string; note: string; undone?: boolean; undoes?: number }[] }>('changes'),
 };
 
 // A part of a statement as a change names it: an IRI, or a value with a language or a datatype.
 export type Part = { iri: string } | { value: string; language?: string; datatype?: string };
 export interface Triple { subject: Part; predicate: Part; object: Part; graph?: Part | null }
+/** What was changed here, whole statements added and removed, and the same as SPARQL 1.1 Update. */
+export interface Handover { source: string; revision: string; add: Triple[]; remove: Triple[]; update: string;
+  checks: (Member & { problems: { severity: string; message: string }[] })[] }
 export interface Removal { remove: Triple[]; about: number; leading: number; within: number; listed: number }
 export interface OfferedProperty extends Member { leads_to: 'thing' | 'value' | null; datatype: string | null }
 export interface Offered { properties: OfferedProperty[]; classes: Member[] }
@@ -280,7 +290,7 @@ export interface Changed { accepted: boolean; refusal?: string; revision?: strin
   checks?: (Member & { problems: { severity: string; message: string }[] })[]; renamed?: Record<string, string>; whole?: boolean;
   /** The record an operation of the implementer's added. */ made?: string }
 
-export async function change(token: string, path: 'change' | 'undo' | 'new', body: Record<string, unknown>):
+export async function change(token: string, path: 'change' | 'undo' | 'new' | 'database/save' | 'database/read', body: Record<string, unknown>):
     Promise<Changed> {
   return edit(token, body, path);
 }

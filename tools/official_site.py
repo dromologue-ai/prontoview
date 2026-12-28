@@ -63,6 +63,7 @@ GUIDES = [('docs/introduction.md', 'An introduction to ontologies: what they are
           ('docs/build-your-own.md', 'Build your own ontology: a step-by-step guide'),
           ('docs/wizard.md', 'The wizard, one question at a time'),
           ('docs/using.md', 'Using ProntoView: every view and form'),
+          ('docs/databases.md', 'A graph kept in a database: open it, and save your changes there'),
           ('docs/hosting.md', 'Show ontologies on your own site'),
           ('skills/create-an-ontology/SKILL.md', 'The create-an-ontology method in full'),
           ('docs/worked-example.md', "Worked example: an implementer's records, viewed and edited"),
