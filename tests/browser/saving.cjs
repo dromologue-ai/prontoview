@@ -1,5 +1,6 @@
 // Signing in and saving in an account (spec 016), as a visitor does it, against tests/saving_stand_in.py. The test tells the
 // stand-in what to do through lines on standard output that it answers on standard input. Prints one JSON line at the end.
+const { press, details } = require('./bar.cjs');
 const { chromium } = require('playwright');
 const readline = require('readline');
 const lines = readline.createInterface({ input: process.stdin })[Symbol.asyncIterator]();
@@ -24,6 +25,7 @@ const ask = async (what, more = {}) => { console.log(JSON.stringify({ ask: what,
   const saved = page => page.$$eval('.start-saved li strong', n => n.map(x => x.textContent));
   const work = page => page.$$eval('.start-mine li', n => n.filter(x => x.getClientRects().length).map(x => x.querySelector('strong').textContent));
   const addClass = async (page, name) => {
+    await details(page);
     await page.evaluate(() => { for (const d of document.querySelectorAll('.detail details')) d.open = true; });
     await page.fill('[aria-label="Add a class to the ontology"] [name="label"]', name);
     await page.click('[aria-label="Add a class to the ontology"] button[type="submit"]');
@@ -43,11 +45,11 @@ const ask = async (what, more = {}) => { console.log(JSON.stringify({ ask: what,
   seen.stored = [await page.textContent('p.note:has-text("What you make is kept")')];
   await create(page, 'Garden');
   seen.before = await line(page);
-  await page.click('.build-own'); await page.waitForSelector('.guide-way');
+  await press(page, 'actions', '.build-own'); await page.waitForSelector('.guide-way');
   seen.stored.push(await page.textContent('.guide-way'));
   seen.quiet = seen.elsewhere.length;  // nothing was asked of the service, or anybody else, before signing in
   // Sign in from the draft: it is opened again and saved.
-  await page.click('.saving-line [data-saving="sign-in"]');
+  await press(page, 'about', '.saving-line [data-saving="sign-in"]');
   await says(page, 'Saved in your'); await shot(page, 'saved');
   seen.address = page.url().includes('code=') || page.url().includes('state=');
   seen.first = await ask('saved');
@@ -69,7 +71,7 @@ const ask = async (what, more = {}) => { console.log(JSON.stringify({ ask: what,
   await addClass(page, 'Shed'); await says(page, 'changed somewhere else'); await shot(page, 'conflict');
   seen.conflict = await line(page);
   seen.held = await ask('saved');
-  await page.click('.saving-line [data-saving="keep-both"]'); await says(page, 'Saved in your');
+  await press(page, 'about', '.saving-line [data-saving="keep-both"]'); await says(page, 'Saved in your');
   seen.both = await ask('saved');
   // Opened again with nothing changed here, a draft takes in what was saved since from elsewhere.
   await addClass(other, 'Gate');
@@ -85,13 +87,13 @@ const ask = async (what, more = {}) => { console.log(JSON.stringify({ ask: what,
   // The service is down: said, kept here, and saved when tried again.
   await page.click('[aria-label="Carry on: Only here"]'); await titled(page, 'Only here');
   await ask('down', { on: true });
-  await page.click('.saving-line [data-saving="save"]'); await says(page, 'Not saved'); seen.down = await line(page);
+  await press(page, 'about', '.saving-line [data-saving="save"]'); await says(page, 'Not saved'); seen.down = await line(page);
   await ask('down', { on: false });
-  await page.click('.saving-line [data-saving="save"]'); await says(page, 'Saved in your');
+  await press(page, 'about', '.saving-line [data-saving="save"]'); await says(page, 'Saved in your');
   // The key ended on the service's own page: the draft says so, and signing in goes on where it was.
   await ask('end');
   await addClass(page, 'Hut'); await says(page, 'until you signed out'); seen.ended = await line(page);
-  await page.click('.saving-line [data-saving="sign-in"]'); await titled(page, 'Only here'); await says(page, 'Saved in your');
+  await press(page, 'about', '.saving-line [data-saving="sign-in"]'); await titled(page, 'Only here'); await says(page, 'Saved in your');
   for (let n = 0; n < 40 && !(await ask('saved')).some(o => o.text.includes('Hut')); n++) await page.waitForTimeout(100);
   seen.resumed = (await ask('saved')).some(o => o.text.includes('Hut'));
 

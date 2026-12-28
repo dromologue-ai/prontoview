@@ -8,7 +8,7 @@ import { offered } from './account';
 import { el } from './dom';
 
 // The release this page belongs to. A release raises it with the package's version, and a test fails when they differ.
-export const RELEASE = '0.40.0';
+export const RELEASE = '0.41.0';
 const REPOSITORY = 'https://github.com/dromologue-ai/prontoview';
 // ProntoView's own site, where every guide is a page (tools/official_site.py writes them).
 export const SITE = 'https://prontoview.dromologue.ai/';
@@ -70,7 +70,7 @@ export function guidePanel(actions: GuideActions): HTMLElement[] {
         ['Add terms, or classes for an ontology, with the form in this panel. Each class has forms to add a subclass, ',
          el('strong', {}, 'link it to another class'), ' and ', el('strong', {}, 'give it a detail'), ', such as a date or a number.'],
         ['Add rules a record must meet, such as a detail that is required, from the class\'s rules form.'],
-        ['Choose ', el('strong', {}, 'Download as Turtle'), ', beside the menu, to keep it. Next time, ',
+        ['Choose ', el('strong', {}, 'Download as Turtle'), ', in the menu, to keep it. Next time, ',
          el('strong', {}, 'Open a file'), ' brings it back. It also opens OWL files in RDF/XML (.owl, .rdf), JSON-LD and N-Triples.'])),
     el('section', { class: 'guide-way', 'aria-label': 'With an AI app' },
       el('h3', {}, '2. With an AI app'),

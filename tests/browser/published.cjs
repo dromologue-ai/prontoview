@@ -1,6 +1,7 @@
 // A static site written by `prontoview publish` (change 027), served by a plain file server: the page opens the published
 // sources, reads the data against its ontology, finds the two planted faults, refuses to change a published source, and
 // asks the host for nothing but the files. Prints one JSON line; the Python test judges it.
+const { opened } = require('./bar.cjs');
 const { chromium } = require('playwright');
 (async () => {
   const [url, shot] = process.argv.slice(2);
@@ -19,6 +20,7 @@ const { chromium } = require('playwright');
   await page.selectOption('select', { label: 'First draft' });
   await page.waitForFunction(() => document.querySelector('.banner h1')?.textContent === 'First draft');
   seen.eyebrow = (await page.textContent('.banner .eyebrow') || '').trim();
+  await opened(page, 'about');
   await page.getByRole('button', { name: 'Check the data against the rules' }).click();
   await page.waitForFunction(() => document.body.innerText.includes('do not.'));
   const text = await page.evaluate(() => document.body.innerText);

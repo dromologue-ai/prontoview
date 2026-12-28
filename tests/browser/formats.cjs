@@ -12,7 +12,7 @@ const { readFileSync } = require('fs');
   const seen = { files: {}, before: [], asked: [], errors: [] };
   page.on('pageerror', e => seen.errors.push(String(e)));
   page.on('request', r => seen.asked.push(r.url()));
-  await page.goto(url); await page.waitForSelector('.detail:not([aria-busy]) h2');
+  await page.goto(url); await page.waitForSelector('.detail:not([aria-busy]) h2', { state: 'attached' });
   seen.before = seen.asked.filter(a => a.endsWith('formats.js'));
   const open = async file => {
     const picked = () => page.$eval('#source', n => n.value);

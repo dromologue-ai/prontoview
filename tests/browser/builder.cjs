@@ -1,6 +1,7 @@
 // The ontology builder in the page, on a draft file of the person's own that holds two proposals: the review panel lists
 // them with their evidence; one is accepted and one rejected; then a thing is added by its archetype with an open term,
 // and its archetype is said in words. Prints one JSON line of what it saw; the Python test reads the file and judges.
+const { press } = require('./bar.cjs');
 const { chromium } = require('playwright');
 (async () => {
   const [url, shot] = process.argv.slice(2);
@@ -17,13 +18,14 @@ const { chromium } = require('playwright');
     return page.$$eval('.notice, .warning[role="alert"]', (nodes, w) => nodes.map(n => n.textContent).find(t => t.includes(w)), words);
   };
   await page.goto(url);
-  await page.waitForSelector('.review-panel:not([hidden]) .proposals li');
+  await page.waitForSelector('.review-panel:not([hidden]) .proposals li', { state: 'attached' });
+  seen.waiting = await page.textContent('.about-toggle');
   seen.heading = await page.textContent('.review-panel h2');
   seen.proposals = await page.$$eval('.proposals li', items => items.map(li => ({ text: li.textContent, colour: li.dataset.colour })));
-  await page.click('button:text("Accept Shift")');
+  await press(page, 'about', 'button:text("Accept Shift")');
   seen.accepted = await notice('Accept Shift');
-  await page.waitForSelector('button:text("Reject Key holder")');
-  await page.click('button:text("Reject Key holder")');
+  await page.waitForSelector('button:text("Reject Key holder")', { state: 'attached' });
+  await press(page, 'about', 'button:text("Reject Key holder")');
   seen.rejected = await notice('Reject Key holder');
   await page.waitForFunction(() => document.querySelector('.review-panel').hidden);
   await page.focus('#search'); await page.keyboard.type('Shift');

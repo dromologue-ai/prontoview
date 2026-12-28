@@ -6,6 +6,7 @@ import { ELEMENT_WORDS, RingNode, RingView, viaKey } from './ring';
 import { DiagramView } from './diagram';
 import { PersonalStore, marksForm, marksLine, marksWords, tagsPanel, download as downloadMarks } from './personal';
 import { MapView, Tile } from './map';
+import { menu } from './menus';
 import * as drafts from './local';
 import { handedOver } from './keep';
 import { startPage } from './start';
@@ -32,7 +33,13 @@ const searchBox = el('input', { id: 'search', type: 'search', role: 'combobox', 
                                 'aria-autocomplete': 'list', placeholder: 'Search labels, synonyms and identifiers', autocomplete: 'off' });
 const results = el('ul', { id: 'results', role: 'listbox', 'aria-label': 'Search results', hidden: true });
 const sourcePicker = el('select', { id: 'source', 'aria-label': 'Source' });
-const status = el('p', { class: 'status' });
+const status = el('p', { class: 'status source-status' });
+// What the page has to say about something it could not do, over the view until it is closed or a source opens.
+const toastWords = el('p', { class: 'status' });
+const toastClose = el('button', { type: 'button', class: 'secondary small', 'aria-label': 'Close this message' }, 'Close');
+const toast = el('div', { class: 'toast', hidden: true }, toastWords, toastClose);
+function hush() { toast.hidden = true; toastWords.textContent = ''; }
+toastClose.addEventListener('click', hush);
 const crumbs = el('nav', { class: 'crumbs', 'aria-label': 'History' });
 const tree = el('ul', { id: 'tree', role: 'tree', 'aria-label': 'Hierarchy' });
 // The links of the source, apart from its hierarchy of classes and concepts (change 056), each with the classes it connects.
@@ -41,6 +48,20 @@ const linksHeading = el('h2', { id: 'links-heading', hidden: true }, 'Links');
 const picture = el('div', { id: 'picture', class: 'picture' });
 const twin = el('div', { id: 'twin', class: 'twin', role: 'region', 'aria-label': 'Focus view as text' });
 const detail = el('aside', { id: 'detail', class: 'detail', 'aria-label': 'Detail', tabindex: '-1' });
+// The details of the term in focus stand beside the view only while wanted (change 093): they open when the person chooses a
+// term, and once the person closes them they stay closed until asked for again.
+const detailsButton = el('button', { type: 'button', class: 'details-toggle', 'aria-expanded': 'false', 'aria-controls': 'detail-pane' }, 'Details');
+const detailsClose = el('button', { type: 'button', class: 'secondary details-close', 'aria-label': 'Close the details' }, 'Close');
+const detailPane = el('div', { id: 'detail-pane', class: 'detail-pane', hidden: true }, detailsClose, detail);
+let detailsUnwanted = false;
+function showDetails(open: boolean) {
+  detailPane.hidden = !open;
+  detailsButton.setAttribute('aria-expanded', String(open));
+  document.body.classList.toggle('details-open', open);
+}
+function askForDetails(open: boolean) { detailsUnwanted = !open; showDetails(open); if (open) detail.focus(); else detailsButton.focus(); }
+detailsButton.addEventListener('click', () => askForDetails(!!detailPane.hidden));
+detailsClose.addEventListener('click', () => askForDetails(false));
 // What is looked at and how it is drawn are chosen apart (change 060). A perspective is what is looked at: the vocabulary,
 // the hierarchy, the links or the rules. A visualisation is how it is drawn: a VOWL diagram, a UML class diagram after the
 // OMG Ontology Definition Metamodel, a map, or an outline; every perspective can be drawn every way. The table, the
@@ -63,16 +84,17 @@ const diagramPane = el('div', { id: 'diagram', class: 'perspective-diagram' });
 const diagramTwin = el('div', { id: 'diagram-twin', class: 'twin', role: 'region', 'aria-label': 'Diagram as text' });
 const diagramNote = el('p', { class: 'note diagram-note', role: 'status' });
 const diagramText = el('button', { type: 'button', class: 'toggle diagram-as-text', 'aria-pressed': 'false' }, 'Show as text');
-const diagramFit = el('button', { type: 'button', class: 'toggle diagram-fit' }, 'Fit');
+const diagramFit = el('button', { type: 'button', class: 'diagram-fit', title: 'Draw the whole diagram in view' }, 'Fit');
 // Zoom by a clear step, centred on the shape last pointed at or reached by the keyboard, else the focus (change 062).
 const diagramUnfold = el('button', { type: 'button', class: 'toggle diagram-unfold', 'aria-pressed': 'false' }, 'Unfold all');
-const diagramZoomIn = el('button', { type: 'button', class: 'diagram-zoom-in', 'aria-label': 'Zoom in', title: 'Zoom in on the chosen term (+)' }, '+');
+const diagramZoomIn = el('button', { type: 'button', class: 'diagram-zoom-in', 'aria-label': 'Zoom in', title: 'Zoom in on the chosen term (+). Pinch, or hold Ctrl or Command and scroll, to zoom at the pointer' }, '+');
 const diagramZoomOut = el('button', { type: 'button', class: 'diagram-zoom-out', 'aria-label': 'Zoom out', title: 'Zoom out from the chosen term (\u2212)' }, '\u2212');
 // The zoom buttons sit on the picture's own corner, as a map's do, so they are in sight wherever the page is scrolled to
 // (change 064).
-const diagramZoom = el('div', { class: 'diagram-zoom', role: 'group', 'aria-label': 'Zoom' }, diagramZoomIn, diagramZoomOut);
+const diagramZoom = el('div', { class: 'diagram-zoom', role: 'group', 'aria-label': 'Zoom' }, diagramZoomIn, diagramZoomOut, diagramFit);
 const diagramKey = el('details', { class: 'diagram-key' }, el('summary', {}, 'Key'));
-const diagramBar = el('div', { class: 'diagram-bar' }, diagramNote, diagramText, diagramUnfold, diagramFit, diagramKey);
+// What the diagram shows and the key to it lie over its foot, taking no room from it (change 093).
+const diagramBar = el('div', { class: 'diagram-bar' }, diagramNote, diagramKey);
 // The outline of the hierarchy and of the links; the vocabulary's outline is the taxonomy and the rules' the list of shapes.
 const outlinePane = el('div', { id: 'outline', class: 'outline-pane', role: 'region', 'aria-label': 'Outline' });
 const contrastToggle = el('button', { type: 'button', class: 'toggle', 'aria-pressed': 'false' }, 'High contrast');
@@ -105,37 +127,31 @@ const dataPanel = el('section', { class: 'data-panel', 'aria-label': 'The data o
 const reviewPanel = el('section', { class: 'review-panel', 'aria-label': 'Proposals to review', hidden: true });
 const home = el('a', { class: 'home', hidden: true }, '');
 const siteHeader = el('header', { class: 'site-header' });
-// The actions sit in one menu beside the title, so they take no room until wanted (change 053): a button that opens a
-// list of the actions, closed again by Escape, by a click outside it, or by choosing an action.
+// The actions sit in one menu of the bar, so they take no room until wanted (changes 053 and 093).
 const marksButton = el('button', { type: 'button', 'data-action': 'marks', class: 'secondary' }, 'Download my annotations');
-const menuButton = el('button', { type: 'button', class: 'secondary actions-toggle', 'aria-expanded': 'false', 'aria-controls': 'actions-menu' },
+const menuButton = el('button', { type: 'button', class: 'actions-toggle' },
   'Menu', el('span', { 'aria-hidden': 'true' }, ' \u25BE'));
-const menuPanel = el('div', { id: 'actions-menu', class: 'actions-menu', role: 'group', 'aria-label': 'Actions', hidden: true },
-  startButton, newButton, openButton, githubButton, mapButton, deleteButton, el('hr', {}), marksButton, contrastToggle, themeGroup);
-// Build your own (change 059): always in sight beside the menu, so a visitor finds how to make an ontology of their own.
+const fullButton = el('button', { type: 'button', 'data-action': 'full', class: 'secondary', hidden: !document.fullscreenEnabled }, 'Full screen');
+fullButton.addEventListener('click', () => void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(error => say((error as Error).message)));
+document.addEventListener('fullscreenchange', () => { fullButton.textContent = document.fullscreenElement ? 'Leave full screen' : 'Full screen'; });
 const guideButton = el('button', { type: 'button', class: 'secondary build-own', 'data-action': 'guide' }, 'Build your own');
-const actions = el('div', { class: 'actions' }, copyButton, downloadButton, guideButton, menuButton, menuPanel, filePicker, dataPicker);
-function setMenu(open: boolean, refocus = false) {
-  menuPanel.hidden = !open;
-  menuButton.setAttribute('aria-expanded', String(open));
-  if (open) (menuPanel.querySelector<HTMLButtonElement>('button:not([hidden])'))?.focus();
-  else if (refocus) menuButton.focus();
-}
-menuButton.addEventListener('click', () => setMenu(menuButton.getAttribute('aria-expanded') !== 'true'));
-menuPanel.addEventListener('keydown', event => { if (event.key === 'Escape') { event.preventDefault(); setMenu(false, true); } });
+const menuPanel = el('div', { id: 'actions-menu', class: 'panel actions-menu', role: 'group', 'aria-label': 'Actions' },
+  startButton, copyButton, newButton, openButton, githubButton, mapButton, downloadButton, deleteButton, guideButton, el('hr', {}),
+  marksButton, fullButton, contrastToggle, themeGroup);
+const actionsMenu = menu('actions', menuButton, menuPanel, true);
+actionsMenu.holder.append(filePicker, dataPicker);
 menuPanel.addEventListener('click', event => {
   const chosen = (event.target as Element).closest('button');
   // Deleting a draft asks twice, so the menu stays open for the second press.
   // A setting (high contrast, the theme) leaves the menu open, so its effect is seen and can be changed again.
-  if (chosen && chosen !== contrastToggle && !themeGroup.contains(chosen) && !(chosen === deleteButton && deleteButton.dataset.armed === 'yes')) setMenu(false);
+  if (chosen && chosen !== contrastToggle && !themeGroup.contains(chosen) && !(chosen === deleteButton && deleteButton.dataset.armed === 'yes')) actionsMenu.open(false);
 });
-document.addEventListener('click', event => { if (!actions.contains(event.target as Node)) setMenu(false); });
 marksButton.addEventListener('click', () => downloadMarks(personalStore));
 // A person's own marks on the open source: colours, tags and notes, and the terms they moved in each picture.
 const personalStore = new PersonalStore();
 const yourTags = el('section', { class: 'your-tags-pane', 'aria-label': 'Your tags', hidden: true });
 function showYourTags() { tagsPanel(personalStore, iri => void focusOn(iri), yourTags); }
-const banner = el('section', { class: 'workbench banner', 'aria-label': 'About this source' });
+const about = el('div', { class: 'about' });
 const bannerTitle = el('h1', {}, '');
 const mapPane = el('div', { id: 'map', class: 'map' });
 const mapTwin = el('div', { id: 'map-twin', class: 'twin', role: 'region', 'aria-label': 'Map as text' });
@@ -169,12 +185,8 @@ const taxonomyPane = el('div', { id: 'taxonomy', class: 'taxonomy-pane', role: '
 const facetsPane = el('div', { class: 'facets-pane' });
 let questions: QuestionBrief[] = [], chosenQuestion = '', compareWith = '', compared: Comparison | null = null;
 
-// The start points and tags open over the page, so opening them never moves the view (change 082).
+// The start points and tags are in the View menu, over the page, so opening them never moves the view (change 082).
 const sidePanel = el('div', { class: 'side-panel' }, yourTags, facetsPane);
-const sideExtras = () => document.querySelector<HTMLDetailsElement>('.side-extras')!;
-sidePanel.addEventListener('keydown', event => { if (event.key === 'Escape') { sideExtras().open = false; sideExtras().querySelector('summary')!.focus(); } });
-document.addEventListener('click', event => { const box = sideExtras(); if (box.open && event.target instanceof Node && event.target.isConnected && !box.contains(event.target)) box.open = false; });
-
 // A source its publisher opens as data is read as data (change 082) until the person asks for its ontology.
 let reading = false;
 const dataView = new DataReading({
@@ -202,39 +214,62 @@ function setReading(asData: boolean, source: SourceInfo) {
   guideButton.hidden = newButton.hidden = openButton.hidden = asData;
   githubButton.hidden = asData || !state.session?.github;
   if (asData) { mapButton.hidden = reviewPanel.hidden = true; status.textContent = ''; }
+  viewMenu.holder.hidden = detailsButton.hidden = asData;
   // Drafts are made here, not published, so they are not listed among the data.
   fillPicker(); sourcePicker.value = source.name;
   sourcePicker.hidden = asData && sourcePicker.options.length < 2;
+  // The list names the source on show; where there is no list, its title is shown in its place.
+  bannerTitle.classList.toggle('visually-hidden', !sourcePicker.hidden);
 }
 
+// The bar (change 093): one row that holds what is always needed, the source, the search and four buttons, each opening what
+// used to stand above the view: what the source is, how it is viewed, the details of the term in focus, and the actions.
+const aboutButton = el('button', { type: 'button', class: 'about-toggle' }, 'About');
+const aboutPanel = el('div', { id: 'about-panel', class: 'panel about-panel', role: 'group', 'aria-label': 'About this source' },
+  about, githubPanel, reviewPanel, dataPanel);
+const aboutMenu = menu('about', aboutButton, aboutPanel);
+const viewButton = el('button', { type: 'button', class: 'view-toggle' }, 'View');
+const part = (words: string, ...controls: HTMLElement[]) => el('div', { class: 'view-part' }, el('p', { class: 'view-part-name', 'aria-hidden': 'true' }, words), ...controls);
+const viewPanel = el('div', { id: 'view-panel', class: 'panel view-panel', role: 'group', 'aria-label': 'View' },
+  layerSwitch, el('div', { class: 'ontology-only' }, part('What to look at', perspectiveSwitch)), part('How it is drawn', viewSwitch), part('Tools', toolSwitch),
+  el('div', { class: 'view-part drawing-tools' }, diagramText, diagramUnfold, resetButton),
+  el('details', { class: 'side-extras' }, el('summary', {}, 'Start points and tags'), sidePanel));
+const viewMenu = menu('view', viewButton, viewPanel);
+const banner = el('section', { class: 'banner', 'aria-label': 'Source' }, bannerTitle, el('label', { for: 'source', class: 'visually-hidden' }, 'Source'), sourcePicker, aboutMenu.holder);
+const tools = el('div', { class: 'title-row' }, banner,
+  el('div', { class: 'search' }, el('label', { for: 'search', class: 'visually-hidden' }, 'Search'), searchBox, results),
+  readingButton, viewMenu.holder, detailsButton, actionsMenu.holder);
+diagramPane.tabIndex = mapPane.tabIndex = 0;
+for (const [pane, what] of [[diagramPane, 'Diagram'], [mapPane, 'Map']] as const) {
+  pane.setAttribute('role', 'group');
+  pane.setAttribute('aria-label', `${what}: the arrow keys move it, plus and minus zoom`);
+}
 main.append(
   siteHeader,
   startPane,
-  banner,
-  githubPanel,
-  dataPanel,
-  reviewPanel,
-  el('div', { class: 'bar' },
-    el('label', { for: 'source', class: 'visually-hidden' }, 'Source'), sourcePicker,
-    el('div', { class: 'search' }, el('label', { for: 'search', class: 'visually-hidden' }, 'Search'), searchBox, results), status),
-  el('div', { class: 'bar switches' }, perspectiveSwitch, viewSwitch, toolSwitch, resetButton,
-    el('details', { class: 'side-extras' }, el('summary', {}, 'Start points and tags'), sidePanel)),
   el('div', { class: 'layout' },
-    el('main', { class: 'focus-pane' }, crumbs, picture, twin, diagramBar, diagramPane, diagramTwin, outlinePane, mapCrumbs, mapPane, mapTwin,
+    el('main', { class: 'focus-pane' }, crumbs, picture, twin, diagramPane, diagramBar, diagramTwin, outlinePane, mapCrumbs, mapPane, mapTwin,
        tablePane, taxonomyPane, rulesPane, questionsPane, comparePane),
-    detail),
+    detailPane),
   dataView.pane,
+  toast,
   el('div', { id: 'announce', class: 'visually-hidden', 'aria-live': 'polite' }));
 
-// The layout is as tall as what is left of the window below everything above it (change 082), so a drawing ends at the
-// foot of the window and its first focus is in sight, however much the source says about itself.
-const layout = document.querySelector<HTMLElement>('.layout')!;
-function fitLayout() {
-  if (reading) return;
-  layout.style.setProperty('--layout-top', `${Math.round(layout.getBoundingClientRect().top + window.scrollY)}px`);
+// The bar says in words which view is shown, so the menu need not be opened to know it.
+function nameView() {
+  const drawn = viewButtons.get(view)!.textContent!, seen = PERSPECTIVES.find(([p]) => p === perspective)![1];
+  const tool = TOOLS.some(([v]) => v === view);
+  const words = ontologyShown() ? (tool ? drawn : `${seen} \u00B7 ${drawn}`) : `Data \u00B7 ${drawn}`;
+  viewButton.replaceChildren(el('span', { class: 'button-name' }, 'View'), el('span', { class: 'button-now' }, words));
 }
-const above = new ResizeObserver(fitLayout);
-for (let part = layout.previousElementSibling; part; part = part.previousElementSibling) above.observe(part);
+// What waits for the person behind About is said on its button: proposals to review, a change to submit, or where a draft is kept.
+let toReview = 0, unsaved = false;
+function nameAbout() {
+  const source = currentSource();
+  aboutButton.textContent = toReview ? `${toReview.toLocaleString('en-GB')} to review` : source?.github ? (source.github.changed ? 'Change to submit' : 'GitHub copy')
+    : source?.draft ? (unsaved ? 'Draft \u00B7 not saved' : drafts.lasting() ? 'Draft' : 'Draft \u00B7 not kept') : state.layer === 'data' && source ? 'About the data' : 'About';
+  aboutButton.classList.toggle('waiting', !!toReview || !!source?.github?.changed || unsaved);
+}
 
 const ring = new RingView(picture);
 const diagramView = new DiagramView(diagramPane, diagramTwin);
@@ -243,6 +278,14 @@ outlinePane.append(el('h2', { class: 'outline-hierarchy' }, 'Hierarchy'), tree, 
 const mapPath: Tile[] = [];
 const map = new MapView(mapPane, mapTwin, tile => { mapPath.push(tile); void showMap(); },
                         tile => { setMap(false); void focusOn(tile.iri); });
+const mapControl = (words: string, name: string, cls: string, act: () => void) => {
+  const button = el('button', { type: 'button', class: cls, 'aria-label': name, title: name }, words);
+  button.addEventListener('click', act);
+  return button;
+};
+mapPane.append(el('div', { class: 'diagram-zoom map-zoom', role: 'group', 'aria-label': 'Zoom the map' },
+  mapControl('+', 'Zoom in on the map', 'map-zoom-in', () => map.zoomBy(1.5)), mapControl('\u2212', 'Zoom out of the map', 'map-zoom-out', () => map.zoomBy(1 / 1.5)),
+  mapControl('Fit', 'Fit the whole map', 'map-fit', () => map.fit())));
 (window as unknown as { prontoviewMap: MapView }).prontoviewMap = map;
 
 // One perspective and one visualisation at a time; the data layer's views are its own.
@@ -262,6 +305,7 @@ function setView(next: View) {
   document.body.classList.toggle('rules-view', outline && perspective === 'rules');
   document.body.classList.toggle('diagram-view', ontologyShown() && (next === 'picture' || next === 'uml'));
   resetButton.hidden = next !== 'picture' && next !== 'uml';
+  nameView();
   if (next === 'map') void showMap();
   else if (next === 'table') void showTable(true);
   else if (outline && perspective === 'vocabulary') void showTaxonomy(true);
@@ -277,6 +321,7 @@ function setPerspective(next: Perspective, redraw = true) {
   for (const [name, button] of perspectiveButtons) button.setAttribute('aria-pressed', String(name === next));
   for (const [name] of PERSPECTIVES) document.body.classList.toggle(`perspective-${name}`, name === next);
   mapPath.length = 0;
+  nameView();
   if (redraw) setView(view === 'table' || view === 'questions' || view === 'compare' ? 'picture' : view);
 }
 for (const [name, button] of viewButtons) button.addEventListener('click', () => {
@@ -297,7 +342,7 @@ async function showDiagram() {
   const told = await api.diagram(perspective, focus).catch(() => api.diagram(perspective))
     .finally(() => { if (mine === diagramAsked) diagramPane.removeAttribute('aria-busy'); });
   if (mine !== diagramAsked || !document.body.classList.contains('diagram-view')) return;
-  diagramView.show(told, notation, { activate: iri => void focusOn(iri), colourOf: iri => personalStore.marks(iri)?.colour,
+  diagramView.show(told, notation, { activate: iri => { if (iri === focus && detailPane.hidden) askForDetails(true); else void focusOn(iri); }, colourOf: iri => personalStore.marks(iri)?.colour,
                                      wordsOf: iri => marksWords(personalStore.marks(iri)), saved: diagramPins(focus), moved: (id, x, y) => keepDiagramPin(focus, id, x, y) });
   const name = PERSPECTIVES.find(([p]) => p === perspective)![1];
   diagramNote.textContent = told.nodes.length
@@ -517,7 +562,8 @@ async function loadTree() {
 // and an answer that arrives after a later focus was asked is dropped rather than drawn over it. The detail panel is
 // marked busy from the moment a focus is asked until the last one asked is drawn (change 048).
 let focusAsked = 0;
-async function focusOn(iri: string, remember = true) {
+// `quiet` is a focus the page chose, not the person, such as the first one of a source: it does not open the details.
+async function focusOn(iri: string, remember = true, quiet = false) {
   if (reading) { await dataView.item(iri, remember); return; }
   const mine = ++focusAsked;
   detail.setAttribute('aria-busy', 'true');
@@ -529,11 +575,12 @@ async function focusOn(iri: string, remember = true) {
     if (remember && state.history[state.history.length - 1]?.iri !== iri) state.history.push({ iri, label: shown.focus.label });
     render();
     showDetail(term);
+    if (!quiet && !detailsUnwanted) showDetails(true);
     if (document.body.classList.contains('diagram-view')) void showDiagram();
     keepAddress(remember);
     announce(`Focus: ${shown.focus.label}`);
   } catch (error) {
-    if (mine === focusAsked) status.textContent = (error as Error).message;
+    if (mine === focusAsked) say((error as Error).message);
   } finally {
     if (mine === focusAsked) detail.removeAttribute('aria-busy');
   }
@@ -542,7 +589,7 @@ async function focusOn(iri: string, remember = true) {
 function render() {
   const shown = state.focus!;
   const nodes: RingNode[] = [{ key: 'focus', label: shown.focus.label, detail: shown.focus.iri, side: 'centre', kind: 'focus',
-                               activate: () => detail.focus(), element: shown.focus.element }];
+                               activate: () => askForDetails(true), element: shown.focus.element }];
   // Parents and children are joined by a dashed line, as VOWL draws "Subclass of" (change 056).
   shown.parents.slice(0, 10).forEach((p, i) =>
     nodes.push({ key: 'up' + i, label: p.label, detail: p.iri, side: 'up', kind: 'term', activate: () => void focusOn(p.iri), element: p.element, dashed: true }));
@@ -836,6 +883,7 @@ function setLayer(next: Layer, refresh = true) {
   viewButtons.get('uml')!.hidden = next === 'data';
   viewButtons.get('text')!.hidden = next !== 'data';
   viewButtons.get('picture')!.textContent = next === 'data' ? 'Picture' : 'VOWL diagram';
+  nameView(); nameAbout();
   showDataPanel();
   keepAddress(false);
   if (!refresh) return;
@@ -846,7 +894,7 @@ function setLayer(next: Layer, refresh = true) {
     setView(view);
     const first = (await api.roots()).items[0]?.iri || (await api.table('', 0)).rows[0]?.iri;
     if (mine !== opening || state.layer !== next) return;
-    if (first) await focusOn(first);
+    if (first) await focusOn(first, true, true);
     announce(next === 'data' ? 'Showing the data' : 'Showing the ontology');
   })();
 }
@@ -1011,8 +1059,8 @@ async function showCompare(fresh: boolean) {
 async function showFacets() {
   clear(facetsPane);
   const told = await api.facets().catch(() => ({ facets: [], start: [] }));
-  facetsPane.append(...facetPanel(told, iri => { sideExtras().open = false; setView('picture'); void focusOn(iri); }, (iri, label) => {
-    sideExtras().open = false;
+  facetsPane.append(...facetPanel(told, iri => { viewMenu.open(false); setView('picture'); void focusOn(iri); }, (iri, label) => {
+    viewMenu.open(false);
     if (state.layers.data) {
       if (state.layer !== 'data') setLayer('data', false);
       state.dataClass = iri; setView('table');
@@ -1080,7 +1128,7 @@ async function settle(wanted: address.Address) {
   const next = old ? old[1] : VIEWS.some(([v]) => v === wanted.view) ? wanted.view as View : 'picture';
   const wantedPerspective = old ? old[0] : PERSPECTIVES.some(([p]) => p === wanted.perspective) ? wanted.perspective as Perspective : perspective;
   if (wantedPerspective !== perspective) setPerspective(wantedPerspective, false);
-  if (wanted.focus && wanted.focus !== state.focus?.focus.iri) await focusOn(wanted.focus, true);
+  if (wanted.focus && wanted.focus !== state.focus?.focus.iri) await focusOn(wanted.focus, true, true);
   // The view's button is said to be pressed even when the view was already the one shown, as on a page just opened.
   if (next !== view || next === 'table' || next === 'outline' || next === 'questions' || next === 'compare'
       || viewButtons.get(next)!.getAttribute('aria-pressed') !== 'true') setView(next);
@@ -1261,11 +1309,13 @@ async function sendChange(add: Triple[], remove: Triple[], note: string, focusAf
 async function afterChange(answer: { accepted: boolean; refusal?: string; number?: number }, note: string, focusAfter?: string) {
   const text = answer.accepted ? `Saved: ${note}. Undo is in the panel.` : `Not saved: ${answer.refusal}`;
   announce(text);
+  // What was done, and Undo, are in the details; with those closed the page says it over the view.
+  if (detailPane.hidden && detailsUnwanted) say(text);
   if (!answer.accepted) { detail.prepend(el('p', { class: 'warning', role: 'alert' }, text)); return; }
   state.notice = text;
   state.session = await api.session();
   const now = currentSource();
-  if (now) showStatus(now);
+  if (now) { showStatus(now); nameAbout(); }
   await loadTree();
   // The term in view may be gone, as after undoing its making: then the first term left, or the empty source.
   let target = focusAfter || state.focus?.focus.iri;
@@ -1852,8 +1902,9 @@ async function copySource(source: string) {
 }
 // Said where the person is looking: on the start page, or in the line beside the search.
 function say(words: string) {
-  const here = startPane.hidden ? status : startPane.querySelector('.start-said');
+  const here = startPane.hidden ? toastWords : startPane.querySelector('.start-said');
   if (here) here.textContent = words;
+  toast.hidden = here !== toastWords;
   announce(words);
 }
 copyButton.addEventListener('click', () => void copySource(pickedSource()));
@@ -1875,12 +1926,12 @@ newButton.addEventListener('click', () => {
     'and undo any change. ' + (state.session?.workspace ? '' : state.session?.saving
       ? `It is kept in this browser. If you sign in and save it, a copy is stored in your ${state.session.saving.label} account. You can also download it as Turtle.`
       : 'It is kept in this browser only: download it as Turtle to keep it, or to open it with ProntoView on your computer.')), ...createPanel());
-  detail.focus();
+  showDetails(true); detail.focus();
 });
 openButton.addEventListener('click', () => filePicker.click());
 const githubContext: GitHubContext = {
   token: '',
-  show: (...nodes) => { focusAsked++; detail.removeAttribute('aria-busy'); clear(detail); detail.append(...nodes); },
+  show: (...nodes) => { focusAsked++; detail.removeAttribute('aria-busy'); clear(detail); detail.append(...nodes); showDetails(true); },
   opened: (source, note) => opened(source, note),
   refresh: async () => { state.session = await api.session(); const now = currentSource(); if (now) showStatus(now); },
 };
@@ -1891,7 +1942,7 @@ function showGuide() {
   detail.removeAttribute('aria-busy');
   clear(detail);
   detail.append(...guidePanel({ create: () => newButton.click(), open: () => filePicker.click(), local: !!state.session?.workspace }));
-  detail.focus();
+  showDetails(true); detail.focus();
 }
 guideButton.addEventListener('click', showGuide);
 // Mapping a data file onto the open ontology: the file becomes a draft of data in this browser, read against that
@@ -1907,7 +1958,7 @@ dataPicker.addEventListener('change', async () => {
   dataPicker.value = '';
   if (!file) return;
   const answer = await read(file, onto);
-  if (!answer.accepted) { status.textContent = `Not mapped: ${answer.refusal}`; announce(status.textContent); return; }
+  if (!answer.accepted) { say(`Not mapped: ${answer.refusal}`); return; }
   await opened(answer.source!, `Mapped ${file.name} onto ${currentSource()?.title || onto}`);
 });
 async function openFile(file: File) {
@@ -1951,7 +2002,7 @@ deleteButton.addEventListener('click', async () => {
   deleteButton.dataset.armed = ''; deleteButton.textContent = 'Delete this draft';
   const gone = pickedSource();
   const kept = saving.isSaved(gone), answer = await drafts.remove(gone);
-  if (!answer.accepted) { status.textContent = `Not deleted: ${answer.refusal}`; announce(status.textContent); return; }
+  if (!answer.accepted) { say(`Not deleted: ${answer.refusal}`); return; }
   state.session = await api.session();
   fillPicker();
   announce(kept ? 'Deleted from this browser. It is still in your account' : 'Draft deleted');
@@ -1991,28 +2042,28 @@ function pickedSource(): string {
 }
 
 function showBanner(source?: SourceInfo) {
-  clear(banner);
+  clear(about);
+  toReview = 0; unsaved = false; nameAbout();
   const kind = !source ? 'ProntoView' : source.kind === 'vocabulary' ? 'Vocabulary' : source.kind === 'taxonomy' ? 'Taxonomy'
     : source.kind === 'data' ? 'Data' : 'Ontology';
   const onto = source?.ontology ? state.session?.sources.find(s => s.name === source.ontology) : undefined;
   bannerTitle.textContent = source ? source.title || source.name : 'Nothing is open yet';
-  banner.append(el('p', { class: 'eyebrow' }, kind, onto ? ` · mapped onto ${onto.title || onto.name}` : source?.ontology ? ' · its ontology is not open' : '',
+  about.append(el('p', { class: 'eyebrow' }, kind, onto ? ` · mapped onto ${onto.title || onto.name}` : source?.ontology ? ' · its ontology is not open' : '',
                    source?.github ? ' · a copy from GitHub' : source?.file_editable && !source.draft ? ' · editable file' : '', source?.editable ? ' · edited through its authoring service' : '',
                    source?.draft ? ' · draft in this browser' : ''),
-                el('div', { class: 'title-row' }, bannerTitle, actions));
-  if (source?.description) banner.append(el('p', { class: 'lead' }, source.description));
-  banner.append(readingButton);
-  if (source?.draft) banner.append(saving.savingLine(source.name, !!source.ontology, drafts.lasting()));
+                el('h2', {}, bannerTitle.textContent), el('p', { class: 'where' }, home));
+  if (source?.description) about.append(el('p', { class: 'lead' }, source.description));
+  if (source?.draft) about.append(saving.savingLine(source.name, !!source.ontology, drafts.lasting()));
   downloadButton.hidden = deleteButton.hidden = !source?.draft;
   copyButton.hidden = !source || !drafts.isPublishedSource(source.name) || readAsData(source);
   mapButton.hidden = !source || source.kind === 'data';
   const layers = source?.layers;
-  if (source && layers && (layers.data > 0 || source.kind === 'data')) {
+  layerSwitch.hidden = !(source && layers && (layers.data > 0 || source.kind === 'data'));
+  if (source && layers && !layerSwitch.hidden) {
     layerButtons.get('ontology')!.textContent = `Ontology · ${plural(layers.ontology, 'term')}`;
     layerButtons.get('data')!.textContent = `Data · ${plural(layers.data, 'item')}`;
-    banner.append(layerSwitch);
   }
-  banner.append(el('p', { class: 'where' }, home));
+  about.append(status);
 }
 
 // Only a relative or http(s) address becomes a link (the host's link back to its own site).
@@ -2036,7 +2087,7 @@ function renderFrame(back: string | null) {
     ...SITES.map(item => el('a', { href: item.href }, item.label))));
   siteHeader.append(el('div', { class: 'mast' }, el('div', { class: 'brand-menu' }, brand,
     el('button', { class: 'menu-open', type: 'button', 'aria-label': 'Open the ProntoView menu' }, el('span', { 'aria-hidden': 'true' }, '\u25BE')),
-    panel)));
+    panel), tools));
 }
 
 // Start: the session, the source picker, the tree and the first view.
@@ -2047,7 +2098,7 @@ async function start() {
   kit = await api.kit().catch(() => null);
   if (kit) drafts.useKit(kit.statements);
   state.session = await api.session();
-  saving.prepare(state.session.saving, { opened, say, shown: () => (startPane.hidden && currentSource()?.draft ? pickedSource() : null) });
+  saving.prepare(state.session.saving, { opened, say, unsaved: is => { unsaved = is; nameAbout(); }, shown: () => (startPane.hidden && currentSource()?.draft ? pickedSource() : null) });
   // The host names its own site; only a relative address or an http(s) one becomes a link.
   const back = state.session.home, href = safe(back?.href);
   githubButton.hidden = !state.session.github;
@@ -2070,7 +2121,7 @@ async function start() {
     return;
   }
   if (!state.session.sources.length) {
-    status.textContent = 'No source is open.';
+    say('No source is open.');
     if (guideAsked) showGuide(); else newButton.click();
     return;
   }
@@ -2094,6 +2145,7 @@ function readAsData(source: SourceInfo, wanted?: address.Address): boolean {
 async function openSource(name: string, wanted?: address.Address) {
   leaveStart();
   const mine = opening + 1, before = focusAsked;
+  hush(); aboutMenu.open(false);
   detail.setAttribute('aria-busy', 'true');
   try { await openSourceNow(name, wanted); }
   finally { if (mine === opening && focusAsked === before) detail.removeAttribute('aria-busy'); }
@@ -2138,7 +2190,7 @@ async function openSourceNow(name: string, wanted?: address.Address) {
     if (!wanted.focus) {
       const top = facets.start[0]?.iri || await ownStart(tops.items) || (await api.table('', 0)).rows[0]?.iri;
       if (stale()) return;
-      if (top && !moved()) await focusOn(top);
+      if (top && !moved()) await focusOn(top, true, true);
     }
     await settle(wanted);
     void showReview();
@@ -2151,7 +2203,7 @@ async function openSourceNow(name: string, wanted?: address.Address) {
     setView('table');
     const top = first || (await api.table('', 0)).rows[0]?.iri;
     if (stale()) return;
-    if (top && !moved()) await focusOn(top); else if (!top) emptySource();
+    if (top && !moved()) await focusOn(top, true, true); else if (!top) emptySource();
     return;
   }
   // The view the person last chose for this source, kept with their marks, else the one shown now.
@@ -2171,7 +2223,7 @@ async function openSourceNow(name: string, wanted?: address.Address) {
     start = (await api.roots()).items[0]?.iri || (await api.table('', 0)).rows[0]?.iri;
     if (stale()) return;
   }
-  if (start && !moved()) await focusOn(start); else if (!start) emptySource();
+  if (start && !moved()) await focusOn(start, true, true); else if (!start) emptySource();
   void showReview();
 }
 function showStatus(source: SourceInfo) {
@@ -2182,6 +2234,7 @@ function emptySource() {
   ring.show([]); clear(twin); clear(crumbs); clear(detail);
   detail.append(el('h2', {}, 'No terms yet'), el('p', { class: 'note' },
     fileEditable() ? 'Add the first term here; it is kept at once and can be undone.' : 'This source holds no terms.'));
+  if (!detailsUnwanted) showDetails(true);
   if (fileEditable()) { const first = termForm() as HTMLDetailsElement; first.open = true; detail.append(first); }
 }
 
@@ -2251,6 +2304,7 @@ async function showReview() {
   clear(reviewPanel);
   reviewPanel.hidden = true;
   const { proposals } = await api.review().catch(() => ({ proposals: [] as Proposal[] }));
+  toReview = proposals.length; nameAbout();
   if (!proposals.length) return;
   reviewPanel.hidden = false;
   reviewPanel.append(el('h2', {}, `${plural(proposals.length, 'proposal')} to review`),
@@ -2290,7 +2344,7 @@ async function decide(p: Proposal, decision: 'accept' | 'reject') {
   await showReview();
 }
 
-void start().catch(error => { status.textContent = (error as Error).message; });
+void start().catch(error => say((error as Error).message));
 
 // The first view opens on a term of the source's own (change 064): a top it only borrows, such as a class from PROV or
 // DCAT that its classes fall under, is drawn but not chosen as the place to start; its first child of the source's own is.

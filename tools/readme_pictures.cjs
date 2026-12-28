@@ -1,8 +1,9 @@
 // Take the README's pictures of the wizard's pantry rota (spec 012 R-17, change 072), in the theme given: the Links
 // perspective on Shift, the rules said in plain words, and the sample records checked against the rules. Each picture is
-// 1400 by 1260 CSS pixels at twice the density, the size of the window it is taken in (change 082), so a reader sees the title, the views and the
-// panel together. Run by tools/readme_pictures.py, which serves the rota; prints one JSON line naming what it wrote.
+// 1400 by 1260 CSS pixels at twice the density, the size of the window it is taken in (change 082), so a reader sees the bar, the view and,
+// where the picture is about them, the details or the panel of the data (change 093). Run by tools/readme_pictures.py, which serves the rota; prints one JSON line naming what it wrote.
 const { chromium } = require('playwright');
+const { opened, details } = require('../tests/browser/bar.cjs');
 
 const SHIFT = encodeURIComponent('https://example.org/pantry#Shift');
 
@@ -36,14 +37,17 @@ const SHIFT = encodeURIComponent('https://example.org/pantry#Shift');
 
   await go(`source=pantry-rota.ttl&perspective=links&focus=${SHIFT}`);
   await page.waitForSelector('#diagram .dg-node');
+  await details(page);
   await page.click('.diagram-fit');
   await take('focus');
 
+  await page.click('.details-toggle');
   await go(`source=pantry-rota.ttl&perspective=rules&view=outline&focus=${SHIFT}`);
   for (const shape of ['The rules of Shift', 'The rules of Volunteer']) await page.click(`summary:has-text("${shape}")`);
   await take('rules');
 
-  await go('source=pantry-rota-records.ttl&layer=data&view=outline');
+  await go('source=pantry-rota-records.ttl&layer=data&view=table');
+  await opened(page, 'about');
   await page.click('button:has-text("Check the data against the rules")');
   await page.waitForSelector('text=Items that do not meet a rule');
   await take('data');

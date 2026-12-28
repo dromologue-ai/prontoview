@@ -4,6 +4,7 @@
 // names, gives it a detail, and downloads the Turtle. The host sees only GET requests.
 // Prints one JSON line; the Python test judges it.
 const fs = require('fs');
+const { opened, press } = require('./bar.cjs');
 const { chromium } = require('playwright');
 (async () => {
   const [url, password, shot] = process.argv.slice(2);
@@ -24,8 +25,9 @@ const { chromium } = require('playwright');
   await page.waitForSelector('.detail h2:text("Build your own")');
   seen.byAddress = await page.textContent('.detail h2');
   await page.goto(url);
-  await page.waitForSelector('.detail h2');
-  // The button is in sight without opening the menu, and reached by the keyboard.
+  await page.waitForSelector('.detail h2', { state: 'attached' });
+  // The button is in the menu (change 093), and reached by the keyboard.
+  await opened(page, 'actions');
   seen.visible = await page.isVisible('.title-row .build-own');
   await page.focus('.title-row .build-own');
   await page.keyboard.press('Enter');
@@ -65,8 +67,7 @@ const { chromium } = require('playwright');
   await link.locator('input[name="to"]').fill('volunteer');
   await link.locator('button[type="submit"]').click();
   await notice('Link is led by to volunteer');
-  await page.click('.actions-toggle');
-  const [download] = await Promise.all([page.waitForEvent('download'), page.click('text=Download as Turtle')]);
+  const [download] = await Promise.all([page.waitForEvent('download'), press(page, 'actions', 'text=Download as Turtle')]);
   seen.download = { name: download.suggestedFilename(), text: fs.readFileSync(await download.path(), 'utf8') };
   seen.writes = writes;
   seen.errors = errors;

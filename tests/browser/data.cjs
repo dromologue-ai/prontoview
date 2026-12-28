@@ -3,6 +3,7 @@
 // answer takes the place of the list and holds the focus. Then the same source with no option set, and the two layout
 // defects. Given an address to compare with, the same pages are read from a published site. Prints one JSON line; the
 // Python test judges it.
+const bar = require('./bar.cjs');
 const { chromium } = require('playwright');
 const G = 'https://example.org/garden#', D = 'https://example.org/plants/';
 (async () => {
@@ -102,7 +103,7 @@ const G = 'https://example.org/garden#', D = 'https://example.org/plants/';
     await page.click('.reading-switch');
     await page.waitForFunction(() => document.querySelector('.detail h2') && !document.querySelector('.detail[aria-busy]'));
     told.ontology = await page.evaluate(() => ({ data: document.body.classList.contains('data-reading'), pane: document.querySelector('#data-pane').hidden,
-      perspectives: document.querySelectorAll('.perspective').length, build: document.querySelector('.build-own').checkVisibility() }));
+      perspectives: document.querySelectorAll('.perspective').length, build: !document.querySelector('.build-own').hidden }));
     await page.click('.reading-switch'); await ready('Collection');
 
     // With no option set the same source opens as it always has: the ontology and data views, and no trace of this one.
@@ -112,22 +113,23 @@ const G = 'https://example.org/garden#', D = 'https://example.org/plants/';
       const f = document.querySelector('.dg-focus, .ring-focus').getBoundingClientRect();
       return { layout: box('.layout'), buttons: box('.perspectives:not([hidden]), .views'), focus: { top: Math.round(f.top + scrollY), bottom: Math.round(f.bottom + scrollY) }, window: innerHeight }; });
     told.plain = await page.evaluate(() => ({ data: document.body.classList.contains('data-reading'), pane: document.querySelector('#data-pane')?.hidden ?? true,
-      switch: document.querySelector('.reading-switch')?.checkVisibility() ?? false, build: document.querySelector('.build-own').checkVisibility(), hash: decodeURIComponent(location.hash) }));
+      switch: document.querySelector('.reading-switch')?.checkVisibility() ?? false, build: !document.querySelector('.build-own').hidden, hash: decodeURIComponent(location.hash) }));
     // The layout defects: opening the start points moves nothing, and the first drawing's focus is in the window.
     told.layout = {};
     await page.goto('about:blank');
     await page.goto(at(plain, { source: 'plants', layer: 'ontology' }));
     await page.waitForFunction(() => document.querySelector('.dg-focus') && !document.querySelector('.detail[aria-busy]') && !document.querySelector('#diagram[aria-busy]'));
     for (const layer of ['ontology', 'data']) {
-      if (layer === 'data') { await page.click('.layer >> nth=1'); await page.waitForFunction(() => document.querySelector('.ring-focus') && !document.querySelector('.detail[aria-busy]')); }
+      if (layer === 'data') { await bar.press(page, 'view', '.layer >> nth=1'); await page.waitForFunction(() => document.querySelector('.ring-focus') && !document.querySelector('.detail[aria-busy]')); }
       await page.waitForTimeout(300);
+      await bar.opened(page, 'view');
       const before = await where();
       await page.click('.side-extras > summary');
       const after = await where(), panel = await page.locator('.facets-pane').isVisible();
       told.layout[layer] = { before, after, panel };
       await picture(`plain-${layer}`);
-      await page.keyboard.press('Escape');
-      if (await page.locator('.side-extras[open]').count()) await page.click('.side-extras > summary');
+      await page.click('.side-extras > summary');
+      await bar.closed(page, 'view');
     }
     // In the ordinary Questions view too, the answer takes the list's place, and going back returns to it.
     await page.goto(at(plain, { source: 'plants', view: 'questions' }));

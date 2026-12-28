@@ -49,7 +49,7 @@ It also uses Dublin Core terms, FOAF and schema.org where an ontology names them
 You need Python 3.11 or later and [uv](https://docs.astral.sh/uv/getting-started/installation/), a small installer for Python programs.
 
 ```sh
-uv tool install 'prontoview[validate] @ git+https://github.com/dromologue-ai/prontoview@v0.40.0'
+uv tool install 'prontoview[validate] @ git+https://github.com/dromologue-ai/prontoview@v0.41.0'
 prontoview --help
 ```
 
@@ -127,7 +127,7 @@ Any app that can start a local MCP server runs ProntoView with the command `pron
 
 ## Build an ontology step by step
 
-New to ontologies? [Build your own ontology](docs/build-your-own.md) is a step-by-step guide to the three ways: in the browser with nothing to install, with an AI app and the skills, or with the wizard on your computer. On any ProntoView page, including the hosted ones, **Build your own** beside the menu opens the same three ways, offers ProntoView's own skill from that release and links to the ontology site for the ontology skills.
+New to ontologies? [Build your own ontology](docs/build-your-own.md) is a step-by-step guide to the three ways: in the browser with nothing to install, with an AI app and the skills, or with the wizard on your computer. On any ProntoView page, including the hosted ones, **Build your own** in the **Menu** opens the same three ways, offers ProntoView's own skill from that release and links to the ontology site for the ontology skills.
 
 The wizard asks one question at a time, in the order of modelling in colour, and writes the ontology as you answer. At the end it checks the result and opens it in ProntoView.
 
@@ -170,6 +170,7 @@ The wizard writes two files in the workspace: `pantry-rota.ttl`, the ontology an
 - Change the items of your data with forms built from the ontology's rules. Each change is checked against the rules first, then written to your own file, or sent to whatever owns the data with `--authoring NAME=URL` ([docs/data-authoring.md](docs/data-authoring.md)).
 - Add `--workspace FOLDER` to make new files there. **Create**, in the page's **Menu**, starts a vocabulary, a taxonomy or an ontology.
 - Give any term your own colour, tags and a note, and move terms in the picture where you want them. These are kept in a JSON file beside the source, such as `clinic.prontoview.json` beside `clinic.ttl`, and never in the source itself. On a read-only view they are kept in your browser, and **Download my annotations** in the menu saves them as the same file.
+- The view fills the window: scroll to move about it, pinch to zoom, and find everything else behind **About**, **View**, **Details** and **Menu**.
 - **Table** lists every term with its definition. **Text** turns the picture into lists a keyboard and a screen reader can use. **Map** shows a large ontology as tiles.
 
 A class that has an archetype shows it by colour and in words, and **Add a thing by its archetype** adds a class with its usual rules. Terms an AI app proposed from a document are listed for you to accept or reject one by one.

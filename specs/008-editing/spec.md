@@ -78,7 +78,7 @@ its own owner: a data authoring service the person or host names, or, with none,
   browser, or view an example or take a copy of it to change. A source opened from there has its own place in the
   browser's history, so Back returns to the start page, and **Start page** in the menu does too. A file that is not read
   is refused there, in words. On every page, a file dropped on it opens as one chosen does, a published source offers
-  **Edit a copy**, which leaves the original as it was, and a draft's **Download as Turtle** stands beside the menu.
+  **Edit a copy**, which leaves the original as it was, and a draft's **Download as Turtle** is in the menu (it stood beside it until change 093).
 
 ### Key entities
 

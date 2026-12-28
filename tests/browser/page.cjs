@@ -1,5 +1,6 @@
 // Drives ProntoView's page in a real browser: search by keyboard, the picture and its text twin in step, the tree
 // by keyboard, and source text shown as text. Prints one JSON line of what it saw; the Python test judges it.
+const { press } = require('./bar.cjs');
 const { chromium } = require('playwright');
 (async () => {
   const [url, shot] = process.argv.slice(2);
@@ -25,7 +26,7 @@ const { chromium } = require('playwright');
   seen.shapes = await page.$$eval('.detail .shape', cards => cards.map(c => c.querySelector('h3').textContent));
   seen.rules = await page.$$eval('.detail .shape li', items => items.map(i => i.textContent));
   // The tree is the outline, a visualisation of its own since change 060.
-  await page.click('.view[data-view="outline"]');
+  await press(page, 'view', '.view[data-view="outline"]');
   await page.click('[role="treeitem"]');
   await page.keyboard.press('ArrowDown');
   seen.treeFocus = await page.evaluate(() => document.activeElement?.getAttribute('role'));

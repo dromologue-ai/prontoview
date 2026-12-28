@@ -302,7 +302,7 @@ def test_the_page_reviews_proposals_and_adds_a_thing_by_archetype(tmp_path):
         seen = json.loads(run.stdout.strip().splitlines()[-1])
     finally:
         server.shutdown(); server.server_close()
-    assert seen['heading'] == '2 proposals to review'
+    assert seen['heading'] == '2 proposals to review' and seen['waiting'] == '2 to review'   # said on the bar (change 093)
     assert [p['colour'] for p in seen['proposals']] == ['yellow', 'pink']
     assert 'handbook.pdf, page 4' in seen['proposals'][0]['text'] and 'confidence low' in seen['proposals'][0]['text']
     assert seen['accepted'].startswith('Saved') and seen['rejected'].startswith('Saved')

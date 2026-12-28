@@ -1,5 +1,6 @@
 // Proposing a change through GitHub in the page (spec 014, change 083), against a stand-in: signing in with a code, picking
 // a repository and two files, adding a statement to each, looking at the change and submitting both together. Prints one JSON line.
+const { opened } = require('./bar.cjs');
 const { chromium } = require('playwright');
 (async () => {
   const [base, token, shot] = process.argv.slice(2);
@@ -16,11 +17,11 @@ const { chromium } = require('playwright');
     await page.waitForSelector('#results li:has-text("Vessel")');
     await page.click('#results li:has-text("Vessel")');
     await page.waitForFunction(() => document.querySelector('.detail h2')?.textContent === 'Vessel');
-    await page.waitForSelector('.detail:not([aria-busy])');
+    await page.waitForSelector('.detail:not([aria-busy])', { state: 'attached' });
     await page.click('.detail summary:text-is("Add a statement")');
     await page.fill('form[aria-label="Add a statement"] input[name="value"]', 'Craft');
     await page.click('form[aria-label="Add a statement"] button[type="submit"]');
-    await page.waitForSelector('[data-github="review"]:not([hidden])');
+    await page.waitForSelector('[data-github="review"]:not([hidden])', { state: 'attached' });
     await page.waitForSelector('.detail .notice');
   };
   await page.goto(`${base}/?token=${token}`);
@@ -38,10 +39,12 @@ const { chromium } = require('playwright');
   seen.files = await page.$$eval('.github-files li', items => items.map(i => i.textContent));
   await shoot('files');
   await page.click('.github-files li button');
-  await page.waitForSelector('.github-strip:not([hidden])');
+  await page.waitForSelector('.github-strip:not([hidden])', { state: 'attached' });
   seen.before = await page.textContent('.github-state');
   await addName();
   // The second file, from the same repository, without naming it again.
+  seen.waiting = await page.textContent('.about-toggle');
+  await opened(page, 'about');
   await page.focus('[data-github="another"]');
   await page.keyboard.press('Enter');
   await page.waitForSelector('.github-files li');
@@ -51,6 +54,7 @@ const { chromium } = require('playwright');
   await page.waitForFunction(() => document.querySelector('.github-state')?.textContent === 'No change yet.');
   await addName();
   await shoot('changed');
+  await opened(page, 'about');
   await page.focus('[data-github="review"]');
   await page.keyboard.press('Enter');
   await page.waitForSelector('.github-diff');

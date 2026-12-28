@@ -1,5 +1,6 @@
 // The tops of the hierarchy in a published view (#51): the map's whole source and the outline, read by the page's own
 // reading code. Prints one JSON line; the Python test compares it with what the server's reading gives for the same file.
+const { press } = require('./bar.cjs');
 const { chromium } = require('playwright');
 (async () => {
   const [url] = process.argv.slice(2);
@@ -11,7 +12,7 @@ const { chromium } = require('playwright');
   await page.goto(`${url}#source=shop&layer=ontology&view=map`);
   await page.waitForSelector('#map[data-perspective="hierarchy"] .map-label');
   seen.map = await page.$$eval('.map-label', l => l.map(x => (x.getAttribute('title') || '').replace(/: [0-9,]+ terms?$/, '')).sort());
-  await page.click('.view[data-view="outline"]');
+  await press(page, 'view', '.view[data-view="outline"]');
   await page.waitForSelector('#tree > li');
   seen.outline = await page.$$eval('#tree > li', l => l.map(x => x.querySelector('.tree-label')?.textContent || ''));
   seen.errors = errors;

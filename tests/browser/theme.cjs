@@ -2,6 +2,7 @@
 // followed until the person chooses Light or Dark in the menu, the choice holds across a reload, and every visible
 // piece of text on every view meets WCAG 2.2 AA against the ground it sits on, in both themes and in high contrast.
 // The diagrams keep their light sheet in both themes. Prints one JSON line; the Python test judges it.
+const { opened, closed, press } = require('./bar.cjs');
 const { chromium } = require('playwright');
 
 const { scan, everyView } = require('./contrast.cjs');
@@ -12,9 +13,9 @@ const { scan, everyView } = require('./contrast.cjs');
   const errors = [];
   // The source opens on its first view; the VOWL diagram is chosen so its sheet is on the page.
   const ready = async page => {
-    await page.waitForSelector('.view[data-view="picture"]');
+    await page.waitForSelector('.view[data-view="picture"]', { state: 'attached' });
     await page.waitForFunction(() => document.querySelector('.banner h1')?.textContent);
-    await page.click('.view[data-view="picture"]');
+    await press(page, 'view', '.view[data-view="picture"]');
     await page.waitForSelector('#diagram .dg-node');
   };
   const open = async scheme => {
@@ -37,9 +38,11 @@ const { scan, everyView } = require('./contrast.cjs');
     const { context, page } = await open('dark');
     out.dark = { colours: await colours(page), views: await everyView(page) };
     // Planted: one heading drawn in a grey too dark for its ground; the scan must name it.
-    await page.evaluate(() => document.querySelector('.banner h1').style.setProperty('color', '#3a3540', 'important'));
+    await opened(page, 'about');
+    await page.evaluate(() => document.querySelector('.about h2').style.setProperty('color', '#3a3540', 'important'));
     out.dark.planted = (await page.evaluate(scan)).failures;
-    await page.evaluate(() => document.querySelector('.banner h1').style.removeProperty('color'));
+    await page.evaluate(() => document.querySelector('.about h2').style.removeProperty('color'));
+    await closed(page, 'about');
     // High contrast in dark.
     await page.click('.actions-toggle');
     await page.click('.actions-menu .toggle:not(.reset):not([data-theme])');

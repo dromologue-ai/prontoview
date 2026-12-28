@@ -466,6 +466,7 @@ def test_a_person_signs_in_edits_and_submits_in_the_page(hub, pinned, tmp_path):
     assert seen['code'] == 'WDJB-MJHT' and seen['signInLink'] == hub.url + '/login/device'
     assert seen['signedIn'] == 'Signed in as mika.'
     assert seen['files'] == seen['filesAgain'] == [PATH, RULES]
+    assert seen['waiting'] == 'Change to submit'   # said on the bar, where the strip is now behind it (change 093)
     assert seen['before'] == 'No change yet.' and seen['focusAfterReview'] == 'Submit your change'
     assert len(seen['diffs']) == 2 and all('+    rdfs:label "Craft"@en .' in diff for diff in seen['diffs'])
     assert seen['parts'] == [RULES, PATH] and seen['ticked'] == [True, True]

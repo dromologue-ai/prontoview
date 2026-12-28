@@ -1,5 +1,6 @@
 // The site's front page and the editor's start page (change 089), as a visitor uses them: create, open by choosing and by
 // dropping, copy an example, come back and carry on. Prints one JSON line; pictures go to SHOTS when it is set.
+const { opened } = require('./bar.cjs');
 const { chromium } = require('playwright');
 const { readFileSync } = require('fs');
 const { basename } = require('path');
@@ -33,6 +34,7 @@ const { basename } = require('path');
   await page.click('.start-create [data-kind="ontology"]');
   await page.fill('.start-create [name="title"]', 'Garden'); await page.click('.start-create button[type="submit"]');
   await titled('Garden'); await shot('made');
+  await opened(page, 'actions');
   seen.download = await page.isVisible('[data-action="download"]');
   await page.goBack(); await started();
   seen.back = await work();
@@ -54,11 +56,12 @@ const { basename } = require('path');
   await titled('A tool library, a fictional example, my copy');
   await page.evaluate(() => { for (const d of document.querySelectorAll('.detail details')) d.open = true; });
   seen.editable = await page.$$eval('.detail form', n => n.length) > 0;
+  await opened(page, 'actions');
   seen.copyOffered = { copy: await page.isVisible('[data-action="copy"]') };
   await page.goBack(); await started();
   await page.click('[aria-label="View: A tool library, a fictional example"]'); await titled('A tool library, a fictional example');
-  seen.copyOffered.example = await page.isVisible('[data-action="copy"]');
-  await page.click('.actions-toggle'); await page.click('[data-action="start"]'); await started();
+  await opened(page, 'actions');
+  seen.copyOffered.example = await page.isVisible('[data-action="copy"]'); await page.click('[data-action="start"]'); await started();
   await page.click('[aria-label="Carry on: Garden"]'); await titled('Garden');
   // Deleting returns to the start page, without it.
   for (let n = 0; n < 2; n++) { if (await page.isHidden('#actions-menu')) await page.click('.actions-toggle'); await page.click('[data-action="delete"]'); }
@@ -66,8 +69,9 @@ const { basename } = require('path');
   seen.left = await work();
   // The examples page is the viewer it was: it opens an example, and offers a copy of it.
   await page.goto(`${url}viewer/`); await titled('The Dromologue practices');
+  await opened(page, 'actions');
   seen.viewer = { copy: await page.isVisible('[data-action="copy"]') };
-  await page.click('.actions-toggle'); seen.viewer.start = await page.isVisible('[data-action="start"]');
+  seen.viewer.start = await page.isVisible('[data-action="start"]');
   // On a phone neither page is wider than the screen; with no script the front page still leads to the editor.
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto(url); seen.phone = [await wide()]; await shot('front-phone');

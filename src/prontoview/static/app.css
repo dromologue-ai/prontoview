@@ -34,7 +34,7 @@
 :root[data-theme="dark"] { color-scheme: dark; }
 * { box-sizing: border-box; }
 /* Nothing scrolled or tabbed to hides under the sticky masthead (WCAG 2.2, 2.4.11). */
-html { scroll-padding-top: 140px; }
+html { scroll-padding-top: 110px; }
 [hidden] { display: none !important; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
 body.high-contrast { --line: light-dark(#6b6b6b, #a09aa6); --line-strong: light-dark(#3d3d3d, #d0cbd5); --muted: light-dark(#000000, #ffffff);
@@ -51,7 +51,7 @@ h1, h2, h3 { font-family: var(--serif); font-weight: 500; letter-spacing: -0.01e
 
 /* The masthead, as the site draws it: the brand, the product, the host's sections on the right; then the section's pages. */
 .site-header { position: sticky; top: 0; z-index: 20; background: var(--band); backdrop-filter: blur(6px); border-bottom: 1px solid var(--on-band-rule); }
-.mast { max-width: var(--measure); margin: 0 auto; padding: 14px 40px; display: flex; align-items: center; gap: 28px; flex-wrap: wrap; }
+.mast { padding: 6px 12px; display: flex; align-items: center; gap: 10px; }
 .brand { display: flex; align-items: center; gap: 10px; color: var(--ink); }
 .brand:hover { text-decoration: none; }
 .mark { width: 16px; height: 16px; border: 2px solid var(--gold); transform: rotate(45deg); margin: 0 4px; flex: none; }
@@ -82,18 +82,11 @@ button, select, input, textarea { font: inherit; color: var(--ink); }
 select, input, textarea { background: var(--raised); border: 1px solid var(--line-strong); border-radius: 2px; padding: 8px 12px; max-width: 100%; }
 input::placeholder, textarea::placeholder { color: var(--faint); }
 
-/* The workbench heading: what is open, the one action to create, then the controls. */
-.workbench { max-width: var(--measure); margin: 0 auto; padding: 28px 40px 0; }
 .eyebrow { margin: 0; font-family: var(--mono); font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold-ink); }
-.title-row { display: flex; align-items: flex-end; gap: 20px; flex-wrap: wrap; }
-.title-row h1 { font-size: clamp(1.8rem, 1.2rem + 1.6vw, 2.6rem); line-height: 1.1; margin: 8px 0 6px; flex: 1 1 420px; }
-.title-row .actions { display: flex; gap: 10px; flex-wrap: wrap; padding-bottom: 8px; }
 .lead { font-family: var(--serif); font-size: 1.15rem; line-height: 1.5; color: var(--muted); max-width: 52em; margin: 0 0 4px; }
 .where { font-family: var(--mono); font-size: 12px; letter-spacing: 0.06em; color: var(--faint); margin: 6px 0 0; }
-.bar { display: flex; align-items: center; gap: 12px; padding: 18px max(40px, calc((100% - var(--measure)) / 2 + 40px)) 14px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
-#source { max-width: 360px; }
-.search { position: relative; flex: 1 1 280px; max-width: 520px; }
-#search, #table-filter, #rules-filter { width: 100%; }
+.search { position: relative; flex: 1 1 200px; max-width: 520px; }
+#search, #rules-filter { width: 100%; } #table-filter { width: min(100%, 420px); }
 #results { position: absolute; z-index: 15; top: 100%; left: 0; right: 0; margin: 4px 0 0; padding: 4px 0; list-style: none; background: var(--surface);
            border: 1px solid var(--line-strong); max-height: 60vh; overflow: auto; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5); }
 #results li { padding: 7px 12px; display: flex; justify-content: space-between; gap: 12px; cursor: pointer; }
@@ -102,12 +95,10 @@ input::placeholder, textarea::placeholder { color: var(--faint); }
 .views { display: inline-flex; gap: 0; }
 .view { border-radius: 0; margin-left: -1px; } .view:first-child { border-radius: 2px 0 0 2px; margin-left: 0; } .view:last-child { border-radius: 0 2px 2px 0; }
 .view[aria-pressed="true"] { background: var(--gold); border-color: var(--gold); color: var(--on-gold); position: relative; z-index: 1; }
-.status { margin: 0 0 0 auto; color: var(--faint); font-size: 12px; font-family: var(--mono); letter-spacing: 0.06em; }
+.status { margin: 0; color: var(--faint); font-size: 12px; font-family: var(--mono); letter-spacing: 0.06em; }
 
-.layout { display: grid; grid-template-columns: minmax(220px, 1fr) minmax(420px, 2.4fr) minmax(300px, 1.3fr); height: calc(100vh - var(--layout-top, 250px)); min-height: 480px; }
-.tree-pane, .detail { overflow: auto; padding: 16px 20px; }
-.tree-pane { border-right: 1px solid var(--line); } .detail { border-left: 1px solid var(--line); }
-.tree-pane h2, .detail h2 { font-size: 1.35rem; margin: 2px 0 10px; }
+.detail { overflow: auto; padding: 16px 20px; }
+.detail h2 { font-size: 1.35rem; margin: 2px 0 10px; }
 #tree, #tree ul { list-style: none; margin: 0; padding-left: 14px; } #tree { padding-left: 0; }
 #tree li { cursor: pointer; padding: 2px 0; color: var(--ink); } #tree li[aria-expanded]::before { content: "▸ "; color: var(--gold); }
 #tree li[aria-expanded="true"]::before { content: "▾ "; }
@@ -119,7 +110,7 @@ input::placeholder, textarea::placeholder { color: var(--faint); }
 .crumb + .crumb::before { content: "› "; color: var(--gold); }
 
 /* The picture: a radial layout whose labels never overlap and can be dragged. */
-.picture { position: relative; flex: 1; min-height: 360px; overflow: hidden; background: radial-gradient(ellipse at center, var(--surface) 0%, var(--bg) 70%); }
+.picture { position: relative; flex: 1; min-height: 0; overflow: hidden; background: radial-gradient(ellipse at center, var(--surface) 0%, var(--bg) 70%); }
 .ring-canvas { position: absolute; inset: 0; }
 .ring-labels { position: absolute; inset: 0; }
 .ring-node { position: absolute; max-width: 200px; padding: 4px 11px; border-radius: 2px; font-size: 13px; line-height: 1.35;
@@ -145,8 +136,6 @@ input::placeholder, textarea::placeholder { color: var(--faint); }
 
 /* Tables: the terms of a vocabulary or taxonomy, and the rules. */
 .table-view .table-pane, .rules-view .rules-pane { display: block; flex: 1; overflow: auto; padding: 16px 20px; }
-.table-view .tree-pane, .rules-view .tree-pane { display: none; }
-.table-view .layout, .rules-view .layout { grid-template-columns: minmax(420px, 3fr) minmax(300px, 1.2fr); }
 table { border-collapse: collapse; width: 100%; font-size: 14px; }
 th { text-align: left; font-family: var(--mono); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--faint); font-weight: 500;
      padding: 10px 12px 10px 0; border-bottom: 1px solid var(--line-strong); }
@@ -166,7 +155,7 @@ tbody th { font-family: var(--sans); font-size: 14px; letter-spacing: 0; text-tr
 .rule-message { display: block; color: var(--faint); font-style: italic; font-size: 13px; }
 
 /* The map. */
-.map-view .map { display: block; position: relative; flex: 1; min-height: 320px; overflow: hidden; cursor: grab; touch-action: none; }
+.map-view .map { display: block; position: relative; flex: 1; min-height: 0; overflow: hidden; cursor: grab; touch-action: none; }
 .map-view .map-crumbs { display: flex; } .map-view .crumbs:not(.map-crumbs) { display: none; }
 .map-view.map-text .map { display: none; } .map-view.map-text #map-twin { display: block; flex: 1; }
 .map-canvas { position: absolute; inset: 0; } .map-labels { position: absolute; inset: 0; pointer-events: none; }
@@ -195,11 +184,6 @@ tbody th { font-family: var(--sans); font-size: 14px; letter-spacing: 0; text-tr
 .card:hover, .card[aria-pressed="true"] { border-color: var(--gold); }
 .card strong { font-family: var(--serif); font-size: 1.25rem; font-weight: 500; } .card span { color: var(--muted); font-size: 14px; }
 
-@media (max-width: 900px) {
-  .mast, .section-links, .workbench, .bar { padding-left: 20px; padding-right: 20px; }
-  .layout, .table-view .layout, .rules-view .layout { grid-template-columns: 1fr; height: auto; } .picture { min-height: 460px; }
-}
-
 /* The Rules view's list of shapes, each opened in place. */
 .rules-list { margin-top: 12px; }
 .shape-entry { border-bottom: 1px solid var(--line); padding: 8px 0; }
@@ -211,13 +195,13 @@ tbody th { font-family: var(--sans); font-size: 14px; letter-spacing: 0; text-tr
 .add-rule summary { cursor: pointer; color: var(--gold-ink); margin: 12px 0 6px; }
 
 /* The two layers: the ontology (structure and rules) and the data that fills it in. */
-.layers { display: inline-flex; gap: 0; margin: 14px 0 0; }
+.layers { display: flex; gap: 0; }
 .layer { background: transparent; color: var(--ink); border: 1px solid var(--line-strong); padding: 8px 16px; cursor: pointer; font: inherit; font-size: 14px;
          border-radius: 0; margin-left: -1px; }
 .layer:first-child { border-radius: 2px 0 0 2px; margin-left: 0; } .layer:last-child { border-radius: 0 2px 2px 0; }
 .layer:hover { border-color: var(--gold); color: var(--gold-ink); }
 .layer[aria-pressed="true"] { background: var(--gold-soft); border-color: var(--gold); color: var(--gold-ink); position: relative; z-index: 1; }
-.data-panel { max-width: var(--measure); margin: 0 auto; padding: 18px 40px 4px; }
+.data-panel, .github-strip, .review-panel { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
 .data-panel h2 { font-family: var(--serif); font-weight: 500; font-size: 1.3rem; margin: 0 0 4px; }
 .data-panel h3 { font-family: var(--mono); font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--gold-ink); margin: 14px 0 6px; font-weight: 500; }
 .class-counts { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; font-family: var(--mono); font-size: 13px; color: var(--faint); }
@@ -238,7 +222,6 @@ body.focus-data .ring-focus { background: var(--green-fill); border-color: var(-
 [data-colour="yellow"] .swatch, .proposals li[data-colour="yellow"]::before { background: var(--arc-yellow); }
 [data-colour="green"] .swatch, .proposals li[data-colour="green"]::before { background: var(--arc-green); }
 [data-colour="blue"] .swatch, .proposals li[data-colour="blue"]::before { background: var(--arc-blue); }
-.review-panel { max-width: var(--measure); margin: 0 auto 16px; padding: 16px 40px; border: 1px solid var(--line); }
 .proposals { list-style: none; padding: 0; } .proposals li { padding: 10px 0; border-top: 1px solid var(--line); }
 .proposals li[data-colour]::before { margin-right: 8px; }
 .proposals blockquote { margin: 6px 0; padding-left: 12px; border-left: 2px solid var(--line-strong); color: var(--muted); }
@@ -265,7 +248,6 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -0.015em; }
 :focus-visible { outline-color: var(--focus-ring); }
 .site-header :focus-visible { outline-color: var(--on-band); }
 .eyebrow, .detail caption, .twin section h3, .data-panel h3 { font-family: var(--sans); letter-spacing: 0.08em; font-weight: 600; color: var(--plum); }
-.title-row h1 { font-size: clamp(1.6rem, 1.2rem + 1vw, 2rem); margin: 4px 0; }
 .lead, .definition { font-size: 15px; }
 .where, .status, .result-kind, .tree-count, .tree-also, .tree-role, .class-counts { font-family: var(--sans); letter-spacing: 0; }
 .action, .operation button[type="submit"], .secondary, .toggle, .view, .detail > button, .table-more, select, input, textarea, .notice, #results { border-radius: 6px; }
@@ -274,9 +256,6 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -0.015em; }
 .view { border-radius: 0; } .view:first-child { border-radius: 6px 0 0 6px; } .view:last-child { border-radius: 0 6px 6px 0; }
 .view[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--surface); }
 #results { box-shadow: 0 12px 32px rgba(0, 0, 0, 0.12); }
-.layout { border-top: 1px solid var(--line); }
-.tree-pane { background: var(--rail); }
-.tree-pane h2 { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--faint); }
 .detail h2 { font-size: 1.1rem; }
 #tree li { padding: 3px 6px; border-radius: 4px; } #tree li:hover { background: var(--hover); }
 #tree li[aria-expanded]::before, .crumb + .crumb::before { color: var(--faint); }
@@ -299,7 +278,6 @@ body.focus-data .ring-focus { color: var(--on-gold); }
 
 /* Change 025: the host's menu opens from its brand, and its section's pages from a small menu beside it, on hover, focus or
    tap, so the masthead is one row and takes no room from the page. CSS alone opens them. */
-.mast { flex-wrap: nowrap; gap: 4px; padding-top: 10px; padding-bottom: 10px; }
 .logo { width: 30px; height: 30px; flex: none; }
 .brand-menu, .sub-menu { position: relative; display: flex; align-items: center; }
 .menu-open, .sub-open { background: none; border: 0; color: var(--on-band); cursor: pointer; min-height: 32px; font: inherit; }
@@ -339,7 +317,6 @@ body.focus-data .ring-focus { color: var(--on-gold); }
 .pv-tag { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px 5px 10px; border-radius: 999px;
   background: var(--on-band-wash); color: var(--on-band); font-size: 13px; font-weight: 600; letter-spacing: 0.02em; white-space: nowrap; }
 .pv-tag .mark { width: 10px; height: 10px; }
-.tree-pane { border-right: 1px solid var(--tree-line); }
 .ring-node { border-color: var(--ring-line); }
 .menu-panel, .sub-panel { box-shadow: 0 18px 44px rgba(40, 10, 60, 0.32); }
 @media (max-width: 700px) { .pv-tag { font-size: 0; gap: 0; padding: 8px; } }
@@ -369,8 +346,6 @@ body.focus-data .ring-focus { color: var(--on-gold); }
 .questions-pane, .compare-pane { display: none; }
 .questions-view .questions-pane, .compare-view .compare-pane { display: block; flex: 1; overflow: auto; padding: 16px 20px; }
 .questions-view .picture, .compare-view .picture, .questions-view .crumbs, .compare-view .crumbs { display: none; }
-.questions-view .layout, .compare-view .layout { grid-template-columns: minmax(420px, 3fr) minmax(300px, 1.2fr); }
-.questions-view .tree-pane, .compare-view .tree-pane { display: none; }
 .question-list { padding-left: 18px; } .question-list [aria-current="true"] { color: var(--gold-ink); font-weight: 500; }
 .answer { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 8px; }
 .drawing { margin: 12px 0; overflow: auto; } .drawing svg { max-width: 100%; height: auto; font-family: var(--sans); }
@@ -408,11 +383,6 @@ body.focus-data .ring-focus { color: var(--on-gold); }
 .taxonomy-pane .letter-row th { text-align: left; font-family: var(--mono); padding-top: 14px; border-bottom: 1px solid var(--line-strong); }
 .name-link { margin-left: 6px; } .name-link-form { display: inline-flex; gap: 4px; margin-left: 4px; }
 .name-link-form[hidden] { display: none; } .secondary.small { font-size: 12px; padding: 0 6px; }
-/* The actions in one menu beside the title (change 053): a button that opens a short list, laid over the page. */
-.title-row .actions { position: relative; padding-bottom: 8px; display: flex; align-items: flex-start; }
-.actions-menu { position: absolute; right: 0; top: calc(100% + 2px); z-index: 20; min-width: 220px; display: flex; flex-direction: column; gap: 4px;
-                padding: 8px; background: var(--raised); border: 1px solid var(--line-strong); border-radius: 6px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18); }
-.actions-menu[hidden] { display: none; }
 .actions-menu button { text-align: left; width: 100%; }
 .actions-menu button[hidden] { display: none; }
 .actions-menu hr { width: 100%; border: 0; border-top: 1px solid var(--line); margin: 4px 0; }
@@ -468,32 +438,20 @@ body.focus-data .ring-focus { color: var(--on-gold); }
 .ring-node.vowl-datatype, .ring-node.vowl-literal { border-radius: 0; }
 .ring-node.vowl.marked { border-left: 6px solid var(--mark); }
 
-/* Perspectives and visualisations (change 060): what is looked at and how it is drawn, chosen apart. The layout has two
-   columns, the view and the detail; the outline of the hierarchy and the links is a visualisation of its own. */
-.switches { gap: 10px; flex-wrap: wrap; align-items: center; }
+/* Perspectives and visualisations (change 060): what is looked at and how it is drawn, chosen apart. */
 .perspectives { display: inline-flex; gap: 0; }
 .perspective { border-radius: 0; margin-left: -1px; background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong); padding: 6px 12px; cursor: pointer; }
 .perspective:first-child { border-radius: 6px 0 0 6px; margin-left: 0; } .perspective:last-child { border-radius: 0 6px 6px 0; }
 .perspective[aria-pressed="true"] { background: var(--band); border-color: var(--band); color: var(--on-band); position: relative; z-index: 1; }
 .perspectives[hidden] { display: none; }
 .views.tools .view { font-size: 13px; }
-.side-extras { font-size: 13px; }
-.side-extras > summary { cursor: pointer; color: var(--muted); }
-/* What it holds opens over the page (change 082), so opening it moves neither the buttons beside it nor the view below. */
-.switches { position: relative; } .side-extras { position: static; }
-.side-panel { position: absolute; z-index: 14; top: calc(100% - 6px); right: max(40px, calc((100% - var(--measure)) / 2 + 40px)); width: min(420px, calc(100% - 40px));
-  max-height: 60vh; overflow: auto; padding: 14px 18px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 6px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18); }
-.layout { grid-template-columns: minmax(480px, 2.6fr) minmax(300px, 1.1fr); }
-.table-view .layout, .rules-view .layout, .questions-view .layout, .compare-view .layout { grid-template-columns: minmax(480px, 2.6fr) minmax(300px, 1.1fr); }
 body:not(.data-layer) .picture, body:not(.data-layer) #twin { display: none; }
 .text-view #diagram-twin { display: none; }
 .perspective-diagram, .diagram-bar, #diagram-twin, .outline-pane { display: none; }
-.diagram-view .diagram-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 8px 16px; border-bottom: 1px solid var(--line); }
-.diagram-view .perspective-diagram { display: block; position: relative; flex: 1; min-height: 360px; overflow: hidden; background: var(--sheet); color: var(--sheet-ink); cursor: grab; touch-action: none; }
+.diagram-view .perspective-diagram { display: block; position: relative; flex: 1; min-height: 0; overflow: hidden; background: var(--sheet); color: var(--sheet-ink); cursor: grab; touch-action: none; }
 .diagram-view.diagram-text .perspective-diagram { display: none; } .diagram-view.diagram-text #diagram-twin { display: block; flex: 1; }
-.diagram-note { margin: 0 auto 0 0; }
-.diagram-key { position: relative; } .diagram-key > summary { cursor: pointer; color: var(--muted); }
-.diagram-key ul { position: absolute; right: 0; z-index: 3; width: 340px; list-style: none; margin: 4px 0 0; padding: 10px 12px; background: var(--surface);
+.diagram-key { position: static; } .diagram-key > summary { cursor: pointer; color: var(--muted); }
+.diagram-key ul { position: absolute; left: 0; bottom: calc(100% + 6px); z-index: 3; width: min(340px, calc(100vw - 40px)); max-height: 60vh; overflow: auto; list-style: none; margin: 0; padding: 10px 12px; background: var(--surface);
                   border: 1px solid var(--line-strong); border-radius: 6px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12); font-size: 12px; }
 .diagram-key li { margin: 3px 0; }
 .diagram-svg { width: 100%; height: 100%; position: absolute; inset: 0; display: block; }
@@ -526,18 +484,12 @@ body:not(.data-layer) .picture, body:not(.data-layer) #twin { display: none; }
 .vowl-swatch.vowl-concept { background: var(--vowl-concept); } .vowl-swatch.vowl-shape { background: var(--vowl-shape); border-radius: 3px; }
 .vowl-swatch.vowl-scheme { background: var(--vowl-scheme); }
 .outline-view .outline-pane { display: block; flex: 1; overflow: auto; padding: 16px 20px; }
-.outline-view .crumbs:not(.map-crumbs) { display: none; }
+.outline-view .crumbs:not(.map-crumbs), .outline-view .picture { display: none; }
 .outline-pane h2 { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--faint); }
 body:not(.data-layer).perspective-links .outline-hierarchy, body:not(.data-layer).perspective-links #tree { display: none; }
 .perspective-hierarchy #links-heading, .perspective-hierarchy #links, .data-layer #links-heading, .data-layer #links { display: none; }
 body:not(.data-layer).taxonomy-view .outline-pane, body:not(.data-layer).rules-view .outline-pane { display: none; }
-/* The layout ends at the foot of the window (change 082): its height is what is left below everything above it, and the
-   page measures that. The data layer says more above its picture, so there the picture may be a little shorter. */
-.data-layer .layout { min-height: 400px; }
-@media (max-width: 900px) { .layout, .data-layer .layout { grid-template-columns: 1fr; min-height: 0; } .diagram-view .perspective-diagram { min-height: max(420px, 60vh); }
-  .side-panel { right: 20px; } }
 /* Build your own (change 059): the guide's three ways, its skills and its guides. */
-.actions .build-own { margin-right: 6px; font-weight: 500; }
 .guide-way { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 12px; }
 .guide-way h3 { margin: 0 0 6px; }
 .guide-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
@@ -562,7 +514,6 @@ body:not(.data-layer).taxonomy-view .outline-pane, body:not(.data-layer).rules-v
 .diagram-zoom button:hover { background: #f1eee8; }
 .diagram-zoom button:focus-visible { outline: 3px solid var(--gold); outline-offset: -3px; }
 /* Change 083: an ontology opened from GitHub, its line above the views, and the change shown before it is submitted. */
-.github-strip { max-width: var(--measure); margin: 0 auto; padding: 4px 40px 14px; overflow-wrap: anywhere; }
 .github-strip p { margin: 0 0 6px; }
 .github-buttons { display: flex; flex-wrap: wrap; gap: 10px; }
 .github-code { display: block; font-family: var(--mono); font-size: 1.6rem; letter-spacing: 0.12em; color: var(--ink); user-select: all; }
@@ -576,10 +527,8 @@ body:not(.data-layer).taxonomy-view .outline-pane, body:not(.data-layer).rules-v
 .github-file .check { display: flex; gap: 8px; align-items: center; margin: 0 0 6px; } .github-file .check input { width: auto; }
 .github-file h3 { margin: 0 0 6px; }
 .github-diff .added { color: var(--green); } .github-diff .removed { color: var(--red); }
-@media (max-width: 640px) { .github-strip { padding-left: 18px; padding-right: 18px; } }
 /* The data reading (change 082): the facets first, then tables, items and answers, each in the one column. */
-body.data-reading .switches, body.data-reading .layout, body.data-reading .data-panel, body.data-reading .status,
-body.data-reading .layers, body.data-reading .workbench .eyebrow { display: none; }
+body.data-reading .layout, body.data-reading .data-panel, body.data-reading .source-status, body.data-reading .about .eyebrow { display: none; }
 .data-pane { max-width: var(--measure); margin: 0 auto; padding: 14px 40px 56px; }
 .data-pane[hidden] { display: none; }
 .data-pane h2 { font-size: 1.7rem; line-height: 1.2; margin: 4px 0 8px; scroll-margin-top: 80px; } .data-pane h2:focus, .part-index:focus { outline: none; }
@@ -642,3 +591,75 @@ body.data-reading .layers, body.data-reading .workbench .eyebrow { display: none
 .saving-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; } .saving-line p { margin: 0; }
 .saving-line:focus, .start-saved:focus { outline: none; } .saving-line:focus-visible, .start-saved:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 4px; }
 .start-saved > button { margin-top: 12px; }
+
+/* One bar, and the view in all the rest of the window (change 093). The bar holds the source, the search and the buttons of
+   the panels, which open over the page; the page itself never scrolls, so a scroll always belongs to the view. */
+body:not(.starting, .data-reading) #app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+.title-row { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; }
+.starting .title-row { display: none; }
+.banner { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.banner h1 { margin: 0; font-size: 16px; color: var(--on-band); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#source { min-width: 0; max-width: 300px; text-overflow: ellipsis; font-weight: 500; }
+.title-row .search { margin-right: auto; }
+#source, #search { padding: 5px 10px; height: 36px; }
+.drop > button, .details-toggle { height: 36px; padding: 0 12px; border: 1px solid var(--on-band-line); border-radius: 6px; background: transparent;
+  color: var(--on-band); font-size: 14px; white-space: nowrap; cursor: pointer; }
+.drop > button:hover, .details-toggle:hover { background: var(--on-band-wash); border-color: var(--on-band); }
+.drop > button[aria-expanded="true"], .details-toggle[aria-expanded="true"] { background: var(--surface); border-color: var(--surface); color: var(--ink); }
+.drop > button.waiting:not([aria-expanded="true"]) { background: var(--gold); border-color: var(--gold); color: var(--on-gold); }
+.button-name::after { content: ": "; white-space: pre; } .button-now { font-weight: 600; }
+.title-row .reading-switch { color: var(--on-band); white-space: nowrap; text-decoration-color: var(--on-band); }
+.drop { position: relative; }
+.panel { position: absolute; top: calc(100% + 8px); right: 0; z-index: 25; width: max-content; max-width: min(620px, calc(100vw - 24px)); max-height: calc(100vh - 80px);
+  overflow: auto; padding: 14px 16px; background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong); border-radius: 8px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2); }
+.site-header .panel :focus-visible { outline-color: var(--focus-ring); }
+.about-panel { left: 0; right: auto; width: min(620px, calc(100vw - 24px)); }
+.about h2 { font-size: 1.3rem; margin: 2px 0 4px; } .about .lead { margin: 4px 0 8px; }
+.view-panel { display: grid; gap: 12px; }
+.view-part { display: flex; flex-wrap: wrap; gap: 8px; } .view-part-name { flex-basis: 100%; margin: 0 0 -4px; font-size: 12px; color: var(--faint); }
+body:not(.diagram-view):not(.picture-view) .drawing-tools, .data-layer .ontology-only, body:not(.diagram-view) .diagram-as-text, body:not(.diagram-view) .diagram-unfold { display: none; }
+.side-extras > summary { cursor: pointer; color: var(--muted); } .side-panel { margin-top: 8px; max-width: 560px; }
+.actions-menu { display: flex; flex-direction: column; gap: 4px; min-width: 230px; padding: 8px; }
+
+.layout { flex: 1; min-height: 0; display: flex; }
+.focus-pane { position: relative; flex: 1; min-height: 0; }
+.detail-pane { position: relative; flex: 0 0 min(400px, 40vw); min-width: 0; display: flex; flex-direction: column; border-left: 1px solid var(--line); }
+.detail-pane .detail { flex: 1; min-height: 0; }
+.details-close { position: absolute; z-index: 1; top: 12px; right: 16px; padding: 3px 10px; font-size: 13px; }
+.detail > :first-child { padding-right: 64px; }
+/* Over the drawing: the terms looked at, at its top; what it shows and the key, at its foot. */
+.crumbs { padding: 6px 12px; }
+.crumbs:not(.map-crumbs):not(:has(> :nth-child(2))) { display: none; }
+.diagram-view:not(.diagram-text) .crumbs:not(.map-crumbs) { position: absolute; z-index: 2; top: 12px; left: 12px; max-width: calc(100% - 100px); padding: 2px 8px;
+  border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+.diagram-view:not(.diagram-text) .diagram-bar { display: flex; gap: 12px; align-items: center; position: absolute; z-index: 2; left: 12px; bottom: 20px; max-width: calc(100% - 40px);
+  padding: 3px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); font-size: 13px; }
+.diagram-note { margin: 0; }
+.diagram-zoom { right: 24px; }
+.diagram-zoom .diagram-fit, .diagram-zoom .map-fit { font-size: 14px; }
+#diagram:focus-visible, #map:focus-visible { outline-offset: -3px; }
+.scroll-bar { position: absolute; z-index: 1; touch-action: none; cursor: default; }
+.scroll-x { left: 0; right: 14px; bottom: 0; height: 14px; } .scroll-y { top: 0; bottom: 14px; right: 0; width: 14px; }
+.scroll-thumb { position: absolute; border-radius: 7px; background: var(--sheet-ink); border: 3px solid transparent; background-clip: padding-box; opacity: 0.55; }
+.map .scroll-thumb { background-color: var(--ink); }
+.scroll-x .scroll-thumb { top: 0; bottom: 0; } .scroll-y .scroll-thumb { left: 0; right: 0; }
+.scroll-thumb:hover, .scroll-thumb:active { opacity: 0.85; }
+.toast { position: fixed; z-index: 30; left: 50%; bottom: 24px; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; width: max-content; max-width: calc(100vw - 32px);
+  padding: 10px 14px; background: var(--surface); border: 1px solid var(--gold); border-radius: 8px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2); }
+.toast .status { color: var(--ink); font-size: 14px; overflow-wrap: anywhere; } .toast button { flex: none; }
+
+@media (max-width: 1180px) { body:not(.starting) .brand-word, .button-name { display: none; } body:not(.starting) .menu-open { padding: 6px 4px; } #source { max-width: 220px; } }
+/* On a narrow screen the bar has two rows, a panel is as wide as the screen, and the details stand below the view. */
+@media (max-width: 760px) {
+  .mast { padding: 5px 8px; gap: 4px; align-items: flex-start; } .title-row { flex-wrap: wrap; gap: 5px; }
+  .banner { flex: 1 1 0; gap: 5px; } #source { flex: 1; max-width: none; }
+  /* The empty part ends the first row, so the search and the view stand together on the second. */
+  .title-row::before { content: ""; order: 1; flex-basis: 100%; height: 0; margin-top: -5px; }
+  .title-row .search { order: 2; flex: 1 1 90px; margin: 0; } .title-row .reading-switch { order: 2; } .drop-view { order: 3; } .details-toggle { order: 4; }
+  .drop > button, .details-toggle { padding: 0 9px; font-size: 13px; } .drop { position: static; }
+  .button-name { display: inline; } .button-name::after { content: none; } .button-now { display: none; }
+  .panel, .about-panel { left: 8px; right: 8px; top: calc(100% + 4px); width: auto; max-width: none; }
+  .layout { flex-direction: column; } .detail-pane { flex: 0 0 50%; min-height: 0; border-left: 0; border-top: 1px solid var(--line-strong); }
+}
+/* A window too short for the bar and a view, as when a page is enlarged four times, scrolls instead (WCAG 2.2, 1.4.10). */
+@media (max-height: 340px) { body:not(.starting, .data-reading) #app { height: auto; } .site-header { position: static; } .layout { height: 100vh; min-height: 320px; } }
