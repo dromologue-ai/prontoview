@@ -1,4 +1,4 @@
-// Every perspective drawn every way (change 060): the vocabulary, the hierarchy, the links and the rules, each as a VOWL
+// Every perspective drawn every way (changes 060 and 094): the concepts, the vocabulary, the hierarchy, the links and the rules, each as a VOWL
 // diagram, a UML class diagram, a map and an outline, read once from the server and once from the same file opened as a
 // draft, so the page is shown to draw both alike. Prints one JSON line; the Python test judges it.
 const { press } = require('./bar.cjs');
@@ -10,7 +10,7 @@ const { chromium } = require('playwright');
   const errors = [], seen = {};
   page.on('pageerror', e => errors.push(String(e)));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
-  const NAMES = { vocabulary: 'Vocabulary', hierarchy: 'Hierarchy', links: 'Links', rules: 'Rules' };
+  const NAMES = { concepts: 'Concepts', vocabulary: 'Vocabulary', hierarchy: 'Hierarchy', links: 'Links', rules: 'Rules' };
   const drawnNow = () => page.evaluate(() => {
     const visible = e => !!e && e.getBoundingClientRect().width > 0;
     const boxes = [...document.querySelectorAll('#diagram .dg-node .dg-shape, #diagram .dg-label .dg-label-box')].map(n => n.getBoundingClientRect());
@@ -33,7 +33,7 @@ const { chromium } = require('playwright');
   });
   const read = async () => {
     const told = { drawn: {}, outline: {} };
-    for (const perspective of ['vocabulary', 'hierarchy', 'links', 'rules']) {
+    for (const perspective of ['concepts', 'vocabulary', 'hierarchy', 'links', 'rules']) {
       await press(page, 'view', `[data-perspective="${perspective}"]`);
       for (const visual of ['picture', 'uml', 'map', 'outline']) {
         await press(page, 'view', `.view[data-view="${visual}"]`);
@@ -48,6 +48,7 @@ const { chromium } = require('playwright');
           await page.waitForSelector(`#map[data-perspective="${perspective}"] .map-label`);
           told.drawn[key] = { shown: true, labels: await page.$$eval('.map-label', l => l.map(x => x.getAttribute('title')).sort()) };
         } else {
+          if (perspective === 'concepts') { await page.waitForSelector('#concepts tbody tr'); told.outline.concepts = await page.innerText('#concepts'); }
           if (perspective === 'hierarchy') { await page.waitForSelector('#tree > li'); told.outline.hierarchy = await page.textContent('#tree > li .tree-label'); }
           if (perspective === 'links') { await page.waitForSelector('#links > li'); told.outline.links = await page.textContent('#links > li .tree-label'); }
           if (perspective === 'vocabulary') { await page.waitForSelector('#taxonomy li'); told.outline.vocabulary = await page.isVisible('#taxonomy'); }

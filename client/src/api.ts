@@ -20,8 +20,8 @@ export interface TreeItem extends Brief { other_parents?: number; domain?: End[]
 /** A link drawn in the picture of a class: the link, which way it runs, and the class at its other end. */
 export interface FocusLink extends Member { direction: 'out' | 'in'; element?: Element | null; other: End | null }
 export type Section = 'hierarchy' | 'vocabulary' | 'links';
-/** What is looked at (change 060): the vocabulary, the hierarchy, the links or the rules. */
-export type Perspective = 'vocabulary' | 'hierarchy' | 'links' | 'rules';
+/** What is looked at (changes 060 and 094): the concepts, the vocabulary, the hierarchy, the links or the rules. */
+export type Perspective = 'concepts' | 'vocabulary' | 'hierarchy' | 'links' | 'rules';
 /** What a diagram draws: a perspective of the ontology, or the data's own graph of things and relationships (spec 017). */
 export type Drawn = Perspective | 'data';
 /** A node of a perspective's graph: a term, a copy of Thing, Literal or a datatype for one link, or a class made by a set operator. */
@@ -30,8 +30,8 @@ export interface DiagramNode { id: string; iri: string | null; label: string | n
   shape?: boolean; focus?: boolean; equivalent?: { iri: string; label: string | null }[];
   /** The classes an item of data belongs to. */ classes?: Member[] }
 /** An edge: a link (property), a subclass, a disjointness, a set operator's member, a broader concept, a concept a class
- * falls into, a shape's target, a property rule, or a hierarchy a vocabulary declaration names. */
-export interface DiagramEdge { id: string; kind: 'property' | 'subclass' | 'disjoint' | 'set' | 'broader' | 'top' | 'member' | 'in-concept'
+ * falls into, the scheme a concept is only said to be in, a shape's target, a property rule, or a hierarchy a vocabulary declaration names. */
+export interface DiagramEdge { id: string; kind: 'property' | 'subclass' | 'disjoint' | 'set' | 'broader' | 'top' | 'member' | 'in-concept' | 'in-scheme'
   | 'related' | 'targets' | 'constraint' | 'parent'; from: string; to: string; iri: string | null; label: string | null; element: Element | null;
   characteristics?: string[]; inverse?: { iri: string; label: string | null; cardinality?: string; quantifier?: 'some' | 'all' };
   cardinality?: string | null; quantifier?: 'some' | 'all'; operator?: 'union' | 'intersection' | 'complement'; focus?: boolean }
@@ -62,8 +62,8 @@ export interface Detail extends Brief { definition?: string | null; statements: 
 export interface Place { concepts: (Member & { through: Member | null })[]; classes: { total: number; items: Member[] } }
 // A link a class takes part in (change 051): out of it to the class its range names, or into it from its domain's class.
 export interface Link extends Member { direction: 'out' | 'in'; other: Member | null }
-export type Linked = Member & { links: Link[] };
-export interface ConceptRow extends Member { definition: string | null; schemes: Member[]; broader: Member[]; classes: { total: number; items: Linked[] } }
+export type Linked = Member & { definition?: string | null; links: Link[] };
+export interface ConceptRow extends Member { definition: string | null; synonyms?: string[]; schemes: Member[]; broader: Member[]; classes: { total: number; items: Linked[] } }
 export interface TermRow extends Member { key: string; definition: string | null; synonyms: string[]; broader: Member | null;
   uses: (Member & { kind: string | null; kind_label: string | null })[]; links: Link[] }
 export interface Taxonomy { declared: boolean; offset: number;
@@ -71,6 +71,16 @@ export interface Taxonomy { declared: boolean; offset: number;
   ungrouped: { total: number; items: Linked[] }; loose_links: { total: number; items: Member[] };
   letters: { letter: string; count: number }[]; letter: string | null; q: string; concepts?: { total: number; offset: number; items: ConceptRow[] };
   terms?: { total: number; offset: number; items: TermRow[] } }
+// The concepts on their own (change 094), as src/prontoview/concepts.py lists them: gathered by scheme, each concept after
+// the one it is under, with what is in it and what uses it.
+/** A link that leads to a concept, the class it starts from, and how many items do so; none yet where only a rule allows it. */
+export interface ConceptUse { link: Member; from: Member | null; count: number }
+export interface ConceptGroup { iri: string | null; label: string | null; definition: string | null; areas: boolean; total: number; uses: ConceptUse[] }
+export interface ConceptEntry extends Member { definition: string | null; synonyms: string[]; scheme: number; depth: number; broader: Member[];
+  things: { total: number; items: Member[] }; within: number; uses: ConceptUse[] }
+export interface ConceptListing { declared: boolean; offset: number; q: string; total: number; counts: { schemes: number; concepts: number };
+  schemes: ConceptGroup[]; items: ConceptEntry[]; unplaced: { total: number; items: Member[] };
+  contexts: (Member & { definition: string | null; serves: Member[]; includes: Member[] })[] }
 export interface ShapeBrief { iri: string; label: string; targets: Member[] }
 // Readings a source declares about itself (changes 040 to 044).
 export type Cell = { iri: string; label: string } | { value: string; language?: string; datatype?: string };
@@ -204,7 +214,7 @@ export const api = {
   },
   overview: () => get<{ triples: number; terms: number; kinds: { iri: string; label: string; count: number }[];
     roots: { total: number; items: Brief[] }; header?: string | null; namespace?: string; namespaces?: [string, number][];
-    shapes?: { total: number; items: ShapeBrief[] }; layers?: Record<Layer, number>; data?: Mapping | null }>('overview'),
+    shapes?: { total: number; items: ShapeBrief[] }; layers?: Record<Layer, number>; data?: Mapping | null; areas?: number }>('overview'),
   search: (q: string, inLayer?: Layer) => get<{ results: Brief[] }>('search', { q, limit: 12, ...(inLayer ? { layer: inLayer } : {}) }),
   items: (ofClass: string, q = '', offset = 0, sort = '', where = '') => get<DataTable>('search',
     { columns: 1, class: ofClass, q, offset, limit: 100, ...(sort ? { sort } : {}), ...(where ? { where } : {}) }),
@@ -232,6 +242,7 @@ export const api = {
   // What goes when a thing goes, or when one of its relationships does; and what a form that edits a graph can offer.
   removal: (iri: string, predicate = '', object = '') => get<Removal>('term', { iri, removal: 1, ...(predicate ? { predicate, object } : {}) }),
   offered: () => get<Offered>('search', { offered: 1 }),
+  concepts: (offset = 0, q = '') => get<ConceptListing>('taxonomy', { by: 'scheme', offset, ...(q ? { q } : {}) }),
   taxonomy: (offset = 0, letter = '', q = '') => get<Taxonomy>('taxonomy', { offset, ...(letter ? { letter } : {}), ...(q ? { q } : {}) }),
   operations: () => get<{ operations: Operation[]; editable: boolean }>('operations'),
   record: (iri: string) => get<AuthoredRecord>('record', { iri }),

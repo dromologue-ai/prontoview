@@ -1,6 +1,6 @@
 # Feature specification: graph files
 
-**Folder**: `specs/017-graph-files/` | **Status**: Active | **Changes**: 094
+**Folder**: `specs/017-graph-files/` | **Status**: Active | **Changes**: 095
 
 A **graph file** holds things and what is said of them: each **thing** (a node) has classes, **properties**, whose values
 are text, numbers or dates, and **relationships**, which lead to other things. ProntoView opens one, draws it, lets a

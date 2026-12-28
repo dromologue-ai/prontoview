@@ -2,7 +2,7 @@
 
 The statements added and removed are written into the original text: an object is taken out where it stands, a new one is
 put after the last statement about the same subject in the same graph, and every other byte, comments included, stays as
-it was. editing.py saves a file of one's own this way (change 094), and a proposal to somebody else's repository is made
+it was. editing.py saves a file of one's own this way (change 095), and a proposal to somebody else's repository is made
 the same way (change 083), so that a reviewer sees only what changed.
 
 The text is only cut and added to. Where each statement begins and ends is found here; what it says is always read by the

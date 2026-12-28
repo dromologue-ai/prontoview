@@ -20,17 +20,17 @@ const TRUNK = 44;              // the gap left under a parent for the trunk of l
 const TREE_GAP = 40;           // the space between two subtrees side by side
 const WRAP = 96;               // the widest line of a name inside a VOWL circle
 const READABLE = 0.9;           // the smallest a picture is first drawn, against life size, so its names can be read
-const MAX_TEXT = 150;
+const MAX_TEXT = 150;           // the widest a name is drawn; the full name stays in the title and the text twin
 const ZOOM = 1.5;               // how much one press of zoom enlarges or shrinks the picture
 /** The lines that make one term the child of another: these fold away under their parent. */
-const HIERARCHY = new Set<DiagramEdge['kind']>(['subclass', 'parent', 'broader', 'top', 'member', 'in-concept']);
+const HIERARCHY = new Set<DiagramEdge['kind']>(['subclass', 'parent', 'broader', 'top', 'member', 'in-concept', 'in-scheme']);
 /** The perspectives that are trees, drawn a level at a time from the top down. */
-const TREES = new Set(['hierarchy', 'vocabulary']);          // the widest a name is drawn; the full name stays in the title and the text twin
+const TREES = new Set(['concepts', 'vocabulary', 'hierarchy']);
 
 /** What each kind of line says, in the picture and in words. */
 export const EDGE_WORDS: Record<DiagramEdge['kind'], string> = {
   property: 'link', subclass: 'Subclass of', disjoint: 'Disjoint with', set: 'member of the set', broader: 'broader',
-  top: 'top concept of', member: 'member of', 'in-concept': 'in concept', related: 'related to', targets: 'targets',
+  top: 'top concept of', member: 'member of', 'in-concept': 'in concept', 'in-scheme': 'in scheme', related: 'related to', targets: 'targets',
   constraint: 'must have', parent: 'under',
 };
 const OPERATOR_SIGN = { union: '\u222A', intersection: '\u2229', complement: '\u00AC' } as const;
@@ -43,7 +43,7 @@ const STEREOTYPE: Partial<Record<Element | 'union' | 'intersection' | 'complemen
   union: 'unionClass', intersection: 'intersectionClass', complement: 'complementClass',
 };
 const EDGE_STEREOTYPE: Partial<Record<DiagramEdge['kind'], string>> = {
-  disjoint: 'disjointWith', broader: 'broader', top: 'topConceptOf', member: 'member', 'in-concept': 'subject', related: 'related',
+  disjoint: 'disjointWith', broader: 'broader', top: 'topConceptOf', member: 'member', 'in-concept': 'subject', 'in-scheme': 'inScheme', related: 'related',
   targets: 'targetClass', parent: 'hierarchy',
 };
 
@@ -166,7 +166,7 @@ export class DiagramView {
   private fold(diagram: Diagram): Diagram {
     const parents = new Map<string, string[]>();
     this.children = new Map();
-    // Only the hierarchy and the vocabulary are trees; a link is never a parent of anything, so the links and the rules are
+    // Only the concepts, the vocabulary and the hierarchy are trees; a link is never a parent of anything, so the links and the rules are
     // drawn whole.
     const join = (child: string, parent: string) => {
       (parents.get(child) ?? parents.set(child, []).get(child)!).push(parent);
@@ -209,9 +209,14 @@ export class DiagramView {
     this.parents = parents;
     const climb = (id: string) => { if (path.has(id)) return; path.add(id); for (const p of parents.get(id) ?? []) climb(p); };
     if (focus) climb(focus);
-    const isOpen = (id: string) => this.open.get(id) ?? (this.everything || path.has(id));
+    const isOpen = (id: string) => this.open.get(id) ?? (this.unfolded || path.has(id));
     const shown = new Set<string>();
     for (const n of diagram.nodes) if (!parents.has(n.id)) shown.add(n.id);
+    // A ring of terms, each under the next, hangs from no top: it is entered at its first term, or it would never be drawn.
+    const under = new Set<string>();
+    const reach = (id: string) => { for (const queue = [id]; queue.length;) { const at = queue.pop()!; if (!under.has(at)) { under.add(at); queue.push(...this.children.get(at) ?? []); } } };
+    shown.forEach(reach);
+    for (const n of diagram.nodes) if (!under.has(n.id)) { shown.add(n.id); reach(n.id); }
     for (let grew = true; grew;) {
       grew = false;
       for (const [child, ps] of parents) if (!shown.has(child) && ps.some(p => shown.has(p) && isOpen(p))) { shown.add(child); grew = true; }
@@ -237,8 +242,9 @@ export class DiagramView {
     this.everything = open; this.open.clear();
     if (this.whole && this.last) { this.show(this.whole, this.last.notation, this.last.options); this.fitView(true); }
   }
-  get unfolded() { return this.everything; }
-  private everything = false;
+  /** Until the person folds or unfolds them all, the concepts are drawn open and every other perspective a level at a time. */
+  get unfolded() { return this.everything ?? this.whole?.perspective === 'concepts'; }
+  private everything: boolean | null = null;
 
   /** Open a parent's children, or fold them away, and draw again centred where that parent is. */
   toggle(id: string) {
@@ -343,7 +349,7 @@ export class DiagramView {
     return lines;
   }
 
-  // The layout: the hierarchy and the vocabulary as trees from the top down, the links and the rules outward from where they
+  // The layout: the concepts, the vocabulary and the hierarchy as trees from the top down, the links and the rules outward from where they
   // unfold; it starts from nothing each time, so the same graph is drawn the same way, and no two bodies are left overlapping.
   private layout(diagram: Diagram, saved: Record<string, [number, number]>) {
     const bodies = this.bodies, byId = new Map(bodies.map(b => [b.id, b]));

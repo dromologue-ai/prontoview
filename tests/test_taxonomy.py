@@ -175,8 +175,8 @@ def test_terms_are_described_and_given_synonyms_in_the_page_and_a_draft_reads_it
     assert seen['rowAfter'] == ['BookingLine', 'Booking', 'One item of a booking.', 'Order line, Booking item'] or \
         seen['rowAfter'][2] == 'One item of a booking.'
     # The same taxonomy, read in the browser from a draft as the server reads it.
-    assert seen['draftConcepts'] == [['Equipment', 'Resources', 'Groupings', 'Scanner and 1 class through their superclasses'],
-                                     ['Resources', '', 'Groupings', 'Clinician, Room']]
+    assert seen['draftConcepts'] == [['Equipment', '', '', 'Resources', 'Groupings', 'Scanner and 1 class through their superclasses'],
+                                     ['Resources', 'The people, rooms and equipment an appointment uses.', '', '', 'Groupings', 'Clinician, Room']]
     assert seen['draftLone'] == ['Appointment']
     # Links with their classes, a link with no class apart, the letters (051, 052), and the parts in the table's filter (066).
     assert seen['draftLinks'] == ['at room from Appointment', 'at room to Room'] and seen['loose'] == ['note']

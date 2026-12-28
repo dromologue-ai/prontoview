@@ -1,8 +1,10 @@
 """One perspective of a source as a graph, for the VOWL and UML visualisations (change 060).
 
-A perspective is what is looked at; a visualisation is how it is drawn. The four perspectives of an ontology are:
+A perspective is what is looked at; a visualisation is how it is drawn. The five perspectives of an ontology are, in the
+order one is read and built:
 
-- vocabulary: concept schemes, their concepts from broad to narrow, and the classes that fall into each concept;
+- concepts: concept schemes and their concepts alone, from broad to narrow: the headings, the areas and the lists of values;
+- vocabulary: the same concepts with the classes that fall into each;
 - hierarchy: the classes and how one is a kind of another (`rdfs:subClassOf`), with the classes said to be the same
   (`owl:equivalentClass`), the classes made of others by union, intersection or complement, and the classes no thing can
   belong to two of at once (`owl:disjointWith`, `owl:AllDisjointClasses`); a hierarchy a vocabulary declaration names is
@@ -13,7 +15,7 @@ A perspective is what is looked at; a visualisation is how it is drawn. The four
 - rules: the SHACL shapes, the classes they target, and each property rule as a line from the class to what it allows,
   with its least and most counts.
 
-A fifth, data, is the graph the items themselves make (spec 017 GF-05): each item with the classes it belongs to, and each
+Beside them, data is the graph the items themselves make (spec 017 GF-05): each item with the classes it belongs to, and each
 relationship between two items as a line named by its property.
 
 The graph is the same for every visualisation. Nodes and edges carry their VOWL 2 element (see notation.py); the page
@@ -25,10 +27,11 @@ from __future__ import annotations
 
 import pyoxigraph as ox
 
-from . import notation
+from . import concepts, notation
 from .index import DCT, OWL, RDF, RDFS, SH, SKOS, Index, local_name, node_of
 
-PERSPECTIVES = ('vocabulary', 'hierarchy', 'links', 'rules', 'data')
+PERSPECTIVES = ('concepts', 'vocabulary', 'hierarchy', 'links', 'rules')
+DRAWN = (*PERSPECTIVES, 'data')
 BRANCHES = 60       # the most relationships of one item that are followed each way
 LIMIT = 80          # the most nodes one diagram draws
 MAX_LIMIT = 300
@@ -50,8 +53,8 @@ def perspective_of(value) -> str:
     """The perspective a request asks for; anything else is refused."""
     if value in (None, ''):
         return 'hierarchy'
-    if value not in PERSPECTIVES:
-        raise ValueError('Ask for the vocabulary, the hierarchy, the links, the rules or the data')
+    if value not in DRAWN:
+        raise ValueError('Ask for the concepts, the vocabulary, the hierarchy, the links, the rules or the data')
     return value
 
 
@@ -311,9 +314,34 @@ class _Builder:
                 if low is not None or high is not None:
                     said['cardinality'] = cardinality(low, high)
 
+    def expand_concepts(self, term, key: str):
+        """The concepts among themselves: what is broader, narrower, related or a member, and the scheme each is in. A
+        concept that only says which scheme it is in, with nothing broader, is joined to that scheme."""
+        if isinstance(term, ox.BlankNode):
+            return
+        self.arrange(term, key)
+        above = lambda c: self.objects(c, SKOS + 'broader') + self.subjects(SKOS + 'narrower', c)  # noqa: E731
+        tops = lambda c: self.objects(c, SKOS + 'topConceptOf') + self.subjects(SKOS + 'hasTopConcept', c)  # noqa: E731
+        for scheme in self.objects(term, SKOS + 'inScheme'):
+            if isinstance(scheme, ox.NamedNode) and not above(term) and scheme not in tops(term):
+                self.edge('in-scheme', key, self.node(scheme))
+        for concept in self.subjects(SKOS + 'inScheme', term):
+            if isinstance(concept, ox.NamedNode) and not above(concept) and term not in tops(concept):
+                self.edge('in-scheme', self.node(concept), key)
+
     def expand_vocabulary(self, term, key: str):
         if isinstance(term, ox.BlankNode):
             return
+        self.arrange(term, key)
+        classy = bool(set(CLASS_TYPES) & self.types(term))
+        for concept in self.objects(term, IN_GROUP) + (self.objects(term, DCT + 'subject') if classy else []):
+            if isinstance(concept, ox.NamedNode):
+                self.edge('in-concept', key, self.node(concept))
+        for cls in self.subjects(IN_GROUP, term) + [s for s in self.subjects(DCT + 'subject', term) if set(CLASS_TYPES) & self.types(s)]:
+            if isinstance(cls, ox.NamedNode):
+                self.edge('in-concept', self.node(cls), key)
+
+    def arrange(self, term, key: str):
         for parent in self.objects(term, SKOS + 'broader') + self.subjects(SKOS + 'narrower', term):
             self.edge('broader', key, self.node(parent))
         for child in self.subjects(SKOS + 'broader', term) + self.objects(term, SKOS + 'narrower'):
@@ -324,13 +352,6 @@ class _Builder:
             self.edge('top', self.node(top), key)
         for member in self.objects(term, SKOS + 'member'):
             self.edge('member', self.node(member), key)
-        classy = bool(set(CLASS_TYPES) & self.types(term))
-        for concept in self.objects(term, IN_GROUP) + (self.objects(term, DCT + 'subject') if classy else []):
-            if isinstance(concept, ox.NamedNode):
-                self.edge('in-concept', key, self.node(concept))
-        for cls in self.subjects(IN_GROUP, term) + [s for s in self.subjects(DCT + 'subject', term) if set(CLASS_TYPES) & self.types(s)]:
-            if isinstance(cls, ox.NamedNode):
-                self.edge('in-concept', self.node(cls), key)
         for other in self.objects(term, SKOS + 'related'):
             if isinstance(other, ox.NamedNode):
                 self.edge('related', key, self.node(other))
@@ -403,7 +424,7 @@ class _Builder:
         if self.perspective == 'data':
             return [r[0] for r in db.execute("SELECT iri FROM terms WHERE layer = 'data' AND out_degree > 0 "
                                              'ORDER BY in_degree + out_degree DESC, rank LIMIT 500')]
-        if self.perspective == 'vocabulary':
+        if self.perspective in ('concepts', 'vocabulary'):
             kinds = (SKOS + 'ConceptScheme', SKOS + 'Concept', SKOS + 'Collection')
         elif self.perspective == 'rules':
             kinds = (SH + 'NodeShape',)
@@ -438,6 +459,9 @@ class _Builder:
             if n['iri']:
                 n['label'] = name(n['iri'])
                 n['element'] = marks.get(n['iri'])
+                # A concept of another ontology, named here and not described, is a concept still.
+                if self.perspective == 'concepts' and n['element'] in (None, 'external'):
+                    n['element'] = 'concept'
             if self.perspective == 'data':
                 row = self.index.db.execute("SELECT id FROM terms WHERE iri = ? AND layer = 'data'", (n['iri'],)).fetchone()
                 if row:
@@ -473,6 +497,9 @@ def diagram(index: Index, perspective: str | None = None, iri: str | None = None
     limit = max(5, min(int(limit), MAX_LIMIT))
     if iri and index.term_id(iri) is None:
         raise KeyError(iri)
+    if iri and perspective == 'concepts':
+        # A class is found by the concept it falls into; a term in no concept leaves the concepts drawn from their schemes.
+        iri = concepts.nearest(index, iri)
     built = _Builder(index, perspective, limit)
     seeds = [iri] if iri else []
     if iri and perspective == 'links' and notation.PROPERTY_TYPES & built.types(ox.NamedNode(iri)):

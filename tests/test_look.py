@@ -87,7 +87,8 @@ def test_the_menu_is_prontoview_s_own_three_sites_and_a_host_frame_is_not_drawn(
     assert re.findall(r"href: '([^']+)'", sites) == ['https://dromopronto.ai/', 'https://skill-ontology.ai/', 'https://dromologue.ai/']
     built = (ROOT / 'src/prontoview/static/app.js').read_text()
     for site in ('dromopronto.ai', 'skill-ontology.ai'):
-        assert built.count(site) == 1, site  # planted: any other address on these sites would count twice
+        # Skill-O's terms are named by addresses under its namespace, /ns#, which are never links (change 094).
+        assert built.replace(f'https://{site}/ns#', '').count(site) == 1, site  # planted: any other address on these sites would count twice
     # ProntoView's own site, under prontoview.dromologue.ai, is where the guides are pages (change 068): it is named once,
     # by the Build your own panel, and every other dromologue.ai address but the menu's and the vocabularies' is refused.
     assert built.count('https://prontoview.dromologue.ai/') == 1

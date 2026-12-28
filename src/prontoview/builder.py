@@ -43,6 +43,11 @@ ARCHETYPES = (
     ('Thing', 'green', 'PartyPlaceThingUsual'),
     ('PartyPlaceThing', 'green', 'PartyPlaceThingUsual'),
 )
+# The colour archetypes of the Dromologue method, which the six ontology skills write with dmo:archetype, each read as the
+# kit's archetype of the same meaning (change 094).
+DMO = 'https://ontology.dromologue.ai/method#'
+METHOD = {DMO + 'MomentInterval': ARC + 'MomentInterval', DMO + 'Role': ARC + 'Role', DMO + 'Description': ARC + 'Description',
+          DMO + 'Thing': ARC + 'PartyPlaceThing'}
 USUAL = {ARC + name: ARC + usual for name, _, usual in ARCHETYPES}
 
 
@@ -156,11 +161,13 @@ def _part(term) -> dict:
 
 
 def archetype_of(store, iri: str) -> dict | None:
-    """The archetype a class names with arc:archetype, with its colour."""
-    for q in store.quads_for_pattern(node_of(iri), ox.NamedNode(ARC + 'archetype'), None, None):
-        for a in archetypes():
-            if isinstance(q.object, ox.NamedNode) and q.object.value == a['iri']:
-                return {'iri': a['iri'], 'label': a['label'], 'colour': a['colour']}
+    """The archetype a class names with arc:archetype, or with the ontology skills' dmo:archetype, with its colour."""
+    for predicate in (ARC + 'archetype', DMO + 'archetype'):
+        for q in store.quads_for_pattern(node_of(iri), ox.NamedNode(predicate), None, None):
+            named = METHOD.get(q.object.value, q.object.value) if isinstance(q.object, ox.NamedNode) else None
+            for a in archetypes():
+                if named == a['iri']:
+                    return {'iri': a['iri'], 'label': a['label'], 'colour': a['colour']}
     return None
 
 

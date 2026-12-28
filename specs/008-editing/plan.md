@@ -43,7 +43,7 @@ browser for drafts. Each refuses whole changes rather than half-applying them.
 
 - Whole statements against a revision, rather than RDF Patch with blank-node handling, because a person's file must
   round-trip byte for byte; the full RDF Patch design (stage 4) remains open.
-- A change cut into the file's own text (change 094), so that nothing else in the file moves. The one normal form it was
+- A change cut into the file's own text (change 095), so that nothing else in the file moves. The one normal form it was
   always written in before (the file's own prefixes, statements in read order, blank nodes named in first-use order) is
   kept for a text that cannot be followed.
 

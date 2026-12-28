@@ -1,9 +1,9 @@
 """Perspectives apart from visualisations, VOWL in full and UML after the OMG Ontology Definition Metamodel (change 060,
 spec 005 V-44 to V-49).
 
-A perspective is what is looked at: the vocabulary, the hierarchy, the links or the rules. A visualisation is how it is
-drawn: a VOWL diagram, a UML class diagram, a map or an outline. Every perspective can be drawn every way. The fixture is
-a made-up lending library that uses every part of the notation."""
+A perspective is what is looked at: the concepts (tests/test_concepts.py), the vocabulary, the hierarchy, the links or the
+rules. A visualisation is how it is drawn: a VOWL diagram, a UML class diagram, a map or an outline. Every perspective can
+be drawn every way. The fixture is a made-up lending library that uses every part of the notation."""
 import json
 import os
 from pathlib import Path
@@ -182,6 +182,8 @@ def test_every_perspective_is_drawn_every_way_from_the_server_and_a_draft(pinned
         assert 'url(#dg-open)' in uml['markers']
         assert 'url(#dg-triangle)' in told['drawn']['hierarchy uml']['markers']
         assert '\u00abnodeShape\u00bb' in told['drawn']['rules uml']['texts']
+        said = told['outline'].pop('concepts')
+        assert all(word in said for word in ('Headings and areas', 'Holdings', 'Printed', 'Item'))
         assert told['outline'] == {'hierarchy': 'Item', 'links': 'borrowed by', 'vocabulary': True, 'rules': True}
         assert 'view=outline&perspective=rules' in told['address']
         assert told['keyboard'] == 'Book'

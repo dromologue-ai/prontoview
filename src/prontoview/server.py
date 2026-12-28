@@ -21,7 +21,7 @@ from urllib.request import Request, build_opener, HTTPRedirectHandler
 
 import pyoxigraph as ox
 
-from . import builder, conform, contract as contract_module, data, diagram, editing, github as github_module, index as index_module, items, personal, readings, rules, views
+from . import builder, concepts, conform, contract as contract_module, data, diagram, editing, github as github_module, index as index_module, items, personal, readings, rules, views
 
 STATIC = Path(__file__).resolve().parent / 'static'
 MAX_BODY = 256 * 1024
@@ -339,6 +339,8 @@ class Session:
                 told['note'] = self.about[source]['note']
             return told
         if name == 'taxonomy':
+            if q.get('by') == 'scheme':   # the concepts on their own, gathered by scheme (change 094)
+                return concepts.listing(ix, number('offset', 0), q=q.get('q', ''))
             return views.taxonomy(ix, number('offset', 0), letter=q.get('letter') or None, q=q.get('q', ''))
         if name == 'map':
             return views.map_view(ix, q.get('iri') or None, number('limit', 2000), layer, q.get('perspective') or None)

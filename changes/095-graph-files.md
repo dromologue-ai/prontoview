@@ -1,7 +1,7 @@
-# 094 Graph files: open, follow, change and save
+# 095 Graph files: open, follow, change and save
 
 Tier: large. 28 December 2026. Specs 017-graph-files (new, GF-01 to GF-12), 008-editing (E-01, E-02, E-03 and I-06 modified;
-E-04, I-05, V-12 and V-57 reworded). Released as 0.42.0.
+E-04, I-05, V-12 and V-57 reworded). Released as 0.43.0.
 
 ## Scope
 

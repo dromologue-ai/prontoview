@@ -8,6 +8,7 @@ import N3Parser from 'n3/src/N3Parser';
 import type { Node, RuleStatement } from './rules';
 import type { Brief, Changed, Drawn, Offered, OfferedProperty, Removal, ClassGroup, Diagram, DiagramEdge, DiagramNode, Element, End, FocusLink, TreeItem, ConceptRow, Detail, Facets, Focus, Group, Link, LinkedFile, Member, Place, QuestionBrief, Range, Row, SourceInfo, Statement, Taxonomy, TermRow, Triple, Part, ShapeBrief } from './api';
 import { Checker, Conformance, FAILED } from './conform';
+import * as concepts from './concepts';
 import * as tabular from './tabular';
 import { addressed, listAt, renamed } from './unnamed';
 import { FORMATS, write, type Format } from './write';
@@ -48,7 +49,7 @@ const PREFIXES: Record<string, string> = { rdf: RDF, rdfs: RDFS, owl: OWL, skos:
 const SCHEMA_TYPES = new Set(['Class', 'ObjectProperty', 'DatatypeProperty', 'AnnotationProperty', 'FunctionalProperty',
   'InverseFunctionalProperty', 'TransitiveProperty', 'SymmetricProperty', 'AsymmetricProperty', 'ReflexiveProperty', 'IrreflexiveProperty',
   'Ontology', 'Restriction', 'DataRange'].map(t => OWL + t).concat([RDFS + 'Class', RDF + 'Property', RDFS + 'Datatype', SH + 'NodeShape',
-  SH + 'PropertyShape', SKOS + 'ConceptScheme', SKOS + 'Concept', SKOS + 'Collection']));
+  SH + 'PropertyShape', SKOS + 'ConceptScheme', SKOS + 'Concept', SKOS + 'Collection', concepts.CONTEXT]));
 const SCHEMA_PREDICATES = new Set([RDFS + 'subClassOf', RDFS + 'subPropertyOf', RDFS + 'domain', RDFS + 'range', OWL + 'equivalentClass',
   OWL + 'equivalentProperty', OWL + 'inverseOf', OWL + 'disjointWith', OWL + 'imports', OWL + 'versionIRI', OWL + 'propertyChainAxiom',
   OWL + 'unionOf', OWL + 'oneOf', SKOS + 'inScheme', SKOS + 'topConceptOf', SKOS + 'hasTopConcept']);
@@ -792,7 +793,7 @@ function allLinks(graph: Graph, iri: string): Link[] {
     }
   return found.sort((a, b) => before(linkKey(a), linkKey(b)));
 }
-const withLinks = (graph: Graph, m: Member) => ({ ...m, links: linksOf(graph, m.iri) });
+const withLinks = (graph: Graph, m: Member) => ({ ...m, definition: graph.terms.get(m.iri)?.definition ?? null, links: linksOf(graph, m.iri) });
 function looseLinks(graph: Graph): { total: number; items: Member[] } {
   const loose = graph.sorted([...graph.terms.values()].filter(t => t.out > 0 && t.layer === 'ontology' && LINK_TYPES.includes(t.kind || '')
     && !linked(graph, t.iri, RDFS + 'domain', 'out').length && !linked(graph, t.iri, RDFS + 'range', 'out').length).map(t => t.iri));
@@ -870,7 +871,7 @@ function taxonomy(graph: Graph, offset: number, chosen = '', q = ''): Taxonomy {
     result.letters = lettersOf(every.map(t => t.label));
     const chosenConcepts = every.filter(t => kept(t.label, letter, words));
     const page = chosenConcepts.slice(offset, offset + PAGE);
-    result.concepts = { total: chosenConcepts.length, offset, items: page.map((t): ConceptRow => ({ ...member(graph, t.iri), definition: t.definition,
+    result.concepts = { total: chosenConcepts.length, offset, items: page.map((t): ConceptRow => ({ ...member(graph, t.iri), definition: t.definition, synonyms: t.synonyms,
       schemes: graph.sorted([...linked(graph, t.iri, SKOS + 'inScheme', 'out'), ...linked(graph, t.iri, SKOS + 'topConceptOf', 'out')]).slice(0, 5).map(s => member(graph, s.iri)),
       broader: graph.sorted([...linked(graph, t.iri, SKOS + 'broader', 'out'), ...linked(graph, t.iri, SKOS + 'narrower', 'in')]).slice(0, 5).map(s => member(graph, s.iri)),
       classes: (c => ({ ...c, items: c.items.map(m => withLinks(graph, m)) }))(taxonomyPlace(graph, t.iri).classes) })) };
@@ -948,7 +949,7 @@ const VOCABULARY_VIA = [SKOS + 'broader', SKOS + 'narrower', SKOS + 'topConceptO
 const LINKS_VIA = [RDFS + 'subPropertyOf'];
 const CONCEPT_KINDS = [SKOS + 'Concept', SKOS + 'ConceptScheme', SKOS + 'Collection'];
 type Section = 'hierarchy' | 'vocabulary' | 'links';
-type Perspective = 'vocabulary' | 'hierarchy' | 'links' | 'rules';
+type Perspective = 'concepts' | 'vocabulary' | 'hierarchy' | 'links' | 'rules';
 function sectionOf(value: unknown): Section {
   if (value === undefined || value === '' || value === 'classes') return 'hierarchy';
   if (value === 'hierarchy' || value === 'vocabulary' || value === 'links') return value;
@@ -986,10 +987,11 @@ function sectionTops(graph: Graph, section: Section, inLayer: (t: Term) => boole
 }
 function perspectiveOf(value: unknown): Perspective {
   if (value === undefined || value === '') return 'hierarchy';
-  if (value === 'vocabulary' || value === 'hierarchy' || value === 'links' || value === 'rules') return value;
-  throw new Error('Ask for the vocabulary, the hierarchy, the links or the rules');
+  if (value === 'concepts' || value === 'vocabulary' || value === 'hierarchy' || value === 'links' || value === 'rules') return value;
+  throw new Error('Ask for the concepts, the vocabulary, the hierarchy, the links or the rules');
 }
 function mapOf(graph: Graph, perspective: Perspective, iri: string, limit: number, inLayer: (t: Term) => boolean) {
+  if (perspective === 'concepts') return concepts.mapLevel(graph, iri && graph.get(iri).iri, limit, iri ? graph.brief(graph.get(iri)) : null);
   if (perspective === 'links' || perspective === 'rules') {
     const counts = new Map<string, number>();
     let loose = 0;
@@ -1040,7 +1042,9 @@ function cardinality(low: number | null, high: number | null): string | null {
   return `${low ?? 0}..${high ?? '*'}`;
 }
 const BRANCHES = 60;      // the most relationships drawn each way from one thing, as src/prontoview/diagram.py has it
-function diagramOf(graph: Graph, perspective: Drawn, focus: string, limit: number): Diagram {
+function diagramOf(graph: Graph, perspective: Drawn, asked: string, limit: number): Diagram {
+  // In the concepts a class is found by the concept it falls into (change 094).
+  const focus = asked && perspective === 'concepts' ? concepts.nearest(graph, asked) : asked;
   // Nodes are kept by their key: an IRI, or a blank node's key in the draft.
   const nodes = new Map<string, DiagramNode>(), edges = new Map<string, DiagramEdge>(), alias = new Map<string, string>();
   const queue: string[] = [], seen = new Set<string>();
@@ -1179,16 +1183,28 @@ function diagramOf(graph: Graph, perspective: Drawn, focus: string, limit: numbe
       }
     }
   };
-  const expandVocabulary = (k: string, key: string) => {
-    if (!named(k)) return;
+  const arrange = (k: string, key: string) => {
     for (const p of [...objects(k, SKOS + 'broader'), ...subjects(SKOS + 'narrower', k)]) edge('broader', key, node(p));
     for (const c of [...subjects(SKOS + 'broader', k), ...objects(k, SKOS + 'narrower')]) edge('broader', node(c), key);
     for (const sc of [...objects(k, SKOS + 'topConceptOf'), ...subjects(SKOS + 'hasTopConcept', k)]) edge('top', key, node(sc));
     for (const t of [...subjects(SKOS + 'topConceptOf', k), ...objects(k, SKOS + 'hasTopConcept')]) edge('top', node(t), key);
     for (const m of objects(k, SKOS + 'member')) edge('member', node(m), key);
+    for (const o of objects(k, SKOS + 'related')) if (named(o)) edge('related', key, node(o));
+  };
+  const expandVocabulary = (k: string, key: string) => {
+    if (!named(k)) return;
+    arrange(k, key);
     for (const c of [...objects(k, IN_GROUP), ...(isClassKey(k) ? objects(k, SUBJECT) : [])]) if (named(c)) edge('in-concept', key, node(c));
     for (const c of [...subjects(IN_GROUP, k), ...subjects(SUBJECT, k).filter(isClassKey)]) if (named(c)) edge('in-concept', node(c), key);
-    for (const o of objects(k, SKOS + 'related')) if (named(o)) edge('related', key, node(o));
+  };
+  // The concepts among themselves; one that only says which scheme it is in, with nothing broader, is joined to that scheme.
+  const expandConcepts = (k: string, key: string) => {
+    if (!named(k)) return;
+    arrange(k, key);
+    const above = (c: string) => objects(c, SKOS + 'broader').length + subjects(SKOS + 'narrower', c).length > 0;
+    const top = (c: string, scheme: string) => objects(c, SKOS + 'topConceptOf').includes(scheme) || subjects(SKOS + 'hasTopConcept', c).includes(scheme);
+    for (const scheme of objects(k, SKOS + 'inScheme')) if (named(scheme) && !above(k) && !top(k, scheme)) edge('in-scheme', key, node(scheme));
+    for (const c of subjects(SKOS + 'inScheme', k)) if (named(c) && !above(c) && !top(c, k)) edge('in-scheme', node(c), key);
   };
   const constraints = (shape: string, owner: string) => {
     for (const ps of objects(shape, SH + 'property')) {
@@ -1234,14 +1250,14 @@ function diagramOf(graph: Graph, perspective: Drawn, focus: string, limit: numbe
       }
     }
   };
-  const expand = { data: expandData, hierarchy: expandHierarchy, links: expandLinks, vocabulary: expandVocabulary, rules: expandRules }[perspective];
+  const expand = { data: expandData, hierarchy: expandHierarchy, links: expandLinks, concepts: expandConcepts, vocabulary: expandVocabulary, rules: expandRules }[perspective];
   const seeds = (): string[] => {
     if (perspective === 'data') return graph.sorted([...graph.terms.values()].filter(t => t.layer === 'data' && t.out > 0).map(t => t.iri))
       .sort((a, b) => (b.inn + b.out) - (a.inn + a.out)).map(t => t.iri);
     const ontology = [...graph.terms.values()].filter(t => t.layer === 'ontology' && t.out > 0);
     const by = (kinds: string[]) => ontology.filter(t => kinds.includes(t.kind || ''))
       .sort((a, b) => b.children.size - a.children.size || (b.inn + b.out) - (a.inn + a.out) || naturalKey(a.label).localeCompare(naturalKey(b.label))).map(t => t.iri);
-    if (perspective === 'vocabulary') return by(CONCEPT_KINDS);
+    if (perspective === 'concepts' || perspective === 'vocabulary') return by(CONCEPT_KINDS);
     if (perspective === 'rules') return by([SH + 'NodeShape']);
     if (perspective === 'links') {
       const used = new Map<string, number>();
@@ -1273,6 +1289,8 @@ function diagramOf(graph: Graph, perspective: Drawn, focus: string, limit: numbe
     if (perspective === 'data' && n.iri && graph.terms.get(n.iri)?.layer === 'data') {
       n.element = 'item'; n.classes = graph.sorted(new Set(typesOf(graph, n.iri))).map(t => ({ iri: t.iri, label: t.label }));
     }
+    // A concept of another ontology, named here and not described, is a concept still.
+    if (n.iri && perspective === 'concepts' && (!n.element || n.element === 'external')) n.element = 'concept';
     if (n.operator && !n.iri) { n.element = n.operator; n.label = n.operator[0].toUpperCase() + n.operator.slice(1); }
     if (n.shape && !n.iri) { n.element = 'shape'; n.label = 'Shape'; }
     for (const q of n.equivalent || []) q.label = name(q.iri);
@@ -1374,7 +1392,7 @@ export function answer(source: string, path: string, q: Record<string, string | 
                namespaces: [...spaces.entries()].sort((a, b) => b[1] - a[1]),
                kinds: [...kinds.entries()].sort((a, b) => b[1] - a[1]).slice(0, 30).map(([iri, count]) => ({ iri, label: graph.terms.get(iri)?.label || local(iri), count })),
                roots: roots(0, 20, 'hierarchy'), header: header(graph), namespace: draft.namespace, shapes: shapeList(graph), layers,
-               ontology_files: [], data: layers.data ? mapping(graph) : null };
+               ontology_files: [], data: layers.data ? mapping(graph) : null, areas: concepts.areas(graph) };
     }
     case 'search': {
       const words = wordsOf(String(q.q || ''));
@@ -1487,7 +1505,8 @@ export function answer(source: string, path: string, q: Record<string, string | 
         .sort((a, b) => b.size - a.size).slice(0, num('limit', 2000));
       return { centre: iri ? graph.brief(graph.get(iri)) : null, total: level.length, shown: items.length, outside: [], items };
     }
-    case 'taxonomy': return taxonomy(graph, num('offset', 0), String(q.letter || ''), String(q.q || ''));
+    case 'taxonomy': if (q.by === 'scheme') return concepts.listing(graph, num('offset', 0), String(q.q || ''));
+      return taxonomy(graph, num('offset', 0), String(q.letter || ''), String(q.q || ''));
     case 'operations': return { operations: [], editable: false };
     case 'questions': return readings.get(draft.id)?.questions || { total: 0, items: [] };
     case 'question': {
