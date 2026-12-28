@@ -22,8 +22,9 @@ classifiers = [
 dependencies = ["pyoxigraph==0.5.14"]
 
 [project.urls]
-Homepage = "https://github.com/dromologue-ai/prontoview"
-Documentation = "https://github.com/dromologue-ai/prontoview/blob/main/docs/using.md"
+Homepage = "https://prontoview.dromologue.ai/"
+Repository = "https://github.com/dromologue-ai/prontoview"
+Documentation = "https://prontoview.dromologue.ai/guides/"
 Issues = "https://github.com/dromologue-ai/prontoview/issues"
 Changelog = "https://github.com/dromologue-ai/prontoview/tree/main/changes"
 

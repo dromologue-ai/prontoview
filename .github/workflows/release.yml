@@ -197,7 +197,7 @@ jobs:
 
   # Change 061: ProntoView's own site, written by the release job from the commit released and deployed here once the
   # release is published, so it cannot drift from the repository. This job runs no project code and can write only the
-  # site. The check after it, read-only, fails the release unless the site's own address and dromologue.ai/prontoview/
+  # site. The check after it, read-only, fails the release unless the site's own address and prontoview.dromologue.ai
   # serve exactly the files just built. Nothing else publishes the site, and nothing runs on a timer.
   site:
     needs: [release, publish]
@@ -229,13 +229,13 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: release
-      - name: The site serves this release, at its own address and at dromologue.ai
+      - name: The site serves this release, at GitHub Pages and at prontoview.dromologue.ai
         env:
           PAGES: ${{ needs.site.outputs.url }}
         run: |
           set -o pipefail
           python3 tools/official_site.py check "$PAGES" meta/site-release.json | tee -a "$GITHUB_STEP_SUMMARY"
-          python3 tools/official_site.py check https://dromologue.ai/prontoview/ meta/site-release.json | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 tools/official_site.py check https://prontoview.dromologue.ai/ meta/site-release.json | tee -a "$GITHUB_STEP_SUMMARY"
 
   notify:
     needs: [release, publish]

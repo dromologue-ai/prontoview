@@ -45,6 +45,7 @@
 
 - [x] T022 The site's pages carry what search engines read, a sitemap, and analytics with consent (R-18) (change 086)
 - [x] T023 The front page offers the editor first, at `editor/` (R-19) (change 089)
+- [x] T024 The site at an address of its own, with visitors' work brought across (R-20) (change 092)
 
 ## Open
 

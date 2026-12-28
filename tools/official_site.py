@@ -38,7 +38,10 @@ sys.path.insert(0, str(ROOT / 'src'))
 
 
 REPOSITORY = 'https://github.com/dromologue-ai/prontoview'
-SITE = 'https://dromologue.ai/prontoview/'  # the site's one preferred address, whichever copy a visitor reached
+SITE = 'https://prontoview.dromologue.ai/'  # the site's one preferred address, whichever copy a visitor reached
+# The address it had before change 092. It forwards here, all but the page that hands over what a browser kept there.
+FORMER = 'https://dromologue.ai/prontoview/'
+HANDOVER = ('handover/index.html', 'handover/handover.js')
 STATIC = ROOT / 'tools/site'  # the site's own script and the picture a shared link shows
 KIT = ROOT / 'builder/kit'
 PICTURES = {'editor.png': 'pantry-focus.png', 'editor-dark.png': 'pantry-focus-dark.png'}
@@ -502,6 +505,9 @@ def write(out: Path, skills: Path) -> dict:
             if code := prontoview(['publish', str(place), *shown, *more]):
                 raise SystemExit(f'publishing the {place.name} failed ({code})')
             page = (place / 'index.html').read_text(encoding='utf-8')
+            # What a visitor made at the site's former address is brought here (R-20); only that page may be framed.
+            page = page.replace("default-src 'none';", f"default-src 'none'; frame-src {FORMER}handover/;", 1)
+            page = page.replace('</body>', '<script src="../moved.js"></script>\n</body>', 1)
             (place / 'index.html').write_text(page.replace('</title>', '</title>\n'
                 f'<meta name="description" content="{html.escape(about)}">\n<link rel="canonical" href="{SITE}{place.name}/">', 1), encoding='utf-8')
         downloads.mkdir()
@@ -524,7 +530,9 @@ def write(out: Path, skills: Path) -> dict:
     guides = write_guides(out, __version__)
     (out / 'site.css').write_text(STYLE.lstrip())
     (out / 'sitemap.xml').write_text(sitemap())
-    for name in ('analytics.js', 'start.js', 'share.png'):
+    (out / 'robots.txt').write_text(f'User-agent: *\nAllow: /\n\nSitemap: {SITE}sitemap.xml\n')
+    (out / 'handover').mkdir()
+    for name in ('analytics.js', 'start.js', 'moved.js', 'share.png', *HANDOVER):
         shutil.copyfile(STATIC / name, out / name)
     # The front page shows the editor as the README does, in light and dark, from the pictures held to the look (R-17).
     for name, taken in PICTURES.items():
@@ -534,7 +542,7 @@ def write(out: Path, skills: Path) -> dict:
     record = {'release': __version__, 'app.js': _sha((viewer / 'static/app.js').read_bytes()),
               'skills': {name: _sha((out / 'skills' / f'{name}.zip').read_bytes()) for name, _ in SKILLS},
               'guides': guides,
-              'site': {name: _sha((out / name).read_bytes()) for name in ('analytics.js', 'start.js', 'share.png', 'sitemap.xml', 'client.json', *PICTURES, 'viewer/static/formats.js',
+              'site': {name: _sha((out / name).read_bytes()) for name in ('analytics.js', 'start.js', 'moved.js', *HANDOVER, 'share.png', 'sitemap.xml', 'robots.txt', 'client.json', *PICTURES, 'viewer/static/formats.js',
                                                                           'editor/index.html', 'editor/static/app.js', 'editor/static/formats.js')},
               'downloads': {name: _sha((downloads / name).read_bytes()) for name in sorted(p.name for p in downloads.iterdir())}}
     (out / 'release.json').write_text(json.dumps(record, indent=2, sort_keys=True) + '\n')
