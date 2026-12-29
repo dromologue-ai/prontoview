@@ -903,3 +903,4 @@
 {"at":"2026-12-28T20:40:02Z","id":"customer:v0.45.0","links":["GH-82"],"ref":"v0.45.0","sha":"d1b6e98c14ad32a2754c46619912f0f9d4d609f5","source":"github","type":"customer.released"}
 {"at":"2026-12-29T07:01:00Z","branch":"claude/project-thread-gebh75","id":"step:082:verdict:2026-12-29T07:01:00Z:v0.33.0","kind":"verdict","links":["v0.33.0"],"recorded_at":"2026-12-29T07:01:00Z","ref":"082","source":"recorded","type":"loop.step"}
 {"at":"2026-12-29T07:01:06Z","branch":"claude/project-thread-gebh75","id":"step:083:verdict:2026-12-29T07:01:06Z:v0.34.0","kind":"verdict","links":["v0.34.0"],"recorded_at":"2026-12-29T07:01:06Z","ref":"083","source":"recorded","type":"loop.step"}
+{"at":"2026-12-29T07:01:26Z","id":"github:GH-83:started","links":[],"ref":"GH-83","source":"github","type":"work_item.started"}
