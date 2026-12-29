@@ -29,7 +29,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   const other = await open('example.org'); await other.at('');
   seen.other = { google: other.google, banner: await other.page.$$eval('.consent', b => b.length), choice: await other.page.isVisible('[data-cookie-choice]') };
 
-  const site = await open('prontoview.dromologue.ai'); await site.at('');
+  const site = await open('prontoview.ai'); await site.at('');
   seen.first = { google: [...site.google], banner: await shown(site.page), layer: await layer(site.page) };
   await site.page.click('.consent button:text("Decline")');
   seen.declined = { kept: await site.page.evaluate(() => localStorage.getItem('dromologue_consent')), banner: await shown(site.page), last: (await layer(site.page)).pop() };

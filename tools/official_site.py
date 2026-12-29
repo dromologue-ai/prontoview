@@ -38,10 +38,13 @@ sys.path.insert(0, str(ROOT / 'src'))
 
 
 REPOSITORY = 'https://github.com/dromologue-ai/prontoview'
-SITE = 'https://prontoview.dromologue.ai/'  # the site's one preferred address, whichever copy a visitor reached
-# The address it had before change 092. It forwards here, all but the page that hands over what a browser kept there.
-FORMER = 'https://dromologue.ai/prontoview/'
+SITE = 'https://prontoview.ai/'  # the site's one preferred address, whichever copy a visitor reached
+# The addresses it had before change 099 and, before change 092, first. Both forward here, all but the pages that bring
+# across what a browser kept there: the first gives it to the second (handover/), and the second to this one (moving/).
+FORMER = 'https://prontoview.dromologue.ai/'
+FIRST = 'https://dromologue.ai/prontoview/'
 HANDOVER = ('handover/index.html', 'handover/handover.js')
+MOVING = ('moving/index.html', 'moving/moving.js', 'moving/moving.css')
 STATIC = ROOT / 'tools/site'  # the site's own script and the picture a shared link shows
 KIT = ROOT / 'builder/kit'
 PICTURES = {'editor.png': 'pantry-focus.png', 'editor-dark.png': 'pantry-focus-dark.png'}
@@ -254,6 +257,7 @@ def front_page(version: str) -> str:
 <p class="small">Free. <a href="editor/#account" data-start="account">Sign in</a> with {e(SAVING['ways'])} to save your ontologies and come back to them on any
 computer. We store what you save in your {e(SAVING['label'])} account until you delete it (<a href="{e(SAVING['privacy'])}">privacy</a>). If you do not sign in,
 your work is kept only in this browser and we store none of it.</p>
+<p class="small">Did you work at our old address? <a href="{e(FORMER)}moving/">Bring that work here</a>.</p>
 </div>
 <picture class="shot"><source srcset="editor-dark.png" media="(prefers-color-scheme: dark)"><img src="editor.png" width="1400" height="1260" alt="The editor showing a small ontology: a diagram of the class Shift and what it links to, with its details beside it"></picture>
 </div>
@@ -506,9 +510,8 @@ def write(out: Path, skills: Path) -> dict:
             if code := prontoview(['publish', str(place), *shown, *more]):
                 raise SystemExit(f'publishing the {place.name} failed ({code})')
             page = (place / 'index.html').read_text(encoding='utf-8')
-            # What a visitor made at the site's former address is brought here (R-21); only that page may be framed.
-            page = page.replace("default-src 'none';", f"default-src 'none'; frame-src {FORMER}handover/;", 1)
-            page = page.replace('</body>', '<script src="../moved.js"></script>\n</body>', 1)
+            if place.name == 'editor':  # the way to what a visitor made at the site's old addresses (R-22)
+                page = page.replace('</body>', '<script src="../came.js"></script>\n</body>', 1)
             (place / 'index.html').write_text(page.replace('</title>', '</title>\n'
                 f'<meta name="description" content="{html.escape(about)}">\n<link rel="canonical" href="{SITE}{place.name}/">', 1), encoding='utf-8')
         downloads.mkdir()
@@ -533,7 +536,8 @@ def write(out: Path, skills: Path) -> dict:
     (out / 'sitemap.xml').write_text(sitemap())
     (out / 'robots.txt').write_text(f'User-agent: *\nAllow: /\n\nSitemap: {SITE}sitemap.xml\n')
     (out / 'handover').mkdir()
-    for name in ('analytics.js', 'start.js', 'moved.js', 'share.png', *HANDOVER):
+    (out / 'moving').mkdir()
+    for name in ('analytics.js', 'start.js', 'came.js', 'share.png', *HANDOVER, *MOVING):
         shutil.copyfile(STATIC / name, out / name)
     # The front page shows the editor as the README does, in light and dark, from the pictures held to the look (R-17).
     for name, taken in PICTURES.items():
@@ -543,7 +547,7 @@ def write(out: Path, skills: Path) -> dict:
     record = {'release': __version__, 'app.js': _sha((viewer / 'static/app.js').read_bytes()),
               'skills': {name: _sha((out / 'skills' / f'{name}.zip').read_bytes()) for name, _ in SKILLS},
               'guides': guides,
-              'site': {name: _sha((out / name).read_bytes()) for name in ('analytics.js', 'start.js', 'moved.js', *HANDOVER, 'share.png', 'sitemap.xml', 'robots.txt', 'client.json', *PICTURES, 'viewer/static/formats.js',
+              'site': {name: _sha((out / name).read_bytes()) for name in ('analytics.js', 'start.js', 'came.js', *HANDOVER, *MOVING, 'share.png', 'sitemap.xml', 'robots.txt', 'client.json', *PICTURES, 'viewer/static/formats.js',
                                                                           'editor/index.html', 'editor/static/app.js', 'editor/static/formats.js')},
               'downloads': {name: _sha((downloads / name).read_bytes()) for name in sorted(p.name for p in downloads.iterdir())}}
     (out / 'release.json').write_text(json.dumps(record, indent=2, sort_keys=True) + '\n')

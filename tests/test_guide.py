@@ -116,8 +116,8 @@ def test_a_visitor_finds_the_guide_and_builds_an_ontology_in_words(tmp_path):
     assert seen['skills'] == [release + f'{name}.zip' for name in _skills()]
     assert seen['skillsSite'] == ONTOLOGY_SITE
     # Change 068: each guide opens as a page of ProntoView's own site, starting with the introduction.
-    assert seen['guides'][0] == 'https://prontoview.dromologue.ai/guides/introduction.html'
-    assert all(re.fullmatch(r'https://prontoview\.dromologue\.ai/guides/[\w-]+\.html', g) for g in seen['guides']), seen['guides']
+    assert seen['guides'][0] == 'https://prontoview.ai/guides/introduction.html'
+    assert all(re.fullmatch(r'https://prontoview\.ai/guides/[\w-]+\.html', g) for g in seen['guides']), seen['guides']
     assert f'prontoview@v{__version__}' in seen['code'] and 'prontoview wizard' in seen['code']
     assert seen['linked'].startswith('Saved') and seen['detailed'].startswith('Saved')
     graph = {(str(t.subject), str(t.predicate), str(t.object)) for t in ox.parse(seen['download']['text'].encode(), format=ox.RdfFormat.TURTLE)}

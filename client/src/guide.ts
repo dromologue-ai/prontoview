@@ -8,10 +8,10 @@ import { offered } from './account';
 import { el } from './dom';
 
 // The release this page belongs to. A release raises it with the package's version, and a test fails when they differ.
-export const RELEASE = '0.45.0';
+export const RELEASE = '0.46.0';
 const REPOSITORY = 'https://github.com/dromologue-ai/prontoview';
 // ProntoView's own site, where every guide is a page (tools/official_site.py writes them).
-export const SITE = 'https://prontoview.dromologue.ai/';
+export const SITE = 'https://prontoview.ai/';
 
 // ProntoView's own skills, each a zip in the assets of the release. A test fails when a skill ProntoView owns has no
 // download here, or when one of the ontology skills is offered here as well as on the ontology site.
