@@ -33,6 +33,18 @@ SECURITY_HEADERS = {
     'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'Cache-Control': 'no-store',
     'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Resource-Policy': 'same-origin',
 }
+FRAMING = 'same-origin'   # the one other choice of who may show the page inside a page of theirs (spec 011 V-67)
+
+
+def security_headers(framing: str | None = None) -> dict[str, str]:
+    """The headers the page is sent with. No page may show it in a frame, unless whoever serves it allows pages of its own
+    origin; there is no way to allow another site's, which could lay a page over it and steal a person's clicks."""
+    if framing is None:
+        return dict(SECURITY_HEADERS)
+    if framing != FRAMING:
+        raise ValueError(f'framing can only be {FRAMING!r}: pages of any other site are always refused')
+    policy = SECURITY_HEADERS['Content-Security-Policy']
+    return {**SECURITY_HEADERS, 'Content-Security-Policy': policy.replace("frame-ancestors 'none'", "frame-ancestors 'self'")}
 
 
 class _NoRedirect(HTTPRedirectHandler):
@@ -401,7 +413,8 @@ class Session:
         if name == 'roots':
             return views.roots(ix, number('offset', 0), layer=layer, section=q.get('section') or None)
         if name == 'diagram':
-            return diagram.diagram(ix, q.get('perspective') or None, q.get('iri') or None, number('limit', diagram.LIMIT))
+            return diagram.diagram(ix, q.get('perspective') or None, q.get('iri') or None, number('limit', diagram.LIMIT),
+                                   (q.get('with') or '').split())
         if name == 'children':
             return views.children(ix, q['iri'], number('offset', 0), section=q.get('section') or None)
         if name == 'focus':

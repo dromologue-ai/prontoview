@@ -35,6 +35,7 @@ DRAWN = (*PERSPECTIVES, 'data')
 BRANCHES = 60       # the most relationships of one item that are followed each way
 LIMIT = 80          # the most nodes one diagram draws
 MAX_LIMIT = 300
+MOST_NAMED = 12     # the most items one address may name to be marked together (spec 005 V-65)
 IN_GROUP = 'https://dromologue.ai/ns/archetypes#inGroup'
 CHARACTERISTICS = {OWL + 'FunctionalProperty': 'functional', OWL + 'InverseFunctionalProperty': 'inverse functional',
                    OWL + 'TransitiveProperty': 'transitive', OWL + 'SymmetricProperty': 'symmetric',
@@ -142,6 +143,14 @@ class _Builder:
 
     def full(self) -> bool:
         return len(self.nodes) >= self.limit
+
+    def place(self, iris: list[str]):
+        """Draw these terms whatever else there is room for, so each one an address names is in the drawing (V-65)."""
+        for iri in iris:
+            if self.perspective == 'links' and notation.PROPERTY_TYPES & self.types(ox.NamedNode(iri)):
+                self.link(ox.NamedNode(iri))
+            else:
+                self.node(node_of(iri), **({'iri': iri} if self.perspective == 'data' else {}))
 
     def run(self, seeds: list[str]):
         for seed in seeds:
@@ -443,7 +452,7 @@ class _Builder:
         return [r[0] for r in db.execute(f"SELECT iri FROM terms WHERE kind IN ({marks}) AND layer = 'ontology' "
                                          f"ORDER BY children DESC, in_degree + out_degree DESC, rank LIMIT 500", kinds)]
 
-    def finish(self, focus: str | None) -> dict:
+    def finish(self, focus: str | None, marked: dict[str, list[str]] | None = None) -> dict:
         iris = {n['iri'] for n in self.nodes.values() if n['iri']} | {e['iri'] for e in self.edges.values() if e['iri']}
         iris |= {q['iri'] for n in self.nodes.values() for q in n.get('equivalent', [])}
         iris |= {e['inverse']['iri'] for e in self.edges.values() if e.get('inverse')}
@@ -478,6 +487,8 @@ class _Builder:
                 q['label'] = name(q['iri'])
             if focus and n['iri'] == focus:
                 n['focus'] = True
+            if marked and n['iri'] in marked and not n.get('copy'):
+                n['named'] = marked[n['iri']]
         for e in self.edges.values():
             if e['iri']:
                 e['label'] = name(e['iri'])
@@ -486,17 +497,31 @@ class _Builder:
                 e['inverse']['label'] = name(e['inverse']['iri'])
             if focus and e['iri'] == focus:
                 e['focus'] = True
+            carried = [i for i in (e['iri'], (e.get('inverse') or {}).get('iri')) if marked and i in marked]
+            if carried:
+                e['named'] = [asked for i in carried for asked in marked[i]]
         nodes = sorted(self.nodes.values(), key=lambda n: (not n.get('focus'), (n['label'] or '').lower(), n['id']))
         return {'perspective': self.perspective, 'focus': focus, 'nodes': nodes, 'edges': list(self.edges.values()),
                 'complete': not self.more, 'limit': self.limit}
 
 
-def diagram(index: Index, perspective: str | None = None, iri: str | None = None, limit: int = LIMIT) -> dict:
-    """One perspective as a graph of nodes and edges, round `iri` when given, else from the perspective's largest terms."""
+def diagram(index: Index, perspective: str | None = None, iri: str | None = None, limit: int = LIMIT, named: list[str] | None = None) -> dict:
+    """One perspective as a graph of nodes and edges, round `iri` when given, else from the perspective's largest terms.
+    Each term in `named` is drawn too, however far from the focus, and its node or line says which of them it stands for."""
     perspective = perspective_of(perspective)
     limit = max(5, min(int(limit), MAX_LIMIT))
     if iri and index.term_id(iri) is None:
         raise KeyError(iri)
+    named = list(dict.fromkeys(named or []))
+    if len(named) > MOST_NAMED:
+        raise ValueError(f'Name at most {MOST_NAMED} items to mark together')
+    marked: dict[str, list[str]] = {}
+    for each in named:
+        if index.term_id(each) is None:
+            raise KeyError(each)
+        at = concepts.nearest(index, each) if perspective == 'concepts' else each
+        if at:
+            marked.setdefault(at, []).append(each)
     if iri and perspective == 'concepts':
         # A class is found by the concept it falls into; a term in no concept leaves the concepts drawn from their schemes.
         iri = concepts.nearest(index, iri)
@@ -506,5 +531,7 @@ def diagram(index: Index, perspective: str | None = None, iri: str | None = None
         # A link in focus: drawn first, then the classes at its ends are opened from the queue.
         built.link(ox.NamedNode(iri))
         seeds = []
+    if marked:
+        built.place([*seeds, *marked])
     built.run(seeds + built.seeds())
-    return built.finish(iri)
+    return built.finish(iri, marked)

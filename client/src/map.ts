@@ -99,7 +99,9 @@ export class MapView {
   }
 
   private items: Tile[] = [];
-  show(items: Tile[]) { this.items = items; this.zoom = 1; this.panX = 0; this.panY = 0; this.layout(); this.renderTwin(); }
+  /** The items an address names (change 100): each of their tiles is outlined and said to be marked. */
+  private named = new Set<string>();
+  show(items: Tile[], named: Set<string> = new Set()) { this.items = items; this.named = named; this.zoom = 1; this.panX = 0; this.panY = 0; this.layout(); this.renderTwin(); }
 
   pan(dx: number, dy: number) { this.panX += dx; this.panY += dy; this.draw(); }
 
@@ -117,7 +119,7 @@ export class MapView {
     for (const tile of this.items) {
       const open = el('button', { type: 'button', 'data-iri': tile.iri }, tile.label);
       open.addEventListener('click', () => (tile.children ? this.open(tile) : this.focusOn(tile)));
-      list.append(el('li', {}, open, ` ${tile.size.toLocaleString('en-GB')} term${tile.size === 1 ? '' : 's'}`));
+      list.append(el('li', {}, open, ` ${tile.size.toLocaleString('en-GB')} term${tile.size === 1 ? '' : 's'}${this.named.has(tile.iri) ? ', marked' : ''}`));
     }
     this.twin.append(el('h3', {}, 'Map as text'), list);
   }
@@ -190,9 +192,14 @@ export class MapView {
     let shown = 0;
     for (const tile of this.placed) {
       const w = tile.w * z, h = tile.h * z, x = tile.x * z + this.panX, y = tile.y * z + this.panY;
+      if (this.named.has(tile.iri)) {
+        const ring = el('div', { class: 'map-named', 'aria-hidden': 'true' });
+        ring.style.left = `${x}px`; ring.style.top = `${y}px`; ring.style.width = `${Math.max(w, 8)}px`; ring.style.height = `${Math.max(h, 8)}px`;
+        this.labels.append(ring);
+      }
       if (w < 70 || h < 22 || x + w < 0 || y + h < 0 || x > this.host.clientWidth || y > this.host.clientHeight) continue;
       const button = el('button', { type: 'button', class: 'map-label', title: `${tile.label}: ${tile.size.toLocaleString('en-GB')} terms`,
-                                    'data-iri': tile.iri }, tile.label);
+                                    'data-iri': tile.iri, ...(this.named.has(tile.iri) ? { 'aria-label': `${tile.label}, marked` } : {}) }, tile.label);
       button.style.left = `${Math.max(x, 0) + 4}px`; button.style.top = `${Math.max(y, 0) + 4}px`;
       button.style.maxWidth = `${w - 8}px`;
       button.addEventListener('click', () => (tile.children ? this.open(tile) : this.focusOn(tile)));

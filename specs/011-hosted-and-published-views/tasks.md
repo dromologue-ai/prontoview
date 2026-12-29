@@ -40,6 +40,11 @@
 
 - [x] T016 `tools/served_release.py` and `tests/site/site.cjs` wait through 502, 503 and 504 for up to ten minutes; `tests/test_served_release.py` and `tests/test_site.py` (R-06) (change 080)
 
+## Change 100: arriving from a step of another page
+
+- [x] T017 `client/src/arrival.ts`: a way back to the reader's own page, judged as the browser resolves it (V-66) (change 100)
+- [x] T018 `hosted.py`, `publish.py`, `server.py`: framing by the same origin where it is asked for, and the compact form (V-67, V-68) (change 100)
+
 ## Open
 
 - [ ] Hosted sources from the Pronto hub's API with the person's own sign-in (design stage 5).

@@ -20,6 +20,8 @@ const TRUNK = 44;              // the gap left under a parent for the trunk of l
 const TREE_GAP = 40;           // the space between two subtrees side by side
 const WRAP = 96;               // the widest line of a name inside a VOWL circle
 const READABLE = 0.9;           // the smallest a picture is first drawn, against life size, so its names can be read
+const BUTTONS = 80;             // the width of the zoom buttons over its right edge
+const FOOT = 56;                // the height of the strip over the foot of the drawing that says what it shows, in screen pixels
 const MAX_TEXT = 150;           // the widest a name is drawn; the full name stays in the title and the text twin
 const ZOOM = 1.5;               // how much one press of zoom enlarges or shrinks the picture
 /** The lines that make one term the child of another: these fold away under their parent. */
@@ -66,12 +68,14 @@ function fit(text: string, most = MAX_TEXT, font = FONT): string {
 }
 const named = (label: string | null, fallback = 'unnamed') => label || fallback;
 
+/** What is said after the name of an item the address names (change 100), so its outline is never the only sign. */
+export const MARKED = ', marked';
 /** The words for a node: its name, what it is, and the names it is the same as. */
 export function nodeWords(node: DiagramNode): string {
-  if (node.element === 'item') return `${named(node.label)}, ${node.classes?.length ? node.classes.map(c => c.label).join(' and ') : 'of no class'}${node.focus ? ', in focus' : ''}`;
+  if (node.element === 'item') return `${named(node.label)}, ${node.classes?.length ? node.classes.map(c => c.label).join(' and ') : 'of no class'}${node.focus ? ', in focus' : ''}${node.named ? MARKED : ''}`;
   const kind = node.operator ? `${node.operator} of classes` : node.element ? ELEMENT_WORDS[node.element as Element] ?? node.element : 'term of the ontology';
   const same = node.equivalent?.length ? `, the same as ${node.equivalent.map(q => named(q.label)).join(', ')}` : '';
-  return `${named(node.label)}, ${kind}${node.copy ? ' (drawn again for this link)' : ''}${same}${node.focus ? ', in focus' : ''}`;
+  return `${named(node.label)}, ${kind}${node.copy ? ' (drawn again for this link)' : ''}${same}${node.focus ? ', in focus' : ''}${node.named ? MARKED : ''}`;
 }
 
 /** The words for a line, from one end to the other, with its characteristics, inverse, quantifier and cardinality. */
@@ -89,7 +93,7 @@ export function edgeWords(edge: DiagramEdge, nodes: Map<string, DiagramNode>): s
     edge.cardinality ? `${edge.cardinality} ${edge.cardinality === '1' ? 'value' : 'values'}` : '',
   ].filter(Boolean);
   const inverse = edge.inverse ? `; back from ${to} to ${from} as ${named(edge.inverse.label)}${edge.inverse.cardinality ? `, ${edge.inverse.cardinality}` : ''}` : '';
-  return `${from} ${name} ${to}${extra.length ? ` (${extra.join(', ')})` : ''}${inverse}`;
+  return `${from} ${name} ${to}${extra.length ? ` (${extra.join(', ')})` : ''}${inverse}${edge.named ? MARKED : ''}`;
 }
 
 export interface DiagramOptions {
@@ -199,7 +203,7 @@ export class DiagramView {
       // The links and the rules are no tree, so they unfold outward from the focus: a term's + shows the terms joined to it
       // that are not yet in sight. Each other group of joined terms starts folded under its busiest term.
       // Where the focus is a link, the terms at its two ends are where it unfolds from, and both start open.
-      const ends = new Set(diagram.edges.filter(e => e.focus).flatMap(e => [e.from, e.to]));
+      const ends = new Set(diagram.edges.filter(e => e.focus || e.named).flatMap(e => [e.from, e.to]));
       const first = (id: string) => id === focus || ends.has(id);
       const order = diagram.nodes.map(n => n.id).sort((x, y) => Number(first(y)) - Number(first(x))
         || (neighbours.get(y)?.length ?? 0) - (neighbours.get(x)?.length ?? 0));
@@ -223,6 +227,9 @@ export class DiagramView {
     this.parents = parents;
     const climb = (id: string) => { if (path.has(id)) return; path.add(id); for (const p of parents.get(id) ?? []) climb(p); };
     if (focus) climb(focus);
+    // The way to each item the address names starts open too, so none is folded out of sight.
+    const named = diagram.nodes.filter(n => n.named).map(n => n.id);
+    for (const id of named) for (const p of parents.get(id) ?? []) climb(p);
     const isOpen = (id: string) => this.open.get(id) ?? (this.unfolded || path.has(id));
     const shown = new Set<string>();
     for (const n of diagram.nodes) if (!parents.has(n.id)) shown.add(n.id);
@@ -236,8 +243,9 @@ export class DiagramView {
       for (const [child, ps] of parents) if (!shown.has(child) && ps.some(p => shown.has(p) && isOpen(p))) { shown.add(child); grew = true; }
     }
     if (focus) shown.add(focus);
+    for (const id of named) if (![...parents.get(id) ?? []].some(p => this.open.get(p) === false)) shown.add(id);
     // A loose term is folded away with the last of the terms it is joined to, and kept while any of them is in sight.
-    const loose = [...shown].filter(id => !parents.has(id) && !this.children.has(id) && id !== focus && (neighbours.get(id) ?? []).length);
+    const loose = [...shown].filter(id => !parents.has(id) && !this.children.has(id) && id !== focus && !named.includes(id) && (neighbours.get(id) ?? []).length);
     const kept = new Set(shown);
     for (let shrank = true; shrank;) {
       shrank = false;
@@ -619,8 +627,9 @@ export class DiagramView {
 
   private edgeLabel(edge: DiagramEdge, body: Body, notation: Notation, nodes: Map<string, DiagramNode>, options: DiagramOptions): SVGElement {
     const element = edge.kind === 'property' || edge.kind === 'constraint' ? edge.element ?? 'object-property' : null;
-    const group = make('g', { class: `dg-label ${notation === 'vowl' && element ? `vowl-${element}` : 'dg-plain'}${edge.focus ? ' dg-focus' : ''}`,
+    const group = make('g', { class: `dg-label ${notation === 'vowl' && element ? `vowl-${element}` : 'dg-plain'}${edge.focus ? ' dg-focus' : ''}${edge.named ? ' dg-named' : ''}`,
                               'data-id': body.id, transform: `translate(${body.x - body.w / 2} ${body.y - body.h / 2})` });
+    if (edge.named) group.append(make('rect', { x: -5, y: -5, width: body.w + 10, height: body.h + 10, class: 'dg-named-ring' }));
     group.append(make('rect', { width: body.w, height: body.h, class: 'dg-label-box' }));
     body.lines.forEach((line, i) => group.append(text_(body.w / 2, 13 + i * 14, line, i ? 'dg-small' : '')));
     group.append(titled(edgeWords(edge, nodes)));
@@ -631,8 +640,11 @@ export class DiagramView {
   private nodeShape(b: Body, notation: Notation, options: DiagramOptions): SVGElement {
     const node = b.node!;
     const element = node.operator ?? node.element ?? 'class';
-    const group = make('g', { class: `dg-node ${notation === 'vowl' ? `vowl vowl-${element}` : notation === 'graph' ? `item${element === 'item' ? '' : ' item-other'}` : 'uml'}${node.focus ? ' dg-focus' : ''}${node.copy ? ' dg-copy' : ''}`,
+    const group = make('g', { class: `dg-node ${notation === 'vowl' ? `vowl vowl-${element}` : notation === 'graph' ? `item${element === 'item' ? '' : ' item-other'}` : 'uml'}${node.focus ? ' dg-focus' : ''}${node.copy ? ' dg-copy' : ''}${node.named ? ' dg-named' : ''}`,
                               'data-id': node.id, 'data-element': String(element), transform: `translate(${b.x} ${b.y})` });
+    // An item the address names has a second outline, set apart from it, outside any colour of the person's own.
+    if (node.named) group.append(b.round && notation === 'vowl' ? make('circle', { r: b.w / 2 + 9, class: 'dg-named-ring' })
+      : make('rect', { x: -b.w / 2 - 9, y: -b.h / 2 - 9, width: b.w + 18, height: b.h + 18, rx: 8, class: 'dg-named-ring' }));
     const mark = node.iri ? options.colourOf?.(node.iri) : undefined;
     if (notation === 'vowl') {
       if (b.round) {
@@ -754,6 +766,7 @@ export class DiagramView {
     const box = this.svg.getBoundingClientRect();
     let w = Math.max(right - left, (box.width || 0) / 1.4), h = Math.max(bottom - top, (box.height || 0) / 1.4);
     let cx = (left + right) / 2, cy = (top + bottom) / 2;
+    if (!whole && box.width && this.fitNamed(box)) return;
     const most = (box.width || 0) / READABLE, scale = Math.max(w / Math.max(box.width, 1), h / Math.max(box.height, 1));
     if (!whole && box.width && scale > 1 / READABLE) {
       // Centred between the focus and the terms drawn round it, so its children are in the first view as well as itself.
@@ -773,6 +786,22 @@ export class DiagramView {
     cy = h < bottom - top ? clamp(cy, top + h / 2, bottom - h / 2) : (top + bottom) / 2;
     this.view = { x: cx - w / 2, y: cy - h / 2, w, h };
     this.applyView();
+  }
+  // Items an address names together are all in the first view (change 100), clear of what lies over the drawing: the zoom
+  // buttons at its right and, at its foot, the strip that says what it shows. The whole picture is shown where its names can
+  // be read at that size; else the part that holds the items, drawn smaller where they stand far apart.
+  private fitNamed(box: DOMRect): boolean {
+    const together = this.bodies.filter(b => b.node?.named || b.edge?.named), centre = this.bodies.find(b => b.node?.focus);
+    if (together.length < 2 || (centre && !centre.node!.named)) return false;
+    const across = Math.max(box.width - BUTTONS, box.width / 2), down = Math.max(box.height - FOOT, box.height / 2);
+    const around = { left: Math.min(...together.map(b => b.x - b.w / 2)) - GAP, right: Math.max(...together.map(b => b.x + b.w / 2)) + GAP,
+                     top: Math.min(...together.map(b => b.y - b.h / 2)) - GAP, bottom: Math.max(...together.map(b => b.y + b.h / 2)) + GAP };
+    const need = (part: typeof around) => Math.max((part.right - part.left) / across, (part.bottom - part.top) / down, 1 / 1.4);
+    const all = need(this.extent!) <= 1 / READABLE, part = all ? this.extent! : around;
+    const scale = all ? need(part) : Math.max(need(part), 1 / READABLE);
+    this.view = { x: (part.left + part.right) / 2 - across * scale / 2, y: (part.top + part.bottom) / 2 - down * scale / 2, w: box.width * scale, h: box.height * scale };
+    this.applyView();
+    return true;
   }
   private applyView() {
     this.svg.setAttribute('viewBox', `${this.view.x} ${this.view.y} ${this.view.w} ${this.view.h}`);

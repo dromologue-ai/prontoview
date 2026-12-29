@@ -1124,7 +1124,7 @@ function cardinality(low: number | null, high: number | null): string | null {
   return `${low ?? 0}..${high ?? '*'}`;
 }
 const BRANCHES = 60;      // the most relationships drawn each way from one thing, as src/prontoview/diagram.py has it
-function diagramOf(graph: Graph, perspective: Drawn, asked: string, limit: number): Diagram {
+function diagramOf(graph: Graph, perspective: Drawn, asked: string, limit: number, together: string[] = []): Diagram {
   // In the concepts a class is found by the concept it falls into (change 094).
   const focus = asked && perspective === 'concepts' ? concepts.nearest(graph, asked) : asked;
   // Nodes are kept by their key: an IRI, or a blank node's key in the draft.
@@ -1350,7 +1350,15 @@ function diagramOf(graph: Graph, perspective: Drawn, asked: string, limit: numbe
     }
     return by(CLASS_TYPES);
   };
-  if (focus && perspective === 'links' && PROPERTY_TYPES.some(t => types(focus).has(t))) link(focus);
+  const isLink = (k: string) => perspective === 'links' && PROPERTY_TYPES.some(t => types(k).has(t));
+  if (focus && isLink(focus)) link(focus);
+  // Each item an address names is drawn, whatever else there is room for (spec 005 V-65).
+  const marked = new Map<string, string[]>();
+  for (const each of new Set(together)) {
+    const at = perspective === 'concepts' ? concepts.nearest(graph, each) : each;
+    if (at) (marked.get(at) ?? marked.set(at, []).get(at)!).push(each);
+  }
+  if (marked.size) for (const each of [...(focus && !isLink(focus) ? [focus] : []), ...marked.keys()]) if (isLink(each)) link(each); else node(each);
   for (const seed of [...(focus ? [focus] : []), ...seeds()]) {
     if (full()) { more = true; break; }
     if (seen.has(keyFor(seed))) continue;
@@ -1377,6 +1385,7 @@ function diagramOf(graph: Graph, perspective: Drawn, asked: string, limit: numbe
     if (n.shape && !n.iri) { n.element = 'shape'; n.label = 'Shape'; }
     for (const q of n.equivalent || []) q.label = name(q.iri);
     if (focus && n.iri === focus) n.focus = true;
+    if (n.iri && marked.has(n.iri) && !n.copy) n.named = marked.get(n.iri);
   }
   const ids = (k: string) => nodes.get(k)?.id ?? k;
   for (const e of edges.values()) {
@@ -1384,6 +1393,8 @@ function diagramOf(graph: Graph, perspective: Drawn, asked: string, limit: numbe
     if (e.iri) { e.label = name(e.iri); e.element = elementOf(graph, e.iri); }
     if (e.inverse) e.inverse.label = name(e.inverse.iri);
     if (focus && e.iri === focus) e.focus = true;
+    const carried = [e.iri, e.inverse?.iri].flatMap(i => (i && marked.get(i)) || []);
+    if (carried.length) e.named = carried;
   }
   const sorted = [...nodes.values()].sort((a, b) => Number(!a.focus) - Number(!b.focus) || before([lower(a.label || ''), a.id], [lower(b.label || ''), b.id]));
   return { perspective, focus: focus || null, nodes: sorted, edges: [...edges.values()], complete: !more, limit };
@@ -1512,7 +1523,9 @@ export function answer(source: string, path: string, q: Record<string, string | 
     case 'diagram': {
       const iri = q.iri ? String(q.iri) : '';
       if (iri) graph.get(iri);
-      return diagramOf(graph, q.perspective === 'data' ? 'data' : perspectiveOf(q.perspective), iri, Math.max(5, Math.min(num('limit', DIAGRAM_LIMIT), DIAGRAM_MAX)));
+      const together = String(q.with || '').split(' ').filter(Boolean);
+      together.forEach(i => graph.get(i));
+      return diagramOf(graph, q.perspective === 'data' ? 'data' : perspectiveOf(q.perspective), iri, Math.max(5, Math.min(num('limit', DIAGRAM_LIMIT), DIAGRAM_MAX)), together);
     }
     case 'focus': {
       const iri = String(q.iri), centre = graph.get(iri);

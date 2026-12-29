@@ -49,6 +49,9 @@ in the browser. The live hosted viewer on Dromopronto is ProntoView's acceptance
 - The guide downloads skills from the release's own assets on GitHub rather than from the host, so every host offers
   them without serving more files, and what the page offers is what that release published (change 059).
 
+- A published site has no server to send a header, and a policy written in a page cannot refuse frames, so the page's script
+  looks at the pages round it: one it cannot read is of another origin (change 100).
+
 ## Complexity tracking
 
 None.

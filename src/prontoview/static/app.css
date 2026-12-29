@@ -617,9 +617,9 @@ body:not(.starting, .data-reading) #app { display: flex; flex-direction: column;
 #source { min-width: 0; max-width: 300px; text-overflow: ellipsis; font-weight: 500; }
 .title-row .search { margin-right: auto; }
 #source, #search { padding: 5px 10px; height: 36px; }
-.drop > button, .details-toggle { height: 36px; padding: 0 12px; border: 1px solid var(--on-band-line); border-radius: 6px; background: transparent;
+.drop > button, .details-toggle, .compact-text { height: 36px; padding: 0 12px; border: 1px solid var(--on-band-line); border-radius: 6px; background: transparent;
   color: var(--on-band); font-size: 14px; white-space: nowrap; cursor: pointer; }
-.drop > button:hover, .details-toggle:hover { background: var(--on-band-wash); border-color: var(--on-band); }
+.drop > button:hover, .details-toggle:hover, .compact-text:hover { background: var(--on-band-wash); border-color: var(--on-band); }
 .drop > button[aria-expanded="true"], .details-toggle[aria-expanded="true"] { background: var(--surface); border-color: var(--surface); color: var(--ink); }
 .drop > button.waiting:not([aria-expanded="true"]) { background: var(--gold); border-color: var(--gold); color: var(--on-gold); }
 .button-name::after { content: ": "; white-space: pre; } .button-now { font-weight: 600; }
@@ -671,7 +671,7 @@ body:not(.diagram-view):not(.picture-view) .drawing-tools, .data-layer .ontology
   /* The empty part ends the first row, so the search and the view stand together on the second. */
   .title-row::before { content: ""; order: 1; flex-basis: 100%; height: 0; margin-top: -5px; }
   .title-row .search { order: 2; flex: 1 1 90px; margin: 0; } .title-row .reading-switch { order: 2; } .drop-view { order: 3; } .details-toggle { order: 4; }
-  .drop > button, .details-toggle { padding: 0 9px; font-size: 13px; } .drop { position: static; }
+  .drop > button, .details-toggle, .compact-text { padding: 0 9px; font-size: 13px; } .drop { position: static; }
   .button-name { display: inline; } .button-name::after { content: none; } .button-now { display: none; }
   .panel, .about-panel { left: 8px; right: 8px; top: calc(100% + 4px); width: auto; max-width: none; }
   .layout { flex-direction: column; } .detail-pane { flex: 0 0 50%; min-height: 0; border-left: 0; border-top: 1px solid var(--line-strong); }
@@ -684,3 +684,23 @@ body:not(.diagram-view):not(.picture-view) .drawing-tools, .data-layer .ontology
 .changed li { padding: 3px 0 3px 10px; margin: 3px 0; border-left: 3px solid var(--green); overflow-wrap: anywhere; }
 .changed.removed li { border-left-color: var(--red); }
 .part-of { overflow-wrap: anywhere; }
+
+/* Arriving from a step of another page (change 100): the items its link names are outlined in the drawing and listed under
+   it, the way back stands first in the bar, and the compact form keeps of the bar only the name of what is shown, the words
+   and the details. */
+.named-strip { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; max-height: 30%; overflow: auto; padding: 6px 12px; border-top: 1px solid var(--line-strong); background: var(--surface); font-size: 14px; }
+.named-strip p, .named-strip ul { margin: 0; } .named-strip ul { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 0; list-style: none; }
+.named-strip p, .named-strip li { min-width: 0; overflow-wrap: anywhere; } .named-strip > button { margin-left: auto; }
+.data-reading .named-strip { border-top: 0; border-bottom: 1px solid var(--line-strong); max-height: none; }
+.starting .named-strip { display: none; }
+.diagram-svg .dg-named-ring { fill: none; stroke: #4a2660; stroke-width: 3; }
+.ring-node.named { outline: 3px solid var(--plum); outline-offset: 3px; }
+.map-named { position: absolute; pointer-events: none; border: 4px solid var(--ink); box-shadow: inset 0 0 0 2px var(--surface); }
+.back-link { flex: 0 1 auto; min-width: 60px; max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--on-band); font-size: 14px; padding: 8px 4px; }
+.compact .brand-menu, .compact .search, .compact .drop, .compact #source, .compact .reading-switch { display: none; }
+.compact .mast { padding: 4px 10px; } .compact .banner { margin-right: auto; }
+.compact .banner h1.visually-hidden { position: static; width: auto; height: auto; clip: auto; }
+@media (max-width: 760px) {
+  .back-link { flex: 0 1 34%; } .compact .title-row { flex-wrap: nowrap; } .compact .title-row::before { content: none; }
+  .compact .details-toggle, .compact-text { flex: none; }
+}

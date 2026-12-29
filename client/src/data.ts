@@ -25,7 +25,7 @@ const count = (n: number) => n.toLocaleString('en-GB');
 type Classed = Member & { items: number };
 
 export class DataReading {
-  readonly pane = el('main', { id: 'data-pane', class: 'data-pane', hidden: true });
+  readonly pane = el('main', { id: 'data-pane', class: 'data-pane', tabindex: '-1', hidden: true });
   private at: Address = {};
   private asked = 0;
   private facets: Facets = { facets: [], start: [] };
