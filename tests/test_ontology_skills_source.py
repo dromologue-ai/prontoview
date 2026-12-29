@@ -151,4 +151,9 @@ def test_only_a_change_that_raises_the_version_is_checked_in_ci(tmp_path):
     assert tool.version_changed('HEAD', repo) is False  # an edit that keeps the version is no release
     init.write_text('__version__ = "1.1.0"\n')
     assert tool.version_changed('HEAD', repo) is True
+    # Change 102: a version raised but not yet released is released by the next merge, so that change is checked as well.
+    git('commit', '-q', '-am', 'two')
+    assert tool.version_changed('HEAD', repo) is False and tool.unreleased(repo) is True
+    git('tag', 'v1.1.0')
+    assert tool.unreleased(repo) is False
     assert tool.version_changed('', repo) is True and tool.version_changed('0' * 40, repo) is True

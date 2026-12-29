@@ -4,7 +4,7 @@ description: Test an ontology built with the Dromologue method, checking its SKO
 license: CC-BY-4.0
 compatibility: "Text only. Uses an RDF parser, a SHACL validator, a SPARQL engine and the Skill-O validator if the environment has them, and asks the person what to do if it does not."
 metadata:
-  version: "1.2.1"
+  version: "2.0.0"
 ---
 
 # Test an ontology
@@ -53,8 +53,9 @@ Work through [the checks](references/checks.md) in order, with the tools you fou
 6. **Made-up data.** Examples use only names reserved for documentation (`example.org`, `.test`, `urn:example:`), with no real-looking mailboxes or telephone numbers.
 7. **Competency questions.** Each `.rq` file carries a line `# expect: true`, `# expect: false`, `# expect: N rows` or `# expect: at least N rows`, and gives that answer over the ontology and the valid examples.
 8. **Sources.** Every outside ontology and data model is declared with its kind, namespaces, version, licence and the Dromologue concepts it sits under; no two share a namespace with each other or the project; the project says nothing about a source's terms beyond where they sit, their colour and how they line up; and every term the project uses comes from its own namespace, a declared source or a shared standard. This is what lets several ontologies co-exist.
-9. **Operators core.** The project brings in the Operators core ([references/operators.ttl](references/operators.ttl)), so agent identity, mandates, approvals and audit are described the same way everywhere. Its rules then apply to every example: an AI agent has one identity and someone accountable for it, and no one approves their own request.
+9. **Operators core.** The project brings in the Operators core ([references/operators.ttl](references/operators.ttl)), so agent identity, mandates, approvals and audit are described the same way everywhere. Its rules then apply to every example: an AI agent has one identity and someone accountable for it, no one approves their own request, an answer in part says what was left out, and an agent acting for a person acts under a policy that person is granted. They apply to the project's own statements too: a permission on a dataset carries one row rule (references/checks.md, check 10).
 10. **Agent skills.** Each skill under `skills/` passes the Skill-O 1.4 validator, including its context, its access role and its planted refusals.
+11. **Meaning and owner.** Every concept, class and property the project owns has one definition and one accountable owner, a person or team, named on the term or once on its ontology (references/checks.md, check 12).
 
 ## Report
 
