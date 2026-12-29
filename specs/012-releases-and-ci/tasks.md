@@ -40,6 +40,7 @@
 ## Change 085: a simpler example
 
 - [x] T021 The site's viewer opens the Dromologue practices in place of Calderbank (R-14) (change 085)
+- [x] T021a The site's viewer opens the Dromologue ontology, the framework alone, in place of the practices (R-14) (change 101)
 
 ## Change 086: found and counted
 

@@ -2,9 +2,9 @@
 
 The site is built only from the release being made, so it cannot drift from the repository: its front page names that
 release, offers the skills that release carries, shows its guides as pages of the site (change 068), and opens the viewer, a
-published view (`prontoview publish`) of two examples with that release's page: the Dromologue practices, the ontology
-that ties the published practices together (`examples/practices/`, change 085), and the builder kit's small, fictional
-tool library, each one source with its records in it (issue #52). A file, `release.json`, names the release and the SHA-256 of the viewer's script and of each guide's page, so the check that ends
+published view (`prontoview publish`) of two examples with that release's page: the Dromologue ontology, a framework
+with no business in it (its top concepts, its method vocabulary and its Operators core, as the ontology skills carry
+them, change 101), and the builder kit's small, fictional tool library, each one source with its records in it (issue #52). A file, `release.json`, names the release and the SHA-256 of the viewer's script and of each guide's page, so the check that ends
 each release can tell that the live site serves exactly what was built.
 
 Every page carries the mark and name, a menu of the site's pages and the mark as the tab's icon (issue #54,
@@ -49,7 +49,9 @@ STATIC = ROOT / 'tools/site'  # the site's own script and the picture a shared l
 KIT = ROOT / 'builder/kit'
 PICTURES = {'editor.png': 'pantry-focus.png', 'editor-dark.png': 'pantry-focus-dark.png'}
 # Each example the viewer shows, in the order it lists them, with the Turtle files that are joined to make its one source.
-PRACTICES = [KIT / 'archetypes.ttl'] + [ROOT / 'examples/practices' / name for name in ('ontology.ttl', 'shapes.ttl', 'practices.ttl')]
+# The first is the Dromologue ontology as its publisher gives it: the three files the ontology skills carry, which every
+# release holds to the latest published (change 075). Nothing is added to them and no copy is kept elsewhere (change 101).
+DROMOLOGUE = [ROOT / 'skills/create-an-ontology/references' / name for name in ('dromologue.ttl', 'method.ttl', 'operators.ttl')]
 TOOL_LIBRARY = [KIT / name for name in ('example-ontology.ttl', 'example-shapes.ttl', 'example-data.ttl')]
 # ProntoView's own skills, each a zip the site serves. The ontology skills are not among them: the ontology site
 # publishes those, and this site links there rather than serve a second copy (change 078).
@@ -423,7 +425,7 @@ def write_guides(out: Path, version: str) -> dict[str, str]:
 
 
 # The examples the viewer shows, offered as Turtle on the Downloads page: the file's name, then what it is.
-EXAMPLES = [('practices.ttl', "The Dromologue practices: the ontology that ties them together, its rules, and the nine disciplines and 111 practices as records"),
+EXAMPLES = [('dromologue.ttl', "The Dromologue ontology, a framework with no business in it: its top concepts, its method vocabulary and its Operators core with their rules"),
             ('tool-library.ttl', "A small, made-up lending library, the builder kit's example: its ontology, its rules and its records")]
 
 
@@ -489,20 +491,20 @@ def write(out: Path, skills: Path) -> dict:
     work.mkdir(parents=True, exist_ok=True)
     downloads = out / 'downloads'
     try:
-        practices, tools = work / 'practices.ttl', work / 'tool-library.ttl'
-        for joined, files in ((practices, PRACTICES), (tools, TOOL_LIBRARY)):
+        dromologue, tools = work / 'dromologue.ttl', work / 'tool-library.ttl'
+        for joined, files in ((dromologue, DROMOLOGUE), (tools, TOOL_LIBRARY)):
             joined.write_text('\n'.join(f.read_text(encoding='utf-8') for f in files), encoding='utf-8')
         from prontoview.cli import main as prontoview
         # One source for each example, its records in it: the page's Data switch shows them (issue #52).
-        shown = ['--source', f'practices={practices}', '--source', f'tool-library={tools}',
-                 '--title', 'practices=The Dromologue practices',
-                 '--description', 'practices=Nine disciplines and the 111 practices they state, tied together by one ontology.',
+        shown = ['--source', f'dromologue={dromologue}', '--source', f'tool-library={tools}',
+                 '--title', 'dromologue=The Dromologue ontology',
+                 '--description', 'dromologue=A framework with no business in it: the top concepts every ontology sits under, the method vocabulary and the Operators core.',
                  '--title', 'tool-library=A tool library, a fictional example',
                  '--description', 'tool-library=A small lending library: its ontology, its rules and its records.',
                  '--home', '../', '--home-label', 'ProntoView']
         # The same page twice: the viewer opens on the examples, the editor on its start page (change 089).
         for place, about, more in (
-                (viewer, 'Two example ontologies to look round, as a diagram, a table, a tree and text: the Dromologue practices and a small tool library.',
+                (viewer, 'Two example ontologies to look round, as a diagram, a table, a tree and text: the Dromologue ontology and a small tool library.',
                  ['--page-title', 'Example ontologies | ProntoView']),
                 (out / 'editor', 'Create an ontology, a taxonomy or a vocabulary in your browser, or open an OWL, Turtle or JSON-LD file, edit it and download it.',
                  ['--page-title', 'Ontology editor | ProntoView', '--start', '--save-to', SAVING['to'], '--save-label', SAVING['label'],
@@ -515,7 +517,7 @@ def write(out: Path, skills: Path) -> dict:
             (place / 'index.html').write_text(page.replace('</title>', '</title>\n'
                 f'<meta name="description" content="{html.escape(about)}">\n<link rel="canonical" href="{SITE}{place.name}/">', 1), encoding='utf-8')
         downloads.mkdir()
-        shutil.copyfile(practices, downloads / 'practices.ttl')
+        shutil.copyfile(dromologue, downloads / 'dromologue.ttl')
         shutil.copyfile(tools, downloads / 'tool-library.ttl')
     finally:
         shutil.rmtree(work, ignore_errors=True)

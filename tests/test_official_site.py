@@ -70,11 +70,11 @@ def test_the_site_is_this_release(site):
     assert record['guides'] == {official_site.page_name(p): hashlib.sha256((folder / f'guides/{official_site.page_name(p)}.html').read_bytes()).hexdigest()
                                 for p, _ in official_site.GUIDES}
     sources = json.loads((folder / 'viewer/sources.json').read_text())
-    # The Dromologue practices open first (change 085), then the kit's smaller tool library; each is one source with its records in
+    # The Dromologue ontology opens first (change 101), then the kit's small tool library; each is one source with its records in
     # it, shown by the page's Data switch, so no records source stands beside it (issue #52).
     assert [(s['name'], s['kind'], s.get('ontology')) for s in sources['sources']] == [
-        ('practices', 'ontology', None), ('tool-library', 'ontology', None)]
-    assert [s['title'] for s in sources['sources']] == ['The Dromologue practices', 'A tool library, a fictional example']
+        ('dromologue', 'ontology', None), ('tool-library', 'ontology', None)]
+    assert [s['title'] for s in sources['sources']] == ['The Dromologue ontology', 'A tool library, a fictional example']
     assert 'prontoview-published' in (folder / 'viewer/index.html').read_text()
 
 
@@ -109,8 +109,8 @@ def test_a_site_serving_the_release_passes_the_check(site):
     (lambda f: (f / 'came.js').unlink(), "the site's came.js is missing"),
     (lambda f: (f / 'handover/handover.js').unlink(), "the site's handover/handover.js is missing"),
     (lambda f: (f / 'sitemap.xml').unlink(), "the site's sitemap.xml is missing"),
-    (lambda f: (f / 'downloads/practices.ttl').write_text('an old example'), 'the download practices.ttl'),
-    (lambda f: (f / 'downloads/practices.ttl').unlink(), 'the download practices.ttl is missing'),
+    (lambda f: (f / 'downloads/dromologue.ttl').write_text('an old example'), 'the download dromologue.ttl'),
+    (lambda f: (f / 'downloads/dromologue.ttl').unlink(), 'the download dromologue.ttl is missing'),
 ])
 def test_each_planted_difference_is_found(site, tmp_path, plant, words):
     folder, record = site
@@ -219,17 +219,24 @@ def named(store) -> set:
     return {q for q in store if not isinstance(q.subject, ox.BlankNode) and not isinstance(q.object, ox.BlankNode)}
 
 
-def test_the_practices_are_published_whole_and_meet_their_rules(site):
-    """Change 085: the published practices are one source holding every statement of its files, with nine disciplines and
-    111 practices, each practice named, stated and in one discipline, and every record meets the ontology's rules.
-    Planted defects: the records left out, and a practice with no discipline."""
+def test_the_first_example_is_the_framework_whole_and_nothing_else(site):
+    """Change 101: the first example is the Dromologue ontology as its publisher gives it: the three files the ontology
+    skills carry, joined with nothing added, so the download is those files byte for byte, the viewer's source holds
+    their every statement, and every term they declare is the framework's own. No file of the site names a term of the example it replaced.
+    Planted defects: the Operators core left out, and a term of one particular business declared beside the framework."""
     import pyoxigraph as ox
-    from pyshacl import validate
-    import rdflib
     folder, _ = site
-    text = (folder / 'viewer/sources/practices.ttl').read_bytes()
-    published = ox.Store()
-    published.load(text, ox.RdfFormat.TURTLE)
+    files = official_site.DROMOLOGUE
+    assert [f.name for f in files] == ['dromologue.ttl', 'method.ttl', 'operators.ttl']
+    whole = '\n'.join(f.read_text(encoding='utf-8') for f in files).encode()
+    assert (folder / 'downloads/dromologue.ttl').read_bytes() == whole
+
+    def declared_elsewhere(text: bytes) -> list[str]:
+        """The terms a source declares outside the framework's own addresses."""
+        store = ox.Store()
+        store.load(text, ox.RdfFormat.TURTLE)
+        subjects = {q.subject.value for q in store if isinstance(q.subject, ox.NamedNode)}
+        return sorted(s for s in subjects if not s.startswith('https://ontology.dromologue.ai/'))
 
     def joined(files) -> ox.Store:
         store = ox.Store()
@@ -237,22 +244,19 @@ def test_the_practices_are_published_whole_and_meet_their_rules(site):
             store.load(file.read_bytes(), ox.RdfFormat.TURTLE)
         return store
 
-    whole = joined(official_site.PRACTICES)
-    assert len(published) == len(whole) and named(published) == named(whole)
-    assert len(joined(official_site.PRACTICES[:-1])) < len(published)  # planted: the records left out
-    dp = 'https://dromologue.ai/ns/practices#'
-    counted = next(iter(published.query(f"""PREFIX dp: <{dp}> SELECT (COUNT(DISTINCT ?d) AS ?ds) (COUNT(DISTINCT ?p) AS ?ps) {{
-        ?p a dp:Practice ; dp:ofDiscipline ?d ; <http://www.w3.org/2000/01/rdf-schema#label> ?label ;
-           <http://www.w3.org/2004/02/skos/core#definition> ?statement . ?d a dp:Discipline ; dp:inDomain ?domain }}""")))
-    assert (int(counted[0].value), int(counted[1].value)) == (9, 111)
-    # The records use the ontology's terms, so the kit's usual rules, which its shapes name, are read with them.
-    graph = rdflib.Graph().parse(data=text, format='turtle')
-    graph.parse(official_site.KIT / 'archetype-shapes.ttl', format='turtle')
-    conforms, _, report = validate(graph, shacl_graph=graph)
-    assert conforms, report
-    practice = next(graph.subjects(rdflib.RDF.type, rdflib.URIRef(dp + 'Practice')))
-    graph.remove((practice, rdflib.URIRef(dp + 'ofDiscipline'), None))
-    assert not validate(graph, shacl_graph=graph)[0]
+    published = joined([folder / 'viewer/sources/dromologue.ttl'])
+    assert len(published) == len(joined(files)) and named(published) == named(joined(files))
+    assert len(joined(files[:-1])) < len(published)  # planted: the Operators core left out
+    assert declared_elsewhere(whole) == []
+    planted = whole + b'\n<https://example.org/bank#Lender> a <http://www.w3.org/2002/07/owl#Class> .\n'
+    assert declared_elsewhere(planted) == ['https://example.org/bank#Lender']
+    tops = {q.object.value.rsplit('/', 1)[1] for q in published.quads_for_pattern(
+        ox.NamedNode('https://ontology.dromologue.ai/scheme/'), ox.NamedNode('http://www.w3.org/2004/02/skos/core#hasTopConcept'), None)}
+    assert tops == {'Obligations', 'Objectives', 'Observations', 'Operators', 'Organisation', 'OperatingModel'}
+    # The example it replaced is gone from the repository and from every file of the site.
+    assert not (ROOT / 'examples').exists()
+    assert [str(p.relative_to(folder)) for p in sorted(folder.rglob('*')) if p.suffix in ('.html', '.json', '.ttl')
+            and 'dromologue.ai/ns/practices' in p.read_text(encoding='utf-8')] == []
 
 
 def test_no_page_of_the_site_names_the_example_it_replaced(site):
@@ -279,9 +283,8 @@ def test_the_tool_library_carries_its_records(site):
 OPENING_BUDGETS = {'first': 15_000, 'records': 10_000}
 
 
-def test_a_visitor_opens_the_practices_first_and_then_their_records(site):
-    """Change 085: the site's viewer opens on the Dromologue practices, on the class the example names as the place to
-    start, and lists each example once. Issue #52: the example's records
+def test_a_visitor_opens_the_framework_first_and_then_its_records(site):
+    """Change 101: the site's viewer opens on the Dromologue ontology, on a term of its own, and lists each example once. Issue #52: the example's records
     open from its own Data switch, each step within its budget, measured in a real browser on every run. Issue #51: the
     hierarchy map of the whole source shows every cluster the server's reading gives, not one. Change 067: its
     ProntoView title is a link that returns to the site's front page."""
@@ -300,13 +303,18 @@ def test_a_visitor_opens_the_practices_first_and_then_their_records(site):
     finally:
         server.shutdown(); server.server_close()
     print('official site opening (ms):', {k: seen[k] for k in OPENING_BUDGETS})
-    assert seen['banner'] == 'The Dromologue practices' and seen['focus'] == 'Discipline'
-    assert seen['options'] == ['The Dromologue practices', 'A tool library, a fictional example'] and seen['groups'] == []
-    # The records are the example's data, behind its Data switch: nine disciplines and 111 practices.
+    import rdflib
+    framework = rdflib.Graph()
+    for file in official_site.DROMOLOGUE:
+        framework.parse(file, format='turtle')
+    own = {str(label) for term, label in framework.subject_objects(rdflib.RDFS.label) if (term, rdflib.RDF.type, rdflib.OWL.Class) in framework}
+    assert seen['banner'] == 'The Dromologue ontology' and seen['focus'] in own, seen['focus']
+    assert seen['options'] == ['The Dromologue ontology', 'A tool library, a fictional example'] and seen['groups'] == []
+    # The records are the example's data, behind its Data switch: the fixed answers the framework names, and no more.
     data = int(re.search(r'Data · ([\d,]+) items', seen['layers'][1]).group(1).replace(',', ''))
-    assert data == 120, seen['layers']
+    assert data == len(set(framework.subjects(rdflib.RDF.type, rdflib.OWL.NamedIndividual))) > 0, seen['layers']
     assert re.search(r'[\d,]+ items, each an instance', seen['panel']), seen['panel']
-    # Issue #51: some of the example's classes sit under classes it only borrows, such as prov:Entity; each is a cluster,
+    # Issue #51: some of the example's classes sit under classes it only borrows, such as prov:Agent; each is a cluster,
     # where the page drew only one before.
     assert seen['clusters'] >= 3, seen['clusters']
     # Change 067: a click on the ProntoView title returns to the site's front page.
@@ -350,7 +358,7 @@ def test_the_downloads_page_lists_every_file_with_its_size_and_digest(site):
     page = (folder / 'downloads/index.html').read_text()
     offered = re.findall(r'<td><a href="([^"]+)">', page)
     files = [f'skills/{name}.zip' for name, _ in official_site.SKILLS]
-    files += ['downloads/practices.ttl', 'downloads/tool-library.ttl', 'downloads/SHA256SUMS']
+    files += ['downloads/dromologue.ttl', 'downloads/tool-library.ttl', 'downloads/SHA256SUMS']
     assert sorted((folder / 'downloads' / href).resolve() for href in offered) == sorted((folder / f).resolve() for f in files)
     assert re.findall(r'<td class="size">([^<]+)</td>', page) == [official_site._size((folder / 'downloads' / h).stat().st_size) for h in offered]
     sums = dict(reversed(line.split('  ')) for line in (folder / 'downloads/SHA256SUMS').read_text().splitlines())

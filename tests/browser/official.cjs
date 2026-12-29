@@ -1,4 +1,4 @@
-// Opens ProntoView's own site as a visitor would (change 066): the viewer opens the Dromologue practices first, the list names each
+// Opens ProntoView's own site as a visitor would (change 066): the viewer opens the Dromologue ontology first (change 101), the list names each
 // example once, and the example's Data switch opens its records (issue #52). The hierarchy map of the whole source shows
 // its clusters, not one (issue #51). Prints one JSON line of what it saw, with the time each step took.
 const { press } = require('./bar.cjs');

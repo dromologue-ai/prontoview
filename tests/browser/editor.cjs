@@ -68,7 +68,7 @@ const { basename } = require('path');
   await started();
   seen.left = await work();
   // The examples page is the viewer it was: it opens an example, and offers a copy of it.
-  await page.goto(`${url}viewer/`); await titled('The Dromologue practices');
+  await page.goto(`${url}viewer/`); await titled('The Dromologue ontology');
   await opened(page, 'actions');
   seen.viewer = { copy: await page.isVisible('[data-action="copy"]') };
   seen.viewer.start = await page.isVisible('[data-action="start"]');
