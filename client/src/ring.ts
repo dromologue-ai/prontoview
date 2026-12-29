@@ -14,6 +14,8 @@ export interface RingNode {
   kind: 'focus' | 'term' | 'group' | 'more'; activate: () => void;
   /** The person's own colour for the term (change 053), as #rrggbb; the text twin says it in words. */
   colour?: string;
+  /** An item the address names (change 100): outlined, and said to be marked. */
+  named?: boolean;
   /** The VOWL 2 element the term is drawn as (change 056): its fill and shape come from the notation. */
   element?: Element | null;
   /** The link that joins the term to the focus (change 056), drawn as VOWL draws a property: a label on the line between them. */
@@ -88,7 +90,8 @@ export class RingView {
       // The element is said in the button's name, after the label it shows, so the colour is never the only sign of it.
       const label = el('button', { class: `ring-node ring-${node.kind} ring-${node.side}${node.element ? ` vowl vowl-${node.element}` : ''}${extra}`,
                                    type: 'button', title: node.detail, 'data-key': key,
-                                   ...(node.element ? { 'aria-label': `${node.label}, ${ELEMENT_WORDS[node.element]}` } : {}) }, node.label);
+                                   ...(node.element || node.named ? { 'aria-label': `${node.label}${node.element ? `, ${ELEMENT_WORDS[node.element]}` : ''}${node.named ? ', marked' : ''}` } : {}) }, node.label);
+      if (node.named) label.classList.add('named');
       if (node.kind === 'focus') label.setAttribute('aria-current', 'true');
       if (node.colour) { label.classList.add('marked'); label.style.setProperty('--mark', node.colour); }
       this.labels.append(label);

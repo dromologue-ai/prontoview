@@ -46,6 +46,10 @@
 - [x] T031 Scrolling, pinching and scroll bars on the diagram and the map: `client/src/gestures.ts`, `diagram.ts`, `map.ts` (V-59, change 093)
 - [x] T032 The details beside the view only while wanted: `client/src/main.ts` (V-60, change 093)
 
+## Change 100: arriving from a step of another page
+
+- [x] T033 `client/src/arrival.ts`, `diagram.ts`, `local.ts` and `src/prontoview/diagram.py`: several items marked from one address; `tests/test_arrival.py` and `tests/browser/arrival.cjs` (V-65, change 100)
+
 ## Open
 
 - [x] Remember a dragged layout between visits (change 053, V-39).

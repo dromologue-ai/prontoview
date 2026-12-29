@@ -28,13 +28,14 @@ export type Drawn = Perspective | 'data';
 export interface DiagramNode { id: string; iri: string | null; label: string | null;
   element: Element | 'union' | 'intersection' | 'complement' | null; copy?: boolean; operator?: 'union' | 'intersection' | 'complement';
   shape?: boolean; focus?: boolean; equivalent?: { iri: string; label: string | null }[];
-  /** The classes an item of data belongs to. */ classes?: Member[] }
+  /** The classes an item of data belongs to. */ classes?: Member[];
+  /** The items an address names that this stands for (change 100). */ named?: string[] }
 /** An edge: a link (property), a subclass, a disjointness, a set operator's member, a broader concept, a concept a class
  * falls into, the scheme a concept is only said to be in, a shape's target, a property rule, or a hierarchy a vocabulary declaration names. */
 export interface DiagramEdge { id: string; kind: 'property' | 'subclass' | 'disjoint' | 'set' | 'broader' | 'top' | 'member' | 'in-concept' | 'in-scheme'
   | 'related' | 'targets' | 'constraint' | 'parent'; from: string; to: string; iri: string | null; label: string | null; element: Element | null;
   characteristics?: string[]; inverse?: { iri: string; label: string | null; cardinality?: string; quantifier?: 'some' | 'all' };
-  cardinality?: string | null; quantifier?: 'some' | 'all'; operator?: 'union' | 'intersection' | 'complement'; focus?: boolean }
+  cardinality?: string | null; quantifier?: 'some' | 'all'; operator?: 'union' | 'intersection' | 'complement'; focus?: boolean; named?: string[] }
 export interface Diagram { perspective: Drawn; focus: string | null; nodes: DiagramNode[]; edges: DiagramEdge[]; complete: boolean; limit: number }
 export interface Member { iri: string; label: string }
 export interface Range { label: string; start: number; end: number; count: number; open?: boolean }
@@ -234,7 +235,8 @@ export const api = {
   check: () => get<CheckSummary>('search', { check: 1 }),
   roots: (offset = 0, section: Section = 'hierarchy') => get<{ total: number; items: TreeItem[] }>('roots', layered({ offset, section })),
   children: (iri: string, offset = 0, section?: Section) => get<{ total: number; items: TreeItem[] }>('children', section ? { iri, offset, section } : { iri, offset }),
-  diagram: (perspective: Drawn, iri = '', limit = 80) => get<Diagram>('diagram', iri ? { perspective, iri, limit } : { perspective, limit }),
+  diagram: (perspective: Drawn, iri = '', named: string[] = [], limit = 80) => get<Diagram>('diagram',
+    { perspective, limit, ...(iri ? { iri } : {}), ...(named.length ? { with: named.join(' ') } : {}) }),
   focus: (iri: string) => get<Focus>('focus', { iri }),
   groups: (iri: string, predicate: string, direction: 'in' | 'out', start: number, end: number, depth: number, ofClass = '') =>
     get<{ groups?: Range[]; members?: Member[]; count: number; more?: number }>('groups',

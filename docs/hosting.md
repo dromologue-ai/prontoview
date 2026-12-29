@@ -83,3 +83,61 @@ when the site is published and written beside it in `readings/`; each picture an
 copied into `files/`, up to 64 MB in all, and no folder of your computer is named in the site. Comparing two sources needs
 a host that runs the reading code. The command refuses more than 200,000 statements in all, the size measured to open
 within its budgets in a browser; a larger source needs a host that runs the reading code, as above.
+
+## Linking from your own pages
+
+A page of yours that explains something step by step can link each step to what it touched. Everything below is written after
+the `#` of the viewer's address, which a browser never sends to a server. Write each value with your language's own function
+for addresses, such as `URLSearchParams` in JavaScript or `urllib.parse.urlencode` in Python, so that a `#`, `&` or `+` inside
+it is kept.
+
+| Part | What it does |
+|---|---|
+| `source` | The source to open, by its name. Needed with every part below but `back` |
+| `items` | Up to 12 items, by their addresses with a space between them. Each is outlined in the drawing, named as marked in its words, and listed under it. The first is the focus. An item the source does not hold is named as not found, and the others are shown |
+| `back` | The page to go back to, such as `../steps/3` |
+| `back-label` | What the link back says, in up to 80 characters, such as `Back to step 3` |
+| `form` | `compact`, for a view inside a page of yours |
+
+```js
+const link = 'viewer/#' + new URLSearchParams({
+  source: 'records',
+  items: ['https://example.org/ada', 'https://example.org/team', 'https://example.org/scans'].join(' '),
+  back: '../steps/3', 'back-label': 'Back to step 3',
+});
+```
+
+Where any of the items is data, the view is the graph of the data; otherwise it is the hierarchy. Add `layer`, `view` or
+`perspective`, as the page writes them in its own address, for another. A drawing that cannot hold one of the items says so
+beside its name. In a source opened as data the items are listed above the page of the first.
+
+`back` takes the place of your `home` link for that reader, in the bar, on the title and in About. It must be relative and
+stay on the viewer's own site: an address with `http:` or any other scheme, one that starts with `//`, and one that hides a
+slash, a backslash or a control character are dropped, and `home` is used. The label is shown as plain text.
+
+## Showing the view inside your own page
+
+No page may show the viewer in a frame unless you allow it, and you can allow only pages of the viewer's own origin: the same
+scheme, host and port. A page of another site could lay its own buttons over the view and trick a person into pressing them.
+
+A host that runs the reading code asks for it and sends the headers it is given with the page:
+
+```python
+viewer = ReadOnlyViewer({'records': records_path}, framing='same-origin')
+send(index_html, headers=viewer.headers)
+```
+
+A host that writes its own content security policy puts `frame-ancestors 'self'` in it, in place of `frame-ancestors 'none'`.
+A published site is plain files and sends no headers of its own, so its page looks for itself: in a frame it shows only a link
+to open it in a window of its own, unless it was published with `--framing same-origin` and every page round it is of its own
+origin. Where your static host lets you set headers, send `frame-ancestors` as well, so that the browser refuses first.
+
+Then frame the compact form, which leaves out the masthead, the search and the menus. It keeps the drawing, a button that turns
+it into words, and the details of the item in focus:
+
+```html
+<iframe title="What this step touched" src="viewer/#source=records&amp;items=https%3A%2F%2Fexample.org%2Fada&amp;form=compact"></iframe>
+```
+
+Give the frame a title, for people who use a screen reader. To move the view to the next step, change what follows the `#` in
+its `src`: the page is not loaded again. Moving about in the frame adds nothing to your page's history.
