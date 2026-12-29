@@ -102,8 +102,9 @@ database need a standard route from their tables to an ontology.
 
 ## Where next
 
-- See a working example: the viewer opens the Dromologue practices, a small ontology with the nine disciplines and 111
-  practices it ties together as its records.
+- See a working example: the viewer opens the Dromologue ontology, a small framework with no business in it: the top
+  concepts an organisation's ontology sits under, the method's vocabulary, and the terms for who may act and on what
+  authority.
 - Build one of your own with the [step-by-step guide](build-your-own.md), which offers three ways: in the browser, with
   an AI app, or on your computer.
 - Read the [create-an-ontology method](../skills/create-an-ontology/SKILL.md) in full: the seven tasks an AI app follows
