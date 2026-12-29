@@ -9,7 +9,7 @@
     rdfs:label "Dromologue method vocabulary"@en ;
     rdfs:comment "Terms the Dromologue ontology method adds: the colour archetype of a class, and the sources a project brings in and how each is placed under the Dromologue concepts so that several ontologies and data models can co-exist."@en ;
     dcterms:license <https://creativecommons.org/licenses/by/4.0/> ;
-    owl:versionInfo "1.1.0" .
+    owl:versionInfo "1.1.1" .
 
 dmo:archetype a owl:AnnotationProperty ;
     rdfs:label "archetype"@en ;
@@ -22,15 +22,15 @@ dmo:Archetypes a skos:ConceptScheme ;
 
 dmo:MomentInterval a skos:Concept ; skos:inScheme dmo:Archetypes ; skos:topConceptOf dmo:Archetypes ;
     skos:prefLabel "Moment-interval"@en ; skos:altLabel "Pink"@en ; skos:notation "MI" ;
-    skos:definition "Something that happens at a moment or lasts for an interval, which the business must track, such as a sale, a loan or an inspection."@en .
+    skos:definition "Something that happens at a moment or lasts for an interval, which the organisation must track, such as an agreement, a decision or a visit."@en .
 
 dmo:Role a skos:Concept ; skos:inScheme dmo:Archetypes ; skos:topConceptOf dmo:Archetypes ;
     skos:prefLabel "Role"@en ; skos:altLabel "Yellow"@en ; skos:notation "RO" ;
-    skos:definition "A way in which a party, place or thing takes part in a moment-interval, such as a borrower or an approver."@en .
+    skos:definition "A way in which a party, place or thing takes part in a moment-interval, such as the one who asks or the one who approves."@en .
 
 dmo:Description a skos:Concept ; skos:inScheme dmo:Archetypes ; skos:topConceptOf dmo:Archetypes ;
     skos:prefLabel "Description"@en ; skos:altLabel "Blue"@en ; skos:notation "DE" ;
-    skos:definition "A catalogue-like entry that describes many things alike, such as a product type or a grade."@en .
+    skos:definition "A catalogue-like entry that describes many things alike, such as a type or a grade."@en .
 
 dmo:Thing a skos:Concept ; skos:inScheme dmo:Archetypes ; skos:topConceptOf dmo:Archetypes ;
     skos:prefLabel "Party, place or thing"@en ; skos:altLabel "Green"@en ; skos:notation "PPT" ;

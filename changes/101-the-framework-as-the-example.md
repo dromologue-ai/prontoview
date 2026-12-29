@@ -1,7 +1,6 @@
 # 101 The framework as the example
 
-Tier: small. 29 December 2026. Spec 012-releases-and-ci (R-14 changed). Not released on its own: it goes out with the
-next release.
+Tier: small. 29 December 2026. Spec 012-releases-and-ci (R-14 changed). Released as 0.48.0.
 
 ## Scope
 
@@ -19,7 +18,7 @@ example of the framework in use, not in the framework.
 `dromologue.ttl`, `method.ttl` and `operators.ttl`), joined with nothing added, in the viewer and on the Downloads page
 as `dromologue.ttl`; `examples/practices/` removed from the site and this repository. **Out.** The tool library, which
 stays second and is labelled as a made-up example; the wording of the framework itself, which belongs to its publisher
-and reaches ProntoView through the check of change 075; a release.
+and reaches ProntoView through the check of change 075.
 
 **Would be wrong if**: ProntoView kept a copy of the framework that could drift from the published one; the example
 declared a term outside the framework's own addresses; a statement were lost between the files and the site; or any
@@ -51,10 +50,15 @@ joined in, because the framework names its archetypes itself, in its method voca
 start (`void:exampleResource`), and nothing is added to it to give one, so the viewer opens on the first of its
 classes; its concepts are what the first diagram shows.
 
-The introduction's last section describes the new example. No version moves: the site is written by a release, so the
-example changes on the site with the next one.
+The introduction's last section describes the new example.
+
+The ontology skills are taken as last published (`tools/ontology_skills.py update`): create-an-ontology 1.3.0,
+extend-an-ontology 1.3.0, create-an-agent-skill 1.3.0 and test-an-ontology 2.0.0. With them come the framework's scheme
+1.1.1, method vocabulary 1.1.1 and Operators core 1.1.0, whose definitions and examples name no particular business. The
+example needed no change to follow them. The version moves to 0.48.0 in the package, the skills pack, the page and the
+install lines.
 
 **Lesson.** An example that a product shows first is read as the pattern to follow. One that mixes a framework with a
 use of it teaches the mixture. The check that every declared term has an address of the framework keeps the two apart.
 
-**Verdict.** Open until the next release shows it on the site.
+**Verdict.** Open until the release shows it on the site.
