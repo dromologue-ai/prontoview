@@ -244,6 +244,7 @@ first written down by change 031. `SC-NN` numbers a success criterion inside one
 | R-19 | [012-releases-and-ci](012-releases-and-ci/spec.md) |
 | R-20 | [012-releases-and-ci](012-releases-and-ci/spec.md) |
 | R-21 | [012-releases-and-ci](012-releases-and-ci/spec.md) |
+| R-22 | [012-releases-and-ci](012-releases-and-ci/spec.md) |
 | D-01 | [015-data-reading](015-data-reading/spec.md) |
 | D-02 | [015-data-reading](015-data-reading/spec.md) |
 | D-03 | [015-data-reading](015-data-reading/spec.md) |

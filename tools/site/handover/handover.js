@@ -1,5 +1,6 @@
-// Served at the address the site had before change 092, where a browser still keeps what a visitor made there. The
-// editor at the new address opens this page out of sight (moved.js) and is given the drafts and the reader's own settings.
+// Served at the address the site had before change 092, where a browser still keeps what a visitor made there. The page at
+// the site's second address that brings work across (moving/, R-22) opens this one out of sight and is given the drafts
+// and the reader's own settings.
 // They are given to a page of that one address and to no other, inside the browser. Nothing here is changed or deleted.
 (() => {
   const NEW = 'https://prontoview.dromologue.ai';

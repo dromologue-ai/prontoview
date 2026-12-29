@@ -526,7 +526,7 @@ class WorkingCopies:
         said = ['`{}`: {}, {}.{}'.format(f['about']['path'].replace('`', "'"), count(len(f['told']['add']), 'added'), count(len(f['told']['remove']), 'removed'),
                 ' The file is written in a normal form, so more lines differ than statements.' if f['told']['whole'] else '') for f in files]
         body = ((words + '\n\n' if words else '') + ('Changes ' + said[0] if len(said) == 1 else f'Changes {len(said)} files:\n\n' + '\n'.join('- ' + x for x in said))
-                + '\n\nProposed with [ProntoView](https://prontoview.dromologue.ai/).')
+                + '\n\nProposed with [ProntoView](https://prontoview.ai/).')
         head = f'{source.split("/")[0]}:{branch}'
         try:
             made = github.call('POST', f'/repos/{name}/pulls', {'title': title, 'body': body, 'head': head, 'base': base,

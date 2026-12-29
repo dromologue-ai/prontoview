@@ -89,9 +89,9 @@ def test_the_menu_is_prontoview_s_own_three_sites_and_a_host_frame_is_not_drawn(
     for site in ('dromopronto.ai', 'skill-ontology.ai'):
         # Skill-O's terms are named by addresses under its namespace, /ns#, which are never links (change 094).
         assert built.replace(f'https://{site}/ns#', '').count(site) == 1, site  # planted: any other address on these sites would count twice
-    # ProntoView's own site, under prontoview.dromologue.ai, is where the guides are pages (change 068): it is named once,
+    # ProntoView's own site, under prontoview.ai, is where the guides are pages (change 068): it is named once,
     # by the Build your own panel, and every other dromologue.ai address but the menu's and the vocabularies' is refused.
-    assert built.count('https://prontoview.dromologue.ai/') == 1
+    assert built.count('https://prontoview.ai/') == 1
     assert not re.search(r'https://dromologue\.ai/(?!ns/)', built.replace("'https://dromologue.ai/'", '').replace('"https://dromologue.ai/"', ''))
     assert re.search(r'https://dromologue\.ai/(?!ns/)', 'x https://dromologue.ai/elsewhere/')  # planted
     ttl = tmp_path / 'a.ttl'

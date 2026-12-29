@@ -3,7 +3,7 @@
 // never loads this file, and it does nothing at any other address: a copy of the site or a build on a person's own
 // machine counts nobody.
 (() => {
-  if (location.hostname !== 'prontoview.dromologue.ai') return;
+  if (location.hostname !== 'prontoview.ai') return;
   const ID = 'G-E6VCG1C7ZC', KEY = 'dromologue_consent';
   // Where the law asks for consent first: the EU, the EEA, the United Kingdom and Switzerland.
   const ASK = ['AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT',

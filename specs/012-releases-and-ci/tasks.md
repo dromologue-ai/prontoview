@@ -47,6 +47,7 @@
 - [x] T023 The front page offers the editor first, at `editor/` (R-19) (change 089)
 - [x] T024 One version of uv and of Node in every workflow, both the latest (R-20) (change 091)
 - [x] T025 The site at an address of its own, with visitors' work brought across (R-21) (change 092)
+- [x] T026 The site at prontoview.ai, with visitors' work brought across at the press of a button (R-21, R-22) (change 099)
 
 ## Open
 
