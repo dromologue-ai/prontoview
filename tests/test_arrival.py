@@ -3,6 +3,7 @@ together (spec 005 V-65), carries a way back to the step (spec 011 V-66), and th
 (V-67) in a compact form (V-68). Judged in a real browser against a host, another site, the local server and published sites."""
 from __future__ import annotations
 
+from http.client import HTTPConnection
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import mimetypes
@@ -57,6 +58,9 @@ if (q === 'sandbox') f.setAttribute('sandbox', 'allow-scripts'); else if (q) f.s
 
 def site(viewers: dict[str, ReadOnlyViewer] | None = None, folder: Path | None = None):
     """A site: pages that try to frame a view, the web build with each host's own answers and headers, or a plain folder."""
+    # What may be sent is listed before anyone asks, so an address only picks from the list and never makes a path (change 100).
+    served, build = (({f.relative_to(base).as_posix(): f for f in base.rglob('*') if f.is_file()} if base else {}) for base in (folder, STATIC))
+
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *args):
             pass
@@ -80,10 +84,10 @@ def site(viewers: dict[str, ReadOnlyViewer] | None = None, folder: Path | None =
                     return self.send(status, json.dumps(told).encode(), 'application/json')
                 if not path:
                     return self.send(200, (STATIC / 'index.html').read_text().replace('{{token}}', '').encode(), 'text/html; charset=utf-8', viewer.headers)
-                file = STATIC / path.removeprefix('static/')
+                file = build.get(path.removeprefix('static/'))
             else:
-                file = (folder or HERE / 'nowhere') / (url.path.strip('/') or 'index.html')
-            if file.is_file():
+                file = served.get(url.path.strip('/') or 'index.html')
+            if file is not None:
                 return self.send(200, file.read_bytes(), mimetypes.guess_type(file.name)[0] or 'application/octet-stream')
             self.send(200 if url.path.startswith('/steps/') else 404, b'<!DOCTYPE html><title>A step</title>', 'text/html')
     server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
@@ -130,6 +134,22 @@ def seen(files, tmp_path_factory):
         for server in (host, other, published, framed, unset, local):
             server.shutdown()
             server.server_close()
+
+
+def test_the_tests_own_site_sends_only_what_it_lists(files):
+    """A planted way out of the folder is refused: the address is looked up, never joined to a path."""
+    (files / 'site').mkdir(exist_ok=True)
+    (files / 'site/index.html').write_text('listed')
+    server, _ = site(folder=files / 'site')
+    try:
+        for path, status in (('/', 200), ('/index.html', 200), ('/../terms.ttl', 404), (f'/{files}/terms.ttl', 404), ('//etc/passwd', 404)):
+            ask = HTTPConnection('127.0.0.1', server.server_port, timeout=10)
+            ask.request('GET', path)
+            assert ask.getresponse().status == status, path
+            ask.close()
+    finally:
+        server.shutdown()
+        server.server_close()
 
 
 FOUR = ['Ada, Person, in focus, marked', 'Far 40, Dataset, marked', 'Group 9, Group, marked', 'Scans, Scan, marked']

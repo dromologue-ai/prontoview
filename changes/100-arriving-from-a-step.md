@@ -15,8 +15,8 @@ the view, then a reader sees all a step touched without losing their place, and 
 
 **Would be wrong if**: an item named was missing from the drawing or its words, or one the source does not hold hid the others;
 a way back led to another site or ran script, however it was written; a page of another site could show a host's view,
-or the host's own could without being allowed; a published site that sets no limit went blank where it is framed today; the compact form could not be worked by keyboard; or an address that uses none of this
-opened otherwise than before.
+or the host's own could without being allowed; a published site that sets no limit went blank where it is framed today; the
+compact form could not be worked by keyboard; or an address that uses none of this opened otherwise than before.
 
 **Builds on**: change 039 (every view has an address), change 067 (the link back to the site) and change 098 (a drawing made
 again keeps the keyboard's place).
@@ -48,3 +48,6 @@ Lessons, each now held by a test:
   strip at the drawing's foot. The first view now keeps marked items clear of both, and the test measures it.
 - **The page nearest is not the only page round a frame.** A site's own page may itself be framed by another site, so every page
   outward is asked, as a browser does for the header.
+- **A test's own server is held to the rules too.** The code scan refused the site these tests put up, because it made file paths
+  and a header out of the address asked for. It now lists its files first and only looks an address up, and a test asks it for
+  files outside its folder.
