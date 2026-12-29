@@ -14,8 +14,8 @@ no page may frame it.
 the view, then a reader sees all a step touched without losing their place, and no other site gains any hold over them.
 
 **Would be wrong if**: an item named was missing from the drawing or its words, or one the source does not hold hid the others;
-a way back led to another site or ran script, however it was written; a page of another site could show the view, or the
-host's own could without being allowed; the compact form could not be worked by keyboard; or an address that uses none of this
+a way back led to another site or ran script, however it was written; a page of another site could show a host's view,
+or the host's own could without being allowed; a published site that sets no limit went blank where it is framed today; the compact form could not be worked by keyboard; or an address that uses none of this
 opened otherwise than before.
 
 **Builds on**: change 039 (every view has an address), change 067 (the link back to the site) and change 098 (a drawing made
@@ -24,7 +24,7 @@ again keeps the keyboard's place).
 ## Oracle
 
 `tests/test_arrival.py`, which runs `tests/browser/arrival.cjs` against a host that allows framing and one that does not, a site
-of another origin, two published sites and the local server. Planted: an item forty steps from the others; items that do not
+of another origin, published sites with each limit and with none, and the local server. Planted: an item forty steps from the others; items that do not
 exist, one of them holding markup; more items than are read; 27 return links that could leave the site or run script; a frame
 of the site's own inside another site's page; a sandboxed frame; and settings that would open framing to other sites.
 
@@ -38,9 +38,9 @@ own pages, and showing the view inside your own page.
 `arrival.ts` reads and judges what an address says of how the reader came. The drawing takes the items named (`with`) and places
 them before it fills the rest, in the reading code and in the browser's copy of it. `ReadOnlyViewer` gives the headers to send.
 
-**A published site now refuses frames.** The local server always did, by a header. A published site is plain files on somebody
-else's server, and until this release any page could frame it. It now looks for itself and refuses, unless it was published with
-`--framing same-origin`. Someone who frames a published site today needs that option, and pages of the same origin.
+**A published site keeps its default.** A published site is plain files on somebody else's server, with no header to refuse a
+frame, and any page may frame it. That stays so, because sites that rely on it would otherwise go blank on an upgrade. A
+publisher may now set a limit, `--framing none` or `--framing same-origin`, which the page keeps itself.
 
 Lessons, each now held by a test:
 

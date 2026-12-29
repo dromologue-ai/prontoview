@@ -117,10 +117,10 @@ slash, a backslash or a control character are dropped, and `home` is used. The l
 
 ## Showing the view inside your own page
 
-No page may show the viewer in a frame unless you allow it, and you can allow only pages of the viewer's own origin: the same
-scheme, host and port. A page of another site could lay its own buttons over the view and trick a person into pressing them.
+A host that runs the reading code sends headers that let no page show the viewer in a frame. You can allow pages of the
+viewer's own origin, and only those: the same scheme, host and port. A page of another site could lay its own buttons over the view and trick a person into pressing them.
 
-A host that runs the reading code asks for it and sends the headers it is given with the page:
+Ask for it, and send the headers you are given with the page:
 
 ```python
 viewer = ReadOnlyViewer({'records': records_path}, framing='same-origin')
@@ -128,9 +128,12 @@ send(index_html, headers=viewer.headers)
 ```
 
 A host that writes its own content security policy puts `frame-ancestors 'self'` in it, in place of `frame-ancestors 'none'`.
-A published site is plain files and sends no headers of its own, so its page looks for itself: in a frame it shows only a link
-to open it in a window of its own, unless it was published with `--framing same-origin` and every page round it is of its own
-origin. Where your static host lets you set headers, send `frame-ancestors` as well, so that the browser refuses first.
+
+A published site is plain files and sends no headers of its own, so any page may frame it unless you set a limit. Publish it
+with `--framing same-origin` to be framed only by pages of its own origin, or with `--framing none` to be framed by none. Its
+page then looks for itself, and in any other frame shows only a link to open it in a window of its own. We suggest a limit
+where people sign in to save. Where your static host lets you set headers, send `frame-ancestors` as well, so that the browser
+refuses first.
 
 Then frame the compact form, which leaves out the masthead, the search and the menus. It keeps the drawing, a button that turns
 it into words, and the details of the item in focus:

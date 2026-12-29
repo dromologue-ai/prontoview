@@ -24,6 +24,7 @@ NAME = re.compile(r'^[a-z0-9][a-z0-9-]*$')
 KINDS = ('ontology', 'taxonomy', 'vocabulary', 'data')
 LIMIT = 200_000  # statements across every published source, measured in a browser by tests/test_published_size.py (change 045)
 PUBLISHED = 'sources.json'
+FRAMINGS = ('none', 'same-origin')   # who may show a published page in a frame, where its publisher sets a limit (V-67)
 
 
 class PublishError(ValueError):
@@ -48,8 +49,8 @@ def publish(out: Path, sources: list[str], about: list[str] = (), titles: list[s
     more than once merges its files into one source, in the order given. With `start`, the page opens at its start page
     (create, open a file, carry on, or take a copy of a source) and not at the first source (V-57). With `saving`, a person can sign in to the
     service it names and save their own drafts there (spec 016, docs/saving.md).
-    With `framing` 'same-origin', pages of the site's own origin may show the page in a frame; otherwise it refuses to be
-    shown in one (V-67)."""
+    With `framing` 'none' the page refuses to be shown in a frame, and with 'same-origin' it is shown in one only by pages of
+    the site's own origin; with neither, any page may frame it, as before (V-67)."""
     files: dict[str, list[Path]] = {}
     for value in sources:
         name, sep, path = value.partition('=')
@@ -79,9 +80,8 @@ def publish(out: Path, sources: list[str], about: list[str] = (), titles: list[s
     if home is not None and not re.match(r'^(https?://|/|\.{0,2}/)', home):
         raise PublishError('--home must be an http(s) address or a relative one')
 
-    from .server import FRAMING
-    if framing not in (None, FRAMING):
-        raise PublishError(f'--framing can only be {FRAMING}: a page of any other site is always refused')
+    if framing not in (None, *FRAMINGS):
+        raise PublishError(f'--framing must be one of {", ".join(FRAMINGS)}')
 
     saves_at = _saving(saving) if saving else ''
 
@@ -157,7 +157,7 @@ def _saving(told: dict) -> str:
 
 def _policy(origin: str) -> str:
     """A page that holds a key to somebody's account runs no script but its own and speaks to no address but its host's and
-    that service's, whatever headers a static host sends (A-06). A policy written in a page cannot refuse frames, so the script refuses them itself (V-67)."""
+    that service's, whatever headers a static host sends (A-06). A policy written in a page cannot refuse frames, so the script does where the publisher asks (V-67)."""
     from .server import SECURITY_HEADERS
     rules = [rule for rule in SECURITY_HEADERS['Content-Security-Policy'].split('; ') if not rule.startswith('frame-ancestors')]
     return '; '.join(f'{rule} {origin}' if rule.startswith('connect-src') else rule for rule in rules)

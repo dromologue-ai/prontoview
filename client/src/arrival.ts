@@ -42,11 +42,12 @@ export function returnLabel(label: string | undefined): string {
 export const framed = () => window !== window.parent;
 
 /** Whether this page may be shown where it is. A server says who may frame a page in a header, which the browser keeps. A
- * published site is plain files, with nobody to send one, so its page looks for itself: in a frame it is shown only where
- * its publisher allowed that, and only if every page around it is of its own origin. */
+ * published site is plain files, with nobody to send one, so where its publisher asked for a limit its page looks for
+ * itself: with `none` it is shown in no frame, and with `same-origin` only if every page around it is of its own origin. */
 export function mayBeShown(): boolean {
-  if (!framed() || !document.querySelector('meta[name="prontoview-published"]')) return true;
-  if (document.querySelector<HTMLMetaElement>('meta[name="prontoview-framing"]')?.content !== 'same-origin') return false;
+  const limit = document.querySelector<HTMLMetaElement>('meta[name="prontoview-framing"]')?.content;
+  if (!framed() || !limit) return true;
+  if (limit !== 'same-origin') return false;
   try {
     // Reading anything of a page of another origin throws, so a page that can be read and says the same origin is ours.
     for (let at: Window = window; at !== at.parent;) { at = at.parent; if (at.location.origin !== location.origin) return false; }

@@ -110,22 +110,24 @@ def seen(files, tmp_path_factory):
     host, host_url = site({'viewer': ReadOnlyViewer(sources, cache, framing='same-origin', **told), 'closed': ReadOnlyViewer(sources, cache, **told)})
     other, other_url = site()
     given = [f'terms={files / "terms.ttl"}', f'records={files / "records.ttl"}']
-    shut, shared = tmp_path_factory.mktemp('shut'), tmp_path_factory.mktemp('shared')
-    publish(shut, given, maps=['records=terms'])
+    shut, shared, unlimited = (tmp_path_factory.mktemp(n) for n in ('shut', 'shared', 'unlimited'))
+    publish(shut, given, maps=['records=terms'], framing='none')
+    publish(unlimited, given, maps=['records=terms'])
     publish(shared, given, maps=['records=terms'], framing='same-origin')
     published, published_url = site(folder=shut)
     framed, framed_url = site(folder=shared)
+    unset, unset_url = site(folder=unlimited)
     session = Session({'records': files / 'records.ttl'}, cache, read_only=True)
     local = make_server(session)
     threading.Thread(target=local.serve_forever, daemon=True).start()
     try:
         run = subprocess.run(['node', str(HERE / 'browser/arrival.cjs'), host_url, other_url, f'http://127.0.0.1:{local.server_port}/?token={session.token}',
-                              published_url, framed_url, os.environ.get('PRONTOVIEW_ARRIVAL_SHOTS', '')],
+                              published_url, framed_url, unset_url, os.environ.get('PRONTOVIEW_ARRIVAL_SHOTS', '')],
                              capture_output=True, text=True, timeout=240, env=dict(os.environ, NODE_PATH=node_playwright()))
         assert run.returncode == 0, run.stderr
         return json.loads(run.stdout.strip().splitlines()[-1])
     finally:
-        for server in (host, other, published, framed, local):
+        for server in (host, other, published, framed, unset, local):
             server.shutdown()
             server.server_close()
 
@@ -195,11 +197,17 @@ def test_a_return_link_that_could_leave_the_site_is_dropped_and_the_hosts_own_st
 
 
 def test_only_pages_of_the_same_origin_may_frame_a_view_and_only_where_that_is_allowed(seen):
-    shown = {name: told if name == 'sandboxed' else told['shown'] for name, told in seen['frames'].items()}
+    shown = {name: told if name == 'sandboxed' else told['shown'] for name, told in seen['frames'].items() if not name.startswith('open')}
     assert shown == {'same': True, 'other': False, 'closedSame': False, 'closedOther': False, 'publishedSame': False, 'publishedOther': False,
                      'framedSame': True, 'framedOther': False, 'nested': False, 'sandboxed': False}
     assert 'cannot be shown inside another page' in seen['frames']['publishedOther']['words']
     assert seen['serverFrames'] == [False, False]
+
+
+def test_a_published_site_with_no_limit_set_is_framed_as_before(seen, files, tmp_path):
+    assert [seen['frames'][name]['shown'] for name in ('openSame', 'openOther', 'openPlain')] == [True, True, True]
+    publish(tmp_path / 'plain', [f'terms={files / "terms.ttl"}'])
+    assert 'prontoview-framing' not in (tmp_path / 'plain/index.html').read_text()
 
 
 def test_the_compact_form_is_the_drawing_its_words_and_the_details_by_keyboard(seen):
@@ -249,6 +257,6 @@ def test_framing_is_refused_unless_asked_for_and_never_opened_to_another_site(fi
     for wrong in ('*', 'https://example.com', 'any', ''):
         with pytest.raises(ValueError, match='same-origin'):
             ReadOnlyViewer(told, tmp_path / 'cache', framing=wrong)
-        with pytest.raises(PublishError, match='same-origin'):
+        with pytest.raises(PublishError, match='none, same-origin'):
             publish(tmp_path / 'refused', [f'terms={files / "terms.ttl"}'], framing=wrong)
     assert not (tmp_path / 'refused').exists()

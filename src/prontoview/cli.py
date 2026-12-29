@@ -122,8 +122,8 @@ def main(argv=None) -> int:
     pub.add_argument('--home', help='The address of the site the page belongs to, shown as a link back')
     pub.add_argument('--home-label', default='Back to the site')
     pub.add_argument('--start', action='store_true', help='Open at a start page: create, open a file, carry on, or copy a source')
-    pub.add_argument('--framing', choices=('same-origin',), help='Let pages of the same origin show the page in a frame; without this it '
-                     'refuses to be shown in one')
+    pub.add_argument('--framing', choices=('none', 'same-origin'), help='Who may show the page in a frame: no page, or only pages of the '
+                     'same origin; without this, any page may')
     pub.add_argument('--save-to', metavar='ADDRESS', help='A service that keeps what people save, by the address of its ontologies (docs/saving.md)')
     pub.add_argument('--save-label', metavar='NAME', help='What the page calls that service')
     pub.add_argument('--save-client', metavar='ADDRESS', help="The address of this site's client metadata document, which that service reads")

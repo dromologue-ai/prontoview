@@ -1,8 +1,8 @@
 // Change 100: a page that explains something step by step links each step to the items it touched, and shows them beside it.
-// arrival.cjs HOST OTHER SERVER PUBLISHED FRAMED SHOTS: a host's site, a site of another origin, the local server, a published
-// site that allows no frame, and one that allows its own origin's, each with pages that try to frame it.
+// arrival.cjs HOST OTHER SERVER PUBLISHED FRAMED OPEN SHOTS: a host's site, a site of another origin, the local server, a published
+// site that allows no frame, one that allows its own origin's, and one that sets no limit, each with pages that try to frame it.
 const { chromium } = require('playwright');
-const [host, other, server, published, framed, shots] = process.argv.slice(2);
+const [host, other, server, published, framed, open_, shots] = process.argv.slice(2);
 const EX = 'https://example.org/clinic/', T = 'https://example.org/terms#';
 const settled = async at => {
   await at.waitForFunction(() => document.querySelector('.detail h2, #data-pane h2') && !document.querySelector('.detail[aria-busy], #diagram[aria-busy], #data-pane[aria-busy]'));
@@ -118,6 +118,7 @@ const leads = at => at.evaluate(() => ({ bar: document.querySelector('.back-link
     closedSame: shown(host, link(`${host}closed/`, at)), closedOther: shown(other, link(`${host}closed/`, at)),
     publishedSame: shown(published, link(published, at)), publishedOther: shown(other, link(published, at)),
     framedSame: shown(framed, link(framed, at)), framedOther: shown(other, link(framed, at)),
+    openSame: shown(open_, link(open_, at)), openOther: shown(other, link(open_, at)), openPlain: shown(other, link(open_, { source: 'records', focus: EX + 'ada' })),
     nested: shown(other, `${framed}frame.html?${encodeURIComponent(link(framed, at))}`),
   };
   seen.frames = Object.fromEntries(await Promise.all(Object.entries(tried).map(async ([name, told]) => [name, await told])));

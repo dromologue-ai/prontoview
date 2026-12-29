@@ -85,11 +85,11 @@ browser. Both are read-only; a visitor's own drafts (spec 008 V-12) stay in the 
   worked out, and one with a backslash, white space, a control character, a quote or an angle bracket, or with a slash, a
   backslash or a control character written in code in its path, is dropped, and the host's own link stands. The label is
   plain text of at most 80 characters, without the marks that turn text round.
-- V-67 (added by change 100): No page may show the view in a frame, unless whoever serves it allows pages of the view's own
-  origin; there is no way to allow another site's. A host asks with `ReadOnlyViewer(framing='same-origin')` and sends
-  `ReadOnlyViewer.headers` with the page. A published site sends no headers, so its page refuses a frame itself: by default
-  every one, and with `prontoview publish --framing same-origin` any where a page round it is of another origin. The local
-  server allows none.
+- V-67 (added by change 100): The headers a host is given let no page show the view in a frame, unless the host allows pages
+  of the view's own origin with `ReadOnlyViewer(framing='same-origin')`; there is no way to allow another site's. The host
+  sends `ReadOnlyViewer.headers` with the page. The local server allows none. A published site sends no headers, and any page
+  may frame it, as before, unless its publisher sets a limit that its page then keeps itself: `prontoview publish --framing
+  none` refuses every frame, and `--framing same-origin` any where a page round it is of another origin.
 - V-68 (added by change 100): An address may ask for a compact form (`form=compact`) for a view inside a page of the host's
   own. It leaves out the masthead, the source picker, the search and the panels, and keeps the drawing, a button that turns
   it into its words, the details of the item in focus, which start open, and the list of marked items. It works by keyboard
@@ -133,5 +133,5 @@ browser. Both are read-only; a visitor's own drafts (spec 008 V-12) stay in the 
 | H-05 | `tests/test_guide.py::test_a_visitor_finds_the_guide_and_builds_an_ontology_in_words` (in the menu, by keyboard and at `#build`; the skills and guides of this release; no write reaches the host), `::test_the_guide_names_this_release_every_skill_and_guides_that_exist` (planted: a release left behind, a skill with no download, a download of no skill, a guide moved away, an ontology skill offered here as well as on the ontology site, the link to that site lost), `::test_the_built_page_carries_the_guide_of_this_release`, `::test_the_release_publishes_the_skills_the_guide_offers` (and no ontology skill); `tests/test_site.py::test_the_site_check_passes_on_a_good_host_and_catches_planted_defects` and `::test_the_site_check_holds_a_release_to_the_checks_it_had` (planted: skills of another release than the one served; a page that does not link to the ontology site) |
 | V-17 | `tests/test_published_size.py::test_a_site_of_the_largest_size_opens_within_its_budgets`, `::test_the_limit_is_the_measured_size_and_one_statement_more_is_refused` and `::test_a_budget_that_is_not_met_is_reported` (a planted slow step reported) |
 | V-66 | `tests/test_arrival.py::test_a_reader_goes_back_to_the_step_they_came_from` (a label that holds markup and a mark that turns text round) and `::test_a_return_link_that_could_leave_the_site_is_dropped_and_the_hosts_own_stands` (27 planted links) |
-| V-67 | `tests/test_arrival.py::test_only_pages_of_the_same_origin_may_frame_a_view_and_only_where_that_is_allowed` (a host, a published site and the local server, each framed by its own origin and by another; a frame of the site's own inside another site's page; a sandboxed frame) and `::test_framing_is_refused_unless_asked_for_and_never_opened_to_another_site` (four planted settings) |
+| V-67 | `tests/test_arrival.py::test_only_pages_of_the_same_origin_may_frame_a_view_and_only_where_that_is_allowed` (a host, a published site and the local server, each framed by its own origin and by another; a frame of the site's own inside another site's page; a sandboxed frame) and `::test_framing_is_refused_unless_asked_for_and_never_opened_to_another_site` (four planted settings) and `::test_a_published_site_with_no_limit_set_is_framed_as_before` |
 | V-68 | `tests/test_arrival.py::test_the_compact_form_is_the_drawing_its_words_and_the_details_by_keyboard` |
