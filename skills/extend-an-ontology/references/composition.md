@@ -29,9 +29,28 @@ Every project also brings in the Dromologue Operators core, [operators.ttl](oper
 | `dop:Identity` | Party, place or thing | The identifier an operator is known by and who issued it. Never a secret |
 | `dop:Mandate` | Moment-interval | A grant of authority: to whom, by whom, for which bounded context, under which ODRL policy, from when, and the obligation it derives from |
 | `dop:Approval` | Moment-interval | A request by one operator and the decision on it by another |
-| `dop:AuditRecord` | Moment-interval | One action an operator took or tried to take, and its outcome |
+| `dop:AuditRecord` | Moment-interval | One action an operator took or tried to take, the operator it was taken for, whom or what it concerned, and its outcome: permitted, denied or answered in part |
+| `dop:Dataset` | Party, place or thing | A table, file or other set of records kept row by row, which a policy opens in whole or in part |
+| `dop:RowRule` | Description | Which rows a permission reaches, one of six |
 
-Its rules: an AI agent has exactly one identity and is accountable to a person or team; a mandate names the policy it grants and is never granted by the operator who holds it; an approval is never decided by the operator who asked for it; every audit record names its actor, time, action and outcome. The role an agent skill acts as (its `access-role`) is the role an operator takes with `dop:actsAs`.
+Its rules: an AI agent has exactly one identity and is accountable to a person or team; a mandate names the policy it grants and is never granted by the operator who holds it; an approval is never decided by the operator who asked for it; every audit record names its actor, time, action and outcome. Five more rules follow. The first four bear only on a project that uses what they are about; the last bears on every project:
+
+- **A permission on a dataset says how far it reaches.** Declare the table or file a `dop:Dataset`. The permission targets an `odrl:AssetCollection` whose `odrl:source` is the dataset, with exactly one row rule, and names each field it holds back by the property the field is mapped to:
+
+  ```turtle
+  odrl:permission [ odrl:assignee ex:Clerk ; odrl:action odrl:read ;
+      odrl:target [ a odrl:AssetCollection ; odrl:source ex:MembersTable ;
+          odrl:refinement [ odrl:leftOperand dop:rows ; odrl:operator odrl:eq ; odrl:rightOperand dop:AreaRows ] ;
+          dop:withholds ex:dateOfBirth ] ] .
+  ```
+
+  The six row rules are `dop:EveryRow`, `dop:OwnRow` (the subject's own row), `dop:ListedRows` (rows on a list), `dop:AssignedRows` (rows assigned to the asker), `dop:AreaRows` (rows of the asker's area) and `dop:NoRow`. Use no rule of your own. Which column decides each is stated in the mapping.
+- **A team that holds a mandate has a member.** Join an operator to a team with `org:memberOf`, from the W3C Organization ontology. A team with a mandate and no member is a warning.
+- **An answer in part says what was left out.** An audit record whose outcome is `dop:AnsweredInPart` carries `dop:leftOut`, in words a reader can be shown, and may name each field with `dop:withholds`.
+- **Never more than the person.** An audit record may name the operator its actor acted for (`dop:actedFor`) and the person or thing the action concerned (`dop:concerned`). Where it names an operator acted for and the action was not denied, the mandate it names with `dop:underMandate` permits a policy that the operator acted for is also granted, by their own mandate or their team's. Grant an agent that acts for people the policy those people hold, and no other.
+- **Every term has one meaning and one owner.** Every concept, class and property the project owns has one definition and one accountable owner. A term's definition is its `skos:definition` or, for a class or property that has none, its `rdfs:comment`; it has one in each language and no more. Its owner is one person or team, named with `dop:accountableOwner` on the term or, for every term that names none, once on the `owl:Ontology` the term belongs to. Terms of a source are the source's and are not checked. Name the owner on the ontology first, so that no term is left without one, and name another on a term only where someone else answers for it.
+
+A person or team the ontology itself names, such as the owner of a term, is declared an `owl:NamedIndividual` as well, so that a validator carries it over when it checks the examples. The role an agent skill acts as (its `access-role`) is the role an operator takes with `dop:actsAs`.
 
 ## A typical composition
 

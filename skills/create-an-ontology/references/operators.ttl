@@ -9,16 +9,17 @@
 @prefix sh:      <http://www.w3.org/ns/shacl#> .
 @prefix prov:    <http://www.w3.org/ns/prov#> .
 @prefix odrl:    <http://www.w3.org/ns/odrl/2/> .
+@prefix org:     <http://www.w3.org/ns/org#> .
 @prefix dcterms: <http://purl.org/dc/terms/> .
 
 # The Operators core: who or what may act, on what authority, with whose approval,
-# and the record of what they did. Every Dromologue project imports it whole.
+# how far each permission reaches, and the record of what they did. Every Dromologue project imports it whole.
 
 <https://ontology.dromologue.ai/operators> a owl:Ontology ;
     rdfs:label "Dromologue Operators core"@en ;
-    rdfs:comment "Agent identity, permissions, approvals and audit, placed under the Operators concept. People, teams, systems and AI agents are all Operators. Authority is granted by a mandate, which may derive from an obligation; an approval is never given by the operator who asked for it; every action an operator takes is recorded."@en ;
+    rdfs:comment "Agent identity, permissions, approvals and audit, placed under the Operators concept. People, teams, systems and AI agents are all Operators. Authority is granted by a mandate, which may derive from an obligation; a permission on a dataset says which rows it reaches and which fields it withholds; an approval is never given by the operator who asked for it; every action an operator takes is recorded, with the operator it was taken for and whether the answer was whole."@en ;
     dcterms:license <https://creativecommons.org/licenses/by/4.0/> ;
-    owl:versionInfo "1.0.0" .
+    owl:versionInfo "1.1.0" .
 
 # Who acts
 
@@ -33,8 +34,8 @@ dop:Person a owl:Class ; rdfs:subClassOf dop:Operator , prov:Person ;
     rdfs:label "Person"@en ; rdfs:comment "A human operator."@en ;
     dcterms:subject dro:Operators , dro:People ; dmo:archetype dmo:Thing .
 
-dop:Team a owl:Class ; rdfs:subClassOf dop:Operator , prov:Organization ;
-    rdfs:label "Team"@en ; rdfs:comment "A group of people who act together and can be held accountable together."@en ;
+dop:Team a owl:Class ; rdfs:subClassOf dop:Operator , prov:Organization , org:Organization ;
+    rdfs:label "Team"@en ; rdfs:comment "A group of people who act together and can be held accountable together. An operator belongs to a team with org:memberOf, taken as it stands from the W3C Organization ontology."@en ;
     dcterms:subject dro:Operators , dro:People ; dmo:archetype dmo:Thing .
 
 dop:System a owl:Class ; rdfs:subClassOf dop:Operator , prov:SoftwareAgent ;
@@ -63,6 +64,47 @@ dop:Outcome a owl:Class ;
     dcterms:subject dro:Operators ; dmo:archetype dmo:Description .
 dop:Permitted a dop:Outcome , owl:NamedIndividual ; rdfs:label "Permitted"@en .
 dop:Denied a dop:Outcome , owl:NamedIndividual ; rdfs:label "Denied"@en .
+dop:AnsweredInPart a dop:Outcome , owl:NamedIndividual ; rdfs:label "Answered in part"@en ;
+    rdfs:comment "The action was permitted, and rows or fields were left out of the answer. The record says what was left out."@en .
+
+# How far a permission reaches
+
+dop:Dataset a owl:Class ; rdfs:subClassOf odrl:Asset ;
+    rdfs:label "Dataset"@en ;
+    rdfs:comment "A table, file or other set of records kept row by row, which a policy may open in whole or in part. A permission never targets a dataset bare: it targets an odrl:AssetCollection whose odrl:source is the dataset, refined by one row rule, and may name the fields it withholds."@en ;
+    dcterms:subject dro:Operators , dro:Platforms ; dmo:archetype dmo:Thing .
+
+dop:RowRule a owl:Class ;
+    rdfs:label "Row rule"@en ;
+    rdfs:comment "Which rows of a dataset a permission reaches. The list is short and closed, so that every project and every program that enforces a policy reads it the same way. Which column says whose row it is, whom it is assigned to, which area it belongs to or which list it is on is stated in the project's mapping."@en ;
+    dcterms:subject dro:Operators ; dmo:archetype dmo:Description .
+dop:EveryRow a dop:RowRule , owl:NamedIndividual ; rdfs:label "Every row"@en ;
+    rdfs:comment "Every row of the dataset."@en .
+dop:OwnRow a dop:RowRule , owl:NamedIndividual ; rdfs:label "The subject's own row"@en ;
+    rdfs:comment "Only the rows about the one who asks or, where an operator asks for another, about the one it asks for."@en .
+dop:ListedRows a dop:RowRule , owl:NamedIndividual ; rdfs:label "Rows on a list"@en ;
+    rdfs:comment "Only the rows named on a list kept for the purpose."@en .
+dop:AssignedRows a dop:RowRule , owl:NamedIndividual ; rdfs:label "Rows assigned to the asker"@en ;
+    rdfs:comment "Only the rows assigned to the one who asks."@en .
+dop:AreaRows a dop:RowRule , owl:NamedIndividual ; rdfs:label "Rows of the asker's area"@en ;
+    rdfs:comment "Only the rows that belong to the team or other area of the one who asks."@en .
+dop:NoRow a dop:RowRule , owl:NamedIndividual ; rdfs:label "No row"@en ;
+    rdfs:comment "No row at all. It says plainly that the dataset stays closed."@en .
+
+dop:rows a odrl:LeftOperand , owl:NamedIndividual ;
+    rdfs:label "rows"@en ;
+    rdfs:comment "The left operand of the ODRL constraint that carries a row rule, written on the asset as odrl:refinement [ odrl:leftOperand dop:rows ; odrl:operator odrl:eq ; odrl:rightOperand dop:OwnRow ]."@en .
+dop:withholds a owl:ObjectProperty ;
+    rdfs:label "withholds"@en ;
+    rdfs:comment "A field held back, named by the property it is mapped to. On the asset of a permission, a field the permission does not open; on an audit record, a field left out of the answer."@en .
+
+# Meaning and owner
+
+# Every concept, class and property a project owns has one definition and one accountable owner. A shape cannot pick
+# out a project's own terms from those of its sources, so the method's check on terms holds the rule; the shape below holds what can be said here, that an owner is one person or team.
+dop:accountableOwner a owl:ObjectProperty ; rdfs:range dop:Operator ;
+    rdfs:label "accountable owner"@en ;
+    rdfs:comment "The one person or team who answers for what a term means. It is stated on a concept, class or property, or once on an ontology for every term of that ontology which names no owner of its own."@en .
 
 # Authority, approval and audit
 
@@ -120,6 +162,15 @@ dop:atTime a owl:DatatypeProperty ; rdfs:subPropertyOf prov:startedAtTime ;
 dop:action a owl:DatatypeProperty ; rdfs:domain dop:AuditRecord ; rdfs:range xsd:string ; rdfs:label "action"@en .
 dop:outcome a owl:ObjectProperty ; rdfs:domain dop:AuditRecord ; rdfs:range dop:Outcome ; rdfs:label "outcome"@en .
 dop:withApproval a owl:ObjectProperty ; rdfs:domain dop:AuditRecord ; rdfs:range dop:Approval ; rdfs:label "with approval"@en .
+dop:actedFor a owl:ObjectProperty ; rdfs:domain dop:AuditRecord ; rdfs:range dop:Operator ;
+    rdfs:label "acted for"@en ;
+    rdfs:comment "The operator on whose behalf the actor took the action, such as the person who asked an AI agent."@en .
+dop:concerned a owl:ObjectProperty ; rdfs:domain dop:AuditRecord ;
+    rdfs:label "concerned"@en ;
+    rdfs:comment "The person or thing the action was about, such as the person whose record was read."@en .
+dop:leftOut a owl:DatatypeProperty ; rdfs:domain dop:AuditRecord ;
+    rdfs:label "left out"@en ;
+    rdfs:comment "What was left out of an answer given in part, in words a reader can be shown."@en .
 
 # The rules
 
@@ -158,5 +209,63 @@ dop:AuditRecordShape a sh:NodeShape ;
     sh:property [ sh:path dop:actor ; sh:class dop:Operator ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path dop:atTime ; sh:datatype xsd:dateTime ; sh:minCount 1 ; sh:maxCount 1 ] ;
     sh:property [ sh:path dop:action ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] ;
-    sh:property [ sh:path dop:outcome ; sh:in ( dop:Permitted dop:Denied ) ; sh:minCount 1 ; sh:maxCount 1 ] ;
-    sh:property [ sh:path dop:withApproval ; sh:class dop:Approval ; sh:maxCount 1 ] .
+    sh:property [ sh:path dop:outcome ; sh:in ( dop:Permitted dop:Denied dop:AnsweredInPart ) ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path dop:withApproval ; sh:class dop:Approval ; sh:maxCount 1 ] ;
+    sh:property [ sh:path dop:actedFor ; sh:class dop:Operator ; sh:maxCount 1 ;
+                  sh:message "An audit record names at most one operator the actor acted for." ] ;
+    sh:property [ sh:path dop:leftOut ; sh:or ( [ sh:datatype xsd:string ] [ sh:datatype rdf:langString ] ) ] ;
+    sh:property [ sh:path dop:withholds ; sh:nodeKind sh:IRI ] .
+
+# Rules added in 1.1.0. Each one bears only on a project that uses the term it is about, except the rule on teams,
+# which is a warning.
+
+dop:AnsweredInPartShape a sh:NodeShape ;
+    sh:targetClass dop:AuditRecord ;
+    sh:or ( [ sh:not [ sh:property [ sh:path dop:outcome ; sh:hasValue dop:AnsweredInPart ] ] ]
+            [ sh:property [ sh:path dop:leftOut ; sh:minCount 1 ] ] ) ;
+    sh:message "A record of a request answered in part says what was left out, with dop:leftOut." .
+
+# Never more than the person. The path gathers every mandate that permits a policy also granted to the operator acted
+# for, alone or through a team; the record must name one of them. It stays in SHACL Core by asking that the two sets
+# are not disjoint.
+dop:ActedForShape a sh:NodeShape ;
+    sh:targetSubjectsOf dop:actedFor ;
+    sh:or ( [ sh:property [ sh:path dop:outcome ; sh:hasValue dop:Denied ] ]
+            [ sh:not [ sh:property [
+                sh:path ( dop:actedFor
+                          [ sh:alternativePath ( [ sh:inversePath dop:grantedTo ] ( org:memberOf [ sh:inversePath dop:grantedTo ] ) ) ]
+                          dop:permits [ sh:inversePath dop:permits ] ) ;
+                sh:disjoint dop:underMandate ] ] ] ) ;
+    sh:message "Where an operator acts for another, the action is permitted to both: the mandate the record names permits a policy that the operator acted for is also granted, alone or through a team." .
+
+dop:MandateHolderShape a sh:NodeShape ;
+    sh:targetObjectsOf dop:grantedTo ;
+    sh:severity sh:Warning ;
+    sh:or ( [ sh:not [ sh:class dop:Team ] ]
+            [ sh:property [ sh:path [ sh:inversePath org:memberOf ] ; sh:minCount 1 ] ] ) ;
+    sh:message "A team that holds a mandate has at least one member, joined to it with org:memberOf." .
+
+dop:PermissionReachShape a sh:NodeShape ;
+    sh:targetObjectsOf odrl:permission ;
+    sh:property [ sh:path odrl:target ; sh:not [ sh:class dop:Dataset ] ;
+                  sh:message "A permission on a dataset says which rows it reaches: target an odrl:AssetCollection whose odrl:source is the dataset, with one row rule." ] .
+
+dop:DatasetReachShape a sh:NodeShape ;
+    sh:targetSubjectsOf odrl:source ;
+    sh:or ( [ sh:property [ sh:path odrl:source ; sh:qualifiedValueShape [ sh:class dop:Dataset ] ; sh:qualifiedMaxCount 0 ] ]
+            [ sh:property [ sh:path odrl:refinement ; sh:qualifiedValueShape dop:RowRuleConstraintShape ;
+                            sh:qualifiedMinCount 1 ; sh:qualifiedMaxCount 1 ] ] ) ;
+    sh:message "A policy that names a dataset carries exactly one row rule: odrl:refinement [ odrl:leftOperand dop:rows ; odrl:operator odrl:eq ; odrl:rightOperand one of the six row rules ]." ;
+    sh:property [ sh:path dop:withholds ; sh:nodeKind sh:IRI ;
+                  sh:message "A withheld field is named by the property it is mapped to." ] .
+
+dop:RowRuleConstraintShape a sh:NodeShape ;
+    sh:property [ sh:path odrl:leftOperand ; sh:hasValue dop:rows ] ;
+    sh:property [ sh:path odrl:rightOperand ; sh:minCount 1 ; sh:maxCount 1 ;
+                  sh:in ( dop:EveryRow dop:OwnRow dop:ListedRows dop:AssignedRows dop:AreaRows dop:NoRow ) ] .
+
+dop:AccountableOwnerShape a sh:NodeShape ;
+    sh:targetSubjectsOf dop:accountableOwner ;
+    sh:property [ sh:path dop:accountableOwner ; sh:maxCount 1 ;
+                  sh:or ( [ sh:class dop:Person ] [ sh:class dop:Team ] ) ;
+                  sh:message "A term, or an ontology for its terms, has one accountable owner, a person or a team." ] .

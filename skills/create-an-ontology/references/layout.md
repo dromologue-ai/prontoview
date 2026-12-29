@@ -21,4 +21,4 @@ skills/                       agent skills made from the ontology (skill create-
 changes/                      one change record per change
 ```
 
-`ontology/ontology.ttl` starts with an `owl:Ontology` header carrying the namespace as its IRI, a label, a comment, `owl:versionInfo "0.1.0"` and an `owl:imports` for the Operators core and for each source, then a `skos:ConceptScheme` for the organisation's own taxonomy. `ontology/imports/operators.ttl` is a copy of [operators.ttl](operators.ttl), and is in every project.
+`ontology/ontology.ttl` starts with an `owl:Ontology` header carrying the namespace as its IRI, a label, a comment, `owl:versionInfo "0.1.0"`, a `dop:accountableOwner` naming the person or team who answers for what its terms mean, and an `owl:imports` for the Operators core and for each source, then a `skos:ConceptScheme` for the organisation's own taxonomy. `ontology/imports/operators.ttl` is a copy of [operators.ttl](operators.ttl), and is in every project.

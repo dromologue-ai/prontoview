@@ -11,10 +11,10 @@ dro: a skos:ConceptScheme , owl:Ontology ;
     dcterms:creator "Dromologue" ;
     dcterms:license <https://creativecommons.org/licenses/by/4.0/> ;
     dcterms:issued "2026-12-20"^^xsd:date ;
-    dcterms:modified "2026-12-27"^^xsd:date ;
-    owl:versionInfo "1.1.0" ;
-    owl:versionIRI <https://ontology.dromologue.ai/scheme/1.1.0> ;
-    owl:priorVersion <https://ontology.dromologue.ai/scheme/1.0.0> ;
+    dcterms:modified "2026-12-29"^^xsd:date ;
+    owl:versionInfo "1.1.1" ;
+    owl:versionIRI <https://ontology.dromologue.ai/scheme/1.1.1> ;
+    owl:priorVersion <https://ontology.dromologue.ai/scheme/1.1.0> ;
     skos:hasTopConcept dro:Obligations , dro:Objectives , dro:Observations ,
         dro:Operators , dro:Organisation , dro:OperatingModel .
 
@@ -25,7 +25,7 @@ dro:Obligations a skos:Concept ;
     skos:notation "OBL" ;
     skos:definition "Every duty that arises from a framework outside the business's own: law, regulation, contracts it has agreed, government policy and the like."@en ;
     skos:scopeNote "An obligation is never merged with the objective set in response to it; the two are linked, because internal policy may set the objective higher or lower than the duty. A duty to perform confers authority to perform, which is recorded on the Operator."@en ;
-    skos:example "A regulator's requirement that a named senior manager answers for a function; a service level agreed in a contract."@en ;
+    skos:example "A requirement in law that a named person answers for a function; a level of service agreed in a contract."@en ;
     skos:related dro:Objectives , dro:Operators .
 
 dro:Objectives a skos:Concept ;
@@ -35,7 +35,7 @@ dro:Objectives a skos:Concept ;
     skos:notation "OBJ" ;
     skos:definition "The objectives and targets set for the organisation, its teams and its people."@en ;
     skos:scopeNote "An objective may answer an obligation, and is linked to it rather than merged with it."@en ;
-    skos:example "A quarterly target for a team; an organisation's goal for customer retention."@en ;
+    skos:example "A quarterly target for a team; a goal the organisation sets for itself."@en ;
     skos:related dro:Obligations , dro:Observations , dro:Projects .
 
 dro:Observations a skos:Concept ;
@@ -54,7 +54,7 @@ dro:Operators a skos:Concept ;
     skos:notation "OPR" ;
     skos:definition "Who or what can act, and with what authority: people, teams, systems and AI agents."@en ;
     skos:scopeNote "Authority sits here. Some authority is derived from an obligation: whoever has a duty to perform has authority to perform, and the authority is linked to the obligation it derives from."@en ;
-    skos:example "A named approver; an AI agent permitted to raise purchase orders up to a limit."@en ;
+    skos:example "A named approver; an AI agent permitted to act up to a limit."@en ;
     skos:related dro:Obligations , dro:People .
 
 dro:Organisation a skos:Concept ;
@@ -64,7 +64,7 @@ dro:Organisation a skos:Concept ;
     skos:notation "ORG" ;
     skos:definition "The existing ontologies of teams, functions or industries that an organisation's ontology must integrate with."@en ;
     skos:scopeNote "An outside ontology is imported whole, and its classes are grouped under this concept."@en ;
-    skos:example "An industry ontology for financial contracts; a standard vocabulary for organisational structure."@en ;
+    skos:example "An ontology published for an industry; a standard vocabulary for organisational structure."@en ;
     skos:related dro:People .
 
 dro:OperatingModel a skos:Concept ;
@@ -80,7 +80,7 @@ dro:Products a skos:Concept ;
     skos:inScheme dro: ; skos:broader dro:OperatingModel ;
     skos:prefLabel "Products"@en ; skos:altLabel "Services"@en ;
     skos:notation "OPM.PRD" ;
-    skos:definition "What the organisation offers to its customers."@en .
+    skos:definition "What the organisation offers to those it serves."@en .
 
 dro:Processes a skos:Concept ;
     skos:inScheme dro: ; skos:broader dro:OperatingModel ;

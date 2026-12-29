@@ -5,7 +5,7 @@ license: CC-BY-4.0
 compatibility: "Text only. Uses an RDF parser to compare versions if the environment has one, and asks the person what to do if it does not."
 metadata:
   requires: "test-an-ontology"
-  version: "1.2.0"
+  version: "1.3.0"
 ---
 
 # Extend an ontology

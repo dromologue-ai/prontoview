@@ -5,11 +5,11 @@ The skills are maintained outside this repository and published, with a manifest
 SHA-256 of each of its files, at https://ontology.dromologue.ai/downloads/. ProntoView carries exact copies.
 
     python3 tools/ontology_skills.py check                  exit 1 if a copy differs from the latest published
-    python3 tools/ontology_skills.py check --if-release BASE  check only when the package version differs from BASE's
+    python3 tools/ontology_skills.py check --if-release BASE  check only when the package version differs from BASE's, or has no release tag
     python3 tools/ontology_skills.py update                 replace the copies with the latest published, then relock
 
 Every file of the update is checked, by name and by digest, before anything is written. The release workflow runs
-`check` before it builds anything, and ci runs it on any change that raises the version, so
+`check` before it builds anything, and ci runs it on any change that raises the version or follows one not yet released, so
 no release ships skills older than the latest published. `update` takes the zip of all six, checks every file against
 the manifest before writing, and rewrites builder/KIT-LOCK.json.
 """
@@ -96,6 +96,13 @@ def version_changed(base: str, root: Path = ROOT) -> bool:
     return version(before) != version((root / path).read_text(encoding='utf-8'))
 
 
+def unreleased(root: Path = ROOT) -> bool:
+    """Whether the package version has no release tag here, so that the next merge releases it (change 102)."""
+    match = re.search(r'^__version__ = "([^"]+)"$', (root / 'src/prontoview/__init__.py').read_text(encoding='utf-8'), re.M)
+    tag = f'refs/tags/v{match.group(1) if match else ""}'
+    return subprocess.run(['git', 'rev-parse', '--verify', '--quiet', tag], cwd=root, capture_output=True).returncode != 0
+
+
 def update(source: str, root: Path = ROOT) -> list[str]:
     """Replace the copies with the latest published, each file checked against the manifest first."""
     manifest = json.loads(fetch(source + MANIFEST))
@@ -134,15 +141,15 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     parser.add_argument('command', choices=['check', 'update'])
     parser.add_argument('--source', default=SOURCE, help='where the skills are published (default: %(default)s)')
-    parser.add_argument('--if-release', metavar='BASE', help='check only when the package version differs from BASE')
+    parser.add_argument('--if-release', metavar='BASE', help='check only when the package version differs from BASE, or has no release tag')
     args = parser.parse_args(argv)
     if args.command == 'update':
         for line in update(args.source):
             print(f'took {line}')
         subprocess.run([sys.executable, str(ROOT / 'tools' / 'builder_kit.py'), '--lock'], check=True)
         return 0
-    if args.if_release is not None and not version_changed(args.if_release):
-        print('the version is unchanged, so this is no release: not checked')
+    if args.if_release is not None and not version_changed(args.if_release) and not unreleased():
+        print('the version is unchanged and released, so this is no release: not checked')
         return 0
     found = problems(json.loads(fetch(args.source + MANIFEST)))
     for line in found:
