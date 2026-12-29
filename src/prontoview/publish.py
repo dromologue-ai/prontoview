@@ -24,6 +24,7 @@ NAME = re.compile(r'^[a-z0-9][a-z0-9-]*$')
 KINDS = ('ontology', 'taxonomy', 'vocabulary', 'data')
 LIMIT = 200_000  # statements across every published source, measured in a browser by tests/test_published_size.py (change 045)
 PUBLISHED = 'sources.json'
+FRAMINGS = ('none', 'same-origin')   # who may show a published page in a frame, where its publisher sets a limit (V-67)
 
 
 class PublishError(ValueError):
@@ -42,11 +43,14 @@ def _pairs(values: list[str], what: str) -> dict[str, str]:
 
 def publish(out: Path, sources: list[str], about: list[str] = (), titles: list[str] = (), descriptions: list[str] = (),
             maps: list[str] = (), home: str | None = None, home_label: str = 'Back to the site', title: str = 'ProntoView',
-            opens: list[str] = (), start: bool = False, saving: dict | None = None) -> dict:
+            opens: list[str] = (), start: bool = False, saving: dict | None = None,
+            framing: str | None = None) -> dict:
     """Write the static site into `out` and return what `sources.json` says. Each source is NAME=FILE; a name given
     more than once merges its files into one source, in the order given. With `start`, the page opens at its start page
     (create, open a file, carry on, or take a copy of a source) and not at the first source (V-57). With `saving`, a person can sign in to the
-    service it names and save their own drafts there (spec 016, docs/saving.md)."""
+    service it names and save their own drafts there (spec 016, docs/saving.md).
+    With `framing` 'none' the page refuses to be shown in a frame, and with 'same-origin' it is shown in one only by pages of
+    the site's own origin; with neither, any page may frame it, as before (V-67)."""
     files: dict[str, list[Path]] = {}
     for value in sources:
         name, sep, path = value.partition('=')
@@ -75,6 +79,9 @@ def publish(out: Path, sources: list[str], about: list[str] = (), titles: list[s
             raise PublishError(f'{data} is mapped onto {ontology}, which must be a source given with --source and not itself mapped')
     if home is not None and not re.match(r'^(https?://|/|\.{0,2}/)', home):
         raise PublishError('--home must be an http(s) address or a relative one')
+
+    if framing not in (None, *FRAMINGS):
+        raise PublishError(f'--framing must be one of {", ".join(FRAMINGS)}')
 
     saves_at = _saving(saving) if saving else ''
 
@@ -123,6 +130,7 @@ def publish(out: Path, sources: list[str], about: list[str] = (), titles: list[s
     page = page.replace('<meta name="prontoview-token" content="">',
                         f'<meta name="prontoview-token" content="">\n<meta name="prontoview-published" content="{PUBLISHED}">'
                         + ('\n<meta name="prontoview-start" content="yes">' if start else '')
+                        + (f'\n<meta name="prontoview-framing" content="{framing}">' if framing else '')
                         + (f'\n<meta http-equiv="Content-Security-Policy" content="{_policy(saves_at)}">' if saves_at else ''))
     page = page.replace('<title>ProntoView</title>', f'<title>{_escape(title)}</title>')
     (out / 'index.html').write_text(page, encoding='utf-8')
@@ -149,7 +157,7 @@ def _saving(told: dict) -> str:
 
 def _policy(origin: str) -> str:
     """A page that holds a key to somebody's account runs no script but its own and speaks to no address but its host's and
-    that service's, whatever headers a static host sends (A-06). A page cannot refuse to be framed from within itself."""
+    that service's, whatever headers a static host sends (A-06). A policy written in a page cannot refuse frames, so the script does where the publisher asks (V-67)."""
     from .server import SECURITY_HEADERS
     rules = [rule for rule in SECURITY_HEADERS['Content-Security-Policy'].split('; ') if not rule.startswith('frame-ancestors')]
     return '; '.join(f'{rule} {origin}' if rule.startswith('connect-src') else rule for rule in rules)

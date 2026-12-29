@@ -15,16 +15,22 @@ export interface Address {
   reading?: string;  // ontology, when a source its publisher opens as data is read with every view (change 082)
   sort?: string;     // the column the data reading's table is sorted by, with - before it for the other way round
   where?: string;    // the things its columns must link to, as pairs of a column and an address
+  items?: string;    // the items marked together, their addresses parted by spaces (change 100)
+  back?: string;     // the page to go back to, relative and on this site (change 100)
+  'back-label'?: string; // what the link to it says
+  form?: string;     // compact, for a view inside a page of the host's own (change 100)
 }
 
-const KEYS: (keyof Address)[] = ['source', 'layer', 'view', 'perspective', 'focus', 'class', 'q', 'question', 'other', 'reading', 'sort', 'where'];
+const KEYS: (keyof Address)[] = ['source', 'layer', 'view', 'perspective', 'focus', 'class', 'q', 'question', 'other', 'reading', 'sort', 'where', 'items', 'back', 'back-label', 'form'];
+// Cut short, these would name another item or lead to another page, so what reads them (arrival.ts) judges them whole.
+const WHOLE = new Set<keyof Address>(['items', 'back']);
 
 export function read(hash = location.hash): Address {
   const out: Address = {};
   const params = new URLSearchParams(hash.replace(/^#/, ''));
   for (const key of KEYS) {
     const value = params.get(key);
-    if (value) out[key] = value.slice(0, 2000);
+    if (value) out[key] = WHOLE.has(key) ? value : value.slice(0, 2000);
   }
   return out;
 }

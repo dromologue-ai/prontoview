@@ -1,8 +1,8 @@
 {
   "look": {
-    "src/prontoview/static/app.css": "296c0d9fe07d48fdea2fa6af5f66ad5151d868963b3faebf8b94b9553a325432",
+    "src/prontoview/static/app.css": "beb1204cad9435ddd115320a4edd14098df75d391452473eda9f2e072d59a920",
     "src/prontoview/static/index.html": "5b83f6d35162103472cc7e345229dd5b843fd3690e1ecc4867dc48c357a245e4",
-    "src/prontoview/static/app.js": "d9ba50cdc22a0158745108875a695866e366b378f4cc8770ea942fee7db115b7"
+    "src/prontoview/static/app.js": "2049c4133c256236e8314e26f5753fdd7ecd420ff181854e2473b12510a8175e"
   },
   "pictures": {
     "docs/images/pantry-data-dark.png": "d36218af8e10e55a322efb2daca9df747e73e7a9d589c06c42b4ef644de7723f",

@@ -17,6 +17,7 @@ import { addForms, operationForm, sourceForms, OperationContext } from './operat
 import { itemPanel, addItemPanel, ItemContext } from './items';
 import { DataReading } from './data';
 import * as address from './address';
+import { framed, mayBeShown, named as namedIn, returnLabel, returnLink, type Named } from './arrival';
 import { guidePanel } from './guide';
 import { GitHubContext, githubStrip, openFromGitHub } from './github';
 import { handoverStrip, type HandoverContext } from './handover';
@@ -153,6 +154,10 @@ const dataPanel = el('section', { class: 'data-panel', 'aria-label': 'The data o
 // A draft's proposals, from the wizard, the classifier or the builder, each to accept or reject.
 const reviewPanel = el('section', { class: 'review-panel', 'aria-label': 'Proposals to review', hidden: true });
 const home = el('a', { class: 'home', hidden: true }, '');
+// The way back to the page a reader came from, where the address names one on this site (change 100).
+const backLink = el('a', { class: 'back-link', hidden: true });
+// The compact form's own way to its words, whichever drawing is shown: the bar's panels, where it is otherwise, are not there.
+const compactText = el('button', { type: 'button', class: 'compact-text', 'aria-pressed': 'false' }, 'Show as text');
 const siteHeader = el('header', { class: 'site-header' });
 // The actions sit in one menu of the bar, so they take no room until wanted (changes 053 and 093).
 const marksButton = el('button', { type: 'button', 'data-action': 'marks', class: 'secondary' }, 'Download my annotations');
@@ -249,6 +254,61 @@ function setReading(asData: boolean, source: SourceInfo) {
   sourcePicker.hidden = asData && sourcePicker.options.length < 2;
   // The list names the source on show; where there is no list, its title is shown in its place.
   bannerTitle.classList.toggle('visually-hidden', !sourcePicker.hidden);
+  skipToView(); nameText();
+}
+
+// The items the address names together (change 100): each marked in the drawing, and all listed here in words, whatever the view.
+const namedStrip = el('section', { class: 'named-strip', 'aria-label': 'Items this link marks', hidden: true });
+let together: Named[] = [], togetherAsked = '', togetherIn = '';
+const markedHere = () => together.filter(n => !n.missing).map(n => n.iri);
+const isMarked = (iri: string) => together.some(n => n.iri === iri && !n.missing);
+function forgetNamed() { together = []; togetherAsked = togetherIn = ''; clear(namedStrip); namedStrip.hidden = true; }
+// Read which of the items an address names this source holds, then what the address leaves unsaid: the first is the focus, and
+// where any of them is an item of data the view is the data's own drawing, which can show them all.
+async function takeNamed(wanted: address.Address | undefined, source: string, stale = () => false): Promise<address.Address | undefined> {
+  const { iris, more } = namedIn(wanted?.items);
+  if (!wanted || !iris.length) { forgetNamed(); return wanted; }
+  if (togetherAsked !== wanted.items || togetherIn !== source) {
+    const found = await Promise.all(iris.map(iri => api.term(iri).then((t): Named => ({ iri, label: t.label, layer: t.layer }), (): Named => ({ iri, label: iri, missing: true }))));
+    if (stale()) return wanted;
+    together = found; togetherAsked = wanted.items!; togetherIn = source;
+    showNamed(more);
+  }
+  const first = together.find(n => !n.missing);
+  if (!first) return wanted;
+  const layer = wanted.layer || (together.some(n => n.layer === 'data') ? 'data' : 'ontology');
+  return { ...wanted, focus: wanted.focus || first.iri, layer, view: wanted.view || (layer === 'data' ? 'graph' : undefined) };
+}
+function showNamed(more: number) {
+  clear(namedStrip);
+  const held = together.filter(n => !n.missing), missing = together.filter(n => n.missing);
+  const list = el('ul', {}, ...held.map(n => {
+    const open = el('button', { type: 'button', class: 'link', 'data-iri': n.iri, title: n.iri }, n.label);
+    open.addEventListener('click', () => void focusOn(n.iri));
+    return el('li', {}, open, el('span', { class: 'note' }));
+  }));
+  const done = el('button', { type: 'button', class: 'secondary small' }, 'Clear the marks');
+  done.addEventListener('click', () => {
+    forgetNamed(); keepAddress(false); announce('Marks cleared');
+    (reading ? dataView.pane : document.getElementById('view')!).focus({ preventScroll: true });
+    drawMarks();
+  });
+  namedStrip.append(...(held.length ? [el('p', {}, `${plural(held.length, 'item')} marked:`), list] : []),
+    ...(missing.length ? [el('p', { class: 'warning', role: 'status' }, `Not found in this source: ${missing.map(n => n.iri).join(', ')}`)] : []),
+    ...(more ? [el('p', { class: 'note' }, `The link names ${more} more; only the first ${together.length} are read.`)] : []), done);
+  namedStrip.hidden = false;
+}
+function drawMarks() {
+  if (reading) return;
+  if (state.focus) render();
+  if (view === 'map') void showMap(); else if (document.body.classList.contains('diagram-view')) void showDiagram();
+}
+// Said beside an item the drawing in sight does not hold; `drawn` is what it holds, or null for a view that is not a drawing.
+function sayDrawn(drawn: Map<string, string> | null) {
+  for (const button of namedStrip.querySelectorAll<HTMLElement>('li > button')) {
+    const iri = button.dataset.iri!, at = drawn?.get(iri);
+    button.nextElementSibling!.textContent = !drawn ? '' : at === undefined ? ' (not in this drawing)' : at === button.textContent ? '' : ` (marked at ${at})`;
+  }
 }
 
 // The bar (change 093): one row that holds what is always needed, the source, the search and four buttons, each opening what
@@ -267,9 +327,9 @@ const viewPanel = el('div', { id: 'view-panel', class: 'panel view-panel', role:
   el('details', { class: 'side-extras' }, el('summary', {}, 'Start points and tags'), sidePanel));
 const viewMenu = menu('view', viewButton, viewPanel);
 const banner = el('section', { class: 'banner', 'aria-label': 'Source' }, bannerTitle, el('label', { for: 'source', class: 'visually-hidden' }, 'Source'), sourcePicker, aboutMenu.holder);
-const tools = el('div', { class: 'title-row' }, banner,
+const tools = el('div', { class: 'title-row' }, backLink, banner,
   el('div', { class: 'search' }, el('label', { for: 'search', class: 'visually-hidden' }, 'Search'), searchBox, results),
-  readingButton, viewMenu.holder, detailsButton, actionsMenu.holder);
+  readingButton, viewMenu.holder, compactText, detailsButton, actionsMenu.holder);
 diagramPane.tabIndex = mapPane.tabIndex = 0;
 for (const [pane, what] of [[diagramPane, 'Diagram'], [mapPane, 'Map']] as const) {
   pane.setAttribute('role', 'group');
@@ -279,9 +339,10 @@ main.append(
   siteHeader,
   startPane,
   el('div', { class: 'layout' },
-    el('main', { class: 'focus-pane' }, crumbs, picture, twin, diagramPane, diagramBar, diagramTwin, outlinePane, mapCrumbs, mapPane, mapTwin,
+    el('main', { class: 'focus-pane', id: 'view', tabindex: '-1' }, crumbs, picture, twin, diagramPane, diagramBar, diagramTwin, outlinePane, mapCrumbs, mapPane, mapTwin,
        tablePane, conceptsPane, taxonomyPane, rulesPane, questionsPane, comparePane),
     detailPane),
+  namedStrip,
   dataView.pane,
   toast,
   el('div', { id: 'announce', class: 'visually-hidden', 'aria-live': 'polite' }));
@@ -338,7 +399,7 @@ function setView(next: View) {
   const drawnGraph = ontologyShown() ? next === 'picture' || next === 'uml' : next === 'graph';
   document.body.classList.toggle('diagram-view', drawnGraph);
   resetButton.hidden = !drawnGraph && next !== 'picture';
-  nameView();
+  nameView(); nameText(); sayDrawn(null);
   if (next === 'map') void showMap();
   else if (next === 'table') void showTable(true);
   else if (outline && perspective === 'concepts') void showConcepts(true);
@@ -347,7 +408,7 @@ function setView(next: View) {
   else if (next === 'questions') void showQuestions();
   else if (next === 'compare') void showCompare(true);
   else if (drawnGraph) void showDiagram();
-  else if (next === 'picture') ring.draw();
+  else if (next === 'picture') { ring.draw(); if (state.focus) sayRing(); }
   keepAddress(false);
 }
 function setPerspective(next: Perspective, redraw = true) {
@@ -374,7 +435,8 @@ async function showDiagram() {
   diagramPane.setAttribute('aria-busy', 'true');
   const focus = diagramFocus();
   // Cleared in the same turn as the drawing below, so nothing can act between the two.
-  const told = await api.diagram(shows, focus).catch(() => api.diagram(shows))
+  const marks = together.filter(n => !n.missing && (data || n.layer !== 'data')).map(n => n.iri);
+  const told = await api.diagram(shows, focus, marks).catch(() => api.diagram(shows))
     .finally(() => { if (mine === diagramAsked) diagramPane.removeAttribute('aria-busy'); });
   if (mine !== diagramAsked || !document.body.classList.contains('diagram-view')) return;
   diagramView.show(told, notation, { activate: iri => { if (iri === focus && detailPane.hidden) askForDetails(true); else void focusOn(iri); }, colourOf: iri => personalStore.marks(iri)?.colour,
@@ -389,6 +451,10 @@ async function showDiagram() {
     : perspective === 'concepts' ? NO_CONCEPTS : `This source has nothing to show in the ${name.toLowerCase()} perspective.`;
   nameUnfold();
   fillKey(notation);
+  // Among the concepts a class is marked at the concept it falls into, which is then said beside it.
+  const own = (iri: string) => together.find(n => n.iri === iri)?.label ?? iri;
+  sayDrawn(new Map([...told.nodes.flatMap(n => (n.named || []).map((iri): [string, string] => [iri, n.iri === iri ? own(iri) : n.label || own(iri)])),
+                    ...told.edges.flatMap(e => (e.named || []).map((iri): [string, string] => [iri, own(iri)]))]));
   announce(diagramNote.textContent);
 }
 // The term a diagram is drawn round. A focus from the other layer is not in it, so it is then drawn from its largest terms.
@@ -438,6 +504,24 @@ diagramText.addEventListener('click', () => {
   document.body.classList.toggle('diagram-text', on);
   diagramText.setAttribute('aria-pressed', String(on));
   diagramText.textContent = on ? 'Show as a picture' : 'Show as text';
+  nameText();
+});
+// The compact form has one button for the words of whichever drawing is shown; a table, an outline or a list is words already.
+function inWords(): boolean | null {
+  const on = document.body.classList;
+  return on.contains('diagram-view') ? on.contains('diagram-text') : view === 'map' ? on.contains('map-text') : ontologyShown() ? null
+    : view === 'text' ? true : view === 'picture' ? false : null;
+}
+function nameText() {
+  const words = inWords();
+  compactText.hidden = !compact || reading || words === null;
+  compactText.setAttribute('aria-pressed', String(!!words));
+  compactText.textContent = words ? 'Show as a picture' : 'Show as text';
+}
+compactText.addEventListener('click', () => {
+  if (document.body.classList.contains('diagram-view')) diagramText.click();
+  else if (view === 'map') { document.body.classList.toggle('map-text'); void showMap(); nameText(); }
+  else setView(view === 'text' ? 'picture' : 'text');
 });
 diagramFit.addEventListener('click', () => diagramView.fit());
 diagramUnfold.addEventListener('click', () => {
@@ -467,7 +551,8 @@ function setMap(on: boolean) { setView(on ? 'map' : 'picture'); }
 async function showMap() {
   const level = mapPath[mapPath.length - 1];
   const shown = await api.map(level?.iri, 2000, ontologyShown() ? perspective : undefined);
-  map.show(shown.items);
+  map.show(shown.items, new Set(markedHere()));
+  sayDrawn(new Map(shown.items.map(t => [t.iri, t.label])));
   // Says which perspective the map now shows, once it is drawn.
   mapPane.dataset.perspective = ontologyShown() ? perspective : 'data';
   clear(mapCrumbs);
@@ -481,7 +566,7 @@ async function showMap() {
   });
   const asText = document.body.classList.contains('map-text');
   const textual = el('button', { type: 'button', class: 'crumb map-as-text', 'aria-pressed': String(asText) }, asText ? 'Show the map as a picture' : 'Show the map as text');
-  textual.addEventListener('click', () => { document.body.classList.toggle('map-text'); void showMap(); });
+  textual.addEventListener('click', () => { document.body.classList.toggle('map-text'); void showMap(); nameText(); });
   if (level) {
     const focus = el('button', { type: 'button', class: 'crumb focus-here' }, `Focus on ${level.label}`);
     focus.addEventListener('click', () => { setMap(false); void focusOn(level.iri); });
@@ -632,7 +717,7 @@ async function focusOn(iri: string, remember = true, quiet = false) {
     if (remember && state.history[state.history.length - 1]?.iri !== iri) state.history.push({ iri, label: shown.focus.label });
     render();
     showDetail(term);
-    if (!quiet && !detailsUnwanted) showDetails(true);
+    if ((!quiet || compact) && !detailsUnwanted) showDetails(true);
     if (document.body.classList.contains('diagram-view')) void showDiagram();
     keepAddress(remember);
     announce(`Focus: ${shown.focus.label}`);
@@ -665,10 +750,16 @@ function render() {
     if (!drill) drawn.nodes.filter(n => n.side === side).forEach(n => nodes.push(n));
     entries.forEach(entry => nodes.push({ ...entry, side }));
   }
-  for (const node of nodes) { const colour = personalStore.marks(node.detail)?.colour; if (colour) node.colour = colour; }
+  for (const node of nodes) { const colour = personalStore.marks(node.detail)?.colour; if (colour) node.colour = colour; if (isMarked(node.detail)) node.named = true; }
   ring.show(nodes, personalStore.pins(shown.focus.iri));
   renderTwin(nodes);
   renderCrumbs();
+  if (!ontologyShown() && view === 'picture') sayRing();
+}
+// What the picture round the focus holds, in the labels the drawing gives.
+function sayRing() {
+  const held = new Set([...picture.querySelectorAll<HTMLElement>('.ring-node.named')].map(n => n.title));
+  sayDrawn(new Map(together.filter(n => held.has(n.iri)).map(n => [n.iri, n.label])));
 }
 
 // The focus drawn the VOWL way (change 056). A class is joined to each class it links to, out of it on the right and into
@@ -769,7 +860,7 @@ function renderTwin(nodes: RingNode[]) {
     const list = el('ul', {});
     for (const node of own) {
       const button = el('button', { type: 'button', class: `twin-${node.kind}`, 'data-key': node.key },
-                        node.label + elementWords(node.element) + marksWords(personalStore.marks(node.detail)));
+                        node.label + elementWords(node.element) + (node.named ? ', marked' : '') + marksWords(personalStore.marks(node.detail)));
       button.addEventListener('click', node.activate);
       // A link is said before the term it joins, as "placed by (object link): Customer (class)".
       if (node.via) {
@@ -1193,28 +1284,63 @@ function byAddress(name?: string): SourceInfo | undefined {
 }
 function keepAddress(push: boolean) {
   if (restoring || !state.session) return;
+  // In a frame a step would be one of the page around it, whose Back button would then move the view and not the page.
+  if (compact && framed()) push = false;
   const source = currentSource();
   if (!source) return;
-  if (reading) { address.write({ source: source.name.replace(/^draft:/, ''), ...dataView.address() }, push); return; }
-  address.write({ source: source.name.replace(/^draft:/, ''), reading: source.open === 'data' ? 'ontology' : undefined, layer: state.layers.data ? state.layer : undefined, view: view === 'picture' ? undefined : view,
+  if (reading) { address.write({ source: source.name.replace(/^draft:/, ''), ...dataView.address(), ...arrived() }, push); return; }
+  address.write({ source: source.name.replace(/^draft:/, ''), reading: source.open === 'data' ? 'ontology' : undefined, layer: state.layers.data ? state.layer : undefined, view: view === 'picture' && !(together.length && state.layer === 'data') ? undefined : view,
                   perspective: ontologyShown() && perspective !== 'hierarchy' ? perspective : undefined,
                   focus: state.focus?.focus.iri, class: view === 'table' ? (state.layer === 'data' ? state.dataClass : state.ontologyClass) || undefined : undefined,
                   q: view === 'table' ? tableFilter.value.trim() || undefined : undefined,
                   question: view === 'questions' ? chosenQuestion || undefined : undefined,
-                  other: view === 'compare' ? compareWith || undefined : undefined }, push);
+                  other: view === 'compare' ? compareWith || undefined : undefined, ...arrived() }, push);
 }
-async function applyAddress(wanted: address.Address) {
+// How the reader arrived is kept in the address as they move, so the way back and the marks outlive a reload (change 100).
+let compact = false, back: { href: string; asked: string; label: string; words: string } | null = null;
+function arrived(): address.Address {
+  return { items: togetherAsked || undefined, back: back?.asked, 'back-label': back?.words || undefined, form: compact ? 'compact' : undefined };
+}
+// The way back and the form an address asks for. A return link that may not be followed is dropped, and the host's own stands.
+let brandLeads: string | null | undefined = null;
+function arrive(wanted: address.Address) {
+  const href = returnLink(wanted.back);
+  const words = returnLabel(wanted['back-label']);
+  back = href ? { href, asked: wanted.back!, words, label: words || 'Back to the page you came from' } : null;
+  compact = wanted.form === 'compact';
+  document.body.classList.toggle('compact', compact);
+  const own = state.session?.home, site = safe(own?.href);
+  const to = back || (own && site ? { href: site, label: own.label } : null);
+  if (to?.href !== brandLeads) { brandLeads = to?.href; renderFrame(brandLeads ?? null); }
+  if (to) { home.href = to.href; home.textContent = to.label; }
+  home.hidden = !to;
+  // Beside the host's own page the reader has not left it, so the compact form offers a way back only in a window of its own.
+  backLink.hidden = !back || (compact && framed());
+  if (back) { backLink.href = back.href; backLink.title = back.label; backLink.replaceChildren(el('span', { 'aria-hidden': 'true' }, '\u2190 '), back.label); }
+  if (framed()) for (const link of document.querySelectorAll<HTMLAnchorElement>('a.brand, a.home, a.back-link')) link.target = '_top';
+  if (!startPane.hidden) return;
+  skipToView(); nameText();
+}
+function skipToView() { if (compact) skipTo(reading ? '#data-pane' : '#view', 'Skip to the view'); else skipTo('#search', 'Skip to search'); }
+async function applyAddress(asked: address.Address) {
   restoring = true;
+  let wanted = asked;
+  const marked = togetherAsked;
   try {
+    arrive(asked);
     const source = byAddress(wanted.source);
     if (source && (source.name !== currentSource()?.name || reading !== readAsData(source, wanted))) {
       sourcePicker.value = source.name;
       await openSource(source.name, wanted);
       return;
     }
+    const at = opening, focusBefore = focusAsked;
+    wanted = (await takeNamed(asked, currentSource()?.name || '', () => at !== opening))!;
+    if (at !== opening || focusAsked !== focusBefore) return;
     if (reading) { await dataView.open(wanted, false); return; }
     if (wanted.layer === 'data' || wanted.layer === 'ontology') if (wanted.layer !== state.layer && state.layers.data) setLayer(wanted.layer as Layer, false);
     await settle(wanted);
+    if (togetherAsked !== marked) drawMarks();
   } finally { restoring = false; keepAddress(false); }
 }
 // The parts of an address that do not change the source: the view, the focus, the class and words of the table, the question.
@@ -1237,7 +1363,7 @@ async function settle(wanted: address.Address) {
   if (next !== view || next === 'table' || next === 'outline' || next === 'questions' || next === 'compare'
       || viewButtons.get(next)!.getAttribute('aria-pressed') !== 'true') setView(next);
 }
-window.addEventListener('popstate', () => { if (startsHere() && ['', '#start', '#new', '#account'].includes(location.hash)) { showStart(location.hash === '#new'); toAccount(); } else if (location.hash === '#build' && !reading) showGuide(); else void applyAddress(address.read()); });
+window.addEventListener('popstate', () => { if (startsHere() && ['', '#start', '#new', '#account'].includes(location.hash)) { showStart(location.hash === '#new'); arrive(address.read()); toAccount(); } else if (location.hash === '#build' && !reading) showGuide(); else void applyAddress(address.read()); });
 
 function showRules() {
   clear(rulesList);
@@ -2039,7 +2165,7 @@ function skipTo(address: string, words: string) {
   const skip = document.querySelector<HTMLAnchorElement>('.skip');
   if (skip) { skip.setAttribute('href', address); skip.textContent = words; }
 }
-function leaveStart() { startPane.hidden = true; skipTo('#search', 'Skip to search'); document.body.classList.remove('starting'); }
+function leaveStart() { startPane.hidden = true; skipToView(); document.body.classList.remove('starting'); }
 function showStart(creating = false, push = false) {
   opening++; focusAsked++;  // a source still opening is dropped
   document.body.classList.add('starting');
@@ -2277,6 +2403,11 @@ function renderFrame(back: string | null) {
 
 // Start: the session, the source picker, the tree and the first view.
 async function start() {
+  if (!mayBeShown()) {
+    main.replaceChildren(el('main', { class: 'start-pane' }, el('h1', {}, 'ProntoView'),
+      el('p', {}, 'This view cannot be shown inside another page. '), el('p', {}, el('a', { href: location.href, target: '_blank', rel: 'noopener' }, 'Open it in a window of its own'))));
+    return;
+  }
   state.token = document.querySelector<HTMLMetaElement>('meta[name="prontoview-token"]')?.content || '';
   itemContext.token = githubContext.token = handoverContext.token = state.token;
   // The builder kit: the archetypes, the open terms offered for each and their usual rules, which drafts are checked with.
@@ -2284,11 +2415,10 @@ async function start() {
   if (kit) drafts.useKit(kit.statements);
   state.session = await api.session();
   saving.prepare(state.session.saving, { opened, say, unsaved: is => { unsaved = is; nameAbout(); }, shown: () => (startPane.hidden && currentSource()?.draft ? pickedSource() : null) });
-  // The host names its own site; only a relative address or an http(s) one becomes a link.
-  const back = state.session.home, href = safe(back?.href);
   githubButton.hidden = !state.session.github;
-  renderFrame(back ? href : null);
-  if (back && href) { home.href = href; home.textContent = back.label; home.hidden = false; }
+  // The host names its own site, and an address may name the page on it the reader came from (V-07, V-66).
+  renderFrame(null);
+  arrive(address.read());
   showBanner();
   fillPicker();
   sourcePicker.addEventListener('change', () => { taxonomyChosen = false; taxonomyLetter = ''; void openSource(sourcePicker.value); });
@@ -2335,7 +2465,7 @@ async function openSource(name: string, wanted?: address.Address) {
   try { await openSourceNow(name, wanted); }
   finally { if (mine === opening && focusAsked === before) detail.removeAttribute('aria-busy'); }
 }
-async function openSourceNow(name: string, wanted?: address.Address) {
+async function openSourceNow(name: string, given?: address.Address) {
   const mine = ++opening, stale = () => mine !== opening, focusBefore = focusAsked, moved = () => focusAsked !== focusBefore;
   questions = []; chosenQuestion = ''; compared = null; compareWith = ''; taxonomyChosen = false; taxonomyLetter = '';
   useSource(name);
@@ -2344,7 +2474,9 @@ async function openSourceNow(name: string, wanted?: address.Address) {
   showStatus(source);
   showBanner(source);
   if (source.draft) void saving.onOpened(source.name);
-  setReading(readAsData(source, wanted), source);
+  setReading(readAsData(source, given), source);
+  const wanted = await takeNamed(given, name, stale);
+  if (stale()) return;
   const [overview] = await Promise.all([api.overview(),
     personalStore.open(name, state.token, !state.session!.read_only && !source.draft).then(showYourTags)]);
   if (stale()) return;
