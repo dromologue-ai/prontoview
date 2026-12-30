@@ -800,6 +800,7 @@
 {"at":"2026-12-28T11:30:53Z","id":"commit:0ced0d96ac59@customer","kind":"customer","links":["v0.38.0"],"ref":"0ced0d96ac59","source":"derived","type":"change.committed"}
 {"at":"2026-12-28T11:30:53Z","id":"commit:0ced0d96ac59@version","kind":"version","links":["v0.38.0"],"ref":"0ced0d96ac59","source":"derived","type":"change.committed"}
 {"at":"2026-12-28T11:44:49Z","id":"customer:v0.37.0","links":["GH-72"],"ref":"v0.37.0","sha":"674eab2f63f22df78f01df6408449b1f59339c20","source":"github","type":"customer.released"}
+{"at":"2026-12-28T11:44:49Z","backfilled":true,"branch":"main","id":"step:086:release:2026-12-28T11:44:49Z:674eab2f63f22df78f01df6408449b1f59339c20+v0.37.0","kind":"release","links":["674eab2f63f22df78f01df6408449b1f59339c20","v0.37.0"],"reason":"not-recorded-at-release","recorded_at":"2026-12-30T07:06:09Z","ref":"086","source":"recorded","type":"loop.step"}
 {"at":"2026-12-28T11:45:21Z","id":"checks:v0.38.0","kind":"passed","links":["v0.38.0"],"ref":"v0.38.0","source":"github","type":"deployment.checked"}
 {"at":"2026-12-28T11:45:21Z","id":"deploy:v0.38.0","links":["GH-73"],"ref":"v0.38.0","source":"tags","type":"deployment.succeeded"}
 {"at":"2026-12-28T11:45:21Z","id":"obligation:v0.38.0:specs","links":["v0.38.0"],"ref":"specs","source":"github","type":"obligation.discharged"}
