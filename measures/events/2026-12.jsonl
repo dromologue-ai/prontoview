@@ -891,6 +891,7 @@
 {"at":"2026-12-28T19:28:54Z","id":"commit:31540d17ceff","links":["v0.44.0"],"ref":"31540d17ceff","source":"derived","type":"change.committed"}
 {"at":"2026-12-28T19:28:54Z","id":"commit:31540d17ceff@customer","kind":"customer","links":["v0.44.0"],"ref":"31540d17ceff","source":"derived","type":"change.committed"}
 {"at":"2026-12-28T19:28:54Z","id":"commit:31540d17ceff@version","kind":"version","links":["v0.44.0"],"ref":"31540d17ceff","source":"derived","type":"change.committed"}
+{"at":"2026-12-28T19:28:54Z","backfilled":true,"branch":"main","id":"step:096:release:2026-12-28T19:28:54Z:31540d17ceffd4d79f941b967814e1d09261b8bc+PR-80","kind":"release","links":["31540d17ceffd4d79f941b967814e1d09261b8bc","PR-80"],"reason":"not-recorded-at-release","recorded_at":"2026-12-30T07:07:21Z","ref":"096","source":"recorded","type":"loop.step"}
 {"at":"2026-12-28T19:28:55Z","id":"github:GH-80:done","links":[],"ref":"GH-80","source":"github","type":"work_item.done"}
 {"at":"2026-12-28T19:42:14Z","id":"checks:v0.44.0","kind":"passed","links":["v0.44.0"],"ref":"v0.44.0","source":"github","type":"deployment.checked"}
 {"at":"2026-12-28T19:42:14Z","id":"commit:a517e82d6f11","links":["v0.44.0"],"ref":"a517e82d6f11","source":"derived","type":"change.committed"}
