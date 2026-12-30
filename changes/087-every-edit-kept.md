@@ -35,3 +35,9 @@ V-55, its register row and its evidence; the plan's line on storage.
 
 Lesson: a store that can refuse must be asked, and its refusal must reach the person whose work it is. The tests before
 this edited drafts of a few statements, which no store refuses; a test of keeping needs the size that people bring.
+
+**Verdict.** Read on 30 December 2026; released in 0.38.0 at 12:06 UTC on 28 December. The hypothesis held. The fault
+was first seen with ontologies of 1,000, 3,000 and 10,000 classes, and the test that edits drafts of those sizes
+passed in the release's run of 545 tests and passes again on the main branch at 0.48.0: every edit is there after a
+reload, undo gives back what was there, and an edit that cannot be kept is said to be so. None of the things that
+would have shown the change wrong has been seen, and no issue has been reported.

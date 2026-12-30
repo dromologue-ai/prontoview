@@ -39,3 +39,9 @@ without them the page reported the archetypes' `typeName` as a property nobody d
 
 The benchmark ontologies that hold the performance budgets are made by `prontoview large`, not taken from Calderbank, so
 no budget changes. The version moves to 0.36.0 in the package, the skills pack, the page and the install lines.
+
+**Verdict.** Read on 30 December 2026; released as 0.36.0 at 11:27 UTC on 28 December. The hypothesis held in part.
+The example was small enough to read whole, and none of the faults that would have shown the change wrong arose: the
+release's 536 tests passed and so did its check of the live site. But it did not show plainly what an ontology is for,
+because it mixed a framework of terms with one use of it, and a visitor could not tell the two apart. Change 101 is
+the next Scope that came of this: from 0.48.0 the framework alone is the first example, and this one is removed.

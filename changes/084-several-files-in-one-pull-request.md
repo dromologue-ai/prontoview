@@ -48,3 +48,10 @@ makes one tree and one commit. `client/src/github.ts` shows each file. 0.35.0: t
 
 The calls that read files were tried with GitHub itself, and those that write were compared with GitHub's published
 description of its API. No pull request of several files has been made with GitHub itself yet (T012).
+
+**Verdict.** Read on 30 December 2026; released as 0.35.0 at 09:45 UTC on 28 December. The hypothesis held against the
+stand-in, and is not yet settled with GitHub itself. The release's 532 tests passed before it was published, and the
+70 tests of `tests/test_github.py` and `tests/test_patch.py` pass again on the main branch at 0.48.0: the owner is
+sent every chosen file in one commit or none, and nothing that the person was not shown. None of the three things that
+would have shown the change wrong has been seen, and no issue has been reported. The next Scope is task T012 of spec
+014: one pull request of several files with GitHub itself.

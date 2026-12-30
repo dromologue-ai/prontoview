@@ -37,3 +37,9 @@ same file takes two seconds.
 Lesson: compare what was read with the file, statement for statement. Read in parts, an item named only within the file
 lost its links to the other parts. A count, or a look at the page, would have passed it; the comparison did not. Such
 names are now carried across.
+
+**Verdict.** Read on 30 December 2026; released as 0.38.0 at 12:06 UTC on 28 December. The hypothesis held. RDF/XML
+and JSON-LD files are read, compared with the file statement for statement, edited and downloaded in a real browser,
+both in the release's run of 545 tests and again on the main branch at 0.48.0. A file cut short is refused, and
+nothing is fetched. No issue has been reported. The files tried are the tests' own; a published ontology that uses a
+form they lack would be the next thing to learn from.

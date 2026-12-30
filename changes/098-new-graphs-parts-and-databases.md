@@ -59,3 +59,11 @@ Lessons, each now held by a test:
 - **A check can outlive what it checks.** The daily check of the hosted page asked which release was served, and then took
   sixteen minutes to install its browser. The host took a new release meanwhile, so the page was held to the wrong one and failed. The
   release is now found just before the check and again after a failure, and the check runs again only if the release moved.
+
+**Verdict.** Read on 30 December 2026; released as 0.45.0 at 20:40 UTC on 28 December. The hypothesis held. The
+release's 749 tests passed, and the tests of `tests/test_graph_handover.py` and `tests/test_graph_handover_page.py`
+pass again on the main branch at 0.48.0: the list of changes, applied to the whole graph by another engine, gives the
+whole graph with those changes and nothing else, and a save that cannot be made whole is not made. The same steps
+passed by hand against Apache Jena Fuseki before the release. None of the things that would have shown the change
+wrong has been seen, and no issue has been reported. A graph kept in anybody's own database has not yet been worked
+on; a database that asks for each person's own sign-in, task T015 of spec 017, is the next Scope if one is wanted.

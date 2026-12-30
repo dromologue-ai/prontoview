@@ -43,3 +43,10 @@ Lessons: each part of the page had been added above the view for a good reason o
 held what they came to together, so the view shrank a little with every change. The share of the window is now a requirement
 with a floor. And the check of the live site waited for the details to be in sight, which tied it to one layout; it now reads
 from the page which layout it has.
+
+**Verdict.** Read on 30 December 2026; released as 0.41.0 at 16:36 UTC on 28 December. The hypothesis held for the
+space, and none of the things that would have shown the change wrong was seen. The release's 579 tests passed, the 9
+tests of `tests/test_space.py` pass again on the main branch at 0.48.0, and on 29 December the check of the hosted
+page measured the view at 95 per cent of its window, on release 0.46.0. That a person reaches any part of a drawing
+without learning anything is held by tests of the wheel, the keys and the scroll bars; no person new to the page has
+been watched.
