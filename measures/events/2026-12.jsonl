@@ -766,6 +766,7 @@
 {"at":"2026-12-28T09:27:45Z","id":"version:v0.35.0","links":["GH-70"],"ref":"v0.35.0","sha":"6d8ccf8936f6c917667d261e21d6ad0da521bf69","source":"tags","type":"version.released"}
 {"at":"2026-12-28T09:27:46Z","id":"github:GH-70:done","links":[],"ref":"GH-70","source":"github","type":"work_item.done"}
 {"at":"2026-12-28T09:45:10Z","id":"customer:v0.35.0","links":["GH-70"],"ref":"v0.35.0","sha":"6d8ccf8936f6c917667d261e21d6ad0da521bf69","source":"github","type":"customer.released"}
+{"at":"2026-12-28T09:45:10Z","backfilled":true,"branch":"main","id":"step:084:release:2026-12-28T09:45:10Z:6d8ccf8936f6c917667d261e21d6ad0da521bf69+v0.35.0","kind":"release","links":["6d8ccf8936f6c917667d261e21d6ad0da521bf69","v0.35.0"],"reason":"not-recorded-at-release","recorded_at":"2026-12-30T07:05:53Z","ref":"084","source":"recorded","type":"loop.step"}
 {"at":"2026-12-28T10:56:39Z","id":"commit:33b9b95ef69f","links":["v0.36.0"],"ref":"33b9b95ef69f","source":"derived","type":"change.committed"}
 {"at":"2026-12-28T10:56:39Z","id":"commit:33b9b95ef69f@customer","kind":"customer","links":["v0.36.0"],"ref":"33b9b95ef69f","source":"derived","type":"change.committed"}
 {"at":"2026-12-28T10:56:39Z","id":"commit:33b9b95ef69f@version","kind":"version","links":["v0.36.0"],"ref":"33b9b95ef69f","source":"derived","type":"change.committed"}
