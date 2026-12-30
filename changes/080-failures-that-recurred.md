@@ -68,3 +68,7 @@ things have been shown by the tests and not yet met in use: neither run met a ho
 seconds), and Dependabot has opened no pull request since the setting was turned on. Neither holds the verdict open,
 because each fails in plain words if it is wrong: the site check says what the host answered, and `dependabot-merge`
 names the setting.
+
+**Verdict, continued (29 December 2026).** Dependabot's first updates since the setting was turned on, pull requests
+65, 66 and 67 of 27 December, were each approved by `dependabot-merge` and merged by it once `ci` passed, about eight
+minutes after they were opened, with nobody's hand. That part of the hypothesis is now met in use.
