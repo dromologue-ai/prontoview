@@ -950,3 +950,4 @@
 {"at":"2026-12-30T07:05:58Z","branch":"main","id":"step:084:verdict:2026-12-30T07:05:58Z:v0.35.0","kind":"verdict","links":["v0.35.0"],"recorded_at":"2026-12-30T07:05:58Z","ref":"084","source":"recorded","type":"loop.step"}
 {"at":"2026-12-30T07:06:05Z","branch":"main","id":"step:085:verdict:2026-12-30T07:06:05Z:v0.36.0","kind":"verdict","links":["v0.36.0"],"recorded_at":"2026-12-30T07:06:05Z","ref":"085","source":"recorded","type":"loop.step"}
 {"at":"2026-12-30T07:06:13Z","branch":"main","id":"step:086:verdict:2026-12-30T07:06:13Z:v0.37.0","kind":"verdict","links":["v0.37.0"],"recorded_at":"2026-12-30T07:06:13Z","ref":"086","source":"recorded","type":"loop.step"}
+{"at":"2026-12-30T07:06:20Z","branch":"main","id":"step:087:verdict:2026-12-30T07:06:20Z:v0.38.0","kind":"verdict","links":["v0.38.0"],"recorded_at":"2026-12-30T07:06:20Z","ref":"087","source":"recorded","type":"loop.step"}
