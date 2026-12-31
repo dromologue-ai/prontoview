@@ -42,3 +42,10 @@ People who had signed in sign in again; what they saved is in their account.
 
 Lesson: a way to carry work that depends on two addresses being one site ends when either changes its domain. A test now
 fails if the handover page is made to name an address that no browser would let ask it.
+
+**Verdict.** Read on 31 December 2026; released as 0.46.0 at 11:29 UTC on 29 December. The hypothesis held as far as its
+tests reach. The release's 750 tests passed before it was published, its check of https://prontoview.ai/ then found no
+problem, and so did the same check for 0.48.0. The 39 tests of `tests/test_official_site.py`, the move between addresses
+among them, pass again on the main branch at 0.48.0. None of the things that would have shown the change wrong has been
+seen, and no issue has been reported. Whether a visitor has brought work across from an old address is not known, since
+nothing counts it.

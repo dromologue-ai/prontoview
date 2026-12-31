@@ -42,3 +42,9 @@ Spec 009: O-18 (what the skills do) and O-19 (when ci checks). Task T021.
 
 **Lesson.** A check tied to the change that raises a version misses the change that repairs a release which failed. Tie it to
 whether the version has been released.
+
+**Verdict.** Read on 31 December 2026; released in 0.48.0 at 16:46 UTC on 29 December. The hypothesis held in part. The change
+did not release 0.47.0: change 101, which raised the version to 0.48.0, reached the main branch three minutes after it,
+before the release ran, so 0.47.0 was never published and 0.48.0 carried all three changes. The rest held. The pull
+request's own check compared the skills with those published and found no difference, and the release found none either.
+The 38 tests of the skills and of that check pass again on the main branch at 0.48.0. No issue has been reported.
