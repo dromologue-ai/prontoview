@@ -21,7 +21,7 @@ import { framed, mayBeShown, named as namedIn, returnLabel, returnLink, type Nam
 import { guidePanel } from './guide';
 import { GitHubContext, githubStrip, openFromGitHub } from './github';
 import { handoverStrip, type HandoverContext } from './handover';
-import { themeChoice } from './theme';
+import { highContrast, themeChoice } from './theme';
 import { comparison, drawn, facetPanel, linkedBlock, questionList } from './readings';
 import { FORMATS, type Format } from './write';
 import type { Changed, Comparison, ConceptEntry, ConceptGroup, ConceptListing, ConceptUse, Diagram, Element as VowlElement, End, Link, LinkedFile, Perspective, Place, QuestionBrief, TermRow, TreeItem } from './api';
@@ -583,6 +583,7 @@ contrastToggle.addEventListener('click', () => {
   const on = contrastToggle.getAttribute('aria-pressed') !== 'true';
   contrastToggle.setAttribute('aria-pressed', String(on));
   document.body.classList.toggle('high-contrast', on);
+  highContrast(on);
 });
 
 // Search: a combobox whose list is navigated with the arrow keys.

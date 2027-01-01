@@ -109,7 +109,8 @@ class Session:
                  records: dict[str, Path] | None = None, read_only: bool = False, contract=None, edit: bool = False,
                  about: dict[str, dict] | None = None, workspace: Path | None = None, home: dict | None = None,
                  frame: dict | None = None, vocabulary: contract_module.Vocabulary | None = None,
-                 github: 'github_module.GitHub | None' = None, databases: dict[str, database_module.Database] | None = None):
+                 github: 'github_module.GitHub | None' = None, databases: dict[str, database_module.Database] | None = None,
+                 look: dict | None = None):
         self.contract = contract or contract_module.load()
         self.cache, self.authoring, self.read_only = cache, authoring, read_only
         # An implementer's records folders, read as its vocabulary declaration names them (change 036). The declaration
@@ -153,6 +154,7 @@ class Session:
         self.home = {'href': str(home['href']), 'label': str(home.get('label') or 'Back to the site')} if home and home.get('href') else None
         # How the host draws its own site round the page: its brand, product, sections and the section's pages.
         self.frame = None  # change 028: a host's frame is accepted and not drawn; the page shows ProntoView's own menu
+        self.look = look    # the colours a host gives the page, as look.dress works them out (spec 011 V-69)
         # A folder where the page and the MCP server may make new ontology and vocabulary files: only when editing.
         self.workspace = Path(workspace).resolve() if workspace and edit and not read_only else None
         if self.workspace:
@@ -303,7 +305,7 @@ class Session:
         return {'contract': {'version': self.contract.version},
                 'vocabulary': self.vocabulary.describe() if self.vocabulary else None,
                 'sources': sources, 'read_only': self.read_only, 'home': self.home, 'workspace': self.workspace is not None,
-                'frame': self.frame, 'github': self.github is not None}
+                'frame': self.frame, 'github': self.github is not None, **({'look': self.look} if self.look else {})}
 
     def told_of_changes(self, name: str) -> dict:
         """What a source's description says of handing it over (spec 017 GF-14 to GF-18): whether it is a part of a larger

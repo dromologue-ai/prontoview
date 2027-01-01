@@ -6,7 +6,7 @@
 // from the same list of nodes, so the two never disagree.
 
 import { el, clear } from './dom';
-import { isDark, THEME_CHANGED } from './theme';
+import { lookColour, THEME_CHANGED } from './theme';
 import type { Element } from './api';
 
 export interface RingNode {
@@ -40,12 +40,12 @@ export const pinKey = (node: RingNode) => `${node.side} ${node.detail}`;
 const COLOURS: Record<RingNode['kind'], [number, number, number]> = {
   focus: [0.761, 0.255, 0.047], term: [0.71, 0.69, 0.66], group: [0.29, 0.149, 0.376], more: [0.6, 0.58, 0.55],
 };
-// In the dark theme (change 069) the dots and lines are lighter, so each stays at 3:1 or more against the dark ground.
-const DARK_COLOURS: Record<RingNode['kind'], [number, number, number]> = {
-  focus: [0.761, 0.255, 0.047], term: [0.55, 0.52, 0.58], group: [0.83, 0.71, 0.92], more: [0.62, 0.59, 0.65],
-};
-const INK = [0.32, 0.3, 0.27, 1], DARK_INK = [0.62, 0.59, 0.66, 1];
-export function ringColours() { return isDark() ? { dots: DARK_COLOURS, ink: DARK_INK } : { dots: COLOURS, ink: INK }; }
+const INK = [0.32, 0.3, 0.27, 1];
+// The picture is drawn on white in both themes (change 103); in a host's look its focus and groups wear the host's accent.
+export function ringColours() {
+  const accent = lookColour('look-sheet-accent');
+  return { dots: accent ? { ...COLOURS, focus: accent, group: accent } : COLOURS, ink: INK };
+}
 
 // Where each side's terms start around the circle: parents above, outgoing relations to the right, children below and
 // incoming relations to the left, so the reading order of the text twin goes round the picture clockwise.

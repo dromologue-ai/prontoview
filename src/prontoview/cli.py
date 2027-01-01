@@ -124,6 +124,8 @@ def main(argv=None) -> int:
     pub.add_argument('--start', action='store_true', help='Open at a start page: create, open a file, carry on, or copy a source')
     pub.add_argument('--framing', choices=('none', 'same-origin'), help='Who may show the page in a frame: no page, or only pages of the '
                      'same origin; without this, any page may')
+    pub.add_argument('--look', action='append', default=[], metavar='PART=VALUE', help='The colours of the site the page belongs to: '
+                     'scheme=light or scheme=dark, and any of ground, panel, text, line, bar and accent, such as bar=#0b0b0c (docs/hosting.md)')
     pub.add_argument('--save-to', metavar='ADDRESS', help='A service that keeps what people save, by the address of its ontologies (docs/saving.md)')
     pub.add_argument('--save-label', metavar='NAME', help='What the page calls that service')
     pub.add_argument('--save-client', metavar='ADDRESS', help="The address of this site's client metadata document, which that service reads")
@@ -181,10 +183,10 @@ def main(argv=None) -> int:
                   f"{result['warnings']} warning(s) (skill-o {skillo.version()})")
         return 1 if result['errors'] else 0
     if args.command == 'publish':
-        from .publish import PublishError, publish
+        from .publish import PublishError, _pairs, publish
         try:
             told = publish(args.out, args.source, args.about, args.title, args.description, args.map, args.home, args.home_label, args.page_title,
-                           opens=args.open, start=args.start, framing=args.framing, saving={'resource': args.save_to, 'label': args.save_label, 'client': args.save_client,
+                           opens=args.open, start=args.start, framing=args.framing, look=_pairs(args.look, '--look') or None, saving={'resource': args.save_to, 'label': args.save_label, 'client': args.save_client,
                                                                     'ways': args.save_ways} if args.save_to or args.save_client else None)
         except PublishError as exc:
             parser.error(str(exc))

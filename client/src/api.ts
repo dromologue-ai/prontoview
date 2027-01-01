@@ -3,6 +3,7 @@ import type { Conformance } from './conform';
 import type { GitHubCopy } from './github';
 import type { Saving } from './account';
 import * as drafts from './local';
+import { takeLook } from './theme';
 
 // The server's answers, as the client reads them. Every string here is source text: it is only ever put on the page
 // with textContent or as an attribute value, never as markup.
@@ -159,7 +160,8 @@ export interface FrameGroup { label: string; links: FrameLink[] }
 export interface Frame { brand: string; product?: string; href?: string; logo?: string; nav?: FrameLink[]; groups?: FrameGroup[];
   section?: FrameLink[]; section_label?: string }
 export interface SessionInfo { contract: { version: string; vocabulary: { version: string } }; sources: SourceInfo[]; read_only: boolean;
-  home?: { href: string; label: string } | null; workspace?: boolean; frame?: Frame | null; github?: boolean; saving?: Saving | null }
+  home?: { href: string; label: string } | null; workspace?: boolean; frame?: Frame | null; github?: boolean; saving?: Saving | null;
+  look?: unknown }
 export interface Row { iri: string; label: string; kind?: string | null; definition?: string | null; synonyms: string[]; deprecated: boolean;
   layer?: Layer; kind_label?: string | null }
 
@@ -217,6 +219,7 @@ export const api = {
     const kept = source; source = '';
     try {
       const told = await get<SessionInfo>('session');
+      takeLook(told.look);
       await Promise.all(drafts.mappedOntoServer().map(name => drafts.prepare(name, (from, p, q) => fetchFrom(from, p, q)).catch(() => undefined)));
       told.sources = [...told.sources, ...drafts.sources()];
       drafts.matchNames(told.sources);

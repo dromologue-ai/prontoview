@@ -115,6 +115,53 @@ beside its name. In a source opened as data the items are listed above the page 
 stay on the viewer's own site: an address with `http:` or any other scheme, one that starts with `//`, and one that hides a
 slash, a backslash or a control character are dropped, and `home` is used. The label is shown as plain text.
 
+## Giving the page your own colours
+
+You can give the page the colours of the site it stands in. Name the scheme, `light` or `dark`, and any of six colours, each
+written as # and six hexadecimal digits:
+
+| Part | What wears it |
+|---|---|
+| `ground` | The page itself |
+| `panel` | Panels, menus, fields and cards |
+| `text` | All text; the quieter texts are worked out from it |
+| `line` | The lines between things |
+| `bar` | The bar at the top; its text is your `text`, or white or black where that could not be read |
+| `accent` | Links, labels, the main action and whatever is chosen |
+
+```python
+viewer = ReadOnlyViewer({'records': records_path},
+                        look={'scheme': 'dark', 'ground': '#0b0b0c', 'panel': '#131315', 'text': '#f3eee4',
+                              'line': '#2c2a27', 'bar': '#0b0b0c', 'accent': '#c49a45'})
+send(viewer.page, headers=viewer.headers)
+```
+
+`viewer.page` is `index.html` with the look in it. Send it in place of the web build's own `index.html`, from the same release
+as the files under `static/`. If you send the web build's own page instead, the look arrives with the page's first answer, and
+ProntoView's own colours show for a moment before it. A published site takes the same parts, one option each:
+
+```sh
+prontoview publish site/viewer --source records=records.ttl \
+  --look scheme=dark --look 'ground=#0b0b0c' --look 'bar=#0b0b0c' --look 'accent=#c49a45'
+```
+
+A part you leave out is ProntoView's own for that scheme. With no look, the page wears ProntoView's own colours.
+
+Every text must be readable. If the text, the accent or one of ProntoView's status marks is under 4.5:1 on the ground or the
+panels, which is what WCAG 2.2 AA asks for, the look is refused, and the message names each pair and its contrast:
+
+```text
+look: accent (#5a3a10) on ground (#0b0b0c) is 1.91:1. WCAG 2.2 AA asks for at least 4.5:1
+```
+
+The colours that carry meaning stay as they are: those of VOWL and UML, the
+archetypes, the heat map, and the marks for what passes and what fails. A visitor can still choose the light theme, the dark
+theme or high contrast in the menu. In the theme your look is not made for, and in high contrast, they see ProntoView's own
+colours.
+
+Whatever is drawn is drawn on white, in every theme and every look: the diagrams, the picture of the data and the map. Your
+accent marks the chosen shape there, deepened where white needs it.
+
 ## Showing the view inside your own page
 
 A host that runs the reading code sends headers that let no page show the viewer in a frame. You can allow pages of the

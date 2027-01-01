@@ -52,6 +52,9 @@ in the browser. The live hosted viewer on Dromopronto is ProntoView's acceptance
 - A published site has no server to send a header, and a policy written in a page cannot refuse frames, so the page's script
   looks at the pages round it: one it cannot read is of another origin (change 100).
 
+- A look is worked out in Python alone and given to the page as values for its tokens, so a pair is judged in one place, before
+  the page is served, and the page needs no rule for it (change 103).
+
 ## Complexity tracking
 
 None.

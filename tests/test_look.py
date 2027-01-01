@@ -13,7 +13,7 @@ PAIRS = [('ink', 'bg'), ('muted', 'bg'), ('faint', 'bg'), ('muted', 'rail'), ('f
          ('plum', 'plum-soft'), ('on-band', 'band'), ('on-band-muted', 'band'), ('red', 'bg'), ('green', 'bg'), ('term', 'bg'),
          ('ink', 'plum-soft'),  # change 030: the list of changes waiting for approval
          ('green', 'raised'), ('red', 'raised'),  # change 083: the lines added and removed, before a change is submitted
-         ('on-gold', 'gold-deep'), ('on-gold', 'green-fill')]  # change 069: the one action hovered, the data layer's focus
+         ('on-gold', 'gold-deep'), ('on-green-fill', 'green-fill')]  # change 069: the one action hovered, the data layer's focus
 
 
 def tokens(block: str, side: str = 'light') -> dict[str, str]:
@@ -67,7 +67,7 @@ def test_every_text_and_ground_pair_meets_aa():
 def test_high_contrast_stays_dark_on_light():
     high = high_contrast()
     for text, ground in PAIRS:
-        assert ratio(high[text], high[ground]) >= 7 or text in ('on-gold', 'on-band', 'on-band-muted', 'gold-ink', 'red', 'green'), (text, ground)
+        assert ratio(high[text], high[ground]) >= 7 or text in ('on-gold', 'on-green-fill', 'on-band', 'on-band-muted', 'gold-ink', 'red', 'green'), (text, ground)
         assert ratio(high[text], high[ground]) >= 4.5, (text, ground)
 
 
@@ -110,7 +110,7 @@ LIGHT_BEFORE = {'bg': '#ffffff', 'surface': '#ffffff', 'raised': '#f6f5f3', 'rai
 HIGH_BEFORE = {'line': '#6b6b6b', 'line-strong': '#3d3d3d', 'muted': '#000000', 'faint': '#1f1f1f', 'ink': '#000000',
                'gold-ink': '#8a2e07', 'plum': '#33183f', 'term': '#000000', 'band': '#33183f'}
 # The diagrams' light sheet and the notations' own colours, which keep their values in both themes (P-11), and shadows.
-SHEET = re.compile(r'\.diagram-svg|\.diagram-zoom|\.heat-|--arc-')
+SHEET = re.compile(r'\.diagram-svg|\[data-look\]|\.diagram-zoom|\.heat-|--arc-')
 
 
 def stray_colours(css: str) -> list[tuple[str, str]]:
@@ -164,7 +164,7 @@ def test_every_text_and_ground_pair_meets_aa_in_dark():
 def test_high_contrast_stays_light_on_dark():
     high = high_contrast('dark')
     for text, ground in PAIRS:
-        assert ratio(high[text], high[ground]) >= 7 or text in ('on-gold', 'on-band', 'on-band-muted', 'gold-ink', 'red', 'green'), (text, ground)
+        assert ratio(high[text], high[ground]) >= 7 or text in ('on-gold', 'on-green-fill', 'on-band', 'on-band-muted', 'gold-ink', 'red', 'green'), (text, ground)
         assert ratio(high[text], high[ground]) >= 4.5, (text, ground)
     assert high['ink'] == '#ffffff'
 
@@ -178,7 +178,7 @@ def test_the_dark_checks_catch_a_failing_pair_and_a_stray_colour():
     assert ('plum', 'bg') in failing_pairs({**root('dark'), 'plum': LIGHT_BEFORE['plum']})
     # The two pairs the first review found failing: white on the light orange of a hovered action, and on the light green.
     assert ('on-gold', 'gold-deep') in failing_pairs({**root('dark'), 'gold-deep': root('dark')['gold-ink']})
-    assert ('on-gold', 'green-fill') in failing_pairs({**root('dark'), 'green-fill': root('dark')['green']})
+    assert ('on-green-fill', 'green-fill') in failing_pairs({**root('dark'), 'green-fill': root('dark')['green']})
     assert ('focus-ring', 'bg') in failing_pairs({**root('dark'), 'focus-ring': '#4a2660'})
     assert stray_colours('.detail { background: #ffffff; color: var(--ink); }') == [('.detail', '#ffffff')]
     assert stray_colours('.detail { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2); } .diagram-svg .dg-text { fill: #1d1b19; }') == []
@@ -193,18 +193,15 @@ def canvas_colours(source: str, name: str) -> list[str]:
     return ['#' + ''.join(f'{round(float(v) * 255):02x}' for v in t) for t in triples]
 
 
-def test_the_canvas_colours_are_seen_in_dark():
-    """The radial picture's dots and lines and the map's tiles are drawn on a canvas, out of the stylesheet's reach
-    (change 069, found by the first review). In dark, every dot and line meets 3:1 against the picture's ground, and no
-    tile is a light surface: each sits at 4.5:1 or more under the dark ink."""
-    ring = (ROOT / 'client/src/ring.ts').read_text()
-    tiles = (ROOT / 'client/src/map.ts').read_text()
-    ground, ink = root('dark')['surface'], root('dark')['ink']
-    for colour in canvas_colours(ring, 'DARK_COLOURS') + canvas_colours(ring, 'INK = [0.32, 0.3, 0.27, 1], DARK_INK')[1:]:
-        assert ratio(colour, ground) >= 3, (colour, round(ratio(colour, ground), 2))
-    assert canvas_colours(tiles, 'DARK_PALETTE') and all(ratio(c, ink) >= 4.5 for c in canvas_colours(tiles, 'DARK_PALETTE'))
-    # Planted: the light theme's line ink and plum dot vanish on the dark ground, and its pale tiles are light surfaces.
-    light_ring = canvas_colours(ring, 'COLOURS') + canvas_colours(ring, 'INK = [0.32, 0.3, 0.27, 1], DARK_INK')[:1]
-    assert [c for c in light_ring if ratio(c, ground) < 3] == ['#4a2660', '#524c45']
-    assert all(ratio(c, ink) < 4.5 for c in canvas_colours(tiles, 'PALETTE'))
+def test_the_canvas_colours_are_seen_on_white():
+    """The radial picture's lines and the map's tiles are drawn on a canvas, out of the stylesheet's reach. Both lie on
+    white in both themes (change 103): the lines, the focus and the groups meet 3:1 on it, each tile meets 4.5:1 under the ink,
+    and no colour is kept for a dark ground."""
+    ring, tiles = (ROOT / 'client/src/ring.ts').read_text(), (ROOT / 'client/src/map.ts').read_text()
+    focus, _, group, _ = canvas_colours(ring, 'COLOURS')
+    for colour in (focus, group, *canvas_colours(ring, 'INK')):
+        assert ratio(colour, '#ffffff') >= 3, colour
+    assert len(canvas_colours(tiles, 'PALETTE')) == 6 and all(ratio(c, root()['ink']) >= 4.5 for c in canvas_colours(tiles, 'PALETTE'))
+    assert 'DARK' not in ring + tiles and 'isDark' not in ring + tiles
+    assert ratio(root('dark')['gold-ink'], '#ffffff') < 3   # planted: the dark theme's orange would be lost on white
     assert stray_colours('.x { color: white; }') == [('.x', 'white')]
