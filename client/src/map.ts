@@ -4,7 +4,7 @@
 
 import { el, clear } from './dom';
 import { gestures, ScrollBars } from './gestures';
-import { isDark, THEME_CHANGED } from './theme';
+import { isDark, lookColour, THEME_CHANGED } from './theme';
 
 export interface Tile { iri: string; label: string; size: number; children: number }
 interface Placed extends Tile { x: number; y: number; w: number; h: number }
@@ -15,7 +15,11 @@ const PALETTE: [number, number, number][] = [[0.992, 0.906, 0.851], [0.937, 0.90
 // In the dark theme (change 069), deep tints of the same three, so the map is no light surface on a dark page.
 const DARK_PALETTE: [number, number, number][] = [[0.24, 0.15, 0.11], [0.2, 0.15, 0.25], [0.19, 0.18, 0.2], [0.3, 0.17, 0.11],
                                                   [0.24, 0.18, 0.29], [0.22, 0.21, 0.23]];
-export function mapPalette() { return isDark() ? DARK_PALETTE : PALETTE; }
+// In a host's look (change 103) the six tints are its panel, tinted with its accent and its text.
+export function mapPalette() {
+  const tiles = PALETTE.map((_, i) => lookColour(`look-tile-${i + 1}`));
+  return tiles.every(t => t) ? tiles as typeof PALETTE : isDark() ? DARK_PALETTE : PALETTE;
+}
 
 function squarify(items: Tile[], x: number, y: number, w: number, h: number): Placed[] {
   const total = items.reduce((sum, item) => sum + item.size, 0) || 1;

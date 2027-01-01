@@ -95,6 +95,19 @@ browser. Both are read-only; a visitor's own drafts (spec 008 V-12) stay in the 
   it into its words, the details of the item in focus, which start open, and the list of marked items. It works by keyboard
   and screen reader. The page round it may move it by changing what follows the `#`; moving inside it adds no step to that
   page's history. In a window of its own it shows the way back (V-66).
+- V-69 (added by change 103): A host may give the page its own colours, with `ReadOnlyViewer(look={...})` or `prontoview
+  publish --look PART=VALUE`: a scheme, `light` or `dark`, which a look always names, and any of the ground, the panels, the
+  text, the lines, the bar and the one accent, each as # and six hexadecimal digits. What is left out is ProntoView's own for
+  that scheme. Every other colour of the page's surfaces is worked out from these, in every view, so none keeps ProntoView's own
+  orange or plum where the host has named a colour other than the bar. A published page, and the page `ReadOnlyViewer.page`
+  gives, wear the look from the start. With no look, nothing changes.
+- V-70 (added by change 103): A look in which the text, the accent or a status mark is under 4.5:1 on the ground or the panels
+  (WCAG 2.2 AA) is refused, with every failing pair, its colours and its contrast named, and nothing is written. So is one
+  whose colours are not of the scheme it names, a part that is not one of the six, and a value that is not a plain colour. In
+  every look that is taken, each text the page draws meets AA on its ground.
+- V-71 (added by change 103): A look changes no colour that carries meaning: those of VOWL 2 and UML and the white sheet they are
+  drawn on, the archetypes, the shades of the heat map, and the marks for what passes and what fails, which are those of
+  the scheme. A person who chooses the other theme, or high contrast, has ProntoView's own colours for it.
 - H-05 (added by change 059, changed by changes 078 and 093): Every page offers **Build your own** in its menu, two presses away, and at
   the address `#build`. It shows three ways to build a vocabulary, taxonomy or ontology: in this browser, starting
   Create or Open a file from it; with an AI app, with a link to the ontology site
@@ -135,3 +148,6 @@ browser. Both are read-only; a visitor's own drafts (spec 008 V-12) stay in the 
 | V-66 | `tests/test_arrival.py::test_a_reader_goes_back_to_the_step_they_came_from` (a label that holds markup and a mark that turns text round) and `::test_a_return_link_that_could_leave_the_site_is_dropped_and_the_hosts_own_stands` (27 planted links) |
 | V-67 | `tests/test_arrival.py::test_only_pages_of_the_same_origin_may_frame_a_view_and_only_where_that_is_allowed` (a host, a published site and the local server, each framed by its own origin and by another; a frame of the site's own inside another site's page; a sandboxed frame) and `::test_framing_is_refused_unless_asked_for_and_never_opened_to_another_site` (four planted settings) and `::test_a_published_site_with_no_limit_set_is_framed_as_before` |
 | V-68 | `tests/test_arrival.py::test_the_compact_form_is_the_drawing_its_words_and_the_details_by_keyboard` |
+| V-69 | `tests/test_host_look.py::test_the_page_wears_the_hosts_colours_whatever_the_device_asks`; `::test_no_surface_keeps_prontoviews_own_orange_or_plum` (the same search names them on a page with no look); `::test_the_look_is_worn_from_the_start_and_only_colours_are_taken_from_it` (planted: an address in place of a colour); `::test_with_no_look_nothing_changes`; `::test_with_no_look_the_page_follows_the_device_in_its_own_colours`; `::test_the_command_publishes_a_look_and_refuses_one_that_cannot_be_read` |
+| V-70 | `tests/test_host_look.py::test_a_pair_that_cannot_be_read_is_refused_and_named` (five planted looks, on a host and on a published site); `::test_a_pair_just_under_the_line_is_refused_and_one_just_over_is_taken`; `::test_anything_but_a_scheme_and_plain_colours_is_refused` (ten planted settings); `::test_every_pair_the_page_draws_can_be_read_in_any_look_that_is_taken` (four thousand looks); `::test_every_text_on_every_view_meets_aa_in_a_look` (a planted heading is named) |
+| V-71 | `tests/test_host_look.py::test_what_carries_meaning_is_drawn_as_it_is_without_a_look`; `::test_a_look_names_no_colour_that_carries_meaning`; `::test_a_person_who_chooses_the_other_theme_or_high_contrast_has_prontoviews_own` |

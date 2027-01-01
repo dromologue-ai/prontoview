@@ -17,7 +17,7 @@ from urllib.parse import urlsplit
 
 import pyoxigraph as ox
 
-from . import __version__
+from . import __version__, look as look_module
 
 STATIC = Path(__file__).resolve().parent / 'static'
 NAME = re.compile(r'^[a-z0-9][a-z0-9-]*$')
@@ -44,13 +44,14 @@ def _pairs(values: list[str], what: str) -> dict[str, str]:
 def publish(out: Path, sources: list[str], about: list[str] = (), titles: list[str] = (), descriptions: list[str] = (),
             maps: list[str] = (), home: str | None = None, home_label: str = 'Back to the site', title: str = 'ProntoView',
             opens: list[str] = (), start: bool = False, saving: dict | None = None,
-            framing: str | None = None) -> dict:
+            framing: str | None = None, look: dict | None = None) -> dict:
     """Write the static site into `out` and return what `sources.json` says. Each source is NAME=FILE; a name given
     more than once merges its files into one source, in the order given. With `start`, the page opens at its start page
     (create, open a file, carry on, or take a copy of a source) and not at the first source (V-57). With `saving`, a person can sign in to the
     service it names and save their own drafts there (spec 016, docs/saving.md).
     With `framing` 'none' the page refuses to be shown in a frame, and with 'same-origin' it is shown in one only by pages of
-    the site's own origin; with neither, any page may frame it, as before (V-67)."""
+    the site's own origin; with neither, any page may frame it, as before (V-67).
+    With `look` the page wears the colours of the site it belongs to, and a pair that could not be read is refused (V-69)."""
     files: dict[str, list[Path]] = {}
     for value in sources:
         name, sep, path = value.partition('=')
@@ -82,6 +83,11 @@ def publish(out: Path, sources: list[str], about: list[str] = (), titles: list[s
 
     if framing not in (None, *FRAMINGS):
         raise PublishError(f'--framing must be one of {", ".join(FRAMINGS)}')
+
+    try:
+        dressed = look_module.dress(look)
+    except ValueError as exc:
+        raise PublishError(str(exc)) from None
 
     saves_at = _saving(saving) if saving else ''
 
@@ -126,7 +132,7 @@ def publish(out: Path, sources: list[str], about: list[str] = (), titles: list[s
             **({'saving': {k: v for k, v in saving.items() if v}} if saving else {})}
     (out / PUBLISHED).write_text(json.dumps(told, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
 
-    page = (STATIC / 'index.html').read_text(encoding='utf-8').replace('{{token}}', '')
+    page = look_module.page(dressed)
     page = page.replace('<meta name="prontoview-token" content="">',
                         f'<meta name="prontoview-token" content="">\n<meta name="prontoview-published" content="{PUBLISHED}">'
                         + ('\n<meta name="prontoview-start" content="yes">' if start else '')

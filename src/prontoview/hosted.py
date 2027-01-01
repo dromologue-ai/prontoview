@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from . import contract as contract_module
+from . import contract as contract_module, look as look_module
 from .server import Session, security_headers
 
 READ_ONLY = frozenset({'session', 'kit', 'review', 'overview', 'search', 'roots', 'children', 'focus', 'groups', 'term', 'map', 'diagram', 'operations',
@@ -24,15 +24,21 @@ class ReadOnlyViewer:
     'current': True}, ...], 'section': [...]}, each link a label and an address. `vocabulary` is the host's own vocabulary
     declaration (contract 2, `declaration.schema.json`), as a dictionary: its roles and shapes are read with every source.
     `framing='same-origin'` lets the host's own pages show the viewer in a frame; without it no page may. `headers` are the
-    headers to send with the page, which say so to the browser."""
+    headers to send with the page, which say so to the browser.
+    `look` gives the page the host's own colours: {'scheme': 'dark', 'ground': '#0e0e10', 'panel': ..., 'text': ...,
+    'line': ..., 'bar': ..., 'accent': ...}, the scheme and any of the colours (docs/hosting.md). A pair that could not be read
+    is refused. `page` is `index.html` with the look in it: send it in place of the web build's own, and the page wears
+    the look from the start; with the web build's own, it takes the look with its first answer."""
 
     def __init__(self, sources: dict[str, Path], cache: Path | None = None, about: dict[str, dict] | None = None,
                  home: str | None = '../', home_label: str = 'Back to the site', frame: dict | None = None,
-                 vocabulary: dict | None = None, framing: str | None = None):
+                 vocabulary: dict | None = None, framing: str | None = None, look: dict | None = None):
         self.headers = security_headers(framing)
+        dressed = look_module.dress(look)
+        self.page = look_module.page(dressed)
         self.session = Session(sources, cache, read_only=True, about=about,
                                home={'href': home, 'label': home_label} if home else None, frame=frame,
-                               vocabulary=contract_module.declaration(vocabulary) if vocabulary is not None else None)
+                               vocabulary=contract_module.declaration(vocabulary) if vocabulary is not None else None, look=dressed)
 
     def answer(self, path: str, query: dict[str, str]) -> tuple[int, dict]:
         """(status, JSON body) for one GET of the web build, such as answer('api/focus', {'iri': ...})."""

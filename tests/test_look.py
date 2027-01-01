@@ -13,7 +13,7 @@ PAIRS = [('ink', 'bg'), ('muted', 'bg'), ('faint', 'bg'), ('muted', 'rail'), ('f
          ('plum', 'plum-soft'), ('on-band', 'band'), ('on-band-muted', 'band'), ('red', 'bg'), ('green', 'bg'), ('term', 'bg'),
          ('ink', 'plum-soft'),  # change 030: the list of changes waiting for approval
          ('green', 'raised'), ('red', 'raised'),  # change 083: the lines added and removed, before a change is submitted
-         ('on-gold', 'gold-deep'), ('on-gold', 'green-fill')]  # change 069: the one action hovered, the data layer's focus
+         ('on-gold', 'gold-deep'), ('on-green-fill', 'green-fill')]  # change 069: the one action hovered, the data layer's focus
 
 
 def tokens(block: str, side: str = 'light') -> dict[str, str]:
@@ -67,7 +67,7 @@ def test_every_text_and_ground_pair_meets_aa():
 def test_high_contrast_stays_dark_on_light():
     high = high_contrast()
     for text, ground in PAIRS:
-        assert ratio(high[text], high[ground]) >= 7 or text in ('on-gold', 'on-band', 'on-band-muted', 'gold-ink', 'red', 'green'), (text, ground)
+        assert ratio(high[text], high[ground]) >= 7 or text in ('on-gold', 'on-green-fill', 'on-band', 'on-band-muted', 'gold-ink', 'red', 'green'), (text, ground)
         assert ratio(high[text], high[ground]) >= 4.5, (text, ground)
 
 
@@ -164,7 +164,7 @@ def test_every_text_and_ground_pair_meets_aa_in_dark():
 def test_high_contrast_stays_light_on_dark():
     high = high_contrast('dark')
     for text, ground in PAIRS:
-        assert ratio(high[text], high[ground]) >= 7 or text in ('on-gold', 'on-band', 'on-band-muted', 'gold-ink', 'red', 'green'), (text, ground)
+        assert ratio(high[text], high[ground]) >= 7 or text in ('on-gold', 'on-green-fill', 'on-band', 'on-band-muted', 'gold-ink', 'red', 'green'), (text, ground)
         assert ratio(high[text], high[ground]) >= 4.5, (text, ground)
     assert high['ink'] == '#ffffff'
 
@@ -178,7 +178,7 @@ def test_the_dark_checks_catch_a_failing_pair_and_a_stray_colour():
     assert ('plum', 'bg') in failing_pairs({**root('dark'), 'plum': LIGHT_BEFORE['plum']})
     # The two pairs the first review found failing: white on the light orange of a hovered action, and on the light green.
     assert ('on-gold', 'gold-deep') in failing_pairs({**root('dark'), 'gold-deep': root('dark')['gold-ink']})
-    assert ('on-gold', 'green-fill') in failing_pairs({**root('dark'), 'green-fill': root('dark')['green']})
+    assert ('on-green-fill', 'green-fill') in failing_pairs({**root('dark'), 'green-fill': root('dark')['green']})
     assert ('focus-ring', 'bg') in failing_pairs({**root('dark'), 'focus-ring': '#4a2660'})
     assert stray_colours('.detail { background: #ffffff; color: var(--ink); }') == [('.detail', '#ffffff')]
     assert stray_colours('.detail { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2); } .diagram-svg .dg-text { fill: #1d1b19; }') == []

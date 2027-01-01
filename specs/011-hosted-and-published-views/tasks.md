@@ -48,3 +48,8 @@
 ## Open
 
 - [ ] Hosted sources from the Pronto hub's API with the person's own sign-in (design stage 5).
+
+## Change 103: a host's own colours
+
+- [x] T019 `src/prontoview/look.py`, `hosted.py`, `publish.py`, `cli.py`: a look checked, worked out and given to the page; `tests/test_host_look.py` (V-69, V-70) (change 103)
+- [x] T020 `client/src/theme.ts`, `ring.ts`, `map.ts` and `app.css`: the look worn, and put aside for the person's own choice; `tests/browser/look.cjs` (V-69, V-71) (change 103)

@@ -15,13 +15,13 @@
   --group: var(--plum); --focus-ring: light-dark(#c2410c, #ff9a5c);
   /* Change 069: the colours that were written once in the rules below, each now a token with a light and a dark value. */
   --hover: light-dark(#f0ede9, #2c2830); --band-deep: light-dark(#3a1d4d, #3a1d4d);
-  --gold-deep: light-dark(#b23c0b, #9a3412); --green-fill: light-dark(#2f7d4f, #2f7d4f);
+  --gold-deep: light-dark(#b23c0b, #9a3412); --green-fill: light-dark(#2f7d4f, #2f7d4f); --on-green-fill: light-dark(#ffffff, #ffffff);
   --tree-line: light-dark(#e6dcec, #3a2f44); --ring-line: light-dark(#cdbad8, #6a5a78);
   --notice-line: light-dark(rgba(194, 65, 12, 0.35), rgba(255, 154, 92, 0.4));
   --remove-line: light-dark(rgba(216, 133, 122, 0.35), rgba(255, 143, 132, 0.45));
   --map-label-bg: light-dark(rgba(255, 255, 255, 0.9), rgba(23, 21, 26, 0.9));
   --on-band-rule: rgba(255, 255, 255, 0.25); --on-band-line: rgba(255, 255, 255, 0.45); --on-band-faint: rgba(255, 255, 255, 0.55);
-  --on-band-wash: rgba(255, 255, 255, 0.12);
+  --on-band-wash: rgba(255, 255, 255, 0.12); --glow: rgba(194, 65, 12, 0.25);
   /* The diagrams' sheet stays light in both themes: VOWL 2 and UML fix their colours against white. */
   --sheet: #ffffff; --sheet-ink: #1d1b19;
   --sans: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
@@ -29,6 +29,8 @@
   --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
   --measure: 1200px;
 }
+/* Change 103: a host may give the page its own colours (src/prontoview/look.py). They take the place of the tokens above, and
+   the tokens named --look-... stand only then: each rule that reads one says what it is without a host's look. */
 /* Change 069: the page follows the device's theme, unless the person has chosen one in the menu (client/src/theme.ts). */
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; }
@@ -238,7 +240,7 @@ ul.warnings li { color: var(--muted); }
    action are orange, labels and rules plum. Every text and ground pair meets WCAG 2.2 AA (tests/test_look.py). */
 body { font-size: 14px; }
 h1, h2, h3 { font-weight: 600; letter-spacing: -0.015em; }
-.site-header { background: var(--band); border-bottom: 0; backdrop-filter: none; }
+.site-header { background: var(--band); border-bottom: 0; backdrop-filter: none; box-shadow: 0 1px 0 var(--look-bar-line, transparent); }
 .mark { border-color: var(--on-band); }
 .brand, .brand-word { color: var(--on-band); }
 .brand-word { font-family: var(--sans); text-transform: none; letter-spacing: -0.01em; font-size: 16px; font-weight: 600; }
@@ -267,7 +269,7 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -0.015em; }
 .picture { background: var(--surface) radial-gradient(var(--line) 1px, transparent 1px); background-size: 22px 22px; }
 .ring-node { border-radius: 999px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06); }
 .ring-node.dragging { box-shadow: 0 10px 24px rgba(0, 0, 0, 0.16); }
-.ring-focus { font-family: var(--sans); font-size: 14px; font-weight: 600; box-shadow: 0 4px 12px rgba(194, 65, 12, 0.25); }
+.ring-focus { font-family: var(--sans); font-size: 14px; font-weight: 600; box-shadow: 0 4px 12px var(--glow); }
 .ring-group { border-color: var(--plum); color: var(--plum); background: var(--plum-soft); }
 .twin .twin-group { color: var(--plum); }
 .iri { background: var(--raised); padding: 6px 8px; border-radius: 4px; }
@@ -279,7 +281,7 @@ th { font-family: var(--sans); letter-spacing: 0.06em; }
 .layer:hover { border-color: var(--plum); color: var(--plum); }
 .map-label { background: var(--map-label-bg); }
 .query { color: var(--muted); }
-body.focus-data .ring-focus { color: var(--on-gold); }
+body.focus-data .ring-focus { color: var(--on-green-fill); }
 
 /* Change 025: the host's menu opens from its brand, and its section's pages from a small menu beside it, on hover, focus or
    tap, so the masthead is one row and takes no room from the page. CSS alone opens them. */
@@ -455,7 +457,7 @@ body.focus-data .ring-focus { color: var(--on-gold); }
 .perspectives { display: inline-flex; gap: 0; }
 .perspective { border-radius: 0; margin-left: -1px; background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong); padding: 6px 12px; cursor: pointer; }
 .perspective:first-child { border-radius: 6px 0 0 6px; margin-left: 0; } .perspective:last-child { border-radius: 0 6px 6px 0; }
-.perspective[aria-pressed="true"] { background: var(--band); border-color: var(--band); color: var(--on-band); position: relative; z-index: 1; }
+.perspective[aria-pressed="true"] { background: var(--look-pressed, var(--band)); border-color: var(--look-pressed, var(--band)); color: var(--look-on-pressed, var(--on-band)); position: relative; z-index: 1; }
 .perspectives[hidden] { display: none; }
 .views.tools .view { font-size: 13px; }
 body:not(.data-layer) .picture, body:not(.data-layer) #twin, .graph-view .picture, .graph-view #twin { display: none; }
@@ -475,10 +477,10 @@ body:not(.data-layer) .picture, body:not(.data-layer) #twin, .graph-view .pictur
 .diagram-svg .dg-attribute { font: 11px ui-monospace, monospace; }
 .diagram-svg .dg-node, .diagram-svg .dg-label { cursor: pointer; }
 .diagram-svg .dg-node:focus, .diagram-svg .dg-label:focus { outline: none; }
-.diagram-svg .dg-node:focus .dg-shape, .diagram-svg .dg-label:focus .dg-label-box { stroke: var(--gold); stroke-width: 4; }
+.diagram-svg .dg-node:focus .dg-shape, .diagram-svg .dg-label:focus .dg-label-box { stroke: var(--look-sheet-accent, var(--gold)); stroke-width: 4; }
 .diagram-svg .dg-shape, .diagram-svg .dg-label-box, .diagram-svg .dg-inner { stroke: #1d1b19; stroke-width: 1.5; }
 .diagram-svg .dg-inner { fill: none; }
-.diagram-svg .dg-focus .dg-shape { stroke: var(--gold); stroke-width: 4; }
+.diagram-svg .dg-focus .dg-shape { stroke: var(--look-sheet-accent, var(--gold)); stroke-width: 4; }
 .diagram-svg .dg-mark { fill: none; stroke-width: 4; }
 .diagram-svg .uml .dg-shape { fill: #fffdf5; } .diagram-svg .uml .dg-rule { stroke: #1d1b19; }
 /* The graph of the data (spec 017): a thing is a box with its name and its class; a term of the ontology it refers to has a dashed edge. */
@@ -520,14 +522,14 @@ body:not(.data-layer).concepts-view .outline-pane, body:not(.data-layer).taxonom
 .diagram-svg .dg-fold:not(.dg-open) .dg-fold-sign { fill: #ffffff; }
 .diagram-svg .dg-fold-sign { font: 700 15px system-ui, sans-serif; text-anchor: middle; fill: #1d1b19; pointer-events: none; }
 .diagram-svg .dg-fold:focus { outline: none; }
-.diagram-svg .dg-fold:focus .dg-fold-circle, .diagram-svg .dg-fold:hover .dg-fold-circle { stroke: var(--gold); stroke-width: 3; }
+.diagram-svg .dg-fold:focus .dg-fold-circle, .diagram-svg .dg-fold:hover .dg-fold-circle { stroke: var(--look-sheet-accent, var(--gold)); stroke-width: 3; }
 .diagram-zoom { position: absolute; top: 12px; right: 12px; display: flex; flex-direction: column; z-index: 2;
   border: 1px solid var(--sheet-ink); border-radius: 6px; background: #ffffff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18); overflow: hidden; }
 .diagram-zoom button { width: 44px; height: 44px; font: 700 22px/1 system-ui, sans-serif; background: #ffffff; color: #1d1b19;
   border: 0; border-radius: 0; cursor: pointer; padding: 0; }
 .diagram-zoom button + button { border-top: 1px solid #1d1b19; }
 .diagram-zoom button:hover { background: #f1eee8; }
-.diagram-zoom button:focus-visible { outline: 3px solid var(--gold); outline-offset: -3px; }
+.diagram-zoom button:focus-visible { outline: 3px solid var(--look-sheet-accent, var(--gold)); outline-offset: -3px; }
 /* Change 083: an ontology opened from GitHub, its line above the views, and the change shown before it is submitted. */
 .github-strip p { margin: 0 0 6px; }
 .github-buttons { display: flex; flex-wrap: wrap; gap: 10px; }
@@ -620,7 +622,7 @@ body:not(.starting, .data-reading) #app { display: flex; flex-direction: column;
 .drop > button, .details-toggle, .compact-text { height: 36px; padding: 0 12px; border: 1px solid var(--on-band-line); border-radius: 6px; background: transparent;
   color: var(--on-band); font-size: 14px; white-space: nowrap; cursor: pointer; }
 .drop > button:hover, .details-toggle:hover, .compact-text:hover { background: var(--on-band-wash); border-color: var(--on-band); }
-.drop > button[aria-expanded="true"], .details-toggle[aria-expanded="true"] { background: var(--surface); border-color: var(--surface); color: var(--ink); }
+.drop > button[aria-expanded="true"], .details-toggle[aria-expanded="true"] { background: var(--surface); border-color: var(--look-pressed, var(--surface)); color: var(--ink); }
 .drop > button.waiting:not([aria-expanded="true"]) { background: var(--gold); border-color: var(--gold); color: var(--on-gold); }
 .button-name::after { content: ": "; white-space: pre; } .button-now { font-weight: 600; }
 .title-row .reading-switch { color: var(--on-band); white-space: nowrap; text-decoration-color: var(--on-band); }
@@ -653,6 +655,7 @@ body:not(.diagram-view):not(.picture-view) .drawing-tools, .data-layer .ontology
 .diagram-zoom { right: 24px; }
 .diagram-zoom .diagram-fit, .diagram-zoom .map-fit { font-size: 14px; }
 #diagram:focus-visible, #map:focus-visible { outline-offset: -3px; }
+#diagram:focus-visible { outline-color: var(--look-sheet-accent, var(--focus-ring)); }
 .scroll-bar { position: absolute; z-index: 1; touch-action: none; cursor: default; }
 .scroll-x { left: 0; right: 14px; bottom: 0; height: 14px; } .scroll-y { top: 0; bottom: 14px; right: 0; width: 14px; }
 .scroll-thumb { position: absolute; border-radius: 7px; background: var(--sheet-ink); border: 3px solid transparent; background-clip: padding-box; opacity: 0.55; }

@@ -6,7 +6,7 @@
 // from the same list of nodes, so the two never disagree.
 
 import { el, clear } from './dom';
-import { isDark, THEME_CHANGED } from './theme';
+import { isDark, lookColour, THEME_CHANGED } from './theme';
 import type { Element } from './api';
 
 export interface RingNode {
@@ -45,7 +45,12 @@ const DARK_COLOURS: Record<RingNode['kind'], [number, number, number]> = {
   focus: [0.761, 0.255, 0.047], term: [0.55, 0.52, 0.58], group: [0.83, 0.71, 0.92], more: [0.62, 0.59, 0.65],
 };
 const INK = [0.32, 0.3, 0.27, 1], DARK_INK = [0.62, 0.59, 0.66, 1];
-export function ringColours() { return isDark() ? { dots: DARK_COLOURS, ink: DARK_INK } : { dots: COLOURS, ink: INK }; }
+export function ringColours() {
+  // In a host's look (change 103) the focus and the groups wear its accent, and the rest the quietest text it can read.
+  const accent = lookColour('gold'), quiet = lookColour('faint');
+  if (accent && quiet) return { dots: { focus: accent, term: quiet, group: accent, more: quiet }, ink: [...quiet, 1] };
+  return isDark() ? { dots: DARK_COLOURS, ink: DARK_INK } : { dots: COLOURS, ink: INK };
+}
 
 // Where each side's terms start around the circle: parents above, outgoing relations to the right, children below and
 // incoming relations to the left, so the reading order of the text twin goes round the picture clockwise.
