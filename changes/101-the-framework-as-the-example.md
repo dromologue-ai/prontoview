@@ -61,4 +61,8 @@ install lines.
 **Lesson.** An example that a product shows first is read as the pattern to follow. One that mixes a framework with a
 use of it teaches the mixture. The check that every declared term has an address of the framework keeps the two apart.
 
-**Verdict.** Open until the release shows it on the site.
+**Verdict.** Read on 31 December 2026; released as 0.48.0 at 16:46 UTC on 29 December. What the change had to guard against
+has not happened: the release's 760 tests passed, and its check of https://prontoview.ai/ found the site serving 0.48.0
+with no problem. The 39 tests of `tests/test_official_site.py` pass again on the main branch: the first example is
+the framework's three files whole, with no term from outside it, and a browser opens on it. No issue has been reported.
+Whether a visitor finds it a simpler example than the one before has not been observed.

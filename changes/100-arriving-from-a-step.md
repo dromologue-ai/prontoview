@@ -51,3 +51,10 @@ Lessons, each now held by a test:
 - **A test's own server is held to the rules too.** The code scan refused the site these tests put up, because it made file paths
   and a header out of the address asked for. It now lists its files first and only looks an address up, and a test asks it for
   files outside its folder.
+
+**Verdict.** Read on 31 December 2026; released in 0.48.0 at 16:46 UTC on 29 December, because 0.47.0 was never published
+(change 102). The hypothesis held as far as its tests reach. The release's 760 tests passed before it was published, and
+the 13 tests of `tests/test_arrival.py` pass again on the main branch at 0.48.0: every item named is in sight, a way back
+leads nowhere else, and only the pages a host allows may frame its view. None of the things that would have shown the
+change wrong has been seen, and no issue has been reported. No site's use of these addresses has been observed yet; the
+first one to use them is the next thing to learn from.
