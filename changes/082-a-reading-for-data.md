@@ -66,3 +66,11 @@ and V-51 no longer says the pane is nearly as tall as the window. H-01 names the
   view ends and whether the first focus is in the window, in both layers.
 - The index's summary keeps the 200 largest classes, which was enough for a summary and wrong for a count shown under a
   facet: a small class in a large source read as empty. Facets now count every class.
+
+**Verdict.** Read on 29 December 2026; released as 0.33.0 at 19:31 UTC on 27 December. The hypothesis held as far as its
+success signal reaches. The 463 tests of the release passed before it was published, those of this change among them, and
+the 31 tests of `tests/test_data_reading.py` pass again on the main branch at 0.45.0, after later changes to the same page.
+Neither kill condition arose: a source with no option still opens as before, and every label comes from the source or from
+the words of its own names. No issue has been reported against the release. What the tests cannot say is whether readers
+who do not know the ontology find what they came for; no use by such readers has been observed. The next Scope, if one is
+wanted, starts from watching one of them.

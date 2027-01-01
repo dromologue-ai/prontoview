@@ -52,3 +52,11 @@ is in `github.py`; it is no secret. Released as 0.34.0: the package version, the
 **Tried with GitHub itself** on 27 December 2026, before the release: a person signed in, added a class to an ontology in
 a repository they may write to, and submitted it. The pull request held five added statements, in six added lines, and
 changed no other line. The route through a fork has been tried only against the stand-in.
+
+**Verdict.** Read on 29 December 2026; released as 0.34.0 at 20:07 UTC on 27 December. The hypothesis held for a person who
+may write to the repository, and is not yet settled for one who may not. The first was tried with GitHub itself, and the
+pull request showed only what the person had changed. The second, through a fork, has passed only against the stand-in.
+None of the four things that would have shown the change wrong has been seen: the release's 526 tests passed, and the 73
+tests of `tests/test_github.py` and `tests/test_patch.py` pass again on the main branch at 0.45.0. No issue has been
+reported against the release. The next Scope is task T009 of spec 014: one pull request with GitHub itself, from a fork,
+by a person who may not write to the repository.
