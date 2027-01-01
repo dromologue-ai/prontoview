@@ -43,3 +43,9 @@ and other names. Listing ten thousand concepts, five levels deep, is held under 
 Lessons: the viewer and the skills had each been tested against their own fixtures, so neither showed that the skills wrote
 colours and contexts the viewer could not read; the new fixture is written as the skills write. And a tree drawn from
 its tops leaves out a ring, which has none: the drawing now enters it at its first term.
+
+**Verdict.** Read on 30 December 2026; released as 0.42.0 at 18:33 UTC on 28 December. The hypothesis held. The
+release's 591 tests passed, the check of the live site, which holds it to opening on the concepts, passed after the
+release, and the 11 tests of `tests/test_concepts.py` pass again on the main branch at 0.48.0. The other half was seen
+in use: the hosted page, whose ontology has no areas, still opens on its hierarchy as before. No issue has been
+reported. The framework that change 101 made the first example shows its concepts in its first diagram.

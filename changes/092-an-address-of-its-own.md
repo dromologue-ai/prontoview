@@ -40,3 +40,10 @@ Lessons: a test that looks for an address anywhere in a text would also pass on 
 release test now compares the whole list of addresses that the release checks. And the browser test read the page as soon as the move was recorded, while the page was still about to load again to
 show what it brought, and failed now and then. A test of something that ends in a reload waits for a load that began after
 it. It then passed twenty runs of twenty.
+
+**Verdict.** Read on 30 December 2026; released as 0.40.0 at 13:46 UTC on 28 December. The hypothesis held for this
+move: the release's 570 tests passed, the check of the live site at the new address passed after the release, and none
+of the faults that would have shown the change wrong was seen. The way it carried work across depended on the old and
+new addresses being parts of one site, so it could not serve the next move, to another domain. Change 099 is the Scope
+that came of this, and its test, which brings across what was made at both old addresses, passes on the main branch at
+0.48.0.

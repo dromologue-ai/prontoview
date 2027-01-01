@@ -40,3 +40,10 @@ Lessons, each now held by a test:
   when the answer came. They now have a place of their own, made with the term they belong to.
 - **An old notice looks like a new one.** The browser test first waited for any "Accepted", which the last edit had left
   behind. It now waits for a notice that names another revision.
+
+**Verdict.** Read on 30 December 2026; released as 0.44.0 at 20:05 UTC on 28 December. The hypothesis held against the
+reference implementer, which was worked from the page alone by keyboard, as contract 2.1 and as contract 2.0. The
+release's 687 tests passed, and the 16 tests of `tests/test_operations.py` pass again on the main branch at 0.48.0.
+None of the things that would have shown the change wrong has been seen, and an implementer of contract 2.0 has had
+nothing to change. No other implementer has yet been seen to declare an operation that adds a record; the first to do
+so is the next evidence.

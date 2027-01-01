@@ -33,3 +33,10 @@ database, since a file cannot be carried in an address.
 
 Lesson: opening a source writes its address more than once, so a step back first landed on the same source. The test that
 presses Back found it; opening from the start page now makes one place in the history.
+
+**Verdict.** Read on 30 December 2026; released as 0.38.0 at 12:06 UTC on 28 December. The hypothesis held as far as a
+test can show it. In a real browser each of the three ways in leads to the visitor's own ontology, a file given to the
+site stays in the browser, and the visitor finds it again on the start page. That passed in the release's run of 545
+tests, the check of the live site passed after the release, and the 39 tests of `tests/test_official_site.py` pass
+again on the main branch at 0.48.0. None of the things that would have shown the change wrong has been seen. Whether
+visitors take the ways in has not been observed.

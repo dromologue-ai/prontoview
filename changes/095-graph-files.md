@@ -59,3 +59,11 @@ Lessons, each now held by a test:
   the result, so no page could be harmed, but it could have read a wrong one. The reader now steps over what comes before the tag.
 - **Data with no ontology open was told that every property it uses is not defined.** Nothing is said to be undefined until
   there is an ontology to define it.
+
+**Verdict.** Read on 30 December 2026; released as 0.43.0 at 18:58 UTC on 28 December. The main hypothesis held: a
+file changed and saved differs only in what the person changed, in every format that is written, in the release's run
+of 667 tests and again in the 76 tests of `tests/test_graph_files.py` and `tests/test_graph_page.py` on the main
+branch at 0.48.0. Three faults did reach the release and were found while change 098 was built: a drawing made again
+lost the keyboard's place, a draft drew the ontology a graph names as one of its things, and a graph cut down for one
+reader could be saved over the whole. All three were mended in 0.45.0, each with a test. Change 098 is the Scope that
+came of this.

@@ -36,3 +36,11 @@ R-18, its register row and its acceptance row.
 `tools/site/analytics.js` and `tools/site/share.png` are copied into the site, and `release.json` holds their digests and
 the sitemap's. The question is kept under the name dromologue.ai already uses, so a visitor who has answered there is not
 asked again. The version moves to 0.37.0 in the package, the skills pack, the page and the install lines.
+
+**Verdict.** Read on 30 December 2026; released as 0.37.0 at 11:44 UTC on 28 December. What the change had to guard
+against has not happened: the release's 540 tests passed, the check of the live site passed after the release, and the
+39 tests of `tests/test_official_site.py` pass again on the main branch at 0.48.0, so nobody is counted before
+accepting, a copy elsewhere counts nobody, and the viewer sends nothing. Whether search engines now offer the editor,
+and how many people come, is not settled: two days are too few, and those figures are in the search engines' and the
+analytics service's own reports, which no check here reads. The next Scope, if one is wanted, starts from those
+reports.

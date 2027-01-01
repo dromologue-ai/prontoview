@@ -41,3 +41,11 @@ the tie is now cut whenever a draft is made or deleted. The address of the accou
 a run against a real service found it, and the browser test now goes there from an open draft. The front page, a guide and
 two panels still told people that their work never left the browser, or put that promise first. Words that promise what is
 kept are part of a feature that changes it: A-07 now holds them, and a test looks for the old sentences.
+
+**Verdict.** Read on 30 December 2026; released as 0.39.0 at 13:12 UTC on 28 December. The hypothesis held as far as
+its tests reach. The release's 565 tests passed, and the 18 tests of `tests/test_saving.py` pass again on the main
+branch at 0.48.0: nothing is sent before a person signs in, a change made in one place does not write over one made in
+another, and the page says that something is saved only when it is. The one fault that the stand-in missed, an
+account's address that did not open from an open draft, was found against a real service and mended before the
+release. No issue has been reported. A person carrying on with their own work on a second computer has not been
+observed; that is what remains to be learnt.

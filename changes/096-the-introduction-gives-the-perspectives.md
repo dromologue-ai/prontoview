@@ -29,3 +29,9 @@ R-14, with its row of evidence.
 
 `docs/introduction.md` alone; no code changes, so no release is made for it. The guide reaches the site with the next
 release, and is read on GitHub until then.
+
+**Verdict.** Read on 30 December 2026; merged at 19:28 UTC on 28 December, with no release of its own; the guide
+reached the site with 0.44.0. The hypothesis held as far as a test can show it: the test that reads the perspectives
+from the viewer's own source, and holds the guide's table to them in the same order, passes on the main branch at
+0.48.0, after four later releases of the page. The guide and the viewer therefore have not come apart. Whether readers
+find the viewer easier for it has not been observed.
