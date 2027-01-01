@@ -1,0 +1,11 @@
+{"at":"2027-01-01T00:15:40Z","id":"github:GH-91:started","links":[],"ref":"GH-91","source":"github","type":"work_item.started"}
+{"at":"2027-01-01T00:40:39Z","id":"checks:v0.49.0","kind":"passed","links":["v0.49.0"],"ref":"v0.49.0","source":"github","type":"deployment.checked"}
+{"at":"2027-01-01T00:40:39Z","id":"commit:13f6c6434c2b","links":["v0.49.0"],"ref":"13f6c6434c2b","source":"derived","type":"change.committed"}
+{"at":"2027-01-01T00:40:39Z","id":"commit:13f6c6434c2b@customer","kind":"customer","links":["v0.49.0"],"ref":"13f6c6434c2b","source":"derived","type":"change.committed"}
+{"at":"2027-01-01T00:40:39Z","id":"commit:13f6c6434c2b@version","kind":"version","links":["v0.49.0"],"ref":"13f6c6434c2b","source":"derived","type":"change.committed"}
+{"at":"2027-01-01T00:40:39Z","id":"deploy:v0.49.0","links":["GH-85","GH-91"],"ref":"v0.49.0","source":"tags","type":"deployment.succeeded"}
+{"at":"2027-01-01T00:40:39Z","id":"obligation:v0.49.0:specs","links":["v0.49.0"],"ref":"specs","source":"github","type":"obligation.discharged"}
+{"at":"2027-01-01T00:40:39Z","id":"obligation:v0.49.0:test","links":["v0.49.0"],"ref":"test","source":"github","type":"obligation.discharged"}
+{"at":"2027-01-01T00:40:39Z","id":"version:v0.49.0","links":["GH-85","GH-91"],"ref":"v0.49.0","sha":"13f6c6434c2b7930af38621d92133d4467a5039f","source":"tags","type":"version.released"}
+{"at":"2027-01-01T00:40:40Z","id":"github:GH-91:done","links":[],"ref":"GH-91","source":"github","type":"work_item.done"}
+{"at":"2027-01-01T01:07:52Z","id":"customer:v0.49.0","links":["GH-85","GH-91"],"ref":"v0.49.0","sha":"13f6c6434c2b7930af38621d92133d4467a5039f","source":"github","type":"customer.released"}
