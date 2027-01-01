@@ -41,14 +41,7 @@ export function lookColour(name: string): [number, number, number] | null {
   return value ? [1, 3, 5].map(i => parseInt(value.slice(i, i + 2), 16) / 255) as [number, number, number] : null;
 }
 
-// Whether the page is dark now, as chosen or as the device asks. The picture and the map are drawn on a canvas, which
-// the stylesheet cannot reach, so they ask this and draw again when the theme changes.
-export function isDark(): boolean {
-  const chosen = document.documentElement.dataset.theme;
-  if (chosen === 'light' || chosen === 'dark') return chosen === 'dark';
-  return typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches;
-}
-
+// The canvases, which the stylesheet cannot reach, ask for a host's colours and draw again when the theme changes.
 export const THEME_CHANGED = 'prontoview:theme';
 function told() { document.dispatchEvent(new Event(THEME_CHANGED)); }
 
@@ -60,6 +53,7 @@ export function applyTheme(next: Theme) {
   for (const name of worn) page.style.removeProperty(`--${name}`);
   worn.clear();
   if (look && scheme === look.scheme && !plain) for (const [name, value] of Object.entries(look.tokens)) { page.style.setProperty(`--${name}`, value); worn.add(name); }
+  page.toggleAttribute('data-look', worn.has('look-sheet-accent'));
   // With a host's look, what is followed until a person chooses is the site, and no longer the device.
   for (const button of choices) if (button.dataset.theme === 'device') button.textContent = look ? 'Site' : 'Device';
   told();

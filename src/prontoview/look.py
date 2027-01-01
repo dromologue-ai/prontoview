@@ -3,7 +3,7 @@
 A host names up to seven things: the scheme it is drawn in, and the ground, the panels, the text, the lines, the bar and the
 one accent, each as # and six hexadecimal digits. Every other colour of the page's surfaces is worked out from those, and
 moved towards the text until it can be read. A pair that WCAG 2.2 AA would fail is refused and named. What carries meaning,
-such as the colours of VOWL, of the archetypes and of the status marks, and the diagrams' light sheet, is never touched.
+such as the colours of VOWL, of the archetypes and of the status marks, and the white sheet everything is drawn on, is never touched.
 """
 from __future__ import annotations
 
@@ -26,6 +26,7 @@ OWN = {
 }
 STATUS = {'green': "ProntoView's mark for what passes", 'red': "ProntoView's mark for what fails"}
 WHITE, BLACK = '#ffffff', '#000000'
+SHEET_INK, SHEET_GREY = '#1d1b19', '#f6f5f3'    # the ink of what is drawn, and the deepest grey its accent is written on
 AA = 4.5
 
 
@@ -122,6 +123,7 @@ def dress(look: dict | None) -> dict | None:
         under = [ground, panel, raised, hover, soft]
         faint = _quieter(text, ground, 0.4, under)
         on_accent = _on(accent)
+        deep = next(d for d in (_mix(accent, BLACK, step / 20) for step in range(21)) if ratio(d, SHEET_GREY) >= AA)
         tokens |= {
             'bg': ground, 'surface': panel, 'raised': raised, 'rail': panel, 'hover': hover,
             'ink': text, 'term': text, 'muted': _quieter(text, ground, 0.22, under), 'faint': faint,
@@ -130,10 +132,10 @@ def dress(look: dict | None) -> dict | None:
             'gold-deep': _mix(accent, BLACK if on_accent == WHITE else WHITE, 0.15), 'notice-line': _mix(panel, accent, 0.4),
             # One accent: what ProntoView draws in plum beside its orange is drawn in the accent.
             'plum': accent, 'plum-soft': soft, 'map-label-bg': panel + 'e6', 'glow': accent + '40',
-            # The sheet of the diagrams stays white, so the accent is deepened there until the chosen shape's outline is seen.
-            'look-sheet-accent': next(d for d in (_mix(accent, BLACK, step / 20) for step in range(21)) if ratio(d, WHITE) >= AA),
-            **{f'look-tile-{i}': _tint(panel, towards, share, [text]) for i, (towards, share) in enumerate(
-                [(accent, 0.18), (text, 0.1), (text, 0.05), (accent, 0.26), (accent, 0.1), (text, 0.15)], 1)},
+            # What is drawn is drawn on white, so the accent is deepened there until it can be read, on the sheet and its greys.
+            'look-sheet-accent': deep,
+            **{f'look-tile-{i}': _tint(WHITE, towards, share, [SHEET_INK, deep]) for i, (towards, share) in enumerate(
+                [(deep, 0.14), (SHEET_INK, 0.06), (SHEET_INK, 0.03), (deep, 0.22), (deep, 0.07), (SHEET_INK, 0.1)], 1)},
         }
     if 'bar' in given:
         bar = given['bar']

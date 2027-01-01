@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import random
+import re
 import subprocess
 
 import pytest
@@ -19,7 +20,7 @@ from test_arrival import site
 from test_layers import shop  # noqa: F401, the fixture
 from test_look import CSS, PAIRS, SHEET, block, failing_pairs, root
 from test_page import node_playwright
-from test_theme import failures
+from test_theme import WHITE, failures
 
 HERE = Path(__file__).resolve().parent
 GOLD = {'scheme': 'dark', 'ground': '#0b0b0c', 'panel': '#131315', 'text': '#f3eee4', 'line': '#2c2a27', 'bar': '#0b0b0c', 'accent': '#c49a45'}
@@ -28,7 +29,7 @@ PAPER = {'scheme': 'light', 'ground': '#faf7f0', 'panel': '#ffffff', 'text': '#1
 EVERY = PAIRS + [(t, g) for t in ('ink', 'term', 'muted', 'faint', 'gold-ink', 'plum', 'red', 'green')
                  for g in ('bg', 'surface', 'raised', 'rail', 'hover', 'gold-soft', 'plum-soft')] + [
     ('on-band', 'band-deep'), ('on-band', 'on-band-wash'), ('look-on-pressed', 'look-pressed'),
-    ('look-sheet-accent', 'sheet')] + [('ink', f'look-tile-{i}') for i in range(1, 7)]
+    ('look-sheet-accent', 'sheet')] + [(t, f'look-tile-{i}') for t in ('sheet-ink', 'look-sheet-accent') for i in range(1, 7)]
 
 
 def worn(look: dict) -> dict[str, str]:
@@ -110,8 +111,9 @@ def test_with_no_look_nothing_changes(tmp_path, shop):  # noqa: F811
     assert 'look' not in plain.answer('api/session', {})[1]
     publish(tmp_path / 'out', [f'shop={shop / "shop.ttl"}'])
     assert (tmp_path / 'out/index.html').read_text() == plain.page.replace('content="">', 'content="">\n<meta name="prontoview-published" content="sources.json">')
-    # A rule that reads a token of a look says what stands without one, and no such token is set by the stylesheet.
-    assert '--look-' in CSS and CSS.count('var(--look-') == len(__import__('re').findall(r'var\(--look-[\w-]+, (?:var\(--[\w-]+\)|transparent)\)', CSS))
+    # A rule that reads a token of a look says what stands without one, or is only for a page that has one.
+    css = re.sub(r':root\[data-look\][^}]*}', '', CSS)
+    assert css != CSS and css.count('var(--look-') == len(re.findall(r'var\(--look-[\w-]+, (?:var\(--[\w-]+\)|transparent)\)', css)) > 0
     assert '--look-' not in block(':root {')
 
 
@@ -120,7 +122,7 @@ def test_a_look_names_no_colour_that_carries_meaning():
     status marks, the heat map and the sheet are not among them."""
     set_by_a_look = set(dress(GOLD)['tokens']) | set(dress(PAPER)['tokens'])
     assert not {t for t in set_by_a_look if t.startswith(('vowl', 'arc', 'green', 'red', 'sheet', 'remove', 'on-green'))}
-    assert {t for t in set_by_a_look if not t.startswith('look-')} <= set(__import__('re').findall(r'--([\w-]+):', block(':root {')))
+    assert {t for t in set_by_a_look if not t.startswith('look-')} <= set(re.findall(r'--([\w-]+):', block(':root {')))
     # The bar alone leaves the page under it as it was.
     assert not {'bg', 'ink', 'gold', 'plum'} & set(dress({'scheme': 'dark', 'bar': '#0b0b0c'})['tokens'])
     assert dress({'scheme': 'dark'}) == {'scheme': 'dark', 'tokens': {}} and SHEET.search('.heat-0')
@@ -193,6 +195,17 @@ def test_what_carries_meaning_is_drawn_as_it_is_without_a_look(seen):
     # The status marks are those of the scheme the host names.
     assert seen['gold']['meaning']['status'] == [OWN['dark']['green'], OWN['dark']['red']] == seen['published']['meaning']['status']
     assert seen['paper']['meaning']['status'] == [OWN['light']['green'], OWN['light']['red']] == seen['plain']['meaning']['status']
+
+
+def test_whatever_is_drawn_is_drawn_on_white(seen):
+    """The diagram, the picture of the data and the map, read from the pixels of the page, in a dark look, a light one on a
+    device that asks for dark, and the page's own dark theme."""
+    assert seen['gold']['sheets'] == seen['paper']['sheets'] == seen['published']['sheets'] == seen['ownDark']['sheets'] \
+        == {'diagram': WHITE, 'picture': WHITE, 'map': WHITE}
+    assert seen['ownDark']['ground'] == rgb(root('dark')['bg']), 'the page round them stays dark'
+    # Between the map's labels is a pale tile, never a dark one.
+    for name in ('gold', 'paper', 'published', 'ownDark'):
+        assert min(seen[name]['tile']) > 180, (name, seen[name]['tile'])
 
 
 def test_a_person_who_chooses_the_other_theme_or_high_contrast_has_prontoviews_own(seen):

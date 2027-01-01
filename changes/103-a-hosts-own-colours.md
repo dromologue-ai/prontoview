@@ -1,7 +1,7 @@
 # 103 A host's own colours
 
 Tier: medium. 1 January 2027. Spec 011-hosted-and-published-views (V-69 to V-71 new) and 005-views-and-layout (P-10
-changed). Released as 0.49.0.
+and P-11 changed). Released as 0.49.0.
 
 ## Scope
 
@@ -12,7 +12,7 @@ which breaks without warning when the stylesheet changes.
 **Hypothesis.** If a host can name the few colours a look is made of, and ProntoView works out the rest and refuses what could
 not be read, then the view sits in any site, every text on it still meets WCAG 2.2 AA, and nothing that carries meaning moves.
 
-**Would be wrong if**: a page with no look differed from the one before; a look was taken in which some text, in some view,
+**Would be wrong if**: a page with no look differed from the one before, but for its dark drawings, now white; a look was taken in which some text, in some view,
 could not be read; a colour of a notation or a status mark changed; some surface kept ProntoView's own orange or plum; a
 person could no longer have the light page, the dark page or high contrast; or something other than a colour reached the page.
 
@@ -44,8 +44,10 @@ in the page. `theme.ts` puts the values on the page, where the scheme in force i
 **The person's choice stands.** A look is made for one scheme. A person who chooses the other, or high contrast, has
 ProntoView's own colours for it, because a host's colours cannot be trusted to be read there.
 
-**The sheet stays white.** The drawings keep their sheet and the colours VOWL 2 and UML give them. The outline of the chosen
-shape is the accent, deepened as far as white needs.
+**Whatever is drawn is drawn on white.** The diagrams always were, because VOWL 2 and UML fix their colours against it. The
+picture of the data, the map and the drawings of answers were dark in the dark theme; they are now white in every theme and
+every look, so a reader sees one sheet whichever drawing they choose. Inside a drawing every token takes its light value. In a
+look the accent there is the host's, deepened as far as white needs.
 
 Lessons, each now held by a test:
 

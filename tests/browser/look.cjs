@@ -82,6 +82,25 @@ const { chromium } = require('playwright');
     await press(page, 'view', '.view[data-view="picture"]');
     await page.waitForSelector('.ring-focus');
   };
+  // The ground of each kind of drawing, and one pixel of a tile of the map as it is on the screen.
+  const sheets = async (page, told) => {
+    told.sheets = {};
+    const ground = s => page.$eval(s, e => getComputedStyle(e).backgroundColor);
+    told.sheets.diagram = await ground('#diagram');
+    await press(page, 'view', '.view[data-view="map"]');
+    await page.waitForSelector('#map .map-label');
+    await page.waitForTimeout(400);
+    told.sheets.map = await ground('#map');
+    const box = await page.locator('#map').boundingBox();
+    const shot = (await page.screenshot({ clip: { x: box.x + box.width / 3, y: box.y + box.height / 3 * 2, width: 1, height: 1 } })).toString('base64');
+    told.tile = await page.evaluate(async data => {
+      const image = new Image(); image.src = `data:image/png;base64,${data}`; await image.decode();
+      const g = new OffscreenCanvas(1, 1).getContext('2d'); g.drawImage(image, 0, 0);
+      return [...g.getImageData(0, 0, 1, 1).data].slice(0, 3);
+    }, shot);
+    await toData(page);
+    told.sheets.picture = await ground('#picture');
+  };
   const shoot = async (page, name) => { if (shots) await page.screenshot({ path: `${shots}/${name}.png` }); };
   const names = page => page.$$eval('.themes button', b => b.map(x => x.textContent));
 
@@ -106,10 +125,19 @@ const { chromium } = require('playwright');
       out.planted = (await page.evaluate(scan)).failures;
       await closed(page, 'about');
     }
-    await toData(page);
+    await sheets(page, told);
     told.left.push(...await everyLeft(page));
     await shoot(page, `${name}-data`);
     told.data = await everyView(page);
+    await page.context().close();
+  }
+
+  // ProntoView's own dark theme, with no look.
+  {
+    const page = await open(`${hosts}plain/`, 'dark');
+    out.ownDark = { ground: (await surfaces(page)).ground };
+    await sheets(page, out.ownDark);
+    await shoot(page, 'own-dark-data');
     await page.context().close();
   }
 

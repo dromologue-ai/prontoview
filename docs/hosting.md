@@ -145,7 +145,7 @@ prontoview publish site/viewer --source records=records.ttl \
   --look scheme=dark --look 'ground=#0b0b0c' --look 'bar=#0b0b0c' --look 'accent=#c49a45'
 ```
 
-A part you leave out is ProntoView's own for that scheme. With no look, nothing changes.
+A part you leave out is ProntoView's own for that scheme. With no look, the page wears ProntoView's own colours.
 
 Every text must be readable. If the text, the accent or one of ProntoView's status marks is under 4.5:1 on the ground or the
 panels, which is what WCAG 2.2 AA asks for, the look is refused, and the message names each pair and its contrast:
@@ -154,10 +154,13 @@ panels, which is what WCAG 2.2 AA asks for, the look is refused, and the message
 look: accent (#5a3a10) on ground (#0b0b0c) is 1.91:1. WCAG 2.2 AA asks for at least 4.5:1
 ```
 
-The colours that carry meaning stay as they are: those of VOWL and UML and the white sheet they are drawn on, the
+The colours that carry meaning stay as they are: those of VOWL and UML, the
 archetypes, the heat map, and the marks for what passes and what fails. A visitor can still choose the light theme, the dark
 theme or high contrast in the menu. In the theme your look is not made for, and in high contrast, they see ProntoView's own
 colours.
+
+Whatever is drawn is drawn on white, in every theme and every look: the diagrams, the picture of the data and the map. Your
+accent marks the chosen shape there, deepened where white needs it.
 
 ## Showing the view inside your own page
 
