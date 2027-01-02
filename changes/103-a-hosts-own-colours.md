@@ -55,3 +55,11 @@ Lessons, each now held by a test:
   Both were white, so no check could tell them apart until an accent needed black. It has a token of its own now.
 - **A colour can be the only edge.** With a bar as dark as the page, the bar had no edge and the pressed perspective, drawn in
   the bar's colour, could not be told from the others. A look gives the bar a line and what is pressed the accent.
+
+**Verdict.** Read on 2 January 2027; released as 0.49.0 at 01:07 UTC on 1 January. The hypothesis held as far as its tests
+reach. The release's 789 tests passed before it was published, its check of https://prontoview.ai/ found no problem, and
+the 29 tests of `tests/test_host_look.py` pass again on the main branch at 0.49.0: of the looks drawn at random each is
+refused or can be read, the dark look and the light one show none of ProntoView's own orange or plum, and a person can
+still choose the other scheme or high contrast. None of the things that would have shown the change wrong has been seen,
+and no issue has been reported. No site's use of a look of its own has been observed yet; the first one is the next thing
+to learn from.
