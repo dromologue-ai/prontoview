@@ -26,7 +26,7 @@ names the people behind them. Write each record so that it makes sense to an out
 
 ## Practice
 
-- A failing workflow or check is traced to its root cause, fixed there, given a test that would have caught it, and its lesson recorded in the change record; then it is run again until green. A re-run that happens to pass is not a fix, and a check is never weakened to pass.
+- A failing workflow or check is traced to its root cause, fixed there, given a test that would have caught it, and its lesson recorded in the change record. The same checks then pass locally, with the commands the workflow runs, before the fix is pushed. Where a check cannot run locally, say so and push once with the cause stated; if that run fails too, stop and report what was found. A run is started again unchanged only when its log shows a fault outside the repository, and only once. A re-run that happens to pass is not a fix, and a check is never weakened to pass.
 - Specifications precede implementation. Every requirement has acceptance evidence, including a refusal or planted defect that the check is shown to catch.
 - Edits to an implementer's records go through the authoring interface the contract defines, with an operation its vocabulary declaration lists; nothing here writes an implementer's files directly or names its terms in code.
 - Every graphical view has a text equivalent usable by keyboard and screen reader (WCAG 2.2 level AA).
